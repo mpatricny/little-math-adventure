@@ -1,0 +1,7 @@
+{
+  "width": 1280,
+  "height": 720,
+  "changedPixels": 105029,
+  "outsideMaskChange": 0,
+  "source": "ImageGen edit, then an explicit water-only alpha mask; original image remains the Canvas/reduced-motion fallback."
+}

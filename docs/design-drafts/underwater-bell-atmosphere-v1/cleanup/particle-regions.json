@@ -1,0 +1,262 @@
+{
+  "description": "Reviewed search areas in the original 1280x720 painting. Only small bright cyan/white particle components inside these areas are replaced with ImageGen clean-plate pixels; other original pixels are retained. The oval attached to the right-hand vine is a plant bud, not a floating bubble; it is deliberately preserved.",
+  "regions": [
+    {
+      "id": "left-upper-reeds",
+      "box": [
+        137,
+        114,
+        25,
+        83
+      ],
+      "threshold": 12
+    },
+    {
+      "id": "left-shaft-specks",
+      "box": [
+        369,
+        142,
+        42,
+        87
+      ],
+      "threshold": 12
+    },
+    {
+      "id": "left-mid-water",
+      "box": [
+        371,
+        267,
+        16,
+        61
+      ],
+      "threshold": 12
+    },
+    {
+      "id": "stem-next-to-tower",
+      "box": [
+        478,
+        264,
+        22,
+        74
+      ],
+      "threshold": 12
+    },
+    {
+      "id": "roof-left-trail",
+      "box": [
+        675,
+        55,
+        24,
+        28
+      ],
+      "threshold": 5
+    },
+    {
+      "id": "roof-right-trail",
+      "box": [
+        717,
+        47,
+        35,
+        38
+      ],
+      "threshold": 5
+    },
+    {
+      "id": "roof-right-shelf",
+      "box": [
+        752,
+        150,
+        25,
+        30
+      ],
+      "threshold": 12
+    },
+    {
+      "id": "right-reed-bubble-column",
+      "box": [
+        980,
+        51,
+        49,
+        154
+      ],
+      "threshold": 8
+    },
+    {
+      "id": "right-distant-specks",
+      "box": [
+        925,
+        119,
+        23,
+        29
+      ],
+      "threshold": 12
+    },
+    {
+      "id": "right-low-water",
+      "box": [
+        796,
+        246,
+        39,
+        46
+      ],
+      "threshold": 12
+    },
+    {
+      "id": "left-arch-interior",
+      "box": [
+        194,
+        332,
+        36,
+        72
+      ],
+      "threshold": 5
+    },
+    {
+      "id": "left-foot-of-stairs",
+      "box": [
+        340,
+        470,
+        32,
+        45
+      ],
+      "threshold": 5
+    },
+    {
+      "id": "left-pillar-bubbles",
+      "box": [
+        259,
+        387,
+        17,
+        28
+      ],
+      "threshold": 12
+    },
+    {
+      "id": "under-bell-specks",
+      "box": [
+        636,
+        377,
+        39,
+        30
+      ],
+      "threshold": 12
+    },
+    {
+      "id": "right-arch-interior",
+      "box": [
+        1084,
+        393,
+        52,
+        111
+      ],
+      "threshold": 5
+    },
+    {
+      "id": "right-pipe-coral",
+      "box": [
+        1231,
+        517,
+        17,
+        17
+      ],
+      "threshold": 12
+    },
+    {
+      "id": "foreground-right-particles",
+      "box": [
+        1126,
+        652,
+        39,
+        26
+      ],
+      "threshold": 5
+    },
+    {
+      "id": "foreground-left-single",
+      "box": [
+        111,
+        636,
+        10,
+        10
+      ],
+      "threshold": 12
+    },
+    {
+      "id": "high-sunbeam-dust",
+      "box": [
+        289,
+        70,
+        161,
+        73
+      ],
+      "threshold": 10
+    }
+  ],
+  "circles": [
+    [
+      986,
+      110,
+      4
+    ],
+    [
+      991,
+      105,
+      4
+    ],
+    [
+      352,
+      479,
+      3
+    ],
+    [
+      360,
+      485,
+      3
+    ],
+    [
+      364,
+      491,
+      3
+    ],
+    [
+      355,
+      493,
+      3
+    ],
+    [
+      359,
+      502,
+      3
+    ],
+    [
+      364,
+      507,
+      3
+    ],
+    [
+      355,
+      512,
+      3
+    ],
+    [
+      350,
+      505,
+      3
+    ],
+    [
+      351,
+      489,
+      3
+    ],
+    [
+      116,
+      641,
+      4
+    ],
+    [
+      1238,
+      525,
+      4
+    ]
+  ]
+}

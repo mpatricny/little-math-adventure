@@ -17,6 +17,7 @@ import { townBuildings } from '../loading/town-scenes';
 import { SceneLoadingScreen } from '../loading/SceneLoadingScreen';
 import { actorPortraitKey } from '../loading/actor-portraits';
 import { UNDERWATER_ROOMS } from './UnderwaterProgressSystem';
+import arenaAtmospheres from '../data/arena-atmospheres.json';
 import type { EnemyDefinition, ItemDefinition, PetDefinition, PlayerState } from '../types';
 
 type AnimationDefinition = {
@@ -239,6 +240,15 @@ export class SceneAssetPlugin extends Phaser.Plugins.ScenePlugin {
             addDynamic(state.backgroundKey);
             addDynamic(state.backgroundTexture);
             addDynamic(state.battleBackgroundTextures);
+            if (sceneKey === 'BattleScene') {
+                const key = state.backgroundKey ?? (state.fromArena ? `arena-${state.arenaLevel}-bg` : '');
+                const families = arenaAtmospheres as Record<string, { textures: string[] }>;
+                for (const [familyKey, atmosphere] of Object.entries(families)) {
+                    for (const texture of atmosphere.textures) {
+                        if (familyKey === key) required.add(texture); else required.delete(texture);
+                    }
+                }
+            }
         }
         // Resolved combat actors and arena previews below are authoritative.
         // Walking all arena metadata also decoded unrelated reward characters.

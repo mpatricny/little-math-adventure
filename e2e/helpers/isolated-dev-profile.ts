@@ -3,6 +3,14 @@ import type { Page } from 'playwright/test';
 const isolated = new WeakSet<Page>();
 const requestAudits = new WeakMap<Page, { observed: Set<string>; intercepted: Set<string> }>();
 
+/** Chromium logs our deliberate offline API responses as console errors. */
+export function isIsolatedOfflineResponse(page: Page, url: string): boolean {
+    const audit=requestAudits.get(page);
+    if(!audit||!url)return false;
+    const path=new URL(url).pathname;
+    return path.startsWith('/v1/')&&[...audit.intercepted].some(request=>request.endsWith(` ${path}`));
+}
+
 /** Paths and methods only: never expose profile bodies, headers or credentials. */
 export function isolatedDevProfileAudit(page: Page): { observed: string[]; intercepted: string[] } {
     const audit = requestAudits.get(page);

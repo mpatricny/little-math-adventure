@@ -9,6 +9,7 @@ import type { FoxAbilityId, FoxAbilityState, FoxOwnerId } from '../types/foxAbil
 import type { BattleFoxCombatCheckpoint } from '../types/foxBattleSession';
 import type { FoxAbilityPanelState } from '../ui/BattleFoxAbilityPanel';
 import Phaser from 'phaser';
+import { ArenaAtmosphere } from '../ui/ArenaAtmosphere';
 import { DEV_TOOLS_ENABLED } from '../config/buildVariant';
 import { finishEncounter } from '../telemetry/SceneTelemetry';
 import { BattleState, BattlePhase, BattleEnemy, EnemyDefinition, ItemDefinition, PetDefinition, MathProblem, Crystal, PlayerState, PreparationKind } from '../types';
@@ -66,6 +67,7 @@ import { completeForestGuardianJourneyProgress } from '../systems/ForestCrystalP
 import { completeUnderwaterEncounter, hasUnderwaterBlessing } from '../systems/UnderwaterProgressSystem';
 import { resolveTidalWave } from '../systems/UnderwaterTidalWave';
 import { UnderwaterBossHud } from '../ui/UnderwaterBossHud';
+import { battleBodyBounds } from '../ui/BattleActorGeometry';
 import { StorySystem } from '../systems/StorySystem';
 import { applyProblemComplexityDamage } from '../systems/ProblemComplexity';
 import { markComparisonStageIntroSeen } from '../systems/ComparisonLearningSystem';
@@ -241,6 +243,9 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
     private returnScene: string = 'TownScene';
     private returnData: Record<string, unknown> = {};
     private backgroundKey: string | null = null;
+    arenaAtmosphere?: ArenaAtmosphere;
+    private arenaImpactSequence = 0;
+    private pendingArenaImpact?: { id: string; x: number; y: number; damage: number; blocked: number };
     private mockMode: boolean = false;
     private storyVictory: 'forest-crystal' | null = null;
     private ritualBossAttackReduction: number = 0;
@@ -316,6 +321,9 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         this.returnScene = data.returnScene || 'TownScene';
         this.returnData = data.returnData || {};
         this.backgroundKey = data.backgroundKey || null;
+        this.arenaAtmosphere = undefined;
+        this.arenaImpactSequence = 0;
+        this.pendingArenaImpact = undefined;
 
         // Store arena data if coming from arena
         this.fromArena = data.fromArena === true;
@@ -459,8 +467,17 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
 
         this.sceneBuilder.buildScene();
 
+        this.arenaAtmosphere = ArenaAtmosphere.create(this,
+            this.backgroundKey ?? (this.fromArena ? `arena-${this.arenaLevel}-bg` : null)) ?? undefined;
         // Add custom background for journey mode (covers the default battle background)
-        if (this.backgroundKey && this.textures.exists(this.backgroundKey)) {
+        if (this.arenaAtmosphere) {
+            // Its background and all moving layers are owned by the editor layout.
+            this.arenaAtmosphere.setHoverBlocker((x,y) => {
+                if (this.actorsHiddenByBoard || this.foxBusy || ['victory','defeat'].includes(this.battleState.phase)) return true;
+                return [this.heroContainer,this.heroBContainer,this.petContainer,this.petBContainer,...this.enemyContainers]
+                    .some(actor => actor?.visible && actor.alpha > .01 && actor.getBounds().contains(x,y));
+            });
+        } else if (this.backgroundKey && this.textures.exists(this.backgroundKey)) {
             const bg = this.add.image(640, 360, this.backgroundKey);
             bg.setDepth(-5); // Above default background (-10) but behind characters
             bg.setDisplaySize(1280, 720);
@@ -1191,6 +1208,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         const foxOverlay = Boolean(this.foxBusy || this.foxTargetOwner);
         const hidden = Boolean(this.mathBoardContext && this.mathBoard?.getContainer().visible
             && this.mathBoard.getContainer().alpha > .01 && !foxOverlay);
+        this.arenaAtmosphere?.setMathActive(hidden || foxOverlay);
         // The board's entrance may finish after the picker opened. Keep late
         // turn labels and ordinary target markers out of the ability overlay.
         this.coopTurnLabel?.setVisible(!foxOverlay);
@@ -1251,7 +1269,9 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                 this.petMathProblem = board.problems[0];
                 this.mathBoard.showSingle(this.petMathProblem, this.onPetMathComplete.bind(this), options);
             }
-            if (this.isBlockPhase) this.blockPhaseResumeCallback = () => this.returnEnemyToPosition(this.currentAttackingEnemyIndex);
+            if (this.isBlockPhase) this.blockPhaseResumeCallback = () => {
+                this.deliverArenaDefenseImpact(); this.returnEnemyToPosition(this.currentAttackingEnemyIndex);
+            };
             this.mathBoard.restoreCheckpoint(board, options);
         } else if (phase === 'enemy_turn' || phase === 'enemy_attack' || phase === 'player_defend') {
             if (this.foxEnemyHitCommitted) this.returnEnemyToPosition(this.currentAttackingEnemyIndex);
@@ -1295,6 +1315,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         this.renderBattleActionDock();
         const target = targetIndex === undefined ? owner === 'B' ? this.heroB! : this.hero : this.enemies[targetIndex];
         const source = owner === 'B' ? this.petBSprite! : this.petSprite!;
+        const impactId = `fox:${++this.arenaImpactSequence}`;
         this.foxEffects.play(ability, owner, source, target, result.effect.amount, () => {
             const finish = () => {
                 this.foxBusy = false;
@@ -1312,6 +1333,11 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                 this.enemyHpBars[targetIndex].setVisible(false);
                 this.playEnemyDeathAndFade(targetIndex, this.enemies[targetIndex], this.enemyAnimPrefixes[targetIndex], finish);
             } else finish();
+        }, () => {
+            if (ability === 'strike' && targetIndex !== undefined) {
+                const at = this.enemyContainers[targetIndex];
+                this.arenaAtmosphere?.playImpact({id:impactId,x:at.x,y:at.y+55,damage:result.effect.amount,blocked:0});
+            }
         });
     }
 
@@ -2051,6 +2077,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
 
         enemy.hp = Math.max(0, enemy.hp - damage);
         if (damage > 0) sfx(this, 'combat.hit');
+        this.arenaAtmosphere?.playImpact({id:`pet:${++this.arenaImpactSequence}`,x:enemyContainer.x,y:enemyContainer.y+55,damage,blocked:0});
 
         // Check for Last Stand ability (boss survives with 1 HP once)
         if (this.isBoss && enemy.hp <= 0 &&
@@ -2240,6 +2267,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
             showFullscreen: true,
             layout: this.consumePauseMenuLayout(),
             onPauseChange: paused => {
+                this.arenaAtmosphere?.setPaused(paused);
                 if (paused) this.mathBoard.suspend('pause'); else this.mathBoard.resume('pause');
                 this.checkpointFoxCombat(); this.renderBattleActionDock();
             },
@@ -3612,7 +3640,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         }
 
         // Apply remaining damage
-        if (!this.applyDamageToPlayer(finalDamage)) return;
+        if (!this.applyDamageToPlayer(finalDamage, damageBlocked)) return;
 
         // Resume the attack sequence (continue movement, play attack anim, return enemy)
         if (this.blockPhaseResumeCallback) {
@@ -3621,20 +3649,22 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         }
     }
 
-    private applyDamageToPlayer(damage: number): boolean {
+    private applyDamageToPlayer(damage: number, shieldBlocked = 0): boolean {
         const isTargetB = this.isCoopMode && this.currentEnemyAttackTarget === 'B';
+        let blocked = shieldBlocked;
         this.foxEnemyHitCommitted = true;
         if (this.foxSession) {
             const result = this.foxSession.applyIncomingDamage(isTargetB ? 'B' : 'A', Math.max(0, damage));
             if (!result.ok) {
                 this.foxEnemyHitCommitted = false;
-                this.showFoxSaveRetry(() => this.applyDamageToPlayer(damage), () => {
+                this.showFoxSaveRetry(() => this.applyDamageToPlayer(damage, shieldBlocked), () => {
                     const resume = this.blockPhaseResumeCallback; this.blockPhaseResumeCallback = undefined; resume?.();
                 });
                 return false;
             }
             this.applyFoxCombat(result.combat);
             damage = result.damage;
+            blocked += result.preparedBlock + result.foxBlocked;
             if (result.preparedBlock > 0) { this.showPreparationEffect('shield', result.preparedBlock); sfx(this, 'prep.consume'); }
             if (result.foxBlocked > 0) {
                 this.syncFoxShields();
@@ -3648,11 +3678,21 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
             this.battleState.playerHp = Math.max(0, this.battleState.playerHp - damage);
             this.updateHpBar(this.heroHpBar, this.battleState.playerHp, this.gameState.getPlayer().maxHp);
         }
+        if (this.arenaAtmosphere) {
+            const at = isTargetB ? this.heroBContainer! : this.heroContainer;
+            // Logical resolution happens before the enemy finishes approaching. Deliver once at contact.
+            this.pendingArenaImpact = {id:`enemy:${++this.arenaImpactSequence}`,x:at.x,y:at.y+55,damage,blocked};
+        }
         if (damage <= 0) return true;
         sfx(this, 'combat.hit');
         const hero = isTargetB ? this.heroB! : this.hero;
         hero.setTint(0xff0000); this.time.delayedCall(100, () => hero.clearTint());
         return true;
+    }
+
+    private deliverArenaDefenseImpact(): void {
+        const impact = this.pendingArenaImpact; this.pendingArenaImpact = undefined;
+        if (impact) this.arenaAtmosphere?.playImpact(impact);
     }
 
     private showFoxSaveRetry(retry: () => boolean, done: () => void): void {
@@ -4106,12 +4146,17 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         const jumpEase = movement?.ease || 'Power1';
         const returnEase = movement?.returnEase || 'Power2';
 
+        // A split jump can finish its Y tween a frame after X. Contact requires both axes.
+        let remainingApproachAxes = 2;
+        const onApproachComplete = () => { if (--remainingApproachAxes === 0) onContact(); };
+
         // X movement (horizontal dash to enemy)
         this.tweens.add({
             targets: this.heroContainer,
             x: targetX,
             duration: jumpDuration,
             ease: jumpEase,
+            onComplete: onApproachComplete,
         });
 
         // Y movement with jump arc (if movement type is 'jump')
@@ -4128,6 +4173,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                         y: targetY,
                         duration: jumpDuration / 2,
                         ease: returnEase,
+                        onComplete: onApproachComplete,
                     });
                 }
             });
@@ -4138,11 +4184,12 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                 y: targetY,
                 duration: jumpDuration,
                 ease: jumpEase,
+                onComplete: onApproachComplete,
             });
         }
 
         // After reaching enemy position, apply damage
-        this.time.delayedCall(jumpDuration, () => {
+        const onContact = () => {
             // Apply damage (damageDealt from math problems)
             const enemy = this.battleState.enemies[idx];
             const damage = resolveDamageAfterDefense(
@@ -4150,7 +4197,8 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                 enemy.defense,
             ).damage;
             enemy.hp = Math.max(0, enemy.hp - damage);
-        if (damage > 0) sfx(this, 'combat.hit');
+            if (damage > 0) sfx(this, 'combat.hit');
+            this.arenaAtmosphere?.playImpact({id:`player:${++this.arenaImpactSequence}`,x:enemyContainer.x,y:enemyContainer.y+55,damage,blocked:0});
 
             // Check for Last Stand ability (boss survives with 1 HP once)
             if (this.isBoss && enemy.hp <= 0 &&
@@ -4200,7 +4248,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
             });
 
             // Wait for animation to finish
-            this.hero.once('animationcomplete', () => {
+            const returnAfterAttack = () => {
                 this.hero.play(this.playerSpriteConfig.idleAnim);
 
                 // Return: jump arc back to start
@@ -4238,8 +4286,12 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                         onComplete: () => this.finishHeroReturn(idx, enemy, enemySprite, animPrefix)
                     });
                 }
-            });
-        });
+            };
+            // Slow or resumed movement may land after the sprite animation has already ended.
+            if (this.hero.anims.isPlaying && this.hero.anims.currentAnim?.key === this.playerSpriteConfig.attackAnim) {
+                this.hero.once(`animationcomplete-${this.playerSpriteConfig.attackAnim}`, returnAfterAttack);
+            } else returnAfterAttack();
+        };
     }
 
     private finishHeroReturn(idx: number, enemy: BattleEnemy, enemySprite: Phaser.GameObjects.Sprite, animPrefix: string): void {
@@ -4379,12 +4431,17 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         const jumpEase = movement?.ease || 'Power1';
         const returnEase = movement?.returnEase || 'Power2';
 
+        // A split jump can finish its Y tween a frame after X. Contact requires both axes.
+        let remainingApproachAxes = 2;
+        const onApproachComplete = () => { if (--remainingApproachAxes === 0) onContact(); };
+
         // X movement (same as Player A)
         this.tweens.add({
             targets: this.heroBContainer,
             x: targetX,
             duration: jumpDuration,
             ease: jumpEase,
+            onComplete: onApproachComplete,
         });
 
         // Y movement with jump arc (same as Player A)
@@ -4400,6 +4457,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                         y: targetY,
                         duration: jumpDuration / 2,
                         ease: returnEase,
+                        onComplete: onApproachComplete,
                     });
                 }
             });
@@ -4409,17 +4467,19 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                 y: targetY,
                 duration: jumpDuration,
                 ease: jumpEase,
+                onComplete: onApproachComplete,
             });
         }
 
         // After reaching enemy, apply damage (same timing as Player A)
-        this.time.delayedCall(jumpDuration, () => {
+        const onContact = () => {
             const damage = resolveDamageAfterDefense(
                 this.battleState.damageDealt,
                 enemy.defense,
             ).damage;
             enemy.hp = Math.max(0, enemy.hp - damage);
-        if (damage > 0) sfx(this, 'combat.hit');
+            if (damage > 0) sfx(this, 'combat.hit');
+            this.arenaAtmosphere?.playImpact({id:`player:${++this.arenaImpactSequence}`,x:enemyContainer.x,y:enemyContainer.y+55,damage,blocked:0});
             this.foxActionHitCommitted = true; this.checkpointFoxCombat();
             this.updateHpBar(this.enemyHpBars[idx], Math.max(0, enemy.hp), enemy.maxHp);
 
@@ -4454,7 +4514,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
             });
 
             // Wait for attack animation to finish, then return (same as Player A)
-            this.heroB!.once('animationcomplete', () => {
+            const returnAfterAttack = () => {
                 this.heroB!.play(this.heroBSpriteConfig!.idleAnim);
 
                 // Return: jump arc back to start (same as Player A)
@@ -4489,8 +4549,12 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                         onComplete: () => this.finishHeroBReturn(idx, enemy, enemySprite, animPrefix),
                     });
                 }
-            });
-        });
+            };
+            // Slow or resumed movement may land after the sprite animation has already ended.
+            if (this.heroB!.anims.isPlaying && this.heroB!.anims.currentAnim?.key === this.heroBSpriteConfig!.attackAnim) {
+                this.heroB!.once(`animationcomplete-${this.heroBSpriteConfig!.attackAnim}`, returnAfterAttack);
+            } else returnAfterAttack();
+        };
     }
 
     private finishHeroBReturn(idx: number, enemy: BattleEnemy, enemySprite: Phaser.GameObjects.Sprite, animPrefix: string): void {
@@ -4551,6 +4615,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
     }
 
     private playEnemyAttack(): void {
+        this.pendingArenaImpact = undefined;
         this.foxEnemyHitCommitted = false; this.checkpointFoxCombat();
         sfx(this, 'combat.swing');
         const idx = this.currentAttackingEnemyIndex;
@@ -4591,12 +4656,17 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         // Clear previous tweens array
         this.enemyAttackTweens = [];
 
+        // Use the actual resumed tweens as the contact clock, including pause and slow frames.
+        let remainingApproachAxes = 2;
+        const onApproachComplete = () => { if (--remainingApproachAxes === 0) onContact(); };
+
         // Horizontal movement to hero
         const xTween = this.tweens.add({
             targets: enemyContainer,
             x: targetX,
             duration: moveDuration,
             ease: moveEase,
+            onComplete: onApproachComplete,
         });
         this.enemyAttackTweens.push(xTween);
 
@@ -4609,6 +4679,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                 y: [startY + jumpOffsetY, targetY],
                 duration: moveDuration,
                 ease: 'Sine.easeInOut',
+                onComplete: onApproachComplete,
             });
             this.enemyAttackTweens.push(yTween);
         } else if (movement?.type === 'bounce') {
@@ -4619,6 +4690,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                 y: [startY + bounceOffsetY, targetY],
                 duration: moveDuration,
                 ease: 'Bounce.easeOut',
+                onComplete: onApproachComplete,
             });
             this.enemyAttackTweens.push(yTween);
         } else {
@@ -4628,9 +4700,24 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                 y: targetY,
                 duration: moveDuration,
                 ease: moveEase,
+                onComplete: onApproachComplete,
             });
             this.enemyAttackTweens.push(yTween);
         }
+
+        const onContact = () => {
+            this.deliverArenaDefenseImpact();
+            const returnAfterAttack = () => {
+                const returnIdleKey = (this.isBoss && idx === 0) ? this.getBossAnimKey(0, 'idle') : `${animPrefix}-idle`;
+                enemySprite.play(returnIdleKey);
+                this.returnEnemyToPosition(idx);
+            };
+            // Video-sourced attacks can outlast the approach. Opt in per animation.
+            if (attackAnim?.holdUntilComplete && enemySprite.anims.isPlaying
+                && enemySprite.anims.currentAnim?.key === attackAnimName) {
+                enemySprite.once(`animationcomplete-${attackAnimName}`, returnAfterAttack);
+            } else this.time.delayedCall(100, returnAfterAttack);
+        };
 
         // Mid-attack: pause and show block phase (100ms into movement)
         this.time.delayedCall(100, () => {
@@ -4662,21 +4749,6 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                 // Resume animations
                 enemySprite.anims.resume();
                 targetHero.anims.resume();
-
-                // After remaining movement completes, brief pause then return
-                this.time.delayedCall(moveDuration - 100, () => {
-                    const returnAfterAttack = () => {
-                        const returnIdleKey = (this.isBoss && idx === 0) ? this.getBossAnimKey(0, 'idle') : `${animPrefix}-idle`;
-                        enemySprite.play(returnIdleKey);
-                        this.returnEnemyToPosition(idx);
-                    };
-                    // Video-sourced attacks can outlast the approach. Opt in per animation;
-                    // leave legacy enemy timing unchanged and respect block/pause/resume.
-                    if (attackAnim?.holdUntilComplete && enemySprite.anims.isPlaying
-                        && enemySprite.anims.currentAnim?.key === attackAnimName) {
-                        enemySprite.once(`animationcomplete-${attackAnimName}`, returnAfterAttack);
-                    } else this.time.delayedCall(100, returnAfterAttack);
-                });
             };
 
             // Calculate enemy damage with phase abilities

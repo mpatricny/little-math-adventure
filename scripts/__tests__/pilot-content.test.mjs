@@ -47,6 +47,23 @@ test('runtime scene registration and packaged pilot scope stay in sync', () => {
   assert.deepEqual([...names].sort(), [...PILOT_SCENE_KEYS].sort());
 });
 
+test('animated backdrops retain their editor layouts, textures and files in the web build', () => {
+  const profiles = JSON.parse(readFileSync(path.join(rootDir, 'src/data/arena-atmospheres.json'), 'utf8'));
+  const scenes = json('scenes.json').scenes;
+  const textures = json('textures.json').images;
+  const requiredTextures = ['silverpond-atmosphere-regions', 'silverpond-water-wheel-v1',
+    'underwater-bell-atmosphere-regions', 'underwater-bell-ray-clean-plate-v3', 'underwater-bell-foreground-v4'];
+  for (const { layout, textures: arenaTextures } of Object.values(profiles)) {
+    assert.deepEqual(scenes[layout], original('scenes.json').scenes[layout], layout);
+    requiredTextures.push(...arenaTextures);
+  }
+  for (const texture of requiredTextures) {
+    const path = textures[texture];
+    assert.equal(typeof path, 'string', `Missing texture ${texture}`);
+    assert.ok(content.publicFiles.has(`assets/${path}`), `Missing asset ${path}`);
+  }
+});
+
 test('comparison lessons retain their editor layouts and illustrated choices in the pilot', () => {
   const scenes = json('scenes.json').scenes;
   for (const key of ['MathBoardComparisonLayout', 'ComparisonFeedbackLayout']) {

@@ -5,6 +5,7 @@ import { StorySystem } from '../systems/StorySystem';
 import { getPlayerSpriteConfig } from '../utils/characterUtils';
 import { PictureDialog, DialogContentItem } from '../ui/PictureDialog';
 import { WalkingSceneHud } from '../ui/WalkingSceneHud';
+import { LivingBackdrop } from '../ui/LivingBackdrop';
 
 /**
  * Scene initialization data
@@ -64,6 +65,8 @@ export class CrashSiteScene extends Phaser.Scene {
     private slime: Phaser.GameObjects.Sprite | null = null;
     private exitArrow: Phaser.GameObjects.Container | null = null;
     private walkingHud!: WalkingSceneHud;
+    /** Smoke, wind and glints over the painting; absent in reduced-motion mode. */
+    livingBackdrop?: LivingBackdrop;
 
     // Movement
     private isWalking = false;
@@ -171,6 +174,7 @@ export class CrashSiteScene extends Phaser.Scene {
             ? CrashSiteScene.BG_KEY
             : CrashSiteScene.BG_FALLBACK;
 
+        this.livingBackdrop = undefined;
         if (this.textures.exists(bgKey)) {
             const bg = this.add.image(640, 360, bgKey)
                 .setOrigin(0.5)
@@ -180,6 +184,12 @@ export class CrashSiteScene extends Phaser.Scene {
             const scaleX = 1280 / bg.width;
             const scaleY = 720 / bg.height;
             bg.setScale(Math.max(scaleX, scaleY));
+
+            // The wreck smokes, wind runs through the trees and grass, the crystals glint.
+            this.livingBackdrop = LivingBackdrop.create(this, bgKey, {
+                background: bg,
+                art: { x: bg.x, y: bg.y, width: bg.displayWidth, height: bg.displayHeight, depth: bg.depth },
+            }) ?? undefined;
         } else {
             // Fallback: gradient background
             this.createFallbackBackground();

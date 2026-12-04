@@ -1,5 +1,5 @@
 import { expect, test as base, type Page } from 'playwright/test';
-import { isolateDevProfile } from '../../helpers/isolated-dev-profile';
+import { isolateDevProfile, isIsolatedOfflineResponse } from '../../helpers/isolated-dev-profile';
 
 type RuntimeErrorFixtures = {
     runtimeErrors: string[];
@@ -29,6 +29,8 @@ export const test = base.extend<RuntimeErrorFixtures>({
                     return;
                 }
                 const location = message.location();
+                if (message.text().includes('503 (Service Unavailable)')
+                    && isIsolatedOfflineResponse(page, location.url)) return;
                 const suffix = location.url
                     ? ` (${location.url}${location.lineNumber ? `:${location.lineNumber}` : ''})`
                     : '';

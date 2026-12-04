@@ -546,6 +546,69 @@
           "width": 240,
           "height": 240,
           "depth": 24
+        },
+        {
+          "id": "bubbleVent0Host",
+          "asset": "ui.containers.empty",
+          "x": 1006,
+          "y": 287,
+          "width": 42,
+          "height": 228,
+          "depth": 30
+        },
+        {
+          "id": "bubbleVent1Host",
+          "asset": "ui.containers.empty",
+          "x": 332,
+          "y": 414,
+          "width": 24,
+          "height": 466,
+          "depth": 30
+        },
+        {
+          "id": "bubbleVent2Host",
+          "asset": "ui.containers.empty",
+          "x": 738,
+          "y": 396,
+          "width": 24,
+          "height": 426,
+          "depth": 30
+        },
+        {
+          "id": "bubbleVent3Host",
+          "asset": "ui.containers.empty",
+          "x": 900,
+          "y": 403,
+          "width": 24,
+          "height": 476,
+          "depth": 30
+        },
+        {
+          "id": "bubbleVent4Host",
+          "asset": "ui.containers.empty",
+          "x": 193,
+          "y": 403,
+          "width": 24,
+          "height": 377,
+          "depth": 30
+        },
+        {
+          "id": "bubbleVent5Host",
+          "asset": "ui.containers.empty",
+          "x": 1164,
+          "y": 389,
+          "width": 24,
+          "height": 396,
+          "depth": 30
+        },
+        {
+          "id": "bubbleVent6Host",
+          "asset": "ui.containers.empty",
+          "x": 518,
+          "y": 413,
+          "width": 24,
+          "height": 357,
+          "depth": 30
         }
       ],
       "zones": [
@@ -1192,6 +1255,107 @@
           "width": 80,
           "height": 100,
           "depth": 32
+        },
+        {
+          "id": "bellCleanPlateHost",
+          "asset": "underwater.gates-v4.bell-open-patch",
+          "x": 656,
+          "y": 352,
+          "width": 256,
+          "height": 384,
+          "depth": -9
+        },
+        {
+          "id": "bellAtmosphereMaskHost",
+          "asset": "underwater.bell-atmosphere-mask",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": -11,
+          "visible": false
+        },
+        {
+          "id": "bellRayCleanPlateHost",
+          "asset": "underwater.bell-ray-clean-plate",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": -11,
+          "visible": false
+        },
+        {
+          "id": "bellLeftFlowHost",
+          "asset": "ui.containers.empty",
+          "x": 117,
+          "y": 544,
+          "width": 126,
+          "height": 72,
+          "depth": -10
+        },
+        {
+          "id": "bellRightFlowHost",
+          "asset": "ui.containers.empty",
+          "x": 1160,
+          "y": 546,
+          "width": 132,
+          "height": 72,
+          "depth": -10
+        },
+        {
+          "id": "bellSpringFlowHost",
+          "asset": "ui.containers.empty",
+          "x": 895,
+          "y": 487,
+          "width": 60,
+          "height": 62,
+          "depth": -10
+        },
+        {
+          "id": "bellBubbleLeftHost",
+          "asset": "ui.containers.empty",
+          "x": 108,
+          "y": 417,
+          "width": 26,
+          "height": 228,
+          "depth": 30
+        },
+        {
+          "id": "bellBubbleRightHost",
+          "asset": "ui.containers.empty",
+          "x": 1194,
+          "y": 411,
+          "width": 26,
+          "height": 230,
+          "depth": 30
+        },
+        {
+          "id": "bellBubbleReedsHost",
+          "asset": "ui.containers.empty",
+          "x": 1004,
+          "y": 165,
+          "width": 26,
+          "height": 220,
+          "depth": 30
+        },
+        {
+          "id": "bellBubbleStepsHost",
+          "asset": "ui.containers.empty",
+          "x": 355,
+          "y": 414,
+          "width": 24,
+          "height": 190,
+          "depth": 30
+        },
+        {
+          "id": "bellArtHost",
+          "asset": "underwater.gates-v4.bell-foreground",
+          "x": 656,
+          "y": 270,
+          "width": 256,
+          "height": 384,
+          "depth": -4
         }
       ],
       "zones": [
@@ -2705,7 +2869,12 @@
           "depth": 106,
           "data": {
             "regions": {
-              "icon": { "x": 0, "y": 0, "width": 41, "height": 41 }
+              "icon": {
+                "x": 0,
+                "y": 0,
+                "width": 41,
+                "height": 41
+              }
             }
           }
         },
@@ -2829,7 +2998,12 @@
                 "width": 76,
                 "height": 55
               },
-              "heading": { "x": 0, "y": -56, "width": 162, "height": 28 },
+              "heading": {
+                "x": 0,
+                "y": -56,
+                "width": 162,
+                "height": 28
+              },
               "personalChange": {
                 "x": 0,
                 "y": 46,
@@ -10603,6 +10777,84 @@
           "depth": 12,
           "width": 108,
           "height": 186
+        },
+        {
+          "id": "townAtmosphereHost",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": -8
+        },
+        {
+          "id": "forgeSmokeHost",
+          "asset": "ui.containers.empty",
+          "x": 873,
+          "y": 205,
+          "width": 30,
+          "height": 90,
+          "depth": -8
+        },
+        {
+          "id": "townSurfaceMaskHost",
+          "asset": "underwater.silverpond-atmosphere-mask",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": -11,
+          "visible": false
+        },
+        {
+          "id": "waterWheelHost",
+          "asset": "underwater.silverpond-water-wheel",
+          "x": 842,
+          "y": 409,
+          "width": 105,
+          "height": 142,
+          "depth": -9,
+          "visible": false,
+          "data": {
+            "clip": [
+              [
+                -0.5333333333333333,
+                -0.49295774647887325
+              ],
+              [
+                0.2,
+                -0.49295774647887325
+              ],
+              [
+                0.2,
+                -0.028169014084507043
+              ],
+              [
+                0.0380952380952381,
+                -0.028169014084507043
+              ],
+              [
+                0,
+                0.035211267605633804
+              ],
+              [
+                0.009523809523809525,
+                0.2887323943661972
+              ],
+              [
+                0.1523809523809524,
+                0.2887323943661972
+              ],
+              [
+                0.1523809523809524,
+                0.4788732394366197
+              ],
+              [
+                -0.5333333333333333,
+                0.4788732394366197
+              ]
+            ]
+          }
         }
       ],
       "ui": [
@@ -16530,6 +16782,830 @@
           "y": 440,
           "width": 320,
           "height": 88
+        }
+      ]
+    },
+    "ArenaAtmosphere1": {
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "elements": [
+        {
+          "id": "atmosphereBackground",
+          "asset": "arenaAtmosphere.1.clean",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": -5
+        },
+        {
+          "id": "atmosphereEmissionMask",
+          "asset": "arenaAtmosphere.1.emission",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": -6,
+          "visible": false
+        },
+        {
+          "id": "atmosphereParticlesHost",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 180,
+          "width": 1280,
+          "height": 340,
+          "depth": -3
+        },
+        {
+          "id": "atmosphereLampImpact",
+          "asset": "arenaAtmosphere.1.emission",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": -4.8,
+          "visible": false
+        },
+        {
+          "id": "pendant0",
+          "asset": "arenaAtmosphere.1.pendant0",
+          "x": 277,
+          "y": 49,
+          "width": 34,
+          "height": 126,
+          "origin": [
+            0.5294117647058824,
+            0.047619047619047616
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "pendant1",
+          "asset": "arenaAtmosphere.1.pendant1",
+          "x": 321,
+          "y": 48,
+          "width": 55,
+          "height": 148,
+          "origin": [
+            0.45454545454545453,
+            0.0472972972972973
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "pendant2",
+          "asset": "arenaAtmosphere.1.pendant2",
+          "x": 397,
+          "y": 114,
+          "width": 31,
+          "height": 91,
+          "origin": [
+            0.1935483870967742,
+            0.06593406593406594
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "pendant3",
+          "asset": "arenaAtmosphere.1.pendant3",
+          "x": 518,
+          "y": 145,
+          "width": 33,
+          "height": 88,
+          "origin": [
+            0.45454545454545453,
+            0.06818181818181818
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "pendant4",
+          "asset": "arenaAtmosphere.1.pendant4",
+          "x": 849,
+          "y": 4,
+          "width": 45,
+          "height": 249,
+          "origin": [
+            0.5777777777777777,
+            0.01606425702811245
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "pendant5",
+          "asset": "arenaAtmosphere.1.pendant5",
+          "x": 903,
+          "y": 109,
+          "width": 30,
+          "height": 98,
+          "origin": [
+            0.5333333333333333,
+            0.061224489795918366
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "pendant6",
+          "asset": "arenaAtmosphere.1.pendant6",
+          "x": 969,
+          "y": 80,
+          "width": 42,
+          "height": 109,
+          "origin": [
+            0.5476190476190477,
+            0.05504587155963303
+          ],
+          "depth": -4,
+          "visible": true
+        }
+      ]
+    },
+    "ArenaAtmosphere2": {
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "elements": [
+        {
+          "id": "atmosphereBackground",
+          "asset": "arenaAtmosphere.2.clean",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": -5
+        },
+        {
+          "id": "atmosphereEmissionMask",
+          "asset": "arenaAtmosphere.2.emission",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": -6,
+          "visible": false
+        },
+        {
+          "id": "atmosphereParticlesHost",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 180,
+          "width": 1280,
+          "height": 340,
+          "depth": -3
+        },
+        {
+          "id": "atmosphereLampImpact",
+          "asset": "arenaAtmosphere.2.emission",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": -4.8,
+          "visible": false
+        },
+        {
+          "id": "pendant0",
+          "asset": "arenaAtmosphere.2.pendant0",
+          "x": 277,
+          "y": 41,
+          "width": 32,
+          "height": 131,
+          "origin": [
+            0.53125,
+            0.04580152671755725
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "pendant1",
+          "asset": "arenaAtmosphere.2.pendant1",
+          "x": 334,
+          "y": 28,
+          "width": 40,
+          "height": 193,
+          "origin": [
+            0.525,
+            0.031088082901554404
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "pendant2",
+          "asset": "arenaAtmosphere.2.pendant2",
+          "x": 461,
+          "y": 120,
+          "width": 34,
+          "height": 89,
+          "origin": [
+            0.5,
+            0.06741573033707865
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "pendant3",
+          "asset": "arenaAtmosphere.2.pendant3",
+          "x": 519,
+          "y": 150,
+          "width": 32,
+          "height": 77,
+          "origin": [
+            0.46875,
+            0.07792207792207792
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "pendant4",
+          "asset": "arenaAtmosphere.2.pendant4",
+          "x": 848,
+          "y": 5,
+          "width": 37,
+          "height": 229,
+          "origin": [
+            0.5405405405405406,
+            0.021834061135371178
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "gearTop",
+          "asset": "arenaAtmosphere.2.gearTop",
+          "x": 654,
+          "y": 111,
+          "width": 40,
+          "height": 40,
+          "origin": [
+            0.5,
+            0.5
+          ],
+          "depth": -4.2,
+          "visible": true
+        },
+        {
+          "id": "gearBottom",
+          "asset": "arenaAtmosphere.2.gearBottom",
+          "x": 650,
+          "y": 162,
+          "width": 36,
+          "height": 36,
+          "origin": [
+            0.5,
+            0.5
+          ],
+          "depth": -4.2,
+          "visible": true
+        },
+        {
+          "id": "gearLeft",
+          "asset": "arenaAtmosphere.2.gearLeft",
+          "x": 622,
+          "y": 135,
+          "width": 62,
+          "height": 62,
+          "origin": [
+            0.5,
+            0.5
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "gearRight",
+          "asset": "arenaAtmosphere.2.gearRight",
+          "x": 686,
+          "y": 136,
+          "width": 62,
+          "height": 62,
+          "origin": [
+            0.5,
+            0.5
+          ],
+          "depth": -4,
+          "visible": true
+        }
+      ]
+    },
+    "ArenaAtmosphere3": {
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "elements": [
+        {
+          "id": "atmosphereBackground",
+          "asset": "arenaAtmosphere.3.clean",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": -5
+        },
+        {
+          "id": "atmosphereEmissionMask",
+          "asset": "arenaAtmosphere.3.emission",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": -6,
+          "visible": false
+        },
+        {
+          "id": "atmosphereParticlesHost",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 180,
+          "width": 1280,
+          "height": 340,
+          "depth": -3
+        },
+        {
+          "id": "atmosphereFloor",
+          "asset": "arenaAtmosphere.3.floor",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": -4.8,
+          "visible": false
+        },
+        {
+          "id": "leftGem",
+          "asset": "arenaAtmosphere.3.leftGem",
+          "x": 277,
+          "y": 44,
+          "width": 32,
+          "height": 127,
+          "origin": [
+            0.53125,
+            0.047244094488188976
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "leftDice",
+          "asset": "arenaAtmosphere.3.leftDice",
+          "x": 323,
+          "y": 92,
+          "width": 50,
+          "height": 102,
+          "origin": [
+            0.5,
+            0.058823529411764705
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "rightDice",
+          "asset": "arenaAtmosphere.3.rightDice",
+          "x": 969,
+          "y": 83,
+          "width": 51,
+          "height": 109,
+          "origin": [
+            0.5294117647058824,
+            0.05504587155963303
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "rightGem",
+          "asset": "arenaAtmosphere.3.rightGem",
+          "x": 843,
+          "y": 103,
+          "width": 40,
+          "height": 148,
+          "origin": [
+            0.5,
+            0.04054054054054054
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "ring0",
+          "asset": "arenaAtmosphere.3.ring0",
+          "x": 531,
+          "y": 28,
+          "width": 33,
+          "height": 70,
+          "origin": [
+            0.5151515151515151,
+            0.07142857142857142
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "ring1",
+          "asset": "arenaAtmosphere.3.ring1",
+          "x": 556,
+          "y": 8,
+          "width": 47,
+          "height": 143,
+          "origin": [
+            0.48936170212765956,
+            0.03496503496503497
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "ring2",
+          "asset": "arenaAtmosphere.3.ring2",
+          "x": 599,
+          "y": 5,
+          "width": 40,
+          "height": 135,
+          "origin": [
+            0.5,
+            0.037037037037037035
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "ring3",
+          "asset": "arenaAtmosphere.3.ring3",
+          "x": 622,
+          "y": 0,
+          "width": 40,
+          "height": 92,
+          "origin": [
+            0.5,
+            0
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "ring4",
+          "asset": "arenaAtmosphere.3.ring4",
+          "x": 649,
+          "y": 0,
+          "width": 53,
+          "height": 190,
+          "origin": [
+            0.5094339622641509,
+            0
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "ring5",
+          "asset": "arenaAtmosphere.3.ring5",
+          "x": 675,
+          "y": 0,
+          "width": 42,
+          "height": 149,
+          "origin": [
+            0.5,
+            0
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "ring6",
+          "asset": "arenaAtmosphere.3.ring6",
+          "x": 699,
+          "y": 0,
+          "width": 33,
+          "height": 82,
+          "origin": [
+            0.5151515151515151,
+            0
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "ring7",
+          "asset": "arenaAtmosphere.3.ring7",
+          "x": 724,
+          "y": 8,
+          "width": 35,
+          "height": 112,
+          "origin": [
+            0.4857142857142857,
+            0.044642857142857144
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "ring8",
+          "asset": "arenaAtmosphere.3.ring8",
+          "x": 745,
+          "y": 15,
+          "width": 32,
+          "height": 71,
+          "origin": [
+            0.5,
+            0.07042253521126761
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "ring9",
+          "asset": "arenaAtmosphere.3.ring9",
+          "x": 768,
+          "y": 27,
+          "width": 34,
+          "height": 89,
+          "origin": [
+            0.5294117647058824,
+            0.056179775280898875
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "ring10",
+          "asset": "arenaAtmosphere.3.ring10",
+          "x": 749,
+          "y": 87,
+          "width": 30,
+          "height": 64,
+          "origin": [
+            0.5,
+            0.078125
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "ring11",
+          "asset": "arenaAtmosphere.3.ring11",
+          "x": 784,
+          "y": 111,
+          "width": 31,
+          "height": 64,
+          "origin": [
+            0.4838709677419355,
+            0.078125
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "ring12",
+          "asset": "arenaAtmosphere.3.ring12",
+          "x": 599,
+          "y": 132,
+          "width": 28,
+          "height": 63,
+          "origin": [
+            0.5357142857142857,
+            0.07936507936507936
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "ring13",
+          "asset": "arenaAtmosphere.3.ring13",
+          "x": 540,
+          "y": 123,
+          "width": 34,
+          "height": 66,
+          "origin": [
+            0.47058823529411764,
+            0.07575757575757576
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "ring14",
+          "asset": "arenaAtmosphere.3.ring14",
+          "x": 520,
+          "y": 145,
+          "width": 34,
+          "height": 87,
+          "origin": [
+            0.5,
+            0.05747126436781609
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "ring15",
+          "asset": "arenaAtmosphere.3.ring15",
+          "x": 695,
+          "y": 126,
+          "width": 31,
+          "height": 69,
+          "origin": [
+            0.4838709677419355,
+            0.07246376811594203
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "armLeftUpper",
+          "asset": "arenaAtmosphere.3.armLeftUpper",
+          "x": 394,
+          "y": 101,
+          "width": 49,
+          "height": 96,
+          "origin": [
+            0.7755102040816326,
+            0.07291666666666667
+          ],
+          "depth": -3.9,
+          "visible": true
+        },
+        {
+          "id": "armLeftHand",
+          "asset": "arenaAtmosphere.3.armLeftHand",
+          "x": 367,
+          "y": 179,
+          "width": 51,
+          "height": 53,
+          "origin": [
+            0.19607843137254902,
+            0.16981132075471697
+          ],
+          "depth": -3.9,
+          "visible": true
+        },
+        {
+          "id": "armInnerLeftUpper",
+          "asset": "arenaAtmosphere.3.armInnerLeftUpper",
+          "x": 455,
+          "y": 132,
+          "width": 45,
+          "height": 68,
+          "origin": [
+            0.7111111111111111,
+            0.1323529411764706
+          ],
+          "depth": -3.9,
+          "visible": true
+        },
+        {
+          "id": "armInnerLeftHand",
+          "asset": "arenaAtmosphere.3.armInnerLeftHand",
+          "x": 433,
+          "y": 181,
+          "width": 46,
+          "height": 71,
+          "origin": [
+            0.1956521739130435,
+            0.09859154929577464
+          ],
+          "depth": -3.9,
+          "visible": true
+        },
+        {
+          "id": "armInnerRightUpper",
+          "asset": "arenaAtmosphere.3.armInnerRightUpper",
+          "x": 809,
+          "y": 113,
+          "width": 44,
+          "height": 68,
+          "origin": [
+            0.20454545454545456,
+            0.14705882352941177
+          ],
+          "depth": -3.9,
+          "visible": true
+        },
+        {
+          "id": "armInnerRightHand",
+          "asset": "arenaAtmosphere.3.armInnerRightHand",
+          "x": 833,
+          "y": 158,
+          "width": 82,
+          "height": 61,
+          "origin": [
+            0.8780487804878049,
+            0.14754098360655737
+          ],
+          "depth": -3.9,
+          "visible": true
+        },
+        {
+          "id": "armRightUpper",
+          "asset": "arenaAtmosphere.3.armRightUpper",
+          "x": 922,
+          "y": 113,
+          "width": 37,
+          "height": 68,
+          "origin": [
+            0.2972972972972973,
+            0.1323529411764706
+          ],
+          "depth": -3.9,
+          "visible": true
+        },
+        {
+          "id": "armRightHand",
+          "asset": "arenaAtmosphere.3.armRightHand",
+          "x": 936,
+          "y": 162,
+          "width": 36,
+          "height": 44,
+          "origin": [
+            0.6944444444444444,
+            0.18181818181818182
+          ],
+          "depth": -3.9,
+          "visible": true
+        },
+        {
+          "id": "armFarRightUpper",
+          "asset": "arenaAtmosphere.3.armFarRightUpper",
+          "x": 1026,
+          "y": 79,
+          "width": 74,
+          "height": 46,
+          "origin": [
+            0.13513513513513514,
+            0.2608695652173913
+          ],
+          "depth": -3.9,
+          "visible": true
+        },
+        {
+          "id": "armFarRightHand",
+          "asset": "arenaAtmosphere.3.armFarRightHand",
+          "x": 1078,
+          "y": 99,
+          "width": 48,
+          "height": 96,
+          "origin": [
+            0.7708333333333334,
+            0.08333333333333333
+          ],
+          "depth": -3.9,
+          "visible": true
+        },
+        {
+          "id": "astrolabe",
+          "asset": "arenaAtmosphere.3.astrolabe",
+          "x": 647,
+          "y": 284,
+          "width": 86,
+          "height": 86,
+          "origin": [
+            0.5,
+            0.5
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "leftGlyph",
+          "asset": "arenaAtmosphere.3.leftGlyph",
+          "x": 410,
+          "y": 125,
+          "width": 25,
+          "height": 81,
+          "origin": [
+            0.48,
+            0.06172839506172839
+          ],
+          "depth": -4,
+          "visible": true
+        },
+        {
+          "id": "rightGlyph",
+          "asset": "arenaAtmosphere.3.rightGlyph",
+          "x": 903,
+          "y": 139,
+          "width": 28,
+          "height": 68,
+          "origin": [
+            0.5,
+            0.07352941176470588
+          ],
+          "depth": -4,
+          "visible": true
         }
       ]
     }

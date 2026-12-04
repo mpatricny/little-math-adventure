@@ -102,7 +102,11 @@ export function collectPilotContent(rootDir) {
     enemies: load('enemies.json'), audio: load('audio.json'),
   };
   const metadata = new Map(PILOT_DATA_FILES.map(name => [name, load(name)]));
-  const layouts = new Set(PILOT_LAYOUT_KEYS);
+  const arenaProfiles = Object.values(readJson(path.join(rootDir, 'src/data/arena-atmospheres.json')));
+  for (const { layout } of arenaProfiles) {
+    if (!own(original.scenes.scenes, layout)) throw new Error(`Missing arena atmosphere layout: ${layout}`);
+  }
+  const layouts = new Set([...PILOT_LAYOUT_KEYS, ...arenaProfiles.map(({ layout }) => layout)]);
   const scenes = { scenes: keepEntries(original.scenes.scenes, ([key]) => layouts.has(key)) };
   // Menu hosts are data too: editor-only actions must not reappear in the public catalog.
   const menu = scenes.scenes.MenuScene;

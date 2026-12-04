@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zvonice · živé pozadí</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #051820; color: #d6edea; font: 14px system-ui, sans-serif; }
+    header, footer { min-height: 56px; padding: 6px 16px; display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+    header strong { font-family: Georgia, serif; margin-right: 12px; color: #efd5a2; font-size: 20px; }
+    button, select, label { min-height: 44px; border: 1px solid #416b72; border-radius: 8px; background: #0c2b36; color: inherit; padding: 10px 14px; cursor: pointer; font: inherit; }
+    button:hover, button:focus-visible { background: #174751; outline-color: #dfc58e; }
+    button[aria-pressed="true"] { background: #27504f; color: #ffdf9a; border-color: #bdad7f; }
+    button:disabled { opacity: .4; cursor: default; }
+    main { position: relative; width: min(100%, 1280px, calc((100vh - 120px) * 16 / 9)); aspect-ratio: 16 / 9; margin: auto; overflow: hidden; background: #020c13; }
+    #stage { position: absolute; inset: 0; }
+    canvas { display: block; }
+    #original { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+    [hidden] { display: none !important; }
+    output { color: #96b9bf; font-variant-numeric: tabular-nums; min-width: 180px; }
+    a { color: #aedbde; padding: 10px; }
+    @media (max-width: 700px) { header strong { width: 100%; text-align: center; } main { width: 100%; } header, footer { padding: 4px; } button { padding: 8px 10px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Zatopená zvonice</strong>
+    <button data-mode="motion" aria-pressed="true">Animace</button>
+    <button data-mode="clean" aria-pressed="false">Čistý podklad</button>
+    <button data-mode="original" aria-pressed="false">Původní malba</button>
+    <button id="pause" aria-pressed="false">Pozastavit</button>
+  </header>
+  <main aria-label="Náhled animované zvonice">
+    <div id="stage"></div>
+    <img id="original" src="/assets/images/underwater/bell-hub-open.webp" alt="Původní namalované pozadí" hidden>
+  </main>
+  <footer>
+    <label><input id="particles" type="checkbox" checked> Bubliny a částice</label>
+    <button id="ring">Zazvonit</button>
+    <button id="full">Celá obrazovka</button>
+    <output id="status" aria-live="off">Načítání…</output>
+    <a id="compare" href="./?room=lake">U draka</a>
+    <a href="./README.md">Dokumentace</a>
+  </footer>
+  <script type="module" src="./preview.ts"></script>
+</body>
+</html>

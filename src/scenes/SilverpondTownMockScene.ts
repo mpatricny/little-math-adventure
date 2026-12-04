@@ -13,6 +13,7 @@ import { getPlayerSpriteConfig } from '../utils/characterUtils';
 import { canEnterUnderwater } from '../systems/UnderwaterProgressSystem';
 import { MedievalActionButton } from '../ui/MedievalActionButton';
 import { recoverTownPlayers } from '../systems/TownRecoverySystem';
+import { SilverpondTownAtmosphere } from '../ui/SilverpondTownAtmosphere';
 
 type DoorConfig = {
     hostId: string;
@@ -72,6 +73,7 @@ const DOORS: DoorConfig[] = [
  * scene-editor data and saves remain compatible.
  */
 export class SilverpondTownMockScene extends Phaser.Scene {
+    atmosphere?: SilverpondTownAtmosphere;
     private sceneBuilder!: SceneBuilder;
     private player!: Phaser.GameObjects.Sprite;
     private walkingHud!: WalkingSceneHud;
@@ -95,6 +97,7 @@ export class SilverpondTownMockScene extends Phaser.Scene {
             this.scene.start('ZyxRocketInterludeScene');
             return;
         }
+        this.atmosphere = new SilverpondTownAtmosphere(this, this.sceneBuilder);
         const story = StorySystem.getInstance();
         if (story.getProgress().hasUnlockedSilverpond) {
             // Reaching this scene is the persistent regional checkpoint.

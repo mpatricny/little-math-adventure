@@ -34,6 +34,8 @@ import { waterArtwork } from '../ui/UnderwaterTheme';
 import type { WaterBox } from '../ui/UnderwaterTheme';
 import { UnderwaterHotspot, waterRipple, dissolveUnderwaterKelp } from '../ui/UnderwaterWorldFX';
 import { UnderwaterBellPuzzle } from '../ui/UnderwaterBellPuzzle';
+import { UnderwaterBellMotion } from '../ui/UnderwaterBellMotion';
+import { UnderwaterLivingBackdrop } from '../ui/UnderwaterLivingBackdrop';
 import { UnderwaterWordChest } from '../ui/UnderwaterWordChest';
 import { UnderwaterChestReward, type UnderwaterChestLoot } from '../ui/UnderwaterChestReward';
 import { UnderwaterCurrentPuzzle } from '../ui/UnderwaterCurrentPuzzle';
@@ -66,6 +68,8 @@ export class UnderwaterRoomScene extends Phaser.Scene {
     private party: Phaser.GameObjects.Container[] = [];
     private path: Array<{ x: number; y: number }> = [];
     bellPuzzle?: UnderwaterBellPuzzle;
+    livingBackdrop?: UnderwaterLivingBackdrop;
+    private bellMotion?: UnderwaterBellMotion;
     wordChest?: UnderwaterWordChest;
     currentPuzzle?: UnderwaterCurrentPuzzle;
     pumpPuzzle?: UnderwaterPumpPuzzle;
@@ -100,6 +104,8 @@ export class UnderwaterRoomScene extends Phaser.Scene {
         this.bellHotspot = undefined;
         this.guardianHotspot = undefined;
         this.bellLights = [];
+        this.bellMotion = undefined;
+        this.livingBackdrop = undefined;
         this.exits = [];
         this.mechanismHotspot = undefined;
         this.refreshChest = undefined;
@@ -323,6 +329,9 @@ export class UnderwaterRoomScene extends Phaser.Scene {
 
     private createWaterEffects(): void {
         const host = waterHost(this.builder, 'waterEffectsHost');
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        this.livingBackdrop = UnderwaterLivingBackdrop.create(this, this.builder, this.room.background, host) ?? undefined;
+        if (this.livingBackdrop) return;
         // Small pooled vector bubbles; no full-screen distortion over text or UI.
         for (let index = 0; index < 12; index++) {
             const x = host.x - host.width / 2 + (index * 109) % host.width;
@@ -368,6 +377,10 @@ export class UnderwaterRoomScene extends Phaser.Scene {
     }
 
     private refreshExits(): void {
+        const restored = this.progress().restoredMechanisms;
+        for (const arrival of this.room.arrivals ?? []) {
+            this.livingBackdrop?.setArrivalFlow(arrival.id, Boolean(restored?.includes(arrival.requiresMechanism)));
+        }
         this.exits.forEach(exit => {
             const enabled = canUseUnderwaterExit(this.player(), this.roomId, exit.id);
             const shown = !exit.blocker || this.progress().revealedPassages?.includes(`${this.roomId}:${exit.id}`);
@@ -611,6 +624,12 @@ export class UnderwaterRoomScene extends Phaser.Scene {
     }
 
     private createBellHub(): void {
+        const art = this.builder.get<Phaser.GameObjects.Image>('bellArtHost');
+        if (!art) throw new Error('Missing original underwater bell foreground');
+        const box = waterHost(this.builder, 'bellArtHost');
+        art.setScale(Math.min(box.width / art.width, box.height / art.height));
+        art.setData('waterArtwork', true);
+        this.bellMotion = new UnderwaterBellMotion(this, art);
         const seals = getUnderwaterSeals(this.player());
         this.createSeal('shellSealHost', 'shell', seals.includes('shell') && Boolean(this.progress().litHubSeals?.includes('shell')));
         this.createSeal('currentSealHost', 'current', seals.includes('current') && Boolean(this.progress().litHubSeals?.includes('current')));
@@ -647,6 +666,8 @@ export class UnderwaterRoomScene extends Phaser.Scene {
         const total = this.room.puzzle!.requiredNotes;
         if (notes >= total) {
             this.bellHotspot?.pulse();
+            this.bellMotion?.ring();
+            sfx(this, 'water.bell');
             const bell = waterHost(this.builder, 'bellHost');
             waterRipple(this, bell.x, bell.y, bell.depth);
             return;
@@ -667,7 +688,11 @@ export class UnderwaterRoomScene extends Phaser.Scene {
             onAnswer: (correct, evidence) => {
                 this.answerPuzzle(correct, evidence.assisted);
                 this.eachPlayer(player => recordUnderwaterPuzzleAttempt(player, correct, evidence.assisted));
-                if (correct) { this.bellLights[notes]?.setAlpha(1); sfx(this, 'water.bell'); }
+                if (correct) {
+                    this.bellLights[notes]?.setAlpha(1);
+                    this.bellMotion?.ring();
+                    sfx(this, 'water.bell');
+                }
                 this.refreshExits();
                 if (coop.isCoopActive()) coop.applyAndPersistMasteryProgress();
                 this.hud.refresh();
