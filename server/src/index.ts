@@ -7,7 +7,7 @@ import { ensurePlayerAccount } from './domain/playerAccounts.js';
 import { createLogger } from './logger.js';
 import { collectGameplay, gameplaySummary, resolveGameplayBrowser } from './domain/gameplay.js';
 import { createAnalyticsService } from './admin/routes.js';
-import { recordGoogleLogin } from './domain/analytics/ingest.js';
+import { recordAuthLogin } from './domain/analytics/ingest.js';
 import { recordCapabilities } from './domain/analytics/ingest.js';
 import { requireAppliedMigrations } from './db/preflight.js';
 import { familySaveStore, provisionFamily } from './domain/familySaves.js';
@@ -20,7 +20,7 @@ if (process.env.FAMILY_SAVE_GRANT) await provisionFamily(database, process.env.F
 await recordCapabilities(database,config.analytics?.collectionEnabled??false);
 const analytics = createAnalyticsService(database, config);
 const auth = config.auth ? createAuthService(config, config.auth, data =>
-  recordGoogleLogin(database, data, analytics.readAuthContext(data.headers))) : null;
+  recordAuthLogin(database, data, analytics.readAuthContext(data.headers))) : null;
 if (!auth) logger.info('auth.not_configured');
 const app = createApp({
   config,

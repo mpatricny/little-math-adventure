@@ -22,19 +22,24 @@ function annotationButton(api:AdminApi,type:'profile'|'session'|'visit',id:strin
     const error=el('p',undefined,'warning'),submit=el('button','Uložit');submit.type='submit';form.append(label,reason,f,t,error,submit,button('Zrušit',()=>dialog.close()));
     form.addEventListener('submit',async e=>{e.preventDefault();if(!!from.value!==!!to.value){error.textContent='Vyplň oba konce intervalu, nebo je nech prázdné.';return;}
         submit.disabled=true;try{await api.annotate({mutationId:createRecordId(),targetType:type,targetId:id,label:label.value,reason:reason.value,
-            ...(from.value?{from:new Date(from.value).toISOString(),to:new Date(to.value).toISOString()}: {})});dialog.close();onRefresh();}
+            ...(from.value?{from:new Date(from.value).toISOString(),to:new Date(to.value).toISOString()}: {})});dialog.close();
+            // A new annotation may exclude this detail from the current filters.
+            // Keep it visible so a successful save cannot look like a failed load.
+            const filters=new URLSearchParams(location.search);
+            if(filters.get('data')==='all'&&filters.get('learningActor')==='all')onRefresh();
+            else updateFilters({data:'all',learningActor:'all'});}
         catch(e){error.textContent=e instanceof Error?e.message:'Uložení se nezdařilo.';}finally{submit.disabled=false;}});
     dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();});}
 export async function renderPage(api:AdminApi,page:string,id:string|null,refresh:()=>void):Promise<HTMLElement>{
     const host=el('div',undefined,'page-content'),query=apiQuery();const tab=new URLSearchParams(location.search).get('tab')??'summary';
     const report=await api.report(id?`${page}/${encodeURIComponent(id)}`:page,query);const d=report.data;
     if(page==='sessions'&&id&&query.get('detailScope')==='whole'){query.set('from',report.meta.from);query.set('to',report.meta.to);query.delete('fromDay');query.delete('toDay');}
-    host.append(el('h1',id?({players:d.name??'Hráč',sessions:'Detail hraní',accounts:'Google účet',visits:'Detail návštěvy'}[page]??pageTitles[page]):pageTitles[page]));
+    host.append(el('h1',id?({players:d.name??'Hráč',sessions:'Detail hraní',accounts:'Účet rodiče',visits:'Detail návštěvy'}[page]??pageTitles[page]):pageTitles[page]));
     if(page==='overview'){
         const c=d.cards,previous=d.previous?.cards;host.append(cards([
             {title:'Návštěvnost',metric:c.visits,detail:`${number(c.visitors.value)} měřených návštěvníků`,path:'traffic'},
             {title:'Kliknutí na Hrát',metric:c.playClicks,detail:`Konverze ${percent(c.clickConversion.value)} (${c.clickConversion.numerator} / ${c.clickConversion.denominator} návštěv)`,path:'traffic'},
-            {title:'Google registrace',metric:c.registrations,detail:`Celkem ${number(c.accounts.value)} Google účtů`,path:'accounts'},
+            {title:'Registrace',metric:c.registrations,detail:`Celkem ${number(c.accounts.value)} účtů`,path:'accounts'},
             {title:'Aktivní hráči',metric:c.activePlayers,detail:`Nových ${number(c.newPlayers.value)} · celkem ${number(c.players.value)} profilů`,path:'players'},
             {title:'Hraní',metric:c.sessions,detail:`Aktivní čas ${duration(c.gameTime.value)} · medián ${duration(c.medianGameTime.value)}`,path:'sessions'},
             {title:'Příklady',metric:c.attempts,detail:`První správnost ${percent(c.accuracy.value)} (${c.accuracy.samples?Math.round(c.accuracy.value*c.accuracy.samples/100):0}/${c.accuracy.samples??0}) · medián ${duration(c.medianResponseTime.value)}`,path:'players'},
@@ -42,7 +47,7 @@ export async function renderPage(api:AdminApi,page:string,id:string|null,refresh
         if(d.previous)host.append(el('p',`Srovnání se stejně dlouhým obdobím ${date(d.previous.from)} – ${date(d.previous.to)}. Dnešní den je neúplný.`,'muted'));
         const charts=el('div',undefined,'two-column');charts.append(chart('Návštěvy a kliknutí',d.daily,[['visits','Návštěvy'],['playClicks','Kliknutí']]),chart('Hráči a příklady',d.daily,[['activePlayers','Hráči'],['attempts','Příklady']]));host.append(charts);
         const funnel=table(['Krok návštěvy','Počet','Z předchozího kroku'],d.funnel.map((s:any,i:number)=>[link(s.step,'traffic',{stage:s.filter}),number(s.value),i===0?'100 %':d.funnel[i-1].value?percent(100*s.value/d.funnel[i-1].value):'–']));
-        const pair=el('div',undefined,'two-column');pair.append(panel('Od webu k první odpovědi',funnel,el('p',`Přímé vstupy do hry: ${d.directGameVisits}. Google není podmínkou hraní.`,'muted')),
+        const pair=el('div',undefined,'two-column');pair.append(panel('Od webu k první odpovědi',funnel,el('p',`Přímé vstupy do hry: ${d.directGameVisits}. Přihlášení není podmínkou hraní.`,'muted')),
             panel('Poslední zaznamenaná místa',table(['Místo','Sezení'],Object.entries(d.lastLocations).map(([key,v])=>[link(locationName(key),'sessions',{region:null,location:key}),String(v)]))));host.append(pair,panel('Posledních deset hraní',sessionRows(d.recentSessions)));
     }else if(page==='traffic'&&!id){
         host.append(cards([{title:'Návštěvy',metric:{value:d.measured?d.visits:null,status:d.measured?'measured':'unavailable',unit:'count'},detail:'Měřené, nikoli všichni lidé'},
@@ -75,7 +80,7 @@ export async function renderPage(api:AdminApi,page:string,id:string|null,refresh
                 table(['Kapitola','Stav'],Object.entries(d.state?.mathStats?.masteryData?.subAtoms??{}).map(([key,value]:[string,any])=>[skillName(key),status(value.state)])),
                 el('p',`Snímek: zařízení ${d.stateSource.deviceId??'neznámé'}, revize ${d.stateSource.revision??'neznámá'}, uložení ${date(d.stateSource.clientSavedAt)}, přijato ${date(d.stateSource.receivedAt)}.`,'muted')),
             panel('Identita a vazby',el('p',`${d.sourceCopies} kopií profilu · ${status(d.identityStatus)} · ${d.linkedAccounts.length} rodičovských účtů`),
-                table(['Google účet'],d.linkedAccountDetails.map((a:any)=>[link(a.email,'accounts/'+encodeURIComponent(a.id))])),
+                table(['Účet rodiče'],d.linkedAccountDetails.map((a:any)=>[link(a.email,'accounts/'+encodeURIComponent(a.id))])),
                 table(['Zařízení','Revize','Uloženo','Přijato','Úroveň'],d.sourceStates.map((s:any)=>[s.deviceId??'Nezaznamenáno',s.revision,date(s.clientSavedAt),date(s.receivedAt),s.level]))),panel('Poslední hraní',sessionRows(d.sessions.slice(-5))));}
     }else if(page==='sessions'&&!id){host.append(el('p',`${d.summary.sessions} sezení · aktivní čas ${duration(d.summary.activeTimeMs)} · medián ${duration(d.summary.medianTimeMs)} · ${d.summary.withErrors} se zaznamenanou chybou.`),panel('Herní sezení',sessionRows(d.items),pager(d,next)));}
     else if(page==='sessions'&&id){host.append(el('p',`${date(d.startedAt)} → ${date(d.endedAt)} · ${status(d.status)} · ${d.mode==='coop'?'Co-op':'Solo'} · ${d.release}`),
@@ -98,12 +103,12 @@ export async function renderPage(api:AdminApi,page:string,id:string|null,refresh
             panel('Poslední události',timeline(d.timeline.slice(-8))));}
     }else if(page==='visits'&&id){host.append(el('p',`${date(d.startedAt)} · ${d.device} · ${d.referrer||'Přímá návštěva'}`),annotationButton(api,'visit',id,refresh),
         panel('Návštěva',el('p',`Čas na webu ${duration(d.activeTimeMs)} · ${d.pageViews} otevřených stránek · ${d.playClicks} kliknutí Hrát`),...d.sessions.map((s:string)=>link('Otevřít hraní','sessions/'+encodeURIComponent(s)))),panel('Události',timeline(d.timeline)));
-    }else if(page==='accounts'&&!id){const count=(value:number)=>({value,status:'measured' as const,unit:'count' as const});host.append(el('p','Anonymní prohlížeč není Google účet. Opakované přihlášení není nová registrace.','muted'),
-        cards([{title:'Nové Google registrace',metric:count(d.newRegistrations),detail:'Za vybrané období'},
-            {title:'Google účty celkem',metric:count(d.totalAccounts),detail:`${d.linkedPlayers} propojených herních profilů`},
+    }else if(page==='accounts'&&!id){const count=(value:number)=>({value,status:'measured' as const,unit:'count' as const});host.append(el('p','Anonymní prohlížeč není účet rodiče. Opakované přihlášení není nová registrace.','muted'),
+        cards([{title:'Nové registrace',metric:count(d.newRegistrations),detail:'Za vybrané období'},
+            {title:'Účty rodičů celkem',metric:count(d.totalAccounts),detail:`${d.linkedPlayers} propojených herních profilů`},
             {title:'Účty s hraním',metric:count(d.activeAccounts),detail:`${d.unlinkedAccounts} účtů bez propojeného hráče`}]),
         chart('Registrace po dnech',d.daily,[['registrations','Registrace']]),
-        panel('Google účty',table(['Účet','Registrace','Poslední potvrzený login','Herní profily','Poslední hraní'],d.items.map((a:any)=>[link(a.email,'accounts/'+encodeURIComponent(a.id)),date(a.registeredAt),date(a.lastLoginAt),a.profiles.map((p:any)=>p.name).join(', ')||'Bez propojení',date(a.lastActivityAt)])),pager(d,next)));
+        panel('Účty rodičů',table(['Účet','Registrace','Poslední potvrzený login','Herní profily','Poslední hraní'],d.items.map((a:any)=>[link(a.email,'accounts/'+encodeURIComponent(a.id)),date(a.registeredAt),date(a.lastLoginAt),a.profiles.map((p:any)=>p.name).join(', ')||'Bez propojení',date(a.lastActivityAt)])),pager(d,next)));
     }else if(page==='accounts'&&id)host.append(panel(d.email,el('p',`Registrace ${date(d.registeredAt)} · poslední login ${date(d.lastLoginAt)}`),
         table(['Propojený hráč'],d.profiles.map((p:any)=>[link(p.name,'players/'+p.id)]))));
     else if(page==='data-quality'){

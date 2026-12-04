@@ -29,10 +29,15 @@ async function gameDocument(request, env) {
 }
 
 async function landingDocument(request, env) {
-  return withDocumentHeaders(
+  const response = withDocumentHeaders(
     await env.ASSETS.fetch(remapRequest(request, '/landing.html')),
     env.APP_RELEASE,
   );
+  if (new URL(request.url).searchParams.has('auth') || new URL(request.url).searchParams.has('token')) {
+    response.headers.set('Referrer-Policy', 'no-referrer');
+    response.headers.set('Cache-Control', 'private, no-store');
+  }
+  return response;
 }
 
 async function proxyApi(request, env, fetcher) {
@@ -50,6 +55,7 @@ async function proxyApi(request, env, fetcher) {
   }));
   const responseHeaders = new Headers(response.headers);
   responseHeaders.set('Cache-Control', 'no-store');
+  if (incomingUrl.pathname.startsWith('/api/auth/')) responseHeaders.set('Referrer-Policy', 'no-referrer');
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,

@@ -19,15 +19,24 @@ const environmentSchema = databaseSchema.extend({
 const authSchema = z.object({
   BETTER_AUTH_URL: z.string().url(),
   BETTER_AUTH_SECRET: z.string().min(32),
-  GOOGLE_CLIENT_ID: z.string().min(1),
-  GOOGLE_CLIENT_SECRET: z.string().min(1),
+  GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+  GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
 });
+
+const mailSchema = z.object({
+  AHASEND_ACCOUNT_ID: z.uuid(),
+  AHASEND_API_KEY: z.string().min(1),
+  AUTH_EMAIL_FROM: z.email(),
+});
+
+export interface AuthEmailConfig { accountId: string; apiKey: string; from: string }
 
 export interface AuthConfig {
   authBaseUrl: string;
   authSecret: string;
-  googleClientId: string;
-  googleClientSecret: string;
+  googleClientId?: string;
+  googleClientSecret?: string;
+  email?: AuthEmailConfig;
 }
 
 export interface AppConfig {
@@ -64,9 +73,13 @@ function loadAuthConfig(environment: NodeJS.ProcessEnv): AuthConfig | null {
   // The public base URL may already be provisioned before OAuth credentials.
   // Once any credential is supplied, require the complete valid set.
   const credentialKeys = ['BETTER_AUTH_SECRET', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'];
-  if (!credentialKeys.some(key => environment[key] !== undefined)) return null;
+  const emailEnabled = z.enum(['true','false']).optional().parse(environment.EMAIL_AUTH_ENABLED) === 'true';
+  if (!emailEnabled && !credentialKeys.some(key => environment[key] !== undefined)) return null;
 
   const parsed = authSchema.parse(environment);
+  if (!!parsed.GOOGLE_CLIENT_ID !== !!parsed.GOOGLE_CLIENT_SECRET
+      || (!parsed.GOOGLE_CLIENT_ID && !emailEnabled)) throw new Error('Complete Google credentials or enabled email auth are required');
+  const email = emailEnabled ? mailSchema.parse(environment) : null;
   const authBaseUrl = new URL(parsed.BETTER_AUTH_URL);
   if (authBaseUrl.origin !== parsed.BETTER_AUTH_URL) {
     throw new Error('BETTER_AUTH_URL must be an origin without a path');
@@ -75,8 +88,10 @@ function loadAuthConfig(environment: NodeJS.ProcessEnv): AuthConfig | null {
   return {
     authBaseUrl: authBaseUrl.origin,
     authSecret: parsed.BETTER_AUTH_SECRET,
-    googleClientId: parsed.GOOGLE_CLIENT_ID,
-    googleClientSecret: parsed.GOOGLE_CLIENT_SECRET,
+    ...(parsed.GOOGLE_CLIENT_ID&&parsed.GOOGLE_CLIENT_SECRET ? {
+      googleClientId: parsed.GOOGLE_CLIENT_ID, googleClientSecret: parsed.GOOGLE_CLIENT_SECRET,
+    } : {}),
+    ...(email ? {email:{accountId:email.AHASEND_ACCOUNT_ID,apiKey:email.AHASEND_API_KEY,from:email.AUTH_EMAIL_FROM}} : {}),
   };
 }
 
@@ -92,7 +107,7 @@ export function loadConfig(environment: NodeJS.ProcessEnv = process.env): AppCon
     logLevel: parsed.LOG_LEVEL,
     analytics: {
       adminEnabled: environment.ANALYTICS_ADMIN_ENABLED === 'true',
-      collectionEnabled: environment.ANALYTICS_COLLECTION_ENABLED === 'true',
+      collectionEnabled: z.enum(['true','false']).default('true').parse(environment.ANALYTICS_COLLECTION_ENABLED) === 'true',
       adminSubjects: new Set((environment.ADMIN_GOOGLE_SUBJECTS ?? '').split(',').map(s => s.trim()).filter(Boolean)),
       bootstrapEmail: environment.ADMIN_BOOTSTRAP_EMAIL?.trim().toLowerCase() || null,
     },

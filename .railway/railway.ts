@@ -28,6 +28,14 @@ export default defineRailway(context => {
       BETTER_AUTH_SECRET: preserve(),
       GOOGLE_CLIENT_ID: preserve(),
       GOOGLE_CLIENT_SECRET: preserve(),
+      EMAIL_AUTH_ENABLED: preserve(),
+      AHASEND_ACCOUNT_ID: preserve(),
+      AHASEND_API_KEY: preserve(),
+      AUTH_EMAIL_FROM: preserve(),
+      ANALYTICS_COLLECTION_ENABLED: preserve(),
+      ANALYTICS_ADMIN_ENABLED: preserve(),
+      ADMIN_BOOTSTRAP_EMAIL: preserve(),
+      ADMIN_GOOGLE_SUBJECTS: preserve(),
       BETTER_AUTH_URL: production ? 'https://cislokraj.cz' : 'http://localhost:8002',
       CORS_ORIGINS: production
         ? 'https://cislokraj.cz,https://www.cislokraj.cz'

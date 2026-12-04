@@ -53,9 +53,12 @@ async function dataset(db:Database):Promise<Dataset> {
       FROM analytics_profile_links l JOIN gameplay_profiles p USING(account_id,profile_id)
       LEFT JOIN LATERAL (SELECT * FROM gameplay_progress g WHERE g.account_id=p.account_id AND g.profile_id=p.profile_id
         ORDER BY CASE WHEN client_saved_at<=received_at+interval '5 minutes' THEN client_saved_at END DESC NULLS LAST,received_at DESC LIMIT 1) s ON true`;
-    const accounts=await tx`SELECT a.account_id AS subject,min(a.created_at) AS registered_at,min(u.email) AS email,min(u.id) AS auth_user_id,
-      (SELECT i.account_id FROM account_identities i WHERE i.provider='google' AND i.provider_subject=a.account_id) AS parent_id
-      FROM "account" a JOIN "user" u ON u.id=a.user_id WHERE a.provider_id='google' GROUP BY a.account_id`;
+    const accounts=await tx`SELECT COALESCE(g.account_id,'email:'||u.id) AS subject,u.created_at AS registered_at,u.email,u.id AS auth_user_id,
+      COALESCE((SELECT i.account_id FROM account_identities i WHERE i.provider='auth' AND i.provider_subject=u.id),
+        (SELECT i.account_id FROM account_identities i WHERE i.provider='google' AND i.provider_subject=g.account_id),
+        (SELECT i.account_id FROM account_identities i WHERE i.provider='email' AND i.provider_subject=u.id)) AS parent_id
+      FROM "user" u LEFT JOIN LATERAL (SELECT account_id FROM "account" WHERE user_id=u.id AND provider_id='google' ORDER BY created_at LIMIT 1) g ON true
+      WHERE g.account_id IS NOT NULL OR (u.email_verified AND EXISTS(SELECT 1 FROM "account" WHERE user_id=u.id AND provider_id='credential'))`;
     const annotations=await tx`SELECT * FROM analytics_effective_annotations`;
     const issues=await tx`SELECT * FROM analytics_issues ORDER BY last_seen_at DESC`;
     const coverage=await tx`SELECT * FROM analytics_capabilities ORDER BY changed_at`;
@@ -220,7 +223,8 @@ export async function analyticsReport(db:Database,f:ReportFilter,resource:string
   const registered=ds.accounts.map(a=>{
     const linked=allProfiles.filter(p=>p.linkedAccounts.includes(a.parent_id)),own=rows.filter(r=>linked.some(p=>p.id===r.profileId)&&inPeriod(r.occurredAt,f)&&includeData(r.test,f));
     return {id:a.subject,email:String(a.email).replace(/^(.{1,2}).*(@.*)$/,'$1•••$2'),
-      registeredAt:iso(a.registered_at),lastLoginAt:ds.auth.filter(x=>x.provider_subject===a.subject&&x.kind==='google_login').at(-1)?.occurred_at??null,
+      registeredAt:iso(a.registered_at),lastLoginAt:ds.auth.filter(x=>(x.provider_subject===a.subject&&x.kind==='google_login')
+        || (x.provider_subject===`email:${a.auth_user_id}`&&x.kind==='email_login')).at(-1)?.occurred_at??null,
       profiles:linked.map(p=>({id:p.id,name:p.name})),parentId:a.parent_id??null,activeInPeriod:own.length>0,
       lastActivityAt:linked.map(p=>p.lastActivityAt).filter((t):t is string=>t!==null).sort().at(-1)??null};
   });
@@ -236,7 +240,7 @@ export async function analyticsReport(db:Database,f:ReportFilter,resource:string
       ...(rows.some(a=>a.clockQuality==='uncertain')?['Některé časy odpovědí jsou nejisté. Nezahrnují se do mediánu rychlosti.']:[]),
       ...(events.some(e=>e.kind==='coverage_gap')?['Některá zařízení hlásí mezeru v místní frontě. Souhrny nemusí obsahovat všechny jejich události.']:[]),
       ...(['accounts','data-quality','annotations'].includes(resource.split('/')[0]!)&&Object.entries(f).some(([k,v])=>v&&['profile','session','participant','skill','region','mode','device','release','search','result','assistance','state','location','stage'].includes(k))?
-        ['Herní filtry na této stránce nemění technický audit ani registrace Google. Používají se jen v herních přehledech.']:[]),
+        ['Herní filtry na této stránce nemění technický audit ani registrace účtů. Používají se jen v herních přehledech.']:[]),
       ...(f.search&&!resource.startsWith('players')?['Vyhledávání přezdívky se používá v seznamu hráčů, ne v návštěvnosti nebo počtech sezení.']:[])]};
   const measured=(cap:string)=>ds.coverage.some(c=>c.capability===cap&&c.enabled&&ms(c.changed_at)<Date.parse(f.to))||events.some(e=>ms(e.occurredAt)<Date.parse(f.to)&&(cap==='web'?e.kind==='page_view':e.kind==='play_started'));
   const partial=(cap:string)=>{const history=ds.coverage.filter(c=>c.capability===cap),atStart=history.filter(c=>ms(c.changed_at)<=Date.parse(f.from)).at(-1);

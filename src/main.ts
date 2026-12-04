@@ -13,7 +13,8 @@ import { isControllerMode, isTvMode } from './remote/remoteMode';
 import { startGameplaySync } from './telemetry/GameplaySync';
 import { SaveSystem } from './systems/SaveSystem';
 import { startLocalPlayTime } from './systems/LocalPlayTimeRuntime';
-import { analytics, startAnalytics, measurementAllowed } from './telemetry/AnalyticsClient';
+import { analytics, startAnalytics } from './telemetry/AnalyticsClient';
+import { observeProgress } from './telemetry/SceneTelemetry';
 
 if (isControllerMode()) {
     mountRemoteControllerApp();
@@ -134,8 +135,8 @@ async function startGame(): Promise<void> {
         Array.from({ length: 8 }, (_, slot) => ({ slot, save: SaveSystem.load(slot) }))
             .filter((entry): entry is { slot: number; save: SaveSlotData } => entry.save !== null);
     let stopGameplaySync=()=>{};
-    const updateSync=()=>{stopGameplaySync();stopGameplaySync=measurementAllowed()&&analytics()?.isEnabled()?startGameplaySync(readSaves):()=>{};};
-    updateSync();window.addEventListener('cislokraj-measurement-changed',updateSync);window.addEventListener('cislokraj-analytics-config-changed',updateSync);
+    const updateSync=()=>{stopGameplaySync();stopGameplaySync=analytics()?.isEnabled()?startGameplaySync(readSaves,observeProgress):()=>{};};
+    updateSync();window.addEventListener('cislokraj-analytics-config-changed',updateSync);
 
     const forceCanvasRenderer = new URLSearchParams(window.location.search).get('renderer') === 'canvas';
     const config: Phaser.Types.Core.GameConfig = {
@@ -171,7 +172,7 @@ async function startGame(): Promise<void> {
     setupMobilePause(game);
     setupRendererRecovery(game);
     game.events.once(Phaser.Core.Events.DESTROY, destroyGameAudio);
-    game.events.once(Phaser.Core.Events.DESTROY,()=>{stopFamilySaves();stopLocalPlayTime();stopDevSaveSync();stopGameplaySync();stopAnalytics();window.removeEventListener('cislokraj-measurement-changed',updateSync);
+    game.events.once(Phaser.Core.Events.DESTROY,()=>{stopFamilySaves();stopLocalPlayTime();stopDevSaveSync();stopGameplaySync();stopAnalytics();
         window.removeEventListener('cislokraj-analytics-config-changed',updateSync);
         window.removeEventListener('error',reportError);window.removeEventListener('unhandledrejection',reportError);});
     if (DEV_TOOLS_ENABLED) (globalThis as any).__LITTLE_MATH_GAME__ = game;

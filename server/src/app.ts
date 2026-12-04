@@ -57,7 +57,7 @@ export function createApp({
     logger.info('request.completed', {
       requestId,
       method: context.req.method,
-      path: context.req.path,
+      path: context.req.path.replace(/^(\/api\/auth\/reset-password)\/[^/]+$/, '$1/:token'),
       status: context.res.status,
       durationMs: Math.round((performance.now() - startedAt) * 100) / 100,
     });
@@ -90,6 +90,11 @@ export function createApp({
   });
 
   app.get('/v1/version', context => context.json({ release: config.appRelease }));
+
+  app.get('/v1/auth/config', context => {
+    context.header('Cache-Control', 'no-store');
+    return context.json({google:!!config.auth?.googleClientId,email:!!config.auth?.email});
+  });
 
   app.get('/v1/me', async context => {
     context.header('Cache-Control', 'private, no-store');

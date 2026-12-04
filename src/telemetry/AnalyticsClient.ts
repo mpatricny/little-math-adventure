@@ -4,11 +4,6 @@ import { openGameplayStore, type GameplayStore } from './GameplayStore';
 import { openAnalyticsStore, type AnalyticsStore } from './AnalyticsStore';
 import { ActivityClock } from './ActivityClock';
 
-const consentKey='cislokraj-analytics-permission-v1';
-export function measurementAllowed(){try{return JSON.parse(localStorage.getItem(consentKey)??'null')?.allowed===true;}catch{return false;}}
-export function measurementSince(){try{return Number(JSON.parse(localStorage.getItem(consentKey)??'null')?.since??Infinity);}catch{return Infinity;}}
-export function setMeasurementAllowed(allowed:boolean){try{localStorage.setItem(consentKey,JSON.stringify({allowed,since:Date.now()}));}catch{}
-    window.dispatchEvent(new Event('cislokraj-measurement-changed'));}
 export type GameContext={profileId:string;role:'A'|'B';scene:string;slot:number;name:string;participants:Participant[]};
 export class AnalyticsClient {
     readonly clock=new ActivityClock(); readonly runId=gameplayId(); readonly tabId=gameplayId();
@@ -24,19 +19,16 @@ export class AnalyticsClient {
     constructor(private surface:'web'|'game',private release=import.meta.env.VITE_APP_RELEASE??'development'){}
     private track<T>(p:Promise<T>):Promise<T>{this.pendingTasks.add(p);void p.finally(()=>this.pendingTasks.delete(p)).catch(()=>{});return p;}
     start(){
-        const refresh=()=>void this.refresh();
-        window.addEventListener('cislokraj-measurement-changed',refresh);window.addEventListener('storage',this.onStorage);
         window.addEventListener('online',this.onOnline);window.addEventListener('pagehide',this.onPageHide);
         document.addEventListener('visibilitychange',this.onVisibility);document.addEventListener('pointerdown',this.onInput,{passive:true});
         document.addEventListener('keydown',this.onInput,{passive:true});
         this.timer=window.setInterval(()=>this.tick(),1000);void this.refresh();
-        return ()=>{this.disposed=true;clearInterval(this.timer);window.removeEventListener('cislokraj-measurement-changed',refresh);
-            window.removeEventListener('storage',this.onStorage);window.removeEventListener('online',this.onOnline);window.removeEventListener('pagehide',this.onPageHide);
+        return ()=>{this.disposed=true;clearInterval(this.timer);
+            window.removeEventListener('online',this.onOnline);window.removeEventListener('pagehide',this.onPageHide);
             document.removeEventListener('visibilitychange',this.onVisibility);document.removeEventListener('pointerdown',this.onInput);document.removeEventListener('keydown',this.onInput);
             this.end('destroy');void Promise.allSettled([...this.pendingTasks]).then(()=>{this.store?.close();this.gameplay?.close();});};
     }
-    private onStorage=(e:StorageEvent)=>{if(e.key===consentKey)void this.refresh();};
-    private onOnline=()=>{this.retryAt=0;this.failures=0;if(!measurementAllowed())this.clearAuthContext();void this.flush();};
+    private onOnline=()=>{this.retryAt=0;this.failures=0;void this.refresh().then(()=>this.flush());};
     private onInput=()=>{this.lastInput=Date.now();if(this.enabled&&this.visitId)this.touchVisit();};
     private onPageHide=()=>{
         this.tick();this.flushWindows();let tab='';try{tab=sessionStorage.getItem('cislokraj-play-lease-key')??'';if(this.sessionId)sessionStorage.setItem('cislokraj-play-resume-run',this.runId);}catch{}
@@ -50,23 +42,16 @@ export class AnalyticsClient {
     };
     private async refresh(){
         if(this.disposed)return;
-        if(!measurementAllowed()){
-            if(this.enabled)this.clearAuthContext();
-            this.generation++;this.enabled=false;this.windows=[];this.sessionId=undefined;this.sessionKey='';
-            await Promise.allSettled([...this.pendingTasks]);await this.store?.clear();await this.gameplay?.clearPending?.();return;
-        }
         if(this.enabled)return;
         if(this.ready)return this.ready;
-        this.ready=this.initialize().catch(()=>{}).finally(()=>{this.ready=undefined;});return this.ready;
+        this.ready=this.initialize().catch(()=>{this.retryAt=Date.now()+5000;}).finally(()=>{this.ready=undefined;});return this.ready;
     }
     private async initialize(){
-        const response=await fetch('/v1/analytics/config',{cache:'no-store',signal:AbortSignal.timeout(5000)}).catch(()=>null);
-        let config:any=null;if(response?.ok)config=await response.json();
-        // Last permitted configuration enables already-authorized offline play only.
-        if(config){try{localStorage.setItem('cislokraj-analytics-config',JSON.stringify(config));}catch{}}
-        else try{config=JSON.parse(localStorage.getItem('cislokraj-analytics-config')??'null');}catch{}
-        if(!config?.enabled||!measurementAllowed()||this.disposed)return;
+        // Pilot measurement starts automatically, including on a first offline visit.
+        // A missing API response or an obsolete browser permission must never lose answers.
+        // Server maintenance can defer uploads; the durable local queue remains intact.
         this.store??=await openAnalyticsStore();this.gameplay??=await openGameplayStore();
+        if(this.disposed)return;
         const now=Date.now();this.visitorId=await this.store.updateMeta<string>('visitorId',v=>v??gameplayId());
         const visit=await this.store.updateMeta<{id:string;lastInput:number}>('visit',v=>v&&now-v.lastInput<analyticsTiming.sessionGapMs?v:{id:gameplayId(),lastInput:now});
         this.visitId=visit.id;this.enabled=true;this.lastInput=now;
@@ -85,7 +70,7 @@ export class AnalyticsClient {
         if(v&&now-v.lastInput>=analyticsTiming.sessionGapMs)this.visitId=gameplayId();
         return {id:this.visitId,lastInput:now};}).catch(()=>{});}
     emit(kind:EventKind,payload:Record<string,unknown>,profileId?:string,encounterRunId?:string,dedupeKey?:string){
-        if(!this.enabled||!measurementAllowed()||!this.store)return;
+        if(!this.enabled||!this.store)return;
         if(['client_error','asset_error','save_error'].includes(kind)){
             const key=`${kind}:${payload.scene}:${payload.fingerprint}`,now=Date.now();
             if(now-(this.errorWindows.get(key)??0)<60_000)return;
@@ -95,7 +80,7 @@ export class AnalyticsClient {
             seq:this.seq++,occurredAt:Date.now(),monotonicMs:performance.now(),sourceRelease:this.release,payload,
             ...(this.sessionId?{playSessionId:this.sessionId}:{}),...((profileId??this.context?.profileId)?{profileId:profileId??this.context?.profileId}:{}),...(encounterRunId?{encounterRunId}:{})};
         const store=this.store,generation=this.generation,roster=this.context?JSON.stringify(this.context.participants):'';
-        const save=()=>{if(generation!==this.generation||!this.enabled||!measurementAllowed())return;
+        const save=()=>{if(generation!==this.generation||!this.enabled)return;
             if(!event.playSessionId&&roster&&roster===this.sessionKey)event.playSessionId=this.sessionId;
             return store.put(event,dedupeKey);};
         // Scene creation may finish before its lease transaction. Preserve occurrence time/order,
@@ -113,7 +98,7 @@ export class AnalyticsClient {
     }
     whenSessionReady(){return this.beginning;}
     sessionFor(participants:Participant[]){return this.sessionKey===JSON.stringify(participants)?this.sessionId:undefined;}
-    isEnabled(){return this.enabled&&measurementAllowed();}
+    isEnabled(){return this.enabled;}
     async persist(){await Promise.allSettled([...this.pendingTasks]);}
     private async beginLease(context:GameContext,generation:number){
         if(generation!==this.generation||!this.enabled||!this.store)return;
@@ -126,7 +111,7 @@ export class AnalyticsClient {
             // A simultaneous cloned tab may share sessionStorage, but cannot take an active run's lease.
             const resume=old&&!old.ended&&old.key===key&&now-old.last<analyticsTiming.sessionGapMs&&(old.released||old.run===resumeRun||now-old.last>30_000);
             return {id:resume?old.id:gameplayId(),key,run:runId,last:now,ended:false,resumed:!!resume,...(resume?{previousRunId:old.run}:{})};});
-        if(generation!==this.generation||!this.enabled||!measurementAllowed())return;
+        if(generation!==this.generation||!this.enabled)return;
         this.sessionId=lease.id;this.sessionKey=key;this.clock.sample(Date.now(),performance.now(),this.state());
         try{sessionStorage.setItem('cislokraj-play-lease-key',tabKey);}catch{}
         this.emit(lease.resumed?'play_resumed':'play_started',{mode:context.participants.length===2?'coop':'solo',participants:context.participants,tabId:this.tabId,
@@ -149,7 +134,8 @@ export class AnalyticsClient {
         this.surface==='web'&&Date.now()-this.lastInput<analyticsTiming.webIdleMs?'web-active':'paused';}
     private tick(){
         const now=Date.now();
-        const window=this.clock.sample(now,performance.now(),this.state());if(!this.enabled)return;
+        const window=this.clock.sample(now,performance.now(),this.state());
+        if(!this.enabled){if(!this.disposed&&now>=this.retryAt)void this.refresh();return;}
         if(window&&!['hidden','paused'].includes(window.state)){window.uncertain=window.state==='game-active'&&now-this.lastInput>=analyticsTiming.uncertainMs;const last=this.windows.at(-1);
             if(last&&last.state===window.state&&last.uncertain===window.uncertain&&last.end===window.start&&last.durationMs+window.durationMs<60_000){last.end=window.end;last.durationMs+=window.durationMs;last.cumulativeMs=window.cumulativeMs;}
             else this.windows.push(window);}
@@ -159,12 +145,13 @@ export class AnalyticsClient {
     }
     private lastFlush=0;
     private flushWindows(){for(const w of this.windows)this.emit('activity_window',w);this.windows=[];}
-    async queueAnswer(profile:CapturedGameplay,attempt:GameplayAttempt){if(!this.enabled||!measurementAllowed()||!this.gameplay)return;
-        await this.track(this.gameplay.enqueueAttempt!(profile,attempt));void this.flush();}
+    async queueAnswer(profile:CapturedGameplay,attempt:GameplayAttempt){if(!this.enabled||!this.gameplay)return;
+        try{await this.track(this.gameplay.enqueueAttempt!(profile,attempt));void this.flush();}
+        catch(error){this.dropped++;throw error;}}
     async linkAnswer(profileId:string,presentationId:string,legacyEventKey:string){if(!this.enabled||!this.store)return;
         await this.track(this.store.addLink(profileId,{presentationId,legacyEventKey}));void this.flush();}
     private clearAuthContext(){void fetch('/v1/analytics/auth-context',{method:'DELETE',credentials:'include',keepalive:true}).catch(()=>{});this.authContextAt=0;this.authContextVisit='';}
-    async authContext(){if(!this.enabled||!measurementAllowed()||!this.gameplay||this.linkingAuth||
+    async authContext(){if(!this.enabled||!this.gameplay||this.linkingAuth||
         this.authContextVisit===this.visitId&&Date.now()-this.authContextAt<600_000)return;
         this.linkingAuth=true;const visit=this.visitId;
         try{const token=await this.gameplay.browserToken(),response=await fetch('/v1/analytics/auth-context',{method:'POST',credentials:'include',keepalive:true,
@@ -172,10 +159,10 @@ export class AnalyticsClient {
             if(response.ok){if(!this.isEnabled())this.clearAuthContext();else{this.authContextAt=Date.now();this.authContextVisit=visit;}}}
         catch{}finally{this.linkingAuth=false;}}
     async flush(keepalive=false){
-        if(!this.enabled||!measurementAllowed()||this.disposed||!this.store||!this.gameplay||this.flushing||Date.now()<this.retryAt)return;
+        if(!this.enabled||this.disposed||!this.store||!this.gameplay||this.flushing||Date.now()<this.retryAt)return;
         this.flushing=true;
         try {
-            await Promise.allSettled([...this.pendingTasks]);if(!this.enabled||!measurementAllowed())return;
+            await Promise.allSettled([...this.pendingTasks]);if(!this.enabled)return;
             const headers={'Content-Type':'application/json',Authorization:`Bearer ${await this.gameplay.browserToken()}`};
             const post=async(path:string,body:unknown)=>fetch(path,{method:'POST',credentials:'include',headers,body:JSON.stringify(body),
                 keepalive:keepalive&&JSON.stringify(body).length<60_000,signal:AbortSignal.timeout(8000)});
@@ -185,7 +172,7 @@ export class AnalyticsClient {
             const identity=await post('/v1/gameplay/session',{deviceId:await this.gameplay.deviceId()});checked(identity);
             const {accountId}=await identity.json();
             for(const profile of await this.gameplay.profiles()){
-                const pending=await this.gameplay.pending(profile.id),attempts=pending.filter(a=>!!a.details.observation&&a.timestamp>=measurementSince());
+                const pending=await this.gameplay.pending(profile.id),attempts=pending.filter(a=>!!a.details.observation);
                 const links=await this.store.pendingLinks(profile.id);if(!attempts.length&&!links.length)continue;
                 if(!await this.gameplay.bind(profile.id,accountId))continue;
                 const response=await post('/v1/gameplay/batch',{version:2,accountId,profileId:profile.id,deviceId:await this.gameplay.deviceId(),

@@ -2,8 +2,7 @@ import type { SaveSlotData } from '../types';
 import { captureGameplay, type CapturedGameplay } from './gameplayData';
 import { observeGameplaySaves } from './gameplayBridge';
 import { openGameplayStore, type GameplayStore } from './GameplayStore';
-import { analytics, measurementAllowed, measurementSince } from './AnalyticsClient';
-import { observeProgress } from './SceneTelemetry';
+import { analytics } from './AnalyticsClient';
 
 export class GameplaySync {
     private busy = false;
@@ -72,29 +71,29 @@ export class GameplaySync {
 }
 
 /** Starts once per game, survives scene changes, and never blocks local/offline play. */
-export function startGameplaySync(readSaves: () => Array<{ slot: number; save: SaveSlotData }>): () => void {
+export function startGameplaySync(readSaves: () => Array<{ slot: number; save: SaveSlotData }>,
+    observeProgress: (save: SaveSlotData) => void = () => {}): () => void {
     let disposed = false;
     let sync: GameplaySync | undefined;
     let store: GameplayStore | undefined;
     const ready = openGameplayStore().then(async value => {
         store = value;
-        await value.discardUnpermitted?.(measurementSince());
         sync = new GameplaySync(value, import.meta.env.VITE_APP_RELEASE ?? 'development');
         return sync;
     });
     const capture = (slot: number, save: SaveSlotData) => {
-        if(!measurementAllowed()||!analytics()?.isEnabled())return;
+        if(!analytics()?.isEnabled())return;
         observeProgress(save);
         const snapshot = captureGameplay(slot, save); // Copy before gameplay mutates its objects.
-        snapshot.attempts=snapshot.attempts.filter(a=>!!a.details.observation&&a.timestamp>=measurementSince());
+        snapshot.attempts=snapshot.attempts.filter(a=>!!a.details.observation);
         void ready.then(client => client.capture(snapshot)).catch(() => {
             console.warn('[GameplaySync] Local queue unavailable; saved progress will be retried on restart');
         });
     };
     observeGameplaySaves(capture);
     for (const entry of readSaves()) capture(entry.slot, entry.save);
-    void ready.then(client => disposed || !measurementAllowed() || !analytics()?.isEnabled() ? undefined : client.flush()).catch(() => {});
-    const flush = () => { if (!disposed&&measurementAllowed()&&analytics()?.isEnabled()) void sync?.flush(); };
+    void ready.then(client => disposed || !analytics()?.isEnabled() ? undefined : client.flush()).catch(() => {});
+    const flush = () => { if (!disposed&&analytics()?.isEnabled()) void sync?.flush(); };
     const wake = () => { sync?.wake(); flush(); };
     const timer = window.setInterval(flush, 5000);
     window.addEventListener('online', wake);

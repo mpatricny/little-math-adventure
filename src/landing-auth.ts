@@ -1,6 +1,8 @@
 import { signOutGoogle, startGoogleSignIn } from './auth/googleAuth';
 import { analytics } from './telemetry/AnalyticsClient';
 import './telemetry/landingMeasurement';
+import { authMethods, type AuthMethods } from './auth/emailAuth';
+import { ParentAccountDialog } from './auth/ParentAccountDialog';
 
 const root = document.querySelector<HTMLElement>('[data-auth-root]');
 const signInButton = root?.querySelector<HTMLButtonElement>('[data-auth-sign-in]');
@@ -8,18 +10,22 @@ const signInLabel = root?.querySelector<HTMLElement>('[data-auth-label]');
 const signedInPanel = root?.querySelector<HTMLElement>('[data-auth-ready]');
 const signOutButton = root?.querySelector<HTMLButtonElement>('[data-auth-sign-out]');
 const message = root?.querySelector<HTMLElement>('[data-auth-message]');
+const emailButton=root?.querySelector<HTMLButtonElement>('[data-auth-email]');
+let methods:AuthMethods={google:true,email:false};
+let dialog:ParentAccountDialog|undefined;
 
 function setAnonymous(messageText?: string): void {
   if (!root || !signInButton || !signInLabel || !signedInPanel || !message) return;
   root.hidden = false;
   root.dataset.authState = 'anonymous';
-  signInButton.hidden = false;
+  signInButton.hidden = !methods.google;
   signInButton.disabled = false;
   signInLabel.textContent = 'Přihlásit se přes Google';
   signedInPanel.hidden = true;
   message.hidden = false;
   message.textContent = messageText
-    ?? 'Přihlášení vytvoří účet pro budoucí ukládání postupu na více zařízeních.';
+    ?? 'Účet pro rodiče. Jméno dítěte zvolíte ve hře.';
+  if(emailButton)emailButton.hidden=!methods.email;
 }
 
 function setAuthenticated(): void {
@@ -27,6 +33,7 @@ function setAuthenticated(): void {
   root.hidden = false;
   root.dataset.authState = 'authenticated';
   signInButton.hidden = true;
+  if(emailButton)emailButton.hidden=true;
   signedInPanel.hidden = false;
   message.hidden = true;
 }
@@ -88,4 +95,19 @@ signOutButton?.addEventListener('click', async () => {
   }
 });
 
-void refreshSession();
+emailButton?.addEventListener('click',()=>dialog?.open());
+async function initializeAccount(){
+  methods=await authMethods().catch(()=>({google:true,email:false}));
+  if(methods.email)dialog=new ParentAccountDialog(methods,refreshSession);
+  const query=new URLSearchParams(location.search),mode=query.get('auth'),token=query.get('token'),error=query.get('error');
+  // A password-reset token must not linger in browser URLs or leak via referrers.
+  if(mode||token){query.delete('auth');query.delete('token');query.delete('error');
+    history.replaceState(null,'',location.pathname+(query.size?'?'+query.toString():'')+location.hash);}
+  await refreshSession();
+  if(mode==='reset'&&dialog){
+    dialog.open(token&&!error?'reset':'forgot',token??'');
+    if(error)dialog.callbackMessage('Odkaz už neplatí. Vyžádejte si nový.',false);
+  }else if(mode==='verified'&&dialog){dialog.open(error?'verify':'login');dialog.callbackMessage(error?'Ověření se nepodařilo. Vyžádejte si nový odkaz.':'E-mail je ověřený. Přihlaste se.',!error);}
+  else if(mode==='login')dialog?.open();
+}
+void initializeAccount();

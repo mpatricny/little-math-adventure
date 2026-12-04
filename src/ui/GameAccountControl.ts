@@ -5,6 +5,9 @@ import signOutMark from './assets/sign-out.svg';
 import fontLicense from './assets/GoogleSans-OFL.txt?url';
 import './GameAccountControl.css';
 import { analytics } from '../telemetry/AnalyticsClient';
+import { authMethods, type AuthMethods } from '../auth/emailAuth';
+import { ParentAccountDialog } from '../auth/ParentAccountDialog';
+import parentMark from './assets/parent-account.svg';
 
 /** Optional account access; local play and saves never depend on the identity server. */
 export class GameAccountControl {
@@ -19,11 +22,13 @@ export class GameAccountControl {
     private session: GoogleSessionState = 'unavailable';
     private busy = false;
     private disposed = false;
+    private methods:AuthMethods={google:true,email:false};
+    private parentDialog:ParentAccountDialog|undefined;
 
     constructor(scene: Phaser.Scene, host: { x: number; y: number; width: number; height: number; depth: number }) {
         this.root.className = 'game-account';
         this.root.dataset.fontLicense = fontLicense;
-        this.root.setAttribute('aria-label', 'Google účet');
+        this.root.setAttribute('aria-label', 'Účet rodiče');
         this.root.style.width = `${host.width}px`;
         this.root.style.height = `${host.height}px`;
 
@@ -62,8 +67,8 @@ export class GameAccountControl {
         if (this.disposed) return;
         this.root.dataset.authState = this.busy ? 'loading' : this.session;
         this.button.disabled = this.busy || this.session === 'unavailable';
-        this.mark.src = this.session === 'authenticated' ? signOutMark : googleMark;
-        this.label.textContent = this.session === 'authenticated' ? 'Odhlásit' : 'Pokračovat přes Google';
+        this.mark.src = this.session === 'authenticated' ? signOutMark : this.methods.email ? parentMark : googleMark;
+        this.label.textContent = this.session === 'authenticated' ? 'Odhlásit' : this.methods.email ? 'Účet rodiče' : 'Pokračovat přes Google';
         this.status.textContent = message || (this.busy ? '…'
             : this.session === 'authenticated' ? '✓ Přihlášeno'
                 : this.session === 'unavailable' ? 'Není dostupné' : '');
@@ -76,7 +81,8 @@ export class GameAccountControl {
         this.busy = true;
         this.render();
         try {
-            this.session = await getGoogleSession(this.requestController.signal);
+            const [session,methods]=await Promise.all([getGoogleSession(this.requestController.signal),authMethods().catch(()=>this.methods)]);
+            this.session=session;this.methods=methods;
         } catch {
             this.session = 'unavailable';
         } finally {
@@ -98,6 +104,11 @@ export class GameAccountControl {
                 this.render();
                 return;
             }
+            if(this.methods.email){
+                this.busy=false;this.render();
+                this.parentDialog??=new ParentAccountDialog(this.methods,async()=>{await this.refresh();},'/hra/');
+                this.parentDialog.open();return;
+            }
                 void analytics()?.authContext();
             const url = await startGoogleSignIn('/hra/', this.requestController.signal);
             if (!this.disposed) window.location.assign(url);
@@ -112,6 +123,7 @@ export class GameAccountControl {
         if (this.disposed) return;
         this.disposed = true;
         this.requestController.abort();
+        this.parentDialog?.destroy();
         window.removeEventListener('focus', this.onFocus);
         window.removeEventListener('online', this.onFocus);
         this.root.remove();

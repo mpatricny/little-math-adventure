@@ -112,3 +112,10 @@ export async function recordGoogleLogin(db:Database, data:{sessionId:string;user
     VALUES(${randomUUID()},'google_login',${`session:${data.sessionId}`},${account.account_id},${visit?.scope??null},${visit?.id??null},${data.occurredAt})
     ON CONFLICT(source_key) DO NOTHING`;
 }
+
+export async function recordAuthLogin(db:Database,data:{sessionId:string;userId:string;occurredAt:Date;provider:'google'|'email'},visit?:{scope:string;id:string}) {
+  if(data.provider==='google')return recordGoogleLogin(db,data,visit);
+  await db`INSERT INTO analytics_auth_activity(id,kind,source_key,provider_subject,visit_scope_id,visit_id,occurred_at)
+    VALUES(${randomUUID()},'email_login',${`session:${data.sessionId}`},${`email:${data.userId}`},${visit?.scope??null},${visit?.id??null},${data.occurredAt})
+    ON CONFLICT(source_key) DO NOTHING`;
+}

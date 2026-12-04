@@ -27,6 +27,16 @@ function fakeAssets() {
 }
 
 describe('Cloudflare pilot routing', () => {
+  it('never caches or forwards an email return token as a referrer',async()=>{
+    const env={ASSETS:fakeAssets(),APP_RELEASE:'test',API_ORIGIN:'https://api.cislokraj.cz'};
+    const response=await handleRequest(new Request('https://cislokraj.cz/?auth=reset&token=test-only-token'),env);
+    assert.equal(response.headers.get('referrer-policy'),'no-referrer');
+    assert.equal(response.headers.get('cache-control'),'private, no-store');
+    const redirect=await handleRequest(new Request('https://cislokraj.cz/api/auth/reset-password/test-only-token'),env,
+      async()=>Response.redirect('https://cislokraj.cz/?auth=reset&token=test-only-token',302));
+    assert.equal(redirect.headers.get('referrer-policy'),'no-referrer');
+    assert.equal(redirect.headers.get('cache-control'),'no-store');
+  });
   it('serves only recognized admin documents with no-store; missing JS stays 404',async()=>{
     const env={ASSETS:fakeAssets(),APP_RELEASE:'test'};
     for(const path of ['/admin/','/admin/players/profile-id','/admin/sessions/scope:session','/admin/traffic']){

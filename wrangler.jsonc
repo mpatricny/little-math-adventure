@@ -6,16 +6,33 @@
   "workers_dev": true,
   "preview_urls": true,
   "vars": {
-    "APP_RELEASE": "pilot-0.1.15",
+    "APP_RELEASE": "pilot-0.1.16",
     "API_ORIGIN": "https://api.cislokraj.cz"
   },
   "assets": {
     "directory": "./dist/pilot",
     "binding": "ASSETS",
-    "run_worker_first": ["/", "/hra", "/hra/*", "/admin", "/admin.html", "/admin/*", "/api/*", "/v1/*"]
+    "run_worker_first": [
+      "/",
+      "/hra",
+      "/hra/*",
+      "/admin",
+      "/admin.html",
+      "/admin/*",
+      "/api/*",
+      "/v1/*"
+    ]
   },
   "routes": [
-    { "pattern": "cislokraj.cz", "zone_name": "cislokraj.cz", "custom_domain": true },
-    { "pattern": "www.cislokraj.cz", "zone_name": "cislokraj.cz", "custom_domain": true }
+    {
+      "pattern": "cislokraj.cz",
+      "zone_name": "cislokraj.cz",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.cislokraj.cz",
+      "zone_name": "cislokraj.cz",
+      "custom_domain": true
+    }
   ]
 }

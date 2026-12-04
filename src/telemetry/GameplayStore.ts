@@ -14,7 +14,6 @@ export interface GameplayStore {
     acknowledge(profileId: string, revision: number, keys: string[]): Promise<void>;
     enqueueAttempt?(profile: CapturedGameplay, attempt: GameplayAttempt): Promise<void>;
     clearPending?(): Promise<void>;
-    discardUnpermitted?(since: number): Promise<void>;
     quarantine?(profileId:string,keys:string[],reason:string):Promise<void>;
     close(): void;
 }
@@ -41,12 +40,6 @@ export async function openGameplayStore(): Promise<GameplayStore> {
     const db = await result(request);
     db.onversionchange = () => db.close();
     return {
-        async discardUnpermitted(since) {
-            const tx=db.transaction('events','readwrite'),done=finished(tx),events=tx.objectStore('events');
-            const records=await result(events.getAll()) as StoredAttempt[];
-            for(const record of records)if(record.sent===0&&(!record.details.observation||record.timestamp<since))events.delete(record.id);
-            await done;
-        },
         async enqueueAttempt(snapshot,attempt) {
             const tx=db.transaction(['profiles','events'],'readwrite'),done=finished(tx),profiles=tx.objectStore('profiles'),events=tx.objectStore('events');
             const prior=await result(profiles.get(snapshot.id)) as PendingProfile|undefined;
