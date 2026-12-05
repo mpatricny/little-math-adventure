@@ -43,7 +43,10 @@ describe('underwater authored visual layout', () => {
     it('keeps room touch targets distinct and inside the viewport', () => {
         for (const room of [data.scenes.UnderwaterShallows, data.scenes.UnderwaterBellHub, data.scenes.UnderwaterReedGarden, data.scenes.UnderwaterSunkenCanal,
             data.scenes.UnderwaterShellShrine, data.scenes.UnderwaterCurrentChamber]) {
-            const controls = room.elements.filter(e => /^(exit|restHost$|bellAction|branch)/.test(e.id));
+            // Marker and blocker hosts are layers of the same navigation action,
+            // not additional neighboring controls.
+            const controls = room.elements.filter(e => /^(exit|restHost$|bellAction|branch)/.test(e.id)
+                && !/(Marker|Blocker|Kelp|Cross|Pearl[1-4])Host$/.test(e.id));
             for (const control of controls) {
                 expect(inside(control, { id: 'viewport', x: 640, y: 360, width: 1280, height: 720 })).toBe(true);
                 expect(control.height).toBeGreaterThanOrEqual(70);

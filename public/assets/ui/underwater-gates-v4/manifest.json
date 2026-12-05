@@ -1,0 +1,236 @@
+{
+  "reference": "docs/design-drafts/playtest-mathoria-padani-voda/voda-v4-detail/reference.json",
+  "gates": [
+    {
+      "id": "01-vrak-podpalubi",
+      "roomId": "sp_post_wreck",
+      "exitId": "hold",
+      "layout": "UnderwaterPostWreck",
+      "host": "exitHoldKelpHost",
+      "texture": "underwater-gate-01-vrak-podpalubi-v4",
+      "crop": {
+        "left": 656,
+        "top": 264,
+        "width": 240,
+        "height": 304
+      },
+      "file": "01-vrak-podpalubi.png",
+      "sha256": "62031cb73d8f65d1c4903eef53a917f15a5849ad1de83d70488f7f16dc7fa857",
+      "referenceSha256": "1033b8b2512a4bea60ca971dde035a78ebaae9e839e3f3ebe69967756b6d2308"
+    },
+    {
+      "id": "02-melcina-zvonice",
+      "roomId": "sp_shallows",
+      "exitId": "bell",
+      "layout": "UnderwaterShallows",
+      "host": "exitRightKelpHost",
+      "texture": "underwater-gate-02-melcina-zvonice-v4",
+      "crop": {
+        "left": 832,
+        "top": 200,
+        "width": 288,
+        "height": 320
+      },
+      "file": "02-melcina-zvonice.png",
+      "sha256": "346ff41e735af9f152298dcb5beaf648400a3887cf9bb90a39658110777c71b8",
+      "referenceSha256": "014bdfe66d96a65c078c29d171c89cc623e071f0f4ee4dfc083c8357f1aa6c7c",
+      "reference": "docs/design-drafts/playtest-mathoria-padani-voda/voda-v4-shallows-light-v2/reference.json"
+    },
+    {
+      "id": "03-zvonice-zahrada",
+      "roomId": "sp_bell_hub",
+      "exitId": "garden",
+      "layout": "UnderwaterBellHub",
+      "host": "exitGardenKelpHost",
+      "texture": "underwater-gate-03-zvonice-zahrada-v4",
+      "crop": {
+        "left": 528,
+        "top": 160,
+        "width": 256,
+        "height": 384
+      },
+      "file": "03-zvonice-zahrada.png",
+      "sha256": "dd789a4125968b05d3c88247f61d42e52681136c1cae9436719e10979fe47015",
+      "referenceSha256": "378c11c05b92f6c08cd571d5f2b38f3c815a7fc50c359048ab48c7dc3ba13162"
+    },
+    {
+      "id": "04-zvonice-kanal",
+      "roomId": "sp_bell_hub",
+      "exitId": "canal",
+      "layout": "UnderwaterBellHub",
+      "host": "branchRightKelpHost",
+      "texture": "underwater-gate-04-zvonice-kanal-v4",
+      "crop": {
+        "left": 976,
+        "top": 232,
+        "width": 256,
+        "height": 320
+      },
+      "file": "04-zvonice-kanal.png",
+      "sha256": "a3f200878efe459bc469464dcc2db7a98a2f385b1611c1852083ad14e01a4304",
+      "referenceSha256": "5fd8149b68d5de75ef8a2e56d5cf8b1e2a3f30e8850faeb3997d536d96af5fd5"
+    },
+    {
+      "id": "05-zvonice-hlubiny",
+      "roomId": "sp_bell_hub",
+      "exitId": "depths",
+      "layout": "UnderwaterBellHub",
+      "host": "exitDepthsKelpHost",
+      "texture": "underwater-gate-05-zvonice-hlubiny-v4",
+      "crop": {
+        "left": 328,
+        "top": 272,
+        "width": 192,
+        "height": 256
+      },
+      "file": "05-zvonice-hlubiny.png",
+      "sha256": "d57b5ad29b7c886ae1819cecd1d36cd04dffaf0d0b2a794257c188ee73d3c114",
+      "referenceSha256": "63d7b42cc0275dec2299eaa35ad67cc5a9fa63b449bcbb16ce72862b17e3e28f"
+    },
+    {
+      "id": "06-zahrada-vrak",
+      "roomId": "sp_reed_garden",
+      "exitId": "canal",
+      "layout": "UnderwaterReedGarden",
+      "host": "exitRightKelpHost",
+      "texture": "underwater-gate-06-zahrada-vrak-v4",
+      "crop": {
+        "left": 1024,
+        "top": 256,
+        "width": 256,
+        "height": 320
+      },
+      "file": "06-zahrada-vrak.png",
+      "sha256": "d72c448b61cb4d33ada30843aa878b43f9cacb1bc5a76308b9408f20bab2e55c",
+      "referenceSha256": "e313726c239065519778d348af24b55811aad360f5d85d16c5a578b687990bc5"
+    },
+    {
+      "id": "07-zahrada-svatyne",
+      "roomId": "sp_reed_garden",
+      "exitId": "shrine",
+      "layout": "UnderwaterReedGarden",
+      "host": "exitShrineKelpHost",
+      "texture": "underwater-gate-07-zahrada-svatyne-v4",
+      "crop": {
+        "left": 544,
+        "top": 264,
+        "width": 192,
+        "height": 240
+      },
+      "file": "07-zahrada-svatyne.png",
+      "sha256": "fbd1a56f898b65b7b658a5aede6a407d7dbe74af92edcec5616dc8708c32fe95",
+      "referenceSha256": "d92aca6de68e67ce17a64df8ccc177680fc3623c50bc8299ea828d5c4421d20b"
+    },
+    {
+      "id": "08-kanal-vrak",
+      "roomId": "sp_sunken_canal",
+      "exitId": "garden",
+      "layout": "UnderwaterSunkenCanal",
+      "host": "exitRightKelpHost",
+      "texture": "underwater-gate-08-kanal-vrak-v4",
+      "crop": {
+        "left": 1000,
+        "top": 256,
+        "width": 256,
+        "height": 320
+      },
+      "file": "08-kanal-vrak.png",
+      "sha256": "a1fbd117e948640d9548664cd54ca3d30f65d94cbc578b9a49bd4461af261625",
+      "referenceSha256": "33b48aa821aab312517350fe1ede5097f32f669ec97e95038d4160e02f649bb7"
+    },
+    {
+      "id": "09-kanal-komora",
+      "roomId": "sp_sunken_canal",
+      "exitId": "chamber",
+      "layout": "UnderwaterSunkenCanal",
+      "host": "exitChamberKelpHost",
+      "texture": "underwater-gate-09-kanal-komora-v4",
+      "crop": {
+        "left": 784,
+        "top": 248,
+        "width": 224,
+        "height": 256
+      },
+      "file": "09-kanal-komora.png",
+      "sha256": "f287ec95683b05f07f0ad8a15fee64679db0dc1a9534e1a156d4259a5c902a85",
+      "referenceSha256": "e95ca3c287b2a88a6ee035bf424bfcfcbdcf59344fb04c64584e27ada2c42f6e"
+    },
+    {
+      "id": "10-svatyne-navrat",
+      "roomId": "sp_shell_shrine",
+      "exitId": "bell-shortcut",
+      "layout": "UnderwaterShellShrine",
+      "host": "exitReturnKelpHost",
+      "texture": "underwater-gate-10-svatyne-navrat-v4",
+      "crop": {
+        "left": 1072,
+        "top": 248,
+        "width": 208,
+        "height": 320
+      },
+      "file": "10-svatyne-navrat.png",
+      "sha256": "13dbb068c599f1e82e7ea10a9452001e4d6c80f8fb29cbb56fc689d69e5e3f69",
+      "referenceSha256": "e9fd84d98b9c0a9708f27980dd5d33851a8d1905ae1f8622cc4a85bea7483501"
+    },
+    {
+      "id": "11-komora-navrat",
+      "roomId": "sp_current_chamber",
+      "exitId": "bell-shortcut",
+      "layout": "UnderwaterCurrentChamber",
+      "host": "exitReturnKelpHost",
+      "texture": "underwater-gate-11-komora-navrat-v4",
+      "crop": {
+        "left": 1040,
+        "top": 248,
+        "width": 240,
+        "height": 320
+      },
+      "file": "11-komora-navrat.png",
+      "sha256": "8f788c48d1e16c8ef348ec57e786f65485b987fdc7f6b3c00253af8586d0bbd3",
+      "referenceSha256": "693fb1f8aaef2826a60552bee1f1848d3c21ba819b9c0cf471ab756ee894ebaa"
+    },
+    {
+      "id": "12-hlubiny-srdce",
+      "roomId": "sp_depth_gate",
+      "exitId": "heart",
+      "layout": "UnderwaterDepthGate",
+      "host": "exitHeartKelpHost",
+      "texture": "underwater-gate-12-hlubiny-srdce-v4",
+      "crop": {
+        "left": 912,
+        "top": 96,
+        "width": 368,
+        "height": 464
+      },
+      "file": "12-hlubiny-srdce.png",
+      "sha256": "a6fc61059367c7bc05497dcc1366ef88af7961548e98fe057bde673f45402a74",
+      "referenceSha256": "ed34baf90192dcfff58132dd787cf740cd40b238c1664e20373b8aac1d694c52"
+    }
+  ],
+  "bell": {
+    "files": [
+      "bell-open-patch.png",
+      "bell-foreground.png",
+      "03-zvonice-zahrada.png"
+    ],
+    "pivot": {
+      "x": 128,
+      "y": 110
+    },
+    "maximumChannelDifference": 0,
+    "assets": [
+      {
+        "file": "bell-open-patch.png",
+        "sha256": "c76965a74e50c0dd4f155b9e6da590ccd0e1630eafe3131a12e5761eaf155194"
+      },
+      {
+        "file": "bell-foreground.png",
+        "sha256": "ea5df2c193544a27230cf7d481e633add2075efac95be92aff9e9ea17feb749c"
+      },
+      {
+        "file": "03-zvonice-zahrada.png",
+        "sha256": "dd789a4125968b05d3c88247f61d42e52681136c1cae9436719e10979fe47015"
+      }
+    ]
+  }
+}

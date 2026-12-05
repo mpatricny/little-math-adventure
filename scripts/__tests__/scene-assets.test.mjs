@@ -8,6 +8,35 @@ import { collectSceneAssets, sceneAssetsPlugin } from '../scene-assets.mjs';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const manifest = collectSceneAssets(root);
 
+test('underwater cold entry includes every idle/active waymark and the real crossed kelp', () => {
+    for (const icon of ['hand', 'replay', 'sword', 'heart']) {
+        for (const state of ['normal', 'active']) {
+            assert.ok(manifest.UnderwaterRoomScene.includes(`underwater-waymark-${icon}-${state}-v2`));
+        }
+    }
+    for (const layer of ['arrow-normal', 'arrow-active', 'pearl-normal', 'pearl-active']) {
+        assert.ok(manifest.UnderwaterRoomScene.includes(`underwater-waymark-${layer}-v2`));
+    }
+    const gates = JSON.parse(readFileSync(new URL('../../public/assets/ui/underwater-gates-v4/manifest.json', import.meta.url), 'utf8'));
+    for (const gate of gates.gates) assert.ok(manifest.UnderwaterRoomScene.includes(gate.texture), gate.id);
+    for (const key of ['underwater-bell-open-patch-v4', 'underwater-bell-foreground-v4'])
+        assert.ok(manifest.UnderwaterRoomScene.includes(key), key);
+    assert.ok(!manifest.UnderwaterRoomScene.includes('underwater-waymark-kelp-fill-v2'));
+    assert.ok(!manifest.UnderwaterRoomScene.includes('underwater-waymark-kelp-cross-v2'));
+    assert.ok(manifest.UnderwaterRoomScene.includes('underwater-waymark-garden-shell-v1'));
+    assert.ok(!manifest.GuildScene.some(key => key.startsWith('underwater-waymark-')));
+});
+
+test('battle and guild ship every reusable combat status and exam state', () => {
+    for (const scene of ['BattleScene', 'GuildScene']) {
+        for (const suffix of ['hero','hero-active','sword','sword-active','shield','paw','threat',
+            'slot-empty','slot-current','slot-ok','slot-quick','slot-miss','seal','link','parchment-patch',
+            'exam-empty','exam-current','exam-ok','exam-miss','exam-parchment-patch','numbers']) {
+            assert.ok(manifest[scene].includes(`combat-status-${suffix}-v3`), `${scene}: ${suffix}`);
+        }
+    }
+});
+
 test('catacomb entry and trial preload their shared frames and illustrated locks', () => {
     for (const key of ['mathboard-plaque-v4', 'mathboard-answer-v4', 'catacomb-painted-door-closed', 'catacomb-crafted-paw-active', 'catacomb-crafted-module']) {
         assert.ok(manifest.CatacombTrialScene.includes(key), key);
@@ -65,6 +94,31 @@ test('progress checks do not pull the forest boss or catacomb fox into walking H
     }
     assert.ok(!manifest.CatacombTrialScene.includes('rune-fox-sheet'));
     assert.ok(manifest.GuardianLairScene.includes('spritesheet--38--sheet'));
+});
+
+test('naming an enemy in wording or rules does not make every battle preload it', () => {
+    // Who fights is resolved from the encounter when a scene starts. Arena announcements and the like
+    // choose their words by enemy id; that must not carry an enemy's sheets into every arena, battle
+    // and victory. The shared slime atlas is the renderer's own stand-in for missing art and stays.
+    const data = name => JSON.parse(readFileSync(new URL(`../../public/assets/data/${name}`, import.meta.url), 'utf8'));
+    const motions = [];
+    const collect = value => {
+        if (!value || typeof value !== 'object') return;
+        for (const [name, child] of Object.entries(value)) {
+            if (child?.texture) motions.push([name, child.texture]); else collect(child);
+        }
+    };
+    collect(data('animations.json'));
+    const enemies = data('enemies.json');
+    assert.ok(enemies.some(enemy => enemy.id === 'purple_demon'));
+    for (const enemy of enemies) {
+        const sheets = new Set([enemy.spriteKey, ...motions
+            .filter(([name]) => enemy.animPrefix && name.startsWith(`${enemy.animPrefix}-`)).map(([, texture]) => texture)]);
+        sheets.delete('slime-sheet');
+        for (const scene of ['ArenaScene', 'BattleScene', 'VictoryScene']) {
+            for (const sheet of sheets) assert.ok(!manifest[scene].includes(sheet), `${scene} always loads ${sheet} of ${enemy.id}`);
+        }
+    }
 });
 
 test('the first Silverpond transition prepares town art without decoding every underwater creature', () => {
@@ -126,5 +180,17 @@ test('every guide entry point preloads the shared confirmation and picture frame
     assert.ok(manifest.CrashSiteScene.includes('991bb46f-0417-4c22-8e3e-04cea0a3079a'));
     for (const scene of ['SilverpondGuildMockScene', 'SilverpondFairyRewardScene', 'UnderwaterRoomScene']) {
         assert.ok(manifest[scene].includes('silverpond-fairy-action-normal'), scene);
+    }
+});
+
+test('cold victory and its pilot forecast include the same copper sprite frame as the shop', () => {
+    assert.ok(manifest.VictoryScene.includes('shop-coins-sheet'));
+    const audio = JSON.parse(readFileSync(new URL('../../public/assets/data/audio.json', import.meta.url), 'utf8'));
+    const spoken = collectSceneAssets(root, undefined, Object.keys(audio.assets));
+    for (const id of Object.keys(audio.assets).filter(id => id.startsWith('vo.mathoria.round.') || id.startsWith('vo.mathoria.foe.'))) {
+        assert.ok(spoken.ArenaScene.includes(id), `ArenaScene: ${id}`);
+    }
+    for (const id of Object.keys(audio.assets).filter(id => id.startsWith('vo.mathoria.reward.') || id.startsWith('vo.mathoria.progress.'))) {
+        assert.ok(spoken.VictoryScene.includes(id), `VictoryScene: ${id}`);
     }
 });

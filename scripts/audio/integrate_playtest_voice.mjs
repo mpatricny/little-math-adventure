@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 import { createHash } from 'node:crypto';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const phase = process.argv[2] ?? 'playtest';
-if (!['playtest', 'story'].includes(phase)) throw new Error('Supported voice phase: playtest or story');
+if (!['playtest', 'story', 'mathoria'].includes(phase)) throw new Error('Unsupported voice phase: ' + phase);
 const reportPath = path.join(root, 'docs/audio/elevenlabs-generated.json');
 const report = JSON.parse(await fs.readFile(reportPath, 'utf8'));
 const manifestPath = path.join(root, 'public/assets/data/audio.json');

@@ -19,6 +19,8 @@
     "test:pilot-content": "node --test scripts/__tests__/pilot-content.test.mjs",
     "test:landing": "node scripts/check-landing.mjs",
     "test:game-account": "node scripts/check-game-account.mjs",
+    "test:parent-account:db": "server/node_modules/.bin/tsx --test server/src/authEmail.test.ts server/src/authEmail.integration.test.ts",
+    "test:parent-account:browser": "server/node_modules/.bin/tsx scripts/check-parent-account.mts",
     "test:auth-contract": "server/node_modules/.bin/tsx --test scripts/__tests__/google-auth-contract.test.ts",
     "test:gameplay-sync": "server/node_modules/.bin/tsx scripts/check-gameplay-sync.mts",
     "test:analytics:fast": "server/node_modules/.bin/tsx --test scripts/__tests__/analytics-core.test.ts scripts/__tests__/google-auth-contract.test.ts && node --test infra/cloudflare/worker.test.mjs scripts/__tests__/offline-build.test.mjs scripts/__tests__/offline-worker.test.mjs",

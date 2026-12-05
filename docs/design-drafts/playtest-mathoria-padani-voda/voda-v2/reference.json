@@ -1,0 +1,29 @@
+{
+  "version": "voda-v2",
+  "date": "2026-11-30",
+  "status": "approved-for-implementation",
+  "authorApproval": {
+    "date": "2026-12-01",
+    "quote": "dobře, takhle by to šlo, můžeš to zapojit"
+  },
+  "files": [
+    {
+      "file": "zahrada-zavrena.png",
+      "source": "/Users/datamole/.codex/generated_images/01a21c61-2863-7953-b0a8-c14334c4c8e2/exec-82907bb9-4f90-4a42-acfb-6d0ab39197af.png",
+      "title": "Řasy a kříže, ruka vedle mušle",
+      "sha256": "d6f375dd81943ec4b72d9716a339d45f2f6c03119e93ca2ba1971bedad6dd6cd"
+    },
+    {
+      "file": "zahrada-otevrena.png",
+      "source": "/Users/datamole/.codex/generated_images/01a21c61-2863-7953-b0a8-c14334c4c8e2/exec-35bd3d9b-c259-4cbf-adb4-223a1bf4c036.png",
+      "title": "Rovná středová cesta, opakování vedle mušle",
+      "sha256": "cd7201ec193d29d5acb37eba474729c395a030f63e14693300a00d2e2c09d854"
+    },
+    {
+      "file": "kanal-bez-ikon-truhel.png",
+      "source": "/Users/datamole/.codex/generated_images/01a21c61-2863-7953-b0a8-c14334c4c8e2/exec-8eca35fb-7a31-4d26-92cb-d6611903963e.png",
+      "title": "Truhla bez ikony a správný směr perel",
+      "sha256": "0f156e86c1c7b7321799c2002fb68b59d70174699f5757c0007c65ba62c4297a"
+    }
+  ]
+}

@@ -22,7 +22,7 @@ async function resume(page: Page, coop: boolean, expected: string) {
     else {
         await page.evaluate(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.MenuScene.scene.start('SaveSlotScene'));
         await waitForScene(page, 'SaveSlotScene');
-        await page.evaluate(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.SaveSlotScene.onPlayClicked());
+        await page.evaluate(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.SaveSlotScene.onLoadClicked());
         await waitForScene(page, expected);
     }
 }

@@ -4,6 +4,10 @@ import type { Page, CDPSession } from 'playwright/test';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
+// The tablet runs tap with a finger, so the spec asks for a touch screen itself instead of
+// relying on the one config that happens to provide it.
+test.use({ hasTouch: true });
+
 const out = path.resolve(__dirname, '../../artifacts/catacomb-left-review');
 async function frame(page: Page) {
     await page.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));

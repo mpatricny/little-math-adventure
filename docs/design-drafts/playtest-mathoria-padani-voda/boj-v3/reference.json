@@ -1,0 +1,899 @@
+{
+  "datum": "2026-11-30",
+  "verze": 3,
+  "stav": "obrazy bez meče schváleny autorem 30. listopadu 2026",
+  "stavySMecem": "Nové pořadí k potvrzení je v ../mec-v4/reference.json.",
+  "platno": [
+    1280,
+    720
+  ],
+  "navrhy": [
+    {
+      "soubor": "stavy/utok-1.webp",
+      "vahaUloh": [
+        1
+      ],
+      "zdroje": [
+        "player"
+      ],
+      "odpovedi": [],
+      "zarezy": [
+        "current"
+      ],
+      "vysledek": null,
+      "indexOtazky": 0,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640,
+      "osaY": 123,
+      "sha256": "cc34652b4685f6f1eb9f8a0a78752d37a2b7965d983297a595adfda09b676e7d"
+    },
+    {
+      "soubor": "stavy/utok-1-vysledek.webp",
+      "vahaUloh": [
+        1
+      ],
+      "zdroje": [
+        "player"
+      ],
+      "odpovedi": [
+        true
+      ],
+      "zarezy": [
+        "ok"
+      ],
+      "vysledek": 1,
+      "indexOtazky": 0,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640,
+      "osaY": 123,
+      "sha256": "d0c2c7b3592ec61dc113387d85c59e509d285674ed7f737f533b345624be9414"
+    },
+    {
+      "soubor": "stavy/utok-2.webp",
+      "vahaUloh": [
+        1,
+        1
+      ],
+      "zdroje": [
+        "player",
+        "player"
+      ],
+      "odpovedi": [
+        true
+      ],
+      "zarezy": [
+        "ok",
+        "current"
+      ],
+      "vysledek": null,
+      "indexOtazky": 1,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640,
+      "osaY": 123,
+      "sha256": "03335a4307a49f86dc3c05e3524bd5364cf8ee3bb4970d6de6e3104258b72ce4"
+    },
+    {
+      "soubor": "stavy/utok-2-chyba.webp",
+      "vahaUloh": [
+        1,
+        1
+      ],
+      "zdroje": [
+        "player",
+        "player"
+      ],
+      "odpovedi": [
+        true,
+        false
+      ],
+      "zarezy": [
+        "ok",
+        "miss"
+      ],
+      "vysledek": 1,
+      "indexOtazky": 1,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640,
+      "osaY": 123,
+      "sha256": "d66792ee02bff9952ac9dc22659cf45d2d76b42ec5a67f1fef3246d0df5d6ac0"
+    },
+    {
+      "soubor": "stavy/utok-3.webp",
+      "vahaUloh": [
+        1,
+        1,
+        1
+      ],
+      "zdroje": [
+        "player",
+        "player",
+        "player"
+      ],
+      "odpovedi": [
+        true,
+        true
+      ],
+      "zarezy": [
+        "ok",
+        "ok",
+        "current"
+      ],
+      "vysledek": null,
+      "indexOtazky": 2,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640,
+      "osaY": 123,
+      "sha256": "54b298d6c984dbc7f12b754b838ac58b68f9574269b81e0371fc52812533ac76"
+    },
+    {
+      "soubor": "stavy/utok-bezny.webp",
+      "vahaUloh": [
+        1,
+        1,
+        1
+      ],
+      "zdroje": [
+        "player",
+        "player",
+        "player"
+      ],
+      "odpovedi": [
+        true,
+        true,
+        true
+      ],
+      "zarezy": [
+        "ok",
+        "ok",
+        "ok"
+      ],
+      "vysledek": 3,
+      "indexOtazky": 2,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640,
+      "osaY": 123,
+      "sha256": "a72800737bfc3ee735f6348a557d56c00aa75ad417b505ee4b6539a6c59544af"
+    },
+    {
+      "soubor": "stavy/utok-bonus-behem.webp",
+      "vahaUloh": [
+        1,
+        1,
+        1
+      ],
+      "zdroje": [
+        "player",
+        "player",
+        "player"
+      ],
+      "odpovedi": [
+        true
+      ],
+      "zarezy": [
+        "quick",
+        "current",
+        "empty"
+      ],
+      "vysledek": null,
+      "indexOtazky": 1,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640,
+      "osaY": 123,
+      "sha256": "a1fa81e674c16ee87c1747b923473d3e2be050f125b11dd5618b3c970b94b9ea"
+    },
+    {
+      "soubor": "stavy/utok-bonus.webp",
+      "vahaUloh": [
+        1,
+        1,
+        1
+      ],
+      "zdroje": [
+        "player",
+        "player",
+        "player"
+      ],
+      "odpovedi": [
+        true,
+        true,
+        true
+      ],
+      "zarezy": [
+        "quick",
+        "ok",
+        "ok"
+      ],
+      "vysledek": 4,
+      "indexOtazky": 2,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640,
+      "osaY": 123,
+      "sha256": "a7a303ebe97e77c214cfb73ed0fe84db629a00b547286440651cbb5b47503917"
+    },
+    {
+      "soubor": "stavy/utok-tri-blesky.webp",
+      "vahaUloh": [
+        1,
+        1,
+        1
+      ],
+      "zdroje": [
+        "player",
+        "player",
+        "player"
+      ],
+      "odpovedi": [
+        true,
+        true,
+        true
+      ],
+      "zarezy": [
+        "quick",
+        "quick",
+        "quick"
+      ],
+      "vysledek": 6,
+      "indexOtazky": 2,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640,
+      "osaY": 123,
+      "sha256": "cb3ba37e53b41dcc22718a7cb18a47c44dbe3b21e12a453f6fc5c3da508ecf48"
+    },
+    {
+      "soubor": "stavy/utok-nula.webp",
+      "vahaUloh": [
+        1
+      ],
+      "zdroje": [
+        "player"
+      ],
+      "odpovedi": [
+        false
+      ],
+      "zarezy": [
+        "miss"
+      ],
+      "vysledek": 0,
+      "indexOtazky": 0,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640,
+      "osaY": 123,
+      "sha256": "44646f976e1f1f812cc3681971616a0492287af9975f2857ed9c0bb34fdf72cf"
+    },
+    {
+      "soubor": "stavy/utok-dvouciferny.webp",
+      "vahaUloh": [
+        4,
+        4,
+        4
+      ],
+      "zdroje": [
+        "player",
+        "player",
+        "player"
+      ],
+      "odpovedi": [
+        true,
+        true,
+        true
+      ],
+      "zarezy": [
+        "ok",
+        "ok",
+        "ok"
+      ],
+      "vysledek": 12,
+      "indexOtazky": 2,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640,
+      "osaY": 123,
+      "sha256": "4df618ea027fb985b2b5825269b2762cce86c8d7e3a7953b97d62c5ad5c0c8de"
+    },
+    {
+      "soubor": "stavy/mec-1.webp",
+      "vahaUloh": [
+        1,
+        2
+      ],
+      "zdroje": [
+        "player",
+        "sword"
+      ],
+      "odpovedi": [
+        true
+      ],
+      "zarezy": [
+        "ok",
+        "current"
+      ],
+      "vysledek": null,
+      "indexOtazky": 1,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640.5,
+      "osaY": 123,
+      "sha256": "0e0c61532921f7913836a8613db1e106670362276300563d3a55a53f48f001dd"
+    },
+    {
+      "soubor": "stavy/mec-2.webp",
+      "vahaUloh": [
+        1,
+        1,
+        2
+      ],
+      "zdroje": [
+        "player",
+        "player",
+        "sword"
+      ],
+      "odpovedi": [
+        true,
+        true
+      ],
+      "zarezy": [
+        "ok",
+        "ok",
+        "current"
+      ],
+      "vysledek": null,
+      "indexOtazky": 2,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640.5,
+      "osaY": 123,
+      "sha256": "2fdfbc32f7e4d4d434362654478d792912ebf12c986582bbd46e4a23189143c5"
+    },
+    {
+      "soubor": "stavy/mec-3.webp",
+      "vahaUloh": [
+        1,
+        1,
+        1,
+        2
+      ],
+      "zdroje": [
+        "player",
+        "player",
+        "player",
+        "sword"
+      ],
+      "odpovedi": [
+        true,
+        true,
+        true
+      ],
+      "zarezy": [
+        "ok",
+        "ok",
+        "ok",
+        "current"
+      ],
+      "vysledek": null,
+      "indexOtazky": 3,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640.5,
+      "osaY": 123,
+      "sha256": "c4eabd70364913bd47758acc4f38a1b3413d1fd8eef6a72d78e795a7894aa11b"
+    },
+    {
+      "soubor": "stavy/mec-bezny.webp",
+      "vahaUloh": [
+        1,
+        1,
+        1,
+        2
+      ],
+      "zdroje": [
+        "player",
+        "player",
+        "player",
+        "sword"
+      ],
+      "odpovedi": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "zarezy": [
+        "ok",
+        "ok",
+        "ok",
+        "ok"
+      ],
+      "vysledek": 5,
+      "indexOtazky": 3,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640.5,
+      "osaY": 123,
+      "sha256": "04f82ab9c3bbe9526149aa8b054b8b291772353504a8ff3cafc4256912fbbbdf"
+    },
+    {
+      "soubor": "stavy/mec-bonus.webp",
+      "vahaUloh": [
+        1,
+        1,
+        1,
+        2
+      ],
+      "zdroje": [
+        "player",
+        "player",
+        "player",
+        "sword"
+      ],
+      "odpovedi": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "zarezy": [
+        "ok",
+        "ok",
+        "ok",
+        "quick"
+      ],
+      "vysledek": 6,
+      "indexOtazky": 3,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640.5,
+      "osaY": 123,
+      "sha256": "210817caddb597cba6669b09030849b7bb77d610f9d0e7f7b47b9fda745e4358"
+    },
+    {
+      "soubor": "stavy/mazlicek-zadani.webp",
+      "vahaUloh": [
+        2
+      ],
+      "zdroje": [
+        "pet"
+      ],
+      "odpovedi": [],
+      "zarezy": [
+        "current"
+      ],
+      "vysledek": null,
+      "indexOtazky": 0,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640,
+      "osaY": 123,
+      "sha256": "9656364c92098c13e803fb80db25b23e2ab8d3426943ee6d7f727b82916b8144"
+    },
+    {
+      "soubor": "stavy/mazlicek-bezny.webp",
+      "vahaUloh": [
+        2
+      ],
+      "zdroje": [
+        "pet"
+      ],
+      "odpovedi": [
+        true
+      ],
+      "zarezy": [
+        "ok"
+      ],
+      "vysledek": 2,
+      "indexOtazky": 0,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640,
+      "osaY": 123,
+      "sha256": "b364e732acf3bfbc9ba3abe6227a08bd0e1eefcc400334b7f30028cc122af14f"
+    },
+    {
+      "soubor": "stavy/mazlicek-bonus.webp",
+      "vahaUloh": [
+        2
+      ],
+      "zdroje": [
+        "pet"
+      ],
+      "odpovedi": [
+        true
+      ],
+      "zarezy": [
+        "quick"
+      ],
+      "vysledek": 3,
+      "indexOtazky": 0,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640,
+      "osaY": 123,
+      "sha256": "e5a9bea44b1c972f179c6d2fa213740d1b7f3142bcafd73d0339f862123c687b"
+    },
+    {
+      "soubor": "stavy/obrana-zadani.webp",
+      "vahaUloh": [
+        1
+      ],
+      "zdroje": [
+        "player"
+      ],
+      "odpovedi": [],
+      "zarezy": [
+        "current"
+      ],
+      "prichozi": 3,
+      "silaStitu": 2,
+      "vysledek": null,
+      "indexOtazky": 0,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640,
+      "osaY": 123,
+      "sha256": "a4b893129727be5040d52ed07c7e9a7d9e1725b0d66afcfc4e7b9092ea90efd0"
+    },
+    {
+      "soubor": "stavy/obrana-bezna.webp",
+      "vahaUloh": [
+        1
+      ],
+      "zdroje": [
+        "player"
+      ],
+      "odpovedi": [
+        true
+      ],
+      "zarezy": [
+        "ok"
+      ],
+      "prichozi": 3,
+      "silaStitu": 2,
+      "vysledek": 2,
+      "indexOtazky": 0,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640,
+      "osaY": 123,
+      "sha256": "e54b540dbe3280f19f220ff2a4bfe16619425137f0f4e59181ce599fe653460d"
+    },
+    {
+      "soubor": "stavy/obrana-bonus.webp",
+      "vahaUloh": [
+        1
+      ],
+      "zdroje": [
+        "player"
+      ],
+      "odpovedi": [
+        true
+      ],
+      "zarezy": [
+        "quick"
+      ],
+      "prichozi": 3,
+      "silaStitu": 2,
+      "vysledek": 3,
+      "indexOtazky": 0,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640,
+      "osaY": 123,
+      "sha256": "211759bcfade0ffdf283b1bf3006fab73d88b694ff0da90da30e9263c449d5e7"
+    },
+    {
+      "soubor": "stavy/obrana-strop.webp",
+      "vahaUloh": [
+        1
+      ],
+      "zdroje": [
+        "player"
+      ],
+      "odpovedi": [
+        true
+      ],
+      "zarezy": [
+        "ok"
+      ],
+      "prichozi": 1,
+      "silaStitu": 2,
+      "vysledek": 1,
+      "indexOtazky": 0,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640,
+      "osaY": 123,
+      "sha256": "99b1e4c20c55a784ee06b297f16b92389ddd9762faf05dbde93af3dff4e3a028"
+    },
+    {
+      "soubor": "stavy/obrana-nula.webp",
+      "vahaUloh": [
+        1
+      ],
+      "zdroje": [
+        "player"
+      ],
+      "odpovedi": [
+        false
+      ],
+      "zarezy": [
+        "miss"
+      ],
+      "prichozi": 3,
+      "silaStitu": 2,
+      "vysledek": 0,
+      "indexOtazky": 0,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640,
+      "osaY": 123,
+      "sha256": "c2fe0c8ce54780080feca9de912ddd2ffc633a0be5bb5cd2c190fc588f1e3c61"
+    },
+    {
+      "soubor": "stavy/mec-zacatek.webp",
+      "vahaUloh": [
+        1,
+        1,
+        1,
+        2
+      ],
+      "zdroje": [
+        "player",
+        "player",
+        "player",
+        "sword"
+      ],
+      "odpovedi": [],
+      "zarezy": [
+        "current",
+        "empty",
+        "empty",
+        "empty"
+      ],
+      "vysledek": null,
+      "indexOtazky": 0,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640.5,
+      "osaY": 123,
+      "sha256": "4974cb5188f6e551162115366e5e3587647eaaf2c25d80a0e1465385de26ac0d"
+    },
+    {
+      "soubor": "stavy/tah-s-chybou.webp",
+      "vahaUloh": [
+        1,
+        1,
+        1,
+        2
+      ],
+      "zdroje": [
+        "player",
+        "player",
+        "player",
+        "sword"
+      ],
+      "odpovedi": [
+        true,
+        false
+      ],
+      "zarezy": [
+        "quick",
+        "miss",
+        "current",
+        "empty"
+      ],
+      "vysledek": null,
+      "indexOtazky": 2,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640.5,
+      "osaY": 123,
+      "sha256": "f651ea466e5715c7cc4f369e8493a46d5a4f903212bfc298ec63cdf586ee0895"
+    },
+    {
+      "soubor": "stavy/tablet-mec-3.webp",
+      "vahaUloh": [
+        1,
+        1,
+        1,
+        2
+      ],
+      "zdroje": [
+        "player",
+        "player",
+        "player",
+        "sword"
+      ],
+      "odpovedi": [
+        true,
+        true,
+        true
+      ],
+      "zarezy": [
+        "ok",
+        "ok",
+        "ok",
+        "current"
+      ],
+      "vysledek": null,
+      "indexOtazky": 3,
+      "rendererPodkladu": "Canvas",
+      "herniPlocha": {
+        "x": 0,
+        "y": 96,
+        "width": 1024,
+        "height": 576
+      },
+      "stredX": 512.4,
+      "osaY": 194.4,
+      "sha256": "86626a724005380f5b7307c768597c7f2f3d0c49cf46d13786beafdf2d6c6177"
+    },
+    {
+      "soubor": "stavy/tablet-obrana-bonus.webp",
+      "vahaUloh": [
+        1
+      ],
+      "zdroje": [
+        "player"
+      ],
+      "odpovedi": [
+        true
+      ],
+      "zarezy": [
+        "quick"
+      ],
+      "prichozi": 3,
+      "silaStitu": 2,
+      "vysledek": 3,
+      "indexOtazky": 0,
+      "rendererPodkladu": "Canvas",
+      "herniPlocha": {
+        "x": 0,
+        "y": 96,
+        "width": 1024,
+        "height": 576
+      },
+      "stredX": 512,
+      "osaY": 194.4,
+      "sha256": "257c5a36f55f6b44c441a7a443c93c2de8eff2446b32c081061a056c488708cd"
+    }
+  ]
+}

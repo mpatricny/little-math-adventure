@@ -7,6 +7,7 @@ import { canUseUnderwaterExit, getUnderwaterProgress, visitUnderwaterRoom } from
 import { UnderwaterButton, waterArtwork, fitWaterText } from '../ui/UnderwaterTheme';
 import { waterHost } from '../ui/UnderwaterUI';
 import { getPlayerSpriteConfig } from '../utils/characterUtils';
+import { MermaidSprite, hasMermaidForm } from '../ui/MermaidSprite';
 import { DESCENT, descentCollides, descentHitHp } from '../systems/UnderwaterDescentRules';
 import { waterRipple } from '../ui/UnderwaterWorldFX';
 
@@ -50,8 +51,15 @@ export class UnderwaterDescentScene extends Phaser.Scene {
             this.hp.push(player.hp); this.immuneUntil.push(0);
             const cfg = getPlayerSpriteConfig(player.characterType);
             const root = this.add.container(route[0].x - index * 80, route[0].y - index * 35).setDepth(actorHost.depth).setName(`descentPlayer${index}`);
-            const sprite = this.add.sprite(0, 0, cfg.idleTexture);
-            sprite.setScale(Math.min(actorHost.width / sprite.width, actorHost.height / sprite.height));
+            const sheet = this.textures.get(cfg.idleTexture).get();
+            const scale = Math.min(actorHost.width / sheet.realWidth, actorHost.height / sheet.realHeight);
+            // The girl knight dives as the code-drawn mermaid, sized by the knight she stands in for,
+            // and turns to wherever she is steered.
+            const sprite = hasMermaidForm(player.characterType)
+                ? this.add.existing(new MermaidSprite(this, 0, 0, {
+                    height: MermaidSprite.heightBeside(this, cfg.idleTexture, scale), config: cfg, seed: 7 + index,
+                })).followTravel()
+                : this.add.sprite(0, 0, cfg.idleTexture).setScale(scale);
             if (this.anims.exists(cfg.idleAnim)) sprite.play(cfg.idleAnim);
             const aura = this.add.ellipse(0, 0, actorHost.width, actorHost.height, 0xa6efee, 0.09).setStrokeStyle(2, 0xc5fff6, 0.4);
             root.add([aura, sprite]); return root;

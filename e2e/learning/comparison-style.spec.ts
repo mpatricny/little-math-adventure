@@ -1,5 +1,9 @@
 import { test, expect, openSeededGame, waitForScene } from '../arena/helpers/arena-harness';
 import type { Page } from 'playwright/test';
+import { answerPoint, boardReady, pressNext, submitAnswer } from './board';
+import { solve, waitForQuestion } from '../catacombs/helpers/observatory';
+
+const BOARD = 'BattleScene.mathBoard';
 
 const shot = (page: Page, name: string) => page.screenshot({ path: `artifacts/comparison-style/${name}.png` });
 const ready = (page: Page) => page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.acceptingAnswer);
@@ -32,47 +36,56 @@ async function mixed(page: Page, advanced = false) {
     await ready(page);
 }
 
+/** The question the battle board shows right now: its written parts, its empty slot and its answer buttons. */
+const question = (page: Page) => page.evaluate(() => {
+    const b = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard, v = b.sequentialView;
+    const texts = v.question.list.filter((o: any) => o.type === 'Text');
+    const css = document.querySelector('canvas')!.getBoundingClientRect().width / 1280;
+    // The slot is drawn 94 wide round the middle of its container.
+    const middle = v.relation?.getWorldTransformMatrix().tx, slot = middle === undefined ? null : { left: middle - 47, right: middle + 47 };
+    return { index: b.currentProblemIndex as number, texts: texts.map((t: any) => t.text as string),
+        sharp: texts.every((t: any) => t.style.resolution === 2 && t.frame.source.resolution === 2),
+        slot: (v.relation?.list[0]?.name ?? null) as string | null,
+        // Neither expression runs into the slot that waits between them.
+        clear: !slot || texts.every((t: any) => { const r = t.getBounds(); return r.right <= slot.left || r.left >= slot.right; }),
+        signs: v.buttons.map((button: any) => ({ drawn: button.symbol.type === 'Graphics' && button.symbol.name === 'filledComparisonRelation',
+            onSurface: button.symbol.parentContainer === button.surface, touchWidth: button.root.width * css, touchHeight: button.root.height * css })) };
+});
+
 for (const renderer of ['canvas', 'webgl']) {
-    test(`mixed rows, full advanced expressions, controls and shield — ${renderer}`, async ({ page }) => {
+    test(`mixed batch, full advanced expressions, controls and shield — ${renderer}`, async ({ page }) => {
         await start(page, renderer);
         await mixed(page);
+        // Whatever is mixed into a batch, the battle board shows it one problem at a time.
         expect(await page.evaluate(() => {
             const b = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard;
-            return { sequential: b.sequential, rows: b.problemRows.length, slot: b.problemRows[0].comparison.relation.list[0].name };
-        })).toEqual({ sequential: false, rows: 4, slot: 'emptyComparisonSlot' });
-        await shot(page, `${renderer}-mixed-four`);
+            return { sequential: b.sequential, rows: b.problemRows.length, problems: b.problems.length };
+        })).toEqual({ sequential: true, rows: 0, problems: 4 });
+        expect(await question(page)).toMatchObject({ index: 0, texts: ['2 + 1', '4'], slot: 'emptyComparisonSlot' });
+        await shot(page, `${renderer}-mixed-first`);
         await mixed(page, true);
-        const bounds = await page.evaluate(() => {
-            const b = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard;
-            return b.problemRows.filter((r:any) => r.comparison).map((r:any) => {
-                const v = r.comparison, first = r.buttons[0].getBounds(), text = v.right.getBounds();
-                return { left: v.left.text, right: v.right.text, overlap: text.right > first.left - 8,
-                    signs: r.buttons.map((button:any) => {
-                        const surface = button.getData('surface'), glyph = surface.getByName('comparisonChoiceGlyph'), frame = button.getData('bg');
-                        return { width: glyph.displayWidth, height: glyph.displayHeight, frameW: frame.displayWidth, frameH: frame.displayHeight,
-                            hitHeight: button.input.hitArea.height * document.querySelector('canvas')!.getBoundingClientRect().width / 1280,
-                            sameSurface: glyph.parentContainer === frame.parentContainer };
-                    }), resolution: [v.left.style.resolution, v.left.frame.source.resolution] };
-            });
-        });
-        expect(bounds.map((b:any)=>[b.left,b.right])).toEqual([['12+8','19-7'],['17-8+4','13']]);
-        expect(bounds.every((b:any)=>!b.overlap && b.resolution.every((r:number)=>r===2))).toBe(true);
-        expect(bounds.every((b:any)=>b.signs.every((s:any)=>s.width>35&&s.width<s.frameW*0.8&&s.height<s.frameH*0.85&&s.sameSurface&&s.hitHeight>=44))).toBe(true);
-        await shot(page, `${renderer}-advanced-four`);
-        const point = await page.evaluate(() => {
-            const b = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.problemRows[0].buttons[2];
-            const r=b.getBounds(), c=document.querySelector('canvas')!.getBoundingClientRect();
-            return { x:c.left+r.centerX*c.width/1280, y:c.top+r.centerY*c.height/720 };
-        });
-        await page.mouse.move(point.x,point.y); await page.waitForTimeout(150); await shot(page, `${renderer}-hover`);
-        await page.mouse.move(1,1); await shot(page, `${renderer}-pointer-out`);
+        const first = await question(page);
+        expect(first).toMatchObject({ index: 0, texts: ['12 + 8', '19 − 7'], sharp: true, slot: 'emptyComparisonSlot', clear: true });
+        expect(first.signs).toHaveLength(3);
+        expect(first.signs.every(s => s.drawn && s.onSurface && s.touchWidth >= 44 && s.touchHeight >= 44)).toBe(true);
+        await shot(page, `${renderer}-advanced-first`);
+        // The right sign of the first comparison, through hover, pointer-out and a real press.
+        const sign = await answerPoint(page, BOARD, 'right');
+        const box = (await page.locator('canvas').boundingBox())!;
+        const point = { x: box.x + sign.x * box.width / 1280, y: box.y + sign.y * box.height / 720 };
+        const lift = () => page.evaluate(index => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.sequentialView.buttons[index].surface.y, sign.index);
+        await page.mouse.move(point.x,point.y); await expect.poll(lift).toBe(-3); await shot(page, `${renderer}-hover`);
+        await page.mouse.move(1,1); await expect.poll(lift).toBe(0); await shot(page, `${renderer}-pointer-out`);
         await page.mouse.move(point.x,point.y); await page.mouse.down(); await shot(page, `${renderer}-pressed-correct`); await page.mouse.up();
+        await pressNext(page, BOARD);
         await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.currentProblemIndex===1);
         for (let i=1;i<4;i++) {
             await ready(page);
-            await page.evaluate(i=>{const b=(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard,p=b.problems[i];b.submitChoice(i===2?0:p.choices.indexOf(p.answer));},i);
+            if (i===2) expect(await question(page)).toMatchObject({ index: 2, texts: ['17 − 8 + 4', '13'], sharp: true, slot: 'emptyComparisonSlot', clear: true });
+            // The three-term comparison is an equality; it is answered with "less".
+            await submitAnswer(page, BOARD, i===2 ? 0 : 'right');
             if (i===2) await shot(page, `${renderer}-wrong-equality`);
-            await page.waitForTimeout(450);
+            await pressNext(page, BOARD);
         }
         await page.waitForFunction(()=>(window as any).__styleResults.length===1);
         expect(await page.evaluate(()=>(window as any).__styleResults[0][1])).toEqual([true,true,false,true]);
@@ -81,7 +94,9 @@ for (const renderer of ['canvas', 'webgl']) {
             const b=(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard;
             b.show([(window as any).__styleProblems[0]], { defense: { power:3,incomingDamage:6 } });
         }); await ready(page);
-        expect(await page.evaluate(()=>(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.sequentialView.expression.relation.list[0].name)).toBe('emptyComparisonSlot');
+        // The same comparison asked as a shield question keeps its empty slot.
+        expect(await question(page)).toMatchObject({ texts: ['12 + 8', '19 − 7'], slot: 'emptyComparisonSlot' });
+        expect(await page.evaluate(()=>(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.sequentialView.state.mode)).toBe('defense');
         await shot(page, `${renderer}-shield`);
     });
 
@@ -98,25 +113,36 @@ for (const renderer of ['canvas', 'webgl']) {
             g.currentMasteryExamType='sub_atom';g.currentMasteryExamTarget='E4';g.startTrial();
             g.trialProblems=(window as any).__styleProblems;g.trialState.currentProblemIndex=0;g.showCurrentProblem();
         });
+        await boardReady(page,'GuildScene.illustratedTrialBoard');
+        // The guild asks its exams on the illustrated board; the old text line stays out of sight.
         expect(await page.evaluate(()=>{
-            const g=(window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene,v=g.comparisonExpressionVisual;
-            return [v.left.text,v.right.text,v.relation.list[0].name,g.problemText.visible];
-        })).toEqual(['12 + 8','19 - 7','emptyComparisonSlot',false]);
+            const g=(window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene,v=g.illustratedTrialBoard.sequentialView;
+            return [...v.question.list.filter((o:any)=>o.type==='Text').map((t:any)=>t.text),v.relation.list[0].name,v.state.mode,g.problemText.visible];
+        })).toEqual(['12 + 8','19 − 7','emptyComparisonSlot','exam',false]);
         expect(await page.evaluate(()=>{const g=(window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene;return g.trialOverlay.visible&&!g.resultsOverlay.visible;})).toBe(true);
         await shot(page,`${renderer}-guild`);
         await page.evaluate(()=>{
             const g=(window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene;g.trialTimer?.remove();
             g.scene.start('CatacombTrialScene',{examType:'fluency_challenge',subAtomId:'E4'});
         });
-        await waitForScene(page,'CatacombTrialScene');
+        await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.isActive('CatacombTrialScene'), undefined, { timeout: 45_000 });
+        await waitForQuestion(page);
+        // Put the advanced comparison in the first seat of the constellation and ask it on the trial's own dock.
         await page.evaluate(()=>{
-            const s=(window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene;
-            s.problemQueue=[...(window as any).__styleProblems];s.startBattle();s.stopChargeTimer();
-            (window as any).__styleCatacomb=s.mathBoard;
+            const round=(window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene.round;
+            round.questions[0]=(window as any).__styleProblems[0];
+            round.board.show([round.questions[0]],{presentation:'sequential'});
         });
-        expect(await page.evaluate(()=>(window as any).__styleCatacomb.comparison.relation.list[0].name)).toBe('emptyComparisonSlot');
+        await waitForQuestion(page);
+        const dock=()=>page.evaluate(()=>{
+            const v=(window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene.round.board.sequentialView.comparison;
+            return [v.left.text,v.right.text,v.relation.list[0].name];
+        });
+        expect(await dock()).toEqual(['12+8','19-7','emptyComparisonSlot']);
         await shot(page,`${renderer}-catacomb`);
-        await page.evaluate(()=>(window as any).__styleCatacomb.comparison.reveal());
+        // Answered with the trial's real control, the slot takes the drawn sign.
+        await solve(page);
+        expect(await dock()).toEqual(['12+8','19-7','filledComparisonRelation']);
         await shot(page,`${renderer}-catacomb-revealed`);
     });
 }

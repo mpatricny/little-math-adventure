@@ -18,18 +18,22 @@ type SliceInsets = { left: number; right: number; top: number; bottom: number };
 export function createImageNineSlice(scene: Phaser.Scene, x: number, y: number, width: number, height: number,
     key: string, sourceInsets: SliceInsets, displayInsets = sourceInsets): Phaser.GameObjects.Container {
     const texture = scene.textures.get(key);
-    const source = texture.getSourceImage() as HTMLImageElement;
-    const xs = [0, sourceInsets.left, source.width - sourceInsets.right, source.width];
-    const ys = [0, sourceInsets.top, source.height - sourceInsets.bottom, source.height];
+    // Texture.add changes firstFrame when the first named slice is registered.
+    // Always slice the full image, including when a dialog used it previously.
+    const base = texture.get('__BASE');
+    const xs = [0, sourceInsets.left, base.cutWidth - sourceInsets.right, base.cutWidth];
+    const ys = [0, sourceInsets.top, base.cutHeight - sourceInsets.bottom, base.cutHeight];
     const dx = [-width / 2, -width / 2 + displayInsets.left, width / 2 - displayInsets.right, width / 2];
     const dy = [-height / 2, -height / 2 + displayInsets.top, height / 2 - displayInsets.bottom, height / 2];
     const root = scene.add.container(x, y);
     for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) {
         const name = `panel-${sourceInsets.left}-${sourceInsets.right}-${sourceInsets.top}-${sourceInsets.bottom}-${row}-${col}`;
-        if (!texture.has(name)) texture.add(name, 0, xs[col], ys[row], xs[col + 1] - xs[col], ys[row + 1] - ys[row]);
+        if (!texture.has(name)) texture.add(name, base.sourceIndex, base.cutX + xs[col], base.cutY + ys[row], xs[col + 1] - xs[col], ys[row + 1] - ys[row]);
         root.add(scene.add.image(dx[col], dy[row], key, name).setOrigin(0)
             .setDisplaySize(dx[col + 1] - dx[col], dy[row + 1] - dy[row]));
     }
+    // Other consumers of this shared image must still get the complete artwork.
+    texture.firstFrame = '__BASE';
     root.setSize(width, height);
     return root;
 }

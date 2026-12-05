@@ -20,6 +20,10 @@ export interface PersonalAnswerBonus {
 }
 export interface PracticeImprovementReward {
     mana: number;
+    /** Battle-local evidence, also available before a historical pace exists. */
+    independentAnswers?: number;
+    /** The shared qualification, including clock validity; presentation never re-derives it. */
+    improved?: boolean;
     targetId?: PracticeTargetId;
     measuredAnswers: number;
     accuracy: number;
@@ -58,6 +62,7 @@ export interface PersonalBattleBonusCheckpoint {
     practiceBefore?: PracticeSpeedSnapshot;
     answers: number;
     independentCorrect: number;
+    independentAnswers?: number;
     ratios: number[];
     invalidTiming: boolean;
     claimed: boolean;
@@ -84,6 +89,7 @@ export class PersonalBattleBonuses {
     private practiceBefore?: PracticeSpeedSnapshot;
     private answers = 0;
     private independentCorrect = 0;
+    private independentAnswers = 0;
     private ratios: number[] = [];
     private invalidTiming = false;
     private claimed = false;
@@ -117,7 +123,7 @@ export class PersonalBattleBonuses {
     exportCheckpoint(): PersonalBattleBonusCheckpoint {
         return { version: 1, baselines: Array.from(this.baselines), practiceTarget: this.practiceTarget,
             practiceBefore: this.practiceBefore && { ...this.practiceBefore },
-            answers: this.answers, independentCorrect: this.independentCorrect, ratios: [...this.ratios],
+            answers: this.answers, independentCorrect: this.independentCorrect, independentAnswers: this.independentAnswers, ratios: [...this.ratios],
             invalidTiming: this.invalidTiming, claimed: this.claimed };
     }
 
@@ -133,6 +139,7 @@ export class PersonalBattleBonuses {
             || !Number.isInteger(value.independentCorrect) || value.independentCorrect < 0
             || value.independentCorrect > value.answers || !Array.isArray(value.ratios)
             || value.ratios.length > value.independentCorrect || !value.ratios.every(ratio => Number.isFinite(ratio) && ratio > 0)
+            || (value.independentAnswers !== undefined && (!Number.isInteger(value.independentAnswers) || value.independentAnswers < 0))
             || typeof value.invalidTiming !== 'boolean' || typeof value.claimed !== 'boolean') return false;
         this.baselines.clear();
         value.baselines.forEach(([group, time]) => this.baselines.set(group, time));
@@ -143,6 +150,7 @@ export class PersonalBattleBonuses {
             && (before.milestoneMs === null || timed(before.milestoneMs)) && ['locked', 'open', 'complete'].includes(before.door)
             ? { ...before } : undefined;
         this.answers = value.answers; this.independentCorrect = value.independentCorrect;
+        this.independentAnswers = value.independentAnswers ?? 0;
         this.ratios = [...value.ratios]; this.invalidTiming = value.invalidTiming; this.claimed = value.claimed;
         return true;
     }
@@ -153,6 +161,7 @@ export class PersonalBattleBonuses {
         const group = groupForProblem(problem);
         const baselineMs = group ? this.baselines.get(group) ?? null : null;
         const independent = correct && !assisted;
+        if (group && independent) this.independentAnswers++;
         const quick = independent && timed(responseTimeMs) && baselineMs !== null && responseTimeMs < baselineMs;
         const target = problem.comparisonMeta ? 'comparison_symbols' : problem.masteryKey?.split(':')[0];
         if (group && this.practiceTarget && target === this.practiceTarget) {
@@ -175,7 +184,7 @@ export class PersonalBattleBonuses {
             && this.ratios.length >= tuning.minimumPracticeAnswers
             && accuracy >= tuning.minimumPracticeAccuracy
             && improvement !== null && improvement + Number.EPSILON >= tuning.minimumImprovement;
-        return { mana: earned ? tuning.practiceMana : 0, targetId: this.practiceTarget,
+        return { mana: earned ? tuning.practiceMana : 0, improved: !!earned, independentAnswers: this.independentAnswers, targetId: this.practiceTarget,
             measuredAnswers: this.ratios.length, accuracy, improvement };
     }
 

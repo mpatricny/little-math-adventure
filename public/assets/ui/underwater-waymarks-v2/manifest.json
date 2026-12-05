@@ -1,0 +1,90 @@
+{
+  "reference": "docs/design-drafts/playtest-mathoria-padani-voda/voda-v2/reference.json",
+  "assets": {
+    "arrow-normal": {
+      "width": 104,
+      "height": 72,
+      "sha256": "0132e56aed2945a40ac91d351df8ada3f772298db2b010b9cf4427dcf05f1a8b"
+    },
+    "arrow-active": {
+      "width": 104,
+      "height": 72,
+      "sha256": "308a67fb46ea2c12b9fe581179a76a25d4f6ba504f41e622da5cb6972c8e88b7"
+    },
+    "pearl-normal": {
+      "width": 28,
+      "height": 28,
+      "sha256": "1fa8a246ee082706d8b182684ebce2a0fa700381131318001416bcf5b6915bb7"
+    },
+    "pearl-active": {
+      "width": 28,
+      "height": 28,
+      "sha256": "de4df7f580092da49100e3924a8621f1c892346f75323fae4d52d684738ce933"
+    },
+    "kelp-cross": {
+      "width": 126,
+      "height": 161,
+      "sha256": "18302b95b15a9f4cdacdbb43bbeb2b9f8d0a345b2d6f3ded7c488712a3c5c851"
+    },
+    "kelp-fill": {
+      "width": 380,
+      "height": 560,
+      "sha256": "12a123240769b68e5ec8a3df8fe385b0998844251df5c9ceb69483252c87c219"
+    },
+    "frame": {
+      "width": 126,
+      "height": 120,
+      "sha256": "704bbc25681267db5f3c9dfca41cd320f59db44781277460c8600724b1f7e146"
+    },
+    "hand-icon": {
+      "width": 126,
+      "height": 120,
+      "sha256": "8bf64bc7c80c90d252f7d9f05956ea59d75613d7d4f737af95824484b4da31f2"
+    },
+    "hand-normal": {
+      "width": 126,
+      "height": 120,
+      "sha256": "79e3e8174b367224fbabb96dc01db9c37172d0b347931a61fbb97227becd0f37"
+    },
+    "hand-active": {
+      "width": 126,
+      "height": 120,
+      "sha256": "28f5c311536c8a714e5cd9ca2cbac168edf57f226febcc00d6a08d355e8dc8a6"
+    },
+    "replay-icon": {
+      "width": 76,
+      "height": 70,
+      "sha256": "c9769fb7e39b8e1a97c4aed5d6f616fc8299ea422d74372651f3ae35bdb1e9dc"
+    },
+    "replay-normal": {
+      "width": 126,
+      "height": 120,
+      "sha256": "669270ac774b94b42628570193e7ca3feeb729c66fd280f5c7674321daeaeb14"
+    },
+    "replay-active": {
+      "width": 126,
+      "height": 120,
+      "sha256": "abffa1125a2af88a96dc07e09cdbfb5a3ae9e8c3999cbcae88c7d25f11320800"
+    },
+    "heart-normal": {
+      "width": 126,
+      "height": 120,
+      "sha256": "225a700977e9c8166f64566dcc94e2d1b9434b0d4bbef22242feba9e664a47f8"
+    },
+    "heart-active": {
+      "width": 126,
+      "height": 120,
+      "sha256": "482fd4598c3631e380d1b2beabe2c6882728106e6c422b57b4c52be6b270e72e"
+    },
+    "sword-normal": {
+      "width": 126,
+      "height": 120,
+      "sha256": "2eeb7eaefd17070c1ec30a8548a890fbf41364dac87258adbb1a72c99cfee046"
+    },
+    "sword-active": {
+      "width": 126,
+      "height": 120,
+      "sha256": "0f766e14fda58f639605d991960e51ee6aacbd201ae414ee94fb80a30d6490f2"
+    }
+  }
+}

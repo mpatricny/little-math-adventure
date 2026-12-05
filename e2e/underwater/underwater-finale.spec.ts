@@ -80,6 +80,9 @@ for (const coop of [false, true]) test(`continuous descent and three-phase guard
             let answer = false;
             if (board.getContainer().visible && board.acceptingAnswer && problem) {
                 board.submitChoice(problem.choices.indexOf(problem.answer)); answer = true;
+            } else if (board.getContainer().visible) {
+                // One problem at a time: the board waits for its arrow before it shows the next.
+                board.sequentialView?.advance();
             }
             if (['player_turn', 'player_b_turn'].includes(b.battleState.phase)) b.onAttackClicked();
             if (['pet_turn','pet_b_turn'].includes(b.battleState.phase)) b.onPetAttackClicked();

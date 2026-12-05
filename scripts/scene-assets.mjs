@@ -37,6 +37,9 @@ export function collectSceneAssets(root, dataDir = path.join(root, 'public/asset
         Object.values(value).forEach(indexEncounters);
     };
     indexEncounters(load('encounters.json'));
+    // These files pick words and voices by actor id without drawing the actor: who is on screen is
+    // resolved from the encounter when the scene starts. Everything else they name still counts.
+    const namesActorsWithoutDrawing = /MathoriaFeedback/;
     const sourceCache = new Map();
     function sourceGraph(filename, visited = new Set()) {
         if (visited.has(filename) || !existsSync(filename)) return [];
@@ -53,6 +56,7 @@ export function collectSceneAssets(root, dataDir = path.join(root, 'public/asset
             const source = readFileSync(filename, 'utf8');
             const ast = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true);
             const values = [], imports = [], layouts = [];
+            const namesOnly = namesActorsWithoutDrawing.test(filename);
             const visit = node => {
                 // Data passed to a destination scene belongs to that scene's preload.
                 if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)
@@ -69,7 +73,7 @@ export function collectSceneAssets(root, dataDir = path.join(root, 'public/asset
                 if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
                     // A return/back/destination scene name is navigation, not its
                     // artwork. Only explicit layout use pulls in another scene.
-                    if (!scenes[node.text]) values.push(node.text);
+                    if (!scenes[node.text] && !(namesOnly && actors.has(node.text))) values.push(node.text);
                     if (ts.isPropertyAssignment(node.parent)
                         && ['layoutSceneKey', 'layout'].includes(node.parent.name.getText(ast))) {
                         layouts.push(node.text);

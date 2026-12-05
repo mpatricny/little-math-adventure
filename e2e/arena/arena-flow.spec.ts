@@ -78,7 +78,7 @@ test.describe('scene-first arena flow', () => {
         ]);
         expect(progression.arenaLevel).toBe(2);
         expect(progression.currentWave).toBe(0);
-        expect(progression.arenaChoiceStatus).toContain('POKRAČOVAT V PŘÍBĚHU');
+        expect(progression.arenaChoiceStatus).toContain('DALŠÍ KOLO');
 
         await switchArenaChoice(page, 'next');
         const improvement = await getArenaSnapshot(page);
@@ -86,7 +86,7 @@ test.describe('scene-first arena flow', () => {
         expect(improvement.arenaLevel).toBe(1);
         expect(improvement.currentWave).toBe(1);
         expect(improvement.highestUnlockedArenaLevel).toBe(2);
-        expect(improvement.arenaChoiceStatus).toContain('DOPILOVAT ★');
+        expect(improvement.arenaChoiceStatus).toContain('PROCVIČIT ★');
         if (process.env.ARENA_CHOICE_SCREENSHOT) {
             await page.screenshot({ path: process.env.ARENA_CHOICE_SCREENSHOT });
         }
@@ -211,6 +211,85 @@ test.describe('scene-first arena flow', () => {
         expect(progress.totalWavesCompleted).toBe(1);
     });
 
+    test('the purple demon gets its own sheets only where it appears: arena row, battle, victory and as a pet', async ({ page }) => {
+        // No scene loads the demon on the off chance; each asks for it from the roster or pet it resolved.
+        const waves = [0, 1, 2, 3, 4].map(wave => getProductionWaveExpectation(1, wave, 'solo'));
+        const demonWave = waves.find(wave => wave.resolvedRoster.length === 1 && wave.resolvedRoster[0].id === 'purple_demon')!;
+        const otherWave = waves.find(wave => wave.resolvedRoster.every(enemy => enemy.id !== 'purple_demon'))!;
+        const earlier = Array.from({ length: demonWave.target.wave },
+            () => ({ completed: true, perfectWave: true, crystalsEarned: 2 }));
+        await openSeededGame(page, false, {
+            arenaProgressVersion: 2,
+            arenaLevel: 1,
+            currentBattle: demonWave.target.wave,
+            currentEncounterId: demonWave.target.encounterId,
+            waveResultsArenaLevel: 1,
+            waveResults: earlier,
+            encounterResults: Object.fromEntries(earlier.map((result, index) => [`arena-1-wave-${index + 1}`, result])),
+        });
+        /** What the scene on screen draws of the demon, and whether its motions are ready to play. */
+        const art = (sceneKey: string) => page.evaluate(({ globalName, key }) => {
+            const game = (globalThis as Record<string, any>)[globalName];
+            const scene = game.scene.keys[key];
+            const demon = scene.cache.json.get('enemies').find((enemy: any) => enemy.id === 'purple_demon');
+            const portrait = scene.cache.json.get('textures').images[`${demon.spriteKey}-portrait`]
+                ? `${demon.spriteKey}-portrait` : demon.spriteKey;
+            const drawn: string[] = [];
+            const walk = (objects: any[]): void => objects.forEach(object => {
+                if (object.visible !== false && object.texture?.key) drawn.push(object.texture.key);
+                if (Array.isArray(object.list)) walk(object.list);
+            });
+            walk(scene.children.list);
+            const motions = Object.entries(scene.registry.get('animationDefs') as Record<string, any>)
+                .filter(([name]) => name.startsWith(`${demon.animPrefix}-`));
+            return {
+                missing: drawn.filter(texture => texture === '__MISSING').length,
+                sheet: drawn.filter(texture => texture === demon.spriteKey).length,
+                portrait: drawn.filter(texture => texture === portrait).length,
+                idleReady: scene.anims.get(`${demon.animPrefix}-idle`)?.frames.length > 0,
+                wanted: [...scene.sceneAssets.getSceneTextureKeys()].filter((texture: any) =>
+                    motions.some(([, motion]) => motion.texture === texture)).sort(),
+                notReady: motions.filter(([name, motion]) => !game.textures.exists(motion.texture)
+                    || !(scene.anims.get(name)?.frames.length > 0)).map(([name]) => name),
+            };
+        }, { globalName: GAME_GLOBAL, key: sceneKey });
+
+        await startArenaPreview(page, demonWave.target);
+        const row = await art('ArenaScene');
+        expect(row).toMatchObject({ missing: 0, idleReady: true });
+        expect(row.sheet).toBeGreaterThan(0);
+
+        await startBattleFromPreview(page);
+        const battle = await art('BattleScene');
+        expect(battle).toMatchObject({ missing: 0, notReady: [] });
+        expect(battle.sheet).toBeGreaterThan(0);
+
+        await winBattleToVictory(page);
+        const victory = await art('VictoryScene');
+        expect(victory.missing).toBe(0);
+        expect(victory.portrait).toBeGreaterThan(0);
+
+        // A fight without the demon asks for none of its sheets...
+        await startArenaBattleFromCoordinates(page, otherWave.target, otherWave.resolvedRoster[0].id);
+        expect((await art('BattleScene')).wanted).toEqual([]);
+
+        // ...unless the hero brings one along as a pet.
+        await page.evaluate(async ({ globalName }) => {
+            const { GameStateManager } = await import('/src/systems/GameStateManager.ts');
+            const state = GameStateManager.getInstance();
+            Object.assign(state.getPlayer(), { unlockedPets: ['purple_demon'], ownedPets: ['pet_demon'], activePet: 'pet_demon' });
+            state.save();
+            const game = (globalThis as Record<string, any>)[globalName];
+            game.scene.keys.BattleScene.scene.start('MenuScene');
+        }, { globalName: GAME_GLOBAL });
+        await waitForScene(page, 'MenuScene');
+        await startArenaBattleFromCoordinates(page, otherWave.target, otherWave.resolvedRoster[0].id);
+        const withPet = await art('BattleScene');
+        expect(withPet).toMatchObject({ missing: 0, notReady: [] });
+        expect(withPet.wanted.length).toBeGreaterThan(1);
+        expect(withPet.sheet).toBeGreaterThan(0);
+    });
+
     test('coordinate-only arena entry ignores a passed roster and resolves encounters.json', async ({ page }) => {
         const representative = getRepresentativeCoopWaves().at(-1)!;
         const source = getProductionWaveExpectation(
@@ -313,6 +392,9 @@ test.describe('scene-first arena flow', () => {
             encounterId: 'arena-2-wave-5',
         });
         await startBattleFromPreview(page);
+        // The last wave stays as imperfect as it was, so this replay earns nothing new:
+        // a faultless one would rightly bring the missing star's crystal.
+        await markBattleAttemptImperfect(page);
         await winBattleToVictory(page);
 
         const victory = await getVictorySnapshot(page);

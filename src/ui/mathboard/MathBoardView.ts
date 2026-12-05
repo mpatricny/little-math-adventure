@@ -10,6 +10,7 @@ import { formatMathProblem, getComparisonExpressions } from '../../utils/formatM
 import { modes, type Mode, type MathBoardContext } from './types';
 import { CREAM, GREEN, RED, host, art, text, change, centerInk, icon, socket, Motion, TEXTURES } from './Art';
 import type { MathBoardFeedbackCheckpoint } from './checkpoint';
+import { renderCombatStatus, STATUS_TEXTURES } from './CombatStatusView';
 import { numberFeedback } from './numberFeedback';
 
 type Button={root:Phaser.GameObjects.Container;surface:Phaser.GameObjects.Container;highlight:Phaser.GameObjects.Graphics;
@@ -29,6 +30,11 @@ export class MathBoardView implements MathBoardPresentation {
   private parchment:Phaser.GameObjects.Image;
   private feedback:Phaser.GameObjects.Container;
   private progress:Phaser.GameObjects.Container;
+  private combatStatus:Phaser.GameObjects.Container;
+  private examProgress:Phaser.GameObjects.Container;
+  private parchmentPatch:Phaser.GameObjects.Image;
+  private batch:readonly MathProblem[]=[];
+  private history:readonly MathBoardFeedbackCheckpoint[]=[];
   private source:Phaser.GameObjects.Container;
   private incoming:Phaser.GameObjects.Container;
   private owner:Phaser.GameObjects.Container;
@@ -58,13 +64,18 @@ export class MathBoardView implements MathBoardPresentation {
   mode:Mode='attack';
   player=1;
   get state(){return {mode:this.mode,problem:this.problem?.id,accepting:this.buttons.some(b=>b.enabled),pendingNext:!!this.pending,
-    results:[...this.counts.results],damage:this.counts.damage,displayedTotal:Number(this.counter.text),blocked:this.blocked,
+    results:[...this.counts.results],damage:this.counts.damage,displayedTotal:this.compact()?this.combatStatus.getData('value'):Number(this.counter.text),blocked:this.blocked,
     teaching:this.teaching,completed:this.completed,phase:this.phase,quick:this.quick,quickBlock:this.quickBlock};}
   constructor(private scene:Phaser.Scene,private builder:SceneBuilder,private onDemo:()=>void,
     private context: (problem:MathProblem)=>MathBoardContext = () => ({})){
     this.origin=host(builder,'board');this.motion=new Motion(scene);
     this.root=scene.add.container(0,0).setName('illustratedMathBoard').setDepth(this.origin.depth);
     const h=this.h('parchment');this.parchment=art(scene,'parchment',h.width,h.height,h.x,h.y).setDepth(h.depth);this.root.add(this.parchment);
+    const patch=this.h('combatParchmentPatch');
+    this.parchmentPatch=scene.add.image(patch.x,patch.y,STATUS_TEXTURES['parchment-patch']).setDepth(patch.depth);
+    this.root.add(this.parchmentPatch);
+    this.combatStatus=this.group('combatStatus');this.combatStatus.setName('combatStatus');
+    this.examProgress=this.group('examProgress');this.examProgress.setName('examProgress');
     this.question=this.group('question');this.feedback=this.group('feedback');this.progress=this.group('progress');
     this.numberDemoTransfer=this.group('numberDemoTransfer');
     this.source=this.group('source');this.incoming=this.group('incoming');this.owner=this.group('owner');this.increment=this.group('increment');
@@ -106,6 +117,7 @@ export class MathBoardView implements MathBoardPresentation {
   private enable(b:Button,on:boolean){b.enabled=on;b.pressed=false;this.scene.tweens.killTweensOf(b.surface);b.surface.setPosition(0,0);
     if(!b.selected)b.highlight.clear();if(on)b.root.setInteractive({useHandCursor:true});else b.root.disableInteractive();}
   private isCombat(){return ['attack','sword','pet','defense','practice','coop'].includes(this.mode);}
+  private compact(){return this.isCombat()||this.mode==='exam';}
   private sourceKind(){return this.defense?'shield':modes.find(m=>m.id===this.mode)!.icon;}
   private readyIncrement(){this.increment.removeAll(true);const value=this.isCombat()?this.defense?.power??this.problem.damageMultiplier??1:1;
     this.increment.add(text(this.scene,this.mode.startsWith('prep')?13:0,0,`+${value}`,61,'#c8b586'));
@@ -164,17 +176,30 @@ export class MathBoardView implements MathBoardPresentation {
       const hh=this.h('hint'+i),hint=comparisonGlyph(this.scene,value,false,52).setPosition(hh.x,hh.y).setVisible(false).setDepth(hh.depth);
       this.hints.push(hint);this.root.add(hint);
     });
+    const compact=this.compact();
+    this.source.setVisible(!compact);this.counter.setVisible(!compact);this.increment.setVisible(!compact);this.incoming.setVisible(!compact);
+    this.parchmentPatch.setTexture(STATUS_TEXTURES[this.mode==='exam'?'exam-parchment-patch':'parchment-patch']).setVisible(compact);this.combatStatus.setVisible(this.isCombat());
+    this.examProgress.setVisible(this.mode==='exam');this.progress.setVisible(!compact);
     this.demo.root.setVisible(Boolean(meta&&!meta.exam));this.setNext(false,'next');this.timer.clear();
     this.question.setAlpha(0);this.motion.tween({targets:this.question,alpha:1,duration:180});
   }
   private createSlot(size:number,width=84){this.slot=this.scene.add.container(0,0);this.slot.setData('fontSize',size);this.slot.add(drawComparisonSlot(this.scene,width,84));return this.slot;}
+  setBatch(problems:readonly MathProblem[],feedback:readonly MathBoardFeedbackCheckpoint[]){this.batch=problems;this.history=feedback;}
   updateProgress(index:number,total:number,results:boolean[],damage:number,show:boolean){
     const external=this.contextState.progress;
-    if(external){index+=external.index;total=external.total;results=[...external.results,...results];}
+    if(external){
+      const prefix=external.results.slice(0,external.index);
+      results=[...prefix,...results];index+=external.index;total=external.total;
+    }
     this.counts={index,total,results:[...results],damage,show};this.progress.removeAll(true);
+    if(this.isCombat()){
+      renderCombatStatus(this.scene,this.combatStatus,{problems:this.batch.length?this.batch:[this.problem],feedback:this.history,
+        results,index,damage,defense:this.defense});
+      return;
+    }
+    if(this.mode==='exam'){this.drawExamProgress();return;}
     if(!results.length){this.lastDamage=0;change(this.counter,'0');}
-    else if(results.length===index){change(this.counter,String(this.isCombat()?damage:results.filter(Boolean).length));}
-    // Long exams keep a bounded row of seals; the current page follows the question.
+    else if(results.length===index){change(this.counter,String(results.filter(Boolean).length));}
     const pageSize=6,start=Math.floor(Math.min(index,total-1)/pageSize)*pageSize;
     for(let i=start;i<Math.min(total,start+pageSize);i++){
       const x=(i-start)*41,fill=results[i]===true?GREEN:results[i]===false?RED:0xa77d3d;
@@ -182,6 +207,18 @@ export class MathBoardView implements MathBoardPresentation {
       if(results[i]!==undefined)this.progress.add(icon(this.scene,results[i]?'check':'cross',22).setX(x));
     }
     if(total>pageSize){const h=this.h('sequenceCount');this.progress.add(text(this.scene,h.x-this.progress.x,h.y-this.progress.y,`${Math.min(index+1,total)}/${total}`,28));}
+  }
+  private drawExamProgress(){
+    this.examProgress.removeAll(true);
+    const {index,total,results}=this.counts;
+    const spacing=66.5;
+    for(let i=0;i<total;i++){
+      const status=results[i]===true?'ok':results[i]===false?'miss':i===index?'current':'empty';
+      const image=this.scene.add.image((i-(total-1)/2)*spacing,0,STATUS_TEXTURES['exam-'+status]).setOrigin(.5,63.5/96);
+      // All exam states retain the same complete canvas, including pointer space.
+      this.examProgress.add(image);
+    }
+    this.examProgress.setData('total',total).setData('results',[...results]).setData('index',index);
   }
   setDefense(defense:MathBoardDefense|null){this.defense=defense;}
   showDefenseResult(blocked:number,quick:boolean){this.blocked=blocked;this.quickBlock=quick;}
@@ -205,6 +242,18 @@ export class MathBoardView implements MathBoardPresentation {
     const target=this.defense?this.blocked:this.isCombat()?this.counts.damage:this.counts.results.filter(Boolean).length;
     const previous=this.defense?0:this.isCombat()?this.lastDamage:this.counts.results.slice(0,-1).filter(Boolean).length;
     const earned=target-previous,first=Math.min(base,earned),bonus=earned-first;
+    if(this.compact()){
+      if(correct){this.revealAnswer(true);this.flyAnswer(choice);
+        this.motion.later(this.motion.reduced?0:550,()=>{this.phase='answered';this.offerNext(done);});
+      }else{
+        this.motion.tween({targets:b.surface,x:{from:-4,to:4},duration:60,yoyo:true,repeat:2,onComplete:()=>b.surface.setX(0)});
+        if(this.slot){this.slot.removeAll(true);this.slot.add(text(this.scene,0,0,String(this.problem.choices[choice]),this.slot.getData('fontSize'),'#a64b32'));}
+        this.explain();
+        if(this.comparison)this.motion.later(750,()=>this.illustrate(()=>{this.phase='answered';this.offerNext(done);}));
+        else this.motion.later(this.motion.reduced?0:1500,()=>{this.revealAnswer(false);this.phase='answered';this.offerNext(done);});
+      }
+      return;
+    }
     this.increment.removeAll(true);this.increment.add(text(this.scene,0,0,correct?`+${first}`:'0',66,correct?CREAM:'#dda383'));
     if(!correct)this.increment.add(icon(this.scene,'cross',25,0xda9674).setX(79));
     if(correct){

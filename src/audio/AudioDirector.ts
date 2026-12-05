@@ -20,8 +20,11 @@ export class AudioDirector {
     private ambientOwner: object = {};
     private ambientGeneration = 0;
     private voiceGeneration = 0;
+    private voiceMuteGeneration = 0;
+    get voiceMuteRevision(): number { return this.voiceMuteGeneration; }
     private ownerGenerations = new WeakMap<object, number>();
     private lastEffect = new Map<string, number>();
+    private effectCompletions = new Map<string, Promise<void>>();
     private spoken = new Set<string>();
     private pausedOwners = new Set<object>();
     private destroyed = false;
@@ -67,6 +70,7 @@ export class AudioDirector {
     }
     setVolume(channel: keyof AudioSettings, value: number): void {
         if (!Number.isFinite(value)) return;
+        if (channel === 'voice' && this.settings.voice > 0 && value <= 0) this.voiceMuteGeneration++;
         this.settings[channel] = Math.max(0, Math.min(1, value));
         try { localStorage.setItem(AUDIO_SETTINGS_KEY, JSON.stringify(this.settings)); } catch { /* private mode */ }
         if (channel === 'voice' && value === 0) this.stopVoice();
@@ -98,17 +102,30 @@ export class AudioDirector {
         return this.buffers.get(id)!;
     }
     preload(ids: string[]): void { ids.forEach(id => { void this.buffer(id); }); }
-    async effect(id: string, owner: object): Promise<void> {
-        if (!this.context || this.paused || !this.settings.effects || !assets[id]) return;
+    effect(id: string, owner: object): Promise<void> {
+        if (!this.context || this.paused || !this.settings.effects || !assets[id]) return Promise.resolve();
         const now = performance.now();
-        if (now - (this.lastEffect.get(id) ?? -Infinity) < (id === 'ui.confirm' ? 120 : 80)) return;
+        if (now - (this.lastEffect.get(id) ?? -Infinity) < (id === 'ui.confirm' ? 120 : 80)) {
+            return this.effectCompletions.get(id) ?? Promise.resolve();
+        }
         this.lastEffect.set(id, now);
+        const completion = this.playEffect(id, owner).finally(() => {
+            if (this.effectCompletions.get(id) === completion) this.effectCompletions.delete(id);
+        });
+        this.effectCompletions.set(id, completion);
+        return completion;
+    }
+    /** Includes an in-flight download and the actual sound tail across a scene change. */
+    async afterEffects(ids: readonly string[]): Promise<void> {
+        await Promise.all(ids.map(id => this.effectCompletions.get(id)));
+    }
+    private async playEffect(id: string, owner: object): Promise<void> {
         const generation = this.ownerGenerations.get(owner) ?? 0;
         const buffer = await this.buffer(id);
         if (!buffer || this.destroyed || this.paused || !this.settings.effects || generation !== (this.ownerGenerations.get(owner) ?? 0)) return;
         const effects = [...this.sounds].filter(s => s.kind === 'sfx');
         if (effects.length >= 8) effects[0].stop();
-        this.startSound(id, buffer, owner, false);
+        return new Promise(resolve => { this.startSound(id, buffer, owner, false, resolve); });
     }
     /** New speech replaces current/pending speech, including when pages are skipped quickly. */
     async speak(id: string, owner: object, onceKey?: string): Promise<void> {

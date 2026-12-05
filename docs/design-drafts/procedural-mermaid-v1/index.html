@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mořská rytířka · kreslená kódem</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #051820; color: #d6edea; font: 14px system-ui, sans-serif; }
+    header, footer { min-height: 56px; padding: 6px 16px; display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+    header strong { font-family: Georgia, serif; margin-right: 12px; color: #efd5a2; font-size: 20px; }
+    button, label { min-height: 44px; border: 1px solid #416b72; border-radius: 8px; background: #0c2b36; color: inherit; padding: 10px 14px; cursor: pointer; font: inherit; user-select: none; }
+    button:hover, button:focus-visible { background: #174751; outline-color: #dfc58e; }
+    button[aria-pressed="true"] { background: #27504f; color: #ffdf9a; border-color: #bdad7f; }
+    main { width: min(100%, 1280px, calc((100vh - 130px) * 16 / 9)); margin: auto; background: #020c13; }
+    main.sheet { width: min(100%, 1440px); }
+    canvas { display: block; width: 100%; height: auto; touch-action: none; cursor: crosshair; }
+    output { color: #96b9bf; font-variant-numeric: tabular-nums; min-width: 260px; }
+    kbd { border: 1px solid #416b72; border-radius: 4px; padding: 1px 5px; font: inherit; }
+    a { color: #aedbde; padding: 10px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Mořská rytířka</strong>
+    <button id="attack">Útok <kbd>A</kbd></button>
+    <button id="defend" aria-pressed="false">Obrana <kbd>D</kbd></button>
+    <button id="hit">Zásah do štítu <kbd>H</kbd></button>
+    <button id="demo" aria-pressed="true">Předvádět sama</button>
+    <button id="slow" aria-pressed="false">Zpomaleně</button>
+    <button id="size" aria-pressed="false">Větší postava</button>
+  </header>
+  <main aria-label="Náhled postavy kreslené kódem">
+    <canvas id="stage" width="1280" height="720"></canvas>
+  </main>
+  <footer>
+    <span>Klikni kamkoli do scény a doplave tam.</span>
+    <output id="status" aria-live="off">Načítání…</output>
+    <a href="?sheet=1">Arch póz</a>
+    <a href="?sheet=2">Detail</a>
+    <a href="?sheet=3">Proti předloze</a>
+    <a href="?phaser=1">V herním enginu</a>
+    <a href="./">Živý náhled</a>
+  </footer>
+  <script type="module" src="./preview.ts"></script>
+</body>
+</html>

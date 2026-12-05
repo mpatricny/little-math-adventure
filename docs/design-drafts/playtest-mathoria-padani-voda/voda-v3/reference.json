@@ -1,0 +1,83 @@
+{
+  "version": "voda-v3-r1",
+  "date": "2026-12-02",
+  "status": "style-accepted-geometry-revision-required",
+  "authorApproval": {
+    "date": "2026-12-02",
+    "scope": "Style accepted; never-closed doors excluded; original door geometry must be retained using individual crops",
+    "quote": "takhle by to šlo, některé dveře nebudou nikdy zavřené, tak je nemusíš řešit, někde je pozměněný tvar dveří, možná by to chtělo, abys vybral výřez a navrhl uzavření konkrétních dveří bez změny geometrie dveří - v detailu si myslím, že bude imagen fungovat lépe, než když zadáš celou scénu k předělání."
+  },
+  "method": "built-in image_gen",
+  "files": [
+    {
+      "id": "depth",
+      "name": "10-brana-hlubin",
+      "source": "/Users/datamole/.codex/generated_images/01a21c61-2863-7953-b0a8-c14334c4c8e2/exec-7e9f33e4-cb78-4294-b008-2b0c7f7da7ad.png",
+      "file": "10-brana-hlubin.png",
+      "input": "inputs/10-sp_depth_gate.png",
+      "sha256": "52f4e759d79874decced396985d227be42490c4bb874034b16bb1caf2c201e8f",
+      "width": 1672,
+      "height": 941
+    },
+    {
+      "id": "bell",
+      "name": "04-zvonice",
+      "source": "/Users/datamole/.codex/generated_images/01a21c61-2863-7953-b0a8-c14334c4c8e2/exec-aadbd55a-3367-42f1-9b57-a4a1491c9175.png",
+      "file": "04-zvonice.png",
+      "input": "inputs/04-sp_bell_hub.png",
+      "sha256": "ca3f4ce84fabfee79b9f955a2df07d23873d1d5d714a22d530165e59b5c9131f",
+      "width": 1672,
+      "height": 941
+    },
+    {
+      "id": "shallows",
+      "name": "03-melcina",
+      "source": "/Users/datamole/.codex/generated_images/01a21c61-2863-7953-b0a8-c14334c4c8e2/exec-11a2c47b-6fa8-4147-910f-eb9875dc3698.png",
+      "file": "03-melcina.png",
+      "input": "inputs/03-sp_shallows.png",
+      "sha256": "770b0e8a5bc28e58bc109a7304f20bf3d4b9607c336e9ca1dcf0599bb3393e2c",
+      "width": 1672,
+      "height": 941
+    },
+    {
+      "id": "chamber",
+      "name": "08-komora-proudu",
+      "source": "/Users/datamole/.codex/generated_images/01a21c61-2863-7953-b0a8-c14334c4c8e2/exec-2ae827df-a9cf-4dec-b758-6591ee0624b3.png",
+      "file": "08-komora-proudu.png",
+      "input": "inputs/08-sp_current_chamber.png",
+      "sha256": "c3bcaf5e2765529dfc89db8ed9c606037c23d1e79522196e26cf2c33bbc0292a",
+      "width": 1672,
+      "height": 941
+    },
+    {
+      "id": "garden",
+      "name": "05-rakosova-zahrada",
+      "source": "/Users/datamole/.codex/generated_images/01a21c61-2863-7953-b0a8-c14334c4c8e2/exec-80dad514-9d75-44d3-b338-f9e8988a7ff9.png",
+      "file": "05-rakosova-zahrada.png",
+      "input": "inputs/05-sp_reed_garden.png",
+      "sha256": "34e391ce407aea5f55d1b641ebb34eaff705d736e75ec02b46da5aeb139882d2",
+      "width": 1672,
+      "height": 941
+    },
+    {
+      "id": "canal",
+      "name": "06-zatopeny-kanal",
+      "source": "/Users/datamole/.codex/generated_images/01a21c61-2863-7953-b0a8-c14334c4c8e2/exec-6218ca2b-3bcb-43bd-8757-60a59657f74f.png",
+      "file": "06-zatopeny-kanal.png",
+      "input": "inputs/06-sp_sunken_canal.png",
+      "sha256": "33a91a96f6fee71fb8df605630f77582a362043c6cea6f26c66a79222815d13c",
+      "width": 1672,
+      "height": 941
+    },
+    {
+      "id": "shrine",
+      "name": "07-lasturova-svatyne",
+      "source": "/Users/datamole/.codex/generated_images/01a21c61-2863-7953-b0a8-c14334c4c8e2/exec-83cf5fe9-0e72-4a3f-961b-efd26107b459.png",
+      "file": "07-lasturova-svatyne.png",
+      "input": "inputs/07-sp_shell_shrine.png",
+      "sha256": "b661df96d3607fbbb7fc710848ab8c08819cffce2e7e323fb0152f578f75db8c",
+      "width": 1672,
+      "height": 941
+    }
+  ]
+}

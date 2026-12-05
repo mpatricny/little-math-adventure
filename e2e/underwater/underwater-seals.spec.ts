@@ -1,6 +1,6 @@
 import type { Page } from 'playwright/test';
 import { test, expect, openSeededGame, activateCoopSession, waitForScene } from '../arena/helpers/arena-harness';
-import { tap } from './hands-on-helpers';
+import { tap, fightWithAnswers } from './hands-on-helpers';
 
 const shrine = 'sp_shell_shrine', chamber = 'sp_current_chamber';
 const progress = { schemaVersion: 1, active: true, introSeen: true, roomId: 'sp_bell_hub', entryId: 'shallows',
@@ -9,6 +9,9 @@ const progress = { schemaVersion: 1, active: true, introSeen: true, roomId: 'sp_
 const hero = { hp: 40, maxHp: 40, attack: 8, defense: 2, equippedWeapon: 'sword_iron', equippedShield: 'shield_iron', potions: 3,
     coins: { copper: 8, silver: 0, gold: 0, pouch: 0 },
     storyProgress: { hasCompletedIntro: true, hasUnlockedSilverpond: true, hasWaterBreathingScale: true }, underwaterProgress: progress };
+
+// A wait that will never come true fails where it stands instead of running out the whole test's clock.
+test.beforeEach(async ({ page }) => { page.setDefaultTimeout(30_000); });
 
 async function ready(page: Page, roomId: string) {
     await page.waitForFunction(roomId => {
@@ -47,13 +50,25 @@ async function reloadSave(page: Page, roomId: string) {
     await page.evaluate(() => { (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.MenuScene.scene.start('UnderwaterRoomScene'); });
     await ready(page, roomId);
 }
-async function solveReverse(page: Page, reload: boolean) {
+/** A pearl that is not the start of the current. The right one sits in a different place every time. */
+async function wrongReverseCard(page: Page): Promise<number> {
+    return page.evaluate(() => {
+        const challenge = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.reversePuzzle.challenge;
+        return (challenge.answerIndex + 1) % challenge.cards.length;
+    });
+}
+/**
+ * Solves the three stages of the shrine. Unless the caller has already spent the first stage's one hint
+ * (an open puzzle keeps its state, hint included, when it is closed and opened again), the first stage
+ * is first answered wrongly, hinted, and closed while the hint is still playing.
+ */
+async function solveReverse(page: Page, reload: boolean, hintSpent = false) {
     await hit(page, 'mechanismHost');
     await page.waitForFunction(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.reversePuzzle);
     for (let stage = 0; stage < 3; stage++) {
         await page.waitForFunction(stage => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.reversePuzzle?.challenge.stage === stage, stage);
-        if (stage === 0) {
-            await hit(page, 'reverseCard0Host', 'reversePuzzle');
+        if (stage === 0 && !hintSpent) {
+            await hit(page, `reverseCard${await wrongReverseCard(page)}Host`, 'reversePuzzle');
             await hit(page, 'iconReverseRunHost', 'reversePuzzle');
             await page.waitForFunction(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.reversePuzzle.phase === 'building');
             await hit(page, 'iconReverseHintHost', 'reversePuzzle');
@@ -81,23 +96,10 @@ async function fight(page: Page) {
     await hit(page, 'guardianHost'); await waitForScene(page, 'BattleScene');
     await page.waitForTimeout(650);
     await page.screenshot({ path: 'artifacts/underwater/seals-real-chamber-battle.png' });
-    let answers = 0;
-    const end = Date.now() + 150_000;
-    while (Date.now() < end) {
-        const status = await page.evaluate(() => {
-            const b = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
-            if (!b.scene.isActive()) return 'done';
-            b.time.timeScale = b.tweens.timeScale = 5;
-            const board = b.mathBoard, row = board.problemRows[board.currentProblemIndex];
-            if (board.getContainer().visible && row && !row.solved) { board.submitChoice(row.problem.choices.indexOf(row.problem.answer)); return 'answer'; }
-            if (['player_turn', 'player_b_turn'].includes(b.battleState.phase)) b.onAttackClicked();
-            return '';
-        });
-        if (status === 'answer') answers++;
-        if (status === 'done') break;
-        await page.waitForTimeout(130);
-    }
-    expect(await page.evaluate(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.isActive('VictoryScene'))).toBe(true);
+    // The keepers are elite now; the fight is real but starts with them nearly beaten.
+    const answers = await fightWithAnswers(page, { enemyHp: 1, speed: 5 });
+    // The battle scene closes a moment before the victory screen is up; a lost fight never gets there.
+    await waitForScene(page, 'VictoryScene');
     expect(answers).toBeGreaterThan(5);
     console.log(`Chamber battle: ${answers} real submitted answers`);
     await page.waitForTimeout(1650); await page.keyboard.press('Space'); await ready(page, chamber);
@@ -173,17 +175,26 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1024, height: 768
         await hit(page, 'mechanismHost'); await page.waitForFunction(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.reversePuzzle);
         await audit(page); await page.screenshot({ path: `${prefix}-reverse.png` });
         const box = (await page.locator('canvas').boundingBox())!;
-        const xy = (x: number, y: number) => ({ x: box.x + x / 1280 * box.width, y: box.y + y / 720 * box.height });
-        const from = xy(255, 527), to = xy(285, 335);
+        const xy = (point: { x: number; y: number }) => ({ x: box.x + point.x / 1280 * box.width, y: box.y + point.y / 720 * box.height });
+        // Drag a pearl that is not the answer from the tray into the shell, wherever the layout has them.
+        const wrong = await wrongReverseCard(page);
+        const drag = await page.evaluate(wrong => {
+            const builder = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.reversePuzzle.builder;
+            const card = builder.get(`reverseCard${wrong}Host`), shell = builder.get('reverseSourceHost');
+            return { from: { x: card.x, y: card.y }, to: { x: shell.x, y: shell.y } };
+        }, wrong);
+        const from = xy(drag.from), to = xy(drag.to);
         await page.mouse.move(from.x, from.y); await page.mouse.down(); await page.mouse.move(to.x, to.y, { steps: 12 }); await page.mouse.up();
-        expect(await page.evaluate(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.reversePuzzle.selected)).toBe(0);
+        expect(await page.evaluate(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.reversePuzzle.selected)).toBe(wrong);
         await hit(page, 'iconReverseRunHost', 'reversePuzzle'); await audit(page);
         await page.screenshot({ path: `${prefix}-reverse-wrong.png` });
         await page.waitForFunction(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.reversePuzzle.phase === 'building');
         await hit(page, 'iconReverseHintHost', 'reversePuzzle'); await page.waitForTimeout(1600);
         await audit(page); await page.screenshot({ path: `${prefix}-inverse-hint.png` });
         await hit(page, 'iconCloseHost', 'reversePuzzle'); await page.waitForTimeout(750);
-        await solveReverse(page, false);
+        // The wrong answer, the hint and the close in mid-flow have just been done by hand above.
+        await solveReverse(page, false, true);
+        expect((await saves(page))[0].player.underwaterProgress.restoredMechanisms).toContain('shrine-memory');
         await hit(page, 'mechanismHost'); await page.waitForFunction(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.reversePuzzle);
         // Restored puzzles replay voluntarily; close without resetting the earned seal.
         await hit(page, 'iconCloseHost', 'reversePuzzle');

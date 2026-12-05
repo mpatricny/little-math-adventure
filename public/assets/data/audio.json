@@ -820,6 +820,238 @@
       "duration": 1.811156462585034,
       "text": "Cesta do hlubin je otevřená!",
       "voice": "Jezerní víla"
+    },
+    "vo.mathoria.round.1": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.round.1.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.0681179138321995,
+      "text": "První kolo!",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.round.2": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.round.2.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.0681179138321995,
+      "text": "Druhé kolo!",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.round.3": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.round.3.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.1145578231292517,
+      "text": "Třetí kolo!",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.round.4": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.round.4.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.253877551020408,
+      "text": "Čtvrté kolo!",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.round.5": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.round.5.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.1145578231292517,
+      "text": "Páté kolo!",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.foe.slime": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.foe.slime.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.5325170068027212,
+      "text": "Čeká tě zelený sliz.",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.foe.demon": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.foe.demon.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.6718367346938776,
+      "text": "Čeká tě fialový démon.",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.foe.beast": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.foe.beast.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.7182766439909296,
+      "text": "Čeká tě růžová bestie.",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.foe.leaf": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.foe.leaf.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.5325170068027212,
+      "text": "Čeká tě listový tvor.",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.foe.slimes": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.foe.slimes.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.9969160997732427,
+      "text": "Čekají tě dva zelení slizové.",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.foe.demons": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.foe.demons.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.043356009070295,
+      "text": "Čekají tě dva fialoví démoni.",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.foe.mixed": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.foe.mixed.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.7399546485260773,
+      "text": "Na řadě jsou zelený sliz a fialový démon.",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.foe.one": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.foe.one.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.5325170068027212,
+      "text": "Čeká tě jeden soupeř.",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.foe.two": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.foe.two.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.5325170068027212,
+      "text": "Čekají tě dva soupeři.",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.foe.three": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.foe.three.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.486077097505669,
+      "text": "Čekají tě tři soupeři.",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.reward.coins": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.reward.coins.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.6718367346938776,
+      "text": "Máš odměnu v měďácích!",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.reward.mana": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.reward.mana.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.3003174603174603,
+      "text": "Získáváš manu!",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.reward.crystals": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.reward.crystals.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.811156462585034,
+      "text": "Čeká tě krystalová odměna!",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.reward.coins-mana": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.reward.coins-mana.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.6718367346938776,
+      "text": "Získáváš měďáky a manu!",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.reward.coins-crystals": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.reward.coins-crystals.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.6006349206349206,
+      "text": "Máš měďáky a krystalovou odměnu!",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.reward.mana-crystals": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.reward.mana-crystals.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.507755102040816,
+      "text": "Získáváš manu a krystalovou odměnu!",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.reward.coins-mana-crystals": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.reward.coins-mana-crystals.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.043356009070295,
+      "text": "Máš měďáky, manu i krystaly!",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.progress.practice": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.progress.practice.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.9969160997732427,
+      "text": "Dnes jsme trénovali počítání.",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.progress.faster": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.progress.faster.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.7182766439909296,
+      "text": "Počítání ti jde rychleji!",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.progress.near": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.progress.near.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 3.947392290249433,
+      "text": "Počítání ti jde rychleji! K další komnatě už zbývá kousek.",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.progress.exam": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.progress.exam.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.9969160997732427,
+      "text": "V cechu na tebe čeká zkouška.",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.progress.rescue": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.progress.rescue.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 3.0650340136054424,
+      "text": "V katakombách čeká liška. Pojď ji zachránit!",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.progress.fox": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.progress.fox.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.7399546485260773,
+      "text": "Tvoje liška může zesílit. Pojď do katakomb!",
+      "voice": "Zyx"
+    },
+    "vo.mathoria.progress.rune": {
+      "url": "/assets/audio/voice/cs/vo.mathoria.progress.rune.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.6006349206349206,
+      "text": "V katakombách můžeš získat runu pro lišku.",
+      "voice": "Zyx"
     }
   },
   "music": {

@@ -1,3 +1,5 @@
+import { MathoriaNarration } from '../audio/MathoriaNarration';
+import { arenaAnnouncement } from '../systems/MathoriaFeedback';
 import { VisualGuide, hasSeenGuide } from '../ui/VisualGuide';
 import { actorPortraitKey } from '../loading/actor-portraits';
 import Phaser from 'phaser';
@@ -109,6 +111,7 @@ export class ArenaScene extends Phaser.Scene {
     // Scene Builder
     private sceneBuilder!: SceneBuilder;
     private arenaFrame?: Phaser.GameObjects.Container;
+    private narration?: MathoriaNarration;
 
     // Wave Progress UI
     private waveProgressContainer!: Phaser.GameObjects.Container;
@@ -467,15 +470,29 @@ export class ArenaScene extends Phaser.Scene {
 
         // Setup debugger
         this.setupDebugger();
-        if (this.showGuides) this.time.delayedCall(450, () => {
-            if (!isFullyPerfect && !hasSeenGuide(this.gameState.getPlayer(), 'arena.free.v1')) {
+        this.narration = new MathoriaNarration();
+        let narrationAllowed = true;
+        const cancelNarration = () => { narrationAllowed = false; this.narration?.cancel(); };
+        this.events.on('pause', cancelNarration);
+        this.events.once('shutdown', () => {
+            cancelNarration();
+            this.events.off('pause', cancelNarration);
+        });
+        const announce = () => {
+            if (narrationAllowed && this.cityId === 'mathoria' && this.sys.isActive()) {
+                void this.narration?.play(arenaAnnouncement(this.currentWave, this.enemyDefs, isFullyPerfect));
+            }
+        };
+        // A short settling interval also debounces rapid arrow selection/restarts.
+        this.time.delayedCall(450, () => {
+            if (this.showGuides && !isFullyPerfect && !hasSeenGuide(this.gameState.getPlayer(), 'arena.free.v1')) {
                 new VisualGuide(this, this.sceneBuilder, [{
                     id: 'arena.free.v1', title: 'OSVOBOĎ TVORY', voiceId: 'vo.arena.free',
                     before: [{ texture: 'slime-sheet', frame: 0, tint: 0xff99bb, badge: '?' }, { texture: 'shop-swords-sheet', frame: 1 }],
                     after: [{ texture: 'slime-sheet', frame: 0, tint: 0xaaffaa, badge: '♥' }],
                     equation: '1 + 1 → 2',
-                }], this.persistChanges);
-            }
+                }], this.persistChanges, announce);
+            } else announce();
         });
     }
 
@@ -516,15 +533,16 @@ export class ArenaScene extends Phaser.Scene {
         );
         const position = `${selectedIndex + 1}/${Math.max(1, this.arenaChoices.length)}`;
         const label = this.arenaChoiceKind === 'improvement'
-            ? 'DOPILOVAT ★'
+            ? 'PROCVIČIT ★'
             : this.arenaChoiceKind === 'complete'
-                ? 'VŠECHNA KOLA DOKONALÁ'
-                : 'POKRAČOVAT V PŘÍBĚHU';
+                ? 'HOTOVO ★'
+                : 'DALŠÍ KOLO';
         this.arenaOptionStatus.setText(`${label}  •  ${position}`).setVisible(true);
     }
 
     private cycleArenaChoice(offset: -1 | 1): void {
         if (this.arenaChoices.length < 2) return;
+        this.narration?.cancel();
         const currentIndex = Math.max(
             0,
             this.arenaChoices.findIndex(choice => choice.id === this.arenaChoiceId),
@@ -847,7 +865,8 @@ export class ArenaScene extends Phaser.Scene {
             const isPerfect = waveResult?.perfectWave || false;
 
             // Row container
-            const rowContainer = this.add.container(0, rowY);
+            const rowContainer = this.add.container(0, rowY).setName('arenaWaveRow' + waveIdx)
+                .setData({ current: isCurrentWave, encounterId: this.arenaDefinition.waves[waveIdx].id });
 
             // Current wave highlight (golden border effect)
             if (isCurrentWave) {
@@ -910,7 +929,7 @@ export class ArenaScene extends Phaser.Scene {
             const completionIcon = this.add.text(completionX, 0, isCompleted ? '✓' : '○', {
                 fontSize: '20px',
                 fontFamily: 'Arial, sans-serif',
-                color: isCompleted ? '#44ff44' : '#666666',
+                color: isCompleted ? '#44ff44' : '#ddcdb1',
                 fontStyle: 'bold'
             }).setOrigin(0.5);
             rowContainer.add(completionIcon);
@@ -920,14 +939,14 @@ export class ArenaScene extends Phaser.Scene {
             const perfectIcon = this.add.text(perfectX, 0, isPerfect ? '★' : '☆', {
                 fontSize: '20px',
                 fontFamily: 'Arial, sans-serif',
-                color: isPerfect ? '#ffd700' : '#666666',
+                color: isPerfect ? '#ffd700' : '#ddcdb1',
                 fontStyle: 'bold'
             }).setOrigin(0.5);
             rowContainer.add(perfectIcon);
 
             // Future waves are dimmed
             if (isFutureWave) {
-                rowContainer.setAlpha(0.4);
+                rowContainer.setAlpha(0.67);
             }
 
             this.waveProgressContainer.add(rowContainer);
@@ -952,6 +971,7 @@ export class ArenaScene extends Phaser.Scene {
     }
 
     private startBattle(): void {
+        this.narration?.cancel();
         const battleBackgroundTexture = this.battleBackgroundTextures?.[this.arenaLevel]
             ?? this.battleBackgroundTexture;
 
@@ -977,6 +997,7 @@ export class ArenaScene extends Phaser.Scene {
     }
 
     private leaveArena(): void {
+        this.narration?.cancel();
         const coop = CoopSessionManager.getInstance();
         if (this.isCoopPreview()) {
             coop.forBothPlayers(() => {

@@ -1,5 +1,6 @@
 import { test, expect, openSeededGame, activateCoopSession, startArenaPreview, startBattleFromPreview, waitForScene } from '../arena/helpers/arena-harness';
 import type { Page } from 'playwright/test';
+import { nextBattleControl } from '../helpers/battle-controls';
 import { writeFile } from 'node:fs/promises';
 
 const out = 'artifacts/coop-guild';
@@ -41,30 +42,15 @@ test('real co-op answers appear for both players in the guild', async ({page}) =
         console.log('BATTLE_STARTED', wave + 1);
         const deadline = Date.now() + 70_000;
         while (Date.now() < deadline) {
-            const state = await page.evaluate(() => {
-                const game = (window as any).__LITTLE_MATH_GAME__;
-                if (game.scene.isActive('VictoryScene')) return {done: true};
-                const b = game.scene.keys.BattleScene;
-                const board = b.mathBoard;
-                const row = board?.problemRows[board.currentProblemIndex];
-                const button = row?.buttons.find((o: any) => o.getData('isCorrect') && o.getData('bg')?.input?.enabled);
-                if (board?.container.visible && button) {
-                    const bounds = button.getBounds();
-                    return {kind: 'answer', x: bounds.centerX, y: bounds.centerY, player: b.coopSession.getActivePlayer(), problem: board.problems[board.currentProblemIndex], phase: b.battleState.phase};
-                }
-                if (['player_turn', 'player_b_turn'].includes(b.battleState.phase)) {
-                    const root = b.battleActionDock.attackRoot;
-                    return {kind: 'attack', x: root.x, y: root.y};
-                }
-                return {phase: b.battleState.phase};
-            });
-            if (state.done) break;
-            if (state.kind) {
-                console.log('ACTION', state.kind, state.player, state.phase);
-                await clickGame(page, state as {x:number; y:number});
-                if (state.kind === 'answer') {
-                    clicked[state.player!]++;
-                    answerLog.push({player: state.player, phase: state.phase, problem: state.problem});
+            if (await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.isActive('VictoryScene'))) break;
+            const control = await nextBattleControl(page);
+            if (control.kind === 'done') break;
+            if (control.kind !== 'wait') {
+                console.log('ACTION', control.kind, control.kind === 'answer' ? control.player : '', control.phase);
+                await clickGame(page, control);
+                if (control.kind === 'answer') {
+                    clicked[control.player!]++;
+                    answerLog.push({player: control.player, phase: control.phase, problem: control.problem});
                 }
             }
             await page.waitForTimeout(550);
@@ -87,7 +73,19 @@ test('real co-op answers appear for both players in the guild', async ({page}) =
     const guildA = await texts(page);
     await page.screenshot({path: `${out}/guild-ada.png`});
     expect(guildA).toContain('Ada');
-    expect(guildA.some(t => t.includes(`${clicked.A}/20 správně`))).toBe(true);
+    // The hall shows how far the profile in front of it is towards its next exam; that figure
+    // comes from this player's own right answers and from nobody else's.
+    const readiness = () => page.evaluate(async () => {
+        const { MasterySystem } = await import('/src/systems/MasterySystem.ts');
+        const progress = MasterySystem.getInstance().getNextSubAtomExamProgress();
+        const scene = (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene;
+        return { shown: scene.children.getByName('nextExamValue')?.text as string | undefined,
+            solved: progress?.successfulSolves, percentage: progress?.percentage };
+    });
+    const readyA = await readiness();
+    expect(readyA.solved).toBe(clicked.A);
+    expect(readyA.percentage).toBeGreaterThan(0);
+    expect(readyA.shown).toBe(`${readyA.percentage} %`);
     const switchHost = await page.evaluate(() => {
         const host = (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene.sceneBuilder.get('coopSwitchHost');
         return {x: host.x + 80, y: host.y};
@@ -97,7 +95,10 @@ test('real co-op answers appear for both players in the guild', async ({page}) =
     await page.waitForTimeout(700);
     const guildB = await texts(page);
     await page.screenshot({path: `${out}/guild-borek.png`});
-    expect(guildB.some(t => t.includes(`${clicked.B}/20 správně`))).toBe(true);
+    const readyB = await readiness();
+    expect(readyB.solved).toBe(clicked.B);
+    expect(readyB.percentage).toBeGreaterThan(0);
+    expect(readyB.shown).toBe(`${readyB.percentage} %`);
     await hostClick(page, 'dailyProgressButtonHost');
     await page.waitForTimeout(700);
     const daily = await texts(page);

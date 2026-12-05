@@ -101,6 +101,14 @@ UI. Teach every action with pictures and a short visual demonstration. Apply
 asset, composition and release review. All `<`, `>` and `=` signs must be at
 least 2× their former rendered size in every context.**
 
+For each new or changed player-facing UI, create an ImageGen design using the
+corresponding game screen as a reference. Save the author's approved version
+before preparing its production layers. Capture the same state in Playwright
+on desktop and tablet, then inspect the reference and capture side by side and
+in an overlay. Every visible difference blocks acceptance. A deliberate design
+change needs a new ImageGen reference and the author's approval. Keep the
+approved file and the Playwright captures separately for review.
+
 The comparison baseline is the original small in-game sign, not the latest
 mockup. The author's subsequent correction requires a filled plain relation
 to stay approximately as tall as the neighboring numerals; it must not fill

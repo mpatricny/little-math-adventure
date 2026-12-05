@@ -1,0 +1,40 @@
+{
+  "version": "voda-v4-shallows-light-v2",
+  "status": "approved-for-implementation",
+  "productionChanged": true,
+  "date": "2026-12-02",
+  "door": "02-melcina-zvonice",
+  "room": "sp_shallows",
+  "exit": "bell",
+  "sourceApprovedReference": "../voda-v4-detail/selected/02-melcina-zvonice.png",
+  "sourceApprovedSha256": "588503d48f8b230db57676374dc3e398ddcf06b56c1c72bdffff35ec1de4a267",
+  "sourceProductionLayerSha256": "32356cf147bde13b872a02050324d28a10d3d2865b8b776e4e0b2a6aa92b321f",
+  "generated": "imagegen.png",
+  "generatedSha256": "49a8eb0bde5f61e4c7de000dad4a0d5ac06927537d0517963f89ff544f643b99",
+  "selected": "02-melcina-zvonice.png",
+  "selectedSha256": "014bdfe66d96a65c078c29d171c89cc623e071f0f4ee4dfc083c8357f1aa6c7c",
+  "layer": "02-melcina-zvonice-layer.png",
+  "layerSha256": "346ff41e735af9f152298dcb5beaf648400a3887cf9bb90a39658110777c71b8",
+  "crop": {
+    "left": 832,
+    "top": 200,
+    "width": 288,
+    "height": 320
+  },
+  "changedOutsideAperture": 0,
+  "alphaDifferences": 0,
+  "generatedAspectDrift": 0.00016809547823171123,
+  "method": "ImageGen lighting edit, uniform resize, unchanged production alpha, original background outside aperture",
+  "runtimeAcceptance": "Integrated and visually matched in WebGL and Canvas at desktop/tablet sizes, with audio muted. Closed, dissolving and open states verified; browser closed.",
+  "authorApproval": {
+    "date": "2026-12-02",
+    "quote": "j, to je super",
+    "scope": "Lighting variant v2 shown on the right in the before/after comparison for the Shallows to Bell Hub doorway."
+  },
+  "runtimeReview": "../../../../artifacts/underwater-shallows-light-v2/",
+  "integration": {
+    "date": "2026-12-02",
+    "productionAsset": "public/assets/ui/underwater-gates-v4/02-melcina-zvonice.png",
+    "review": "../../../../artifacts/underwater-shallows-light-v2/integrated/"
+  }
+}

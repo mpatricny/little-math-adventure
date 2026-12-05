@@ -10,6 +10,8 @@ import { createZyxDialogPortrait } from '../ui/ZyxDialogPortrait';
 import type { EnemyDefinition, PlayerState } from '../types';
 import type { UnderwaterRoom } from '../types/underwater';
 import { GameStateManager } from '../systems/GameStateManager';
+import { SaveSystem } from '../systems/SaveSystem';
+import { underwaterHotspotState, type UnderwaterHotspotState, type UnderwaterHotspotTarget } from '../systems/UnderwaterHotspotState';
 import { SceneBuilder } from '../systems/SceneBuilder';
 import { CoopSessionManager } from '../systems/CoopSessionManager';
 import { MasterySystem } from '../systems/MasterySystem';
@@ -24,7 +26,7 @@ import { createEncounterCatalog } from '../systems/EncounterCatalog';
 import {
     canEnterUnderwater, canUseUnderwaterExit, claimUnderwaterChest, getUnderwaterProgress,
     recordUnderwaterPuzzleAttempt, UNDERWATER_ROOMS, UNDERWATER_START, visitUnderwaterRoom,
-    canOpenUnderwaterChest, canRestoreUnderwaterMechanism, restoreUnderwaterMechanism, recordUnderwaterMechanismAttempt,
+    canOpenUnderwaterChest, restoreUnderwaterMechanism, recordUnderwaterMechanismAttempt,
     completeUnderwaterMechanismStage, getUnderwaterSeals,
     claimUnderwaterDepthCrystal, setUnderwaterRestPoint, getUnderwaterRestPoint,
 } from '../systems/UnderwaterProgressSystem';
@@ -32,10 +34,11 @@ import { UnderwaterUI, waterHost } from '../ui/UnderwaterUI';
 import { WalkingSceneHud } from '../ui/WalkingSceneHud';
 import { waterArtwork } from '../ui/UnderwaterTheme';
 import type { WaterBox } from '../ui/UnderwaterTheme';
-import { UnderwaterHotspot, waterRipple, dissolveUnderwaterKelp } from '../ui/UnderwaterWorldFX';
+import { UNDERWATER_WAYMARK_TEXTURES, UNDERWATER_PEARL_TEXTURES } from '../ui/UnderwaterWaymarks';
+import { UnderwaterHotspot, waterRipple, dissolveUnderwaterKelpLayers } from '../ui/UnderwaterWorldFX';
+import { UnderwaterLivingBackdrop } from '../ui/UnderwaterLivingBackdrop';
 import { UnderwaterBellPuzzle } from '../ui/UnderwaterBellPuzzle';
 import { UnderwaterBellMotion } from '../ui/UnderwaterBellMotion';
-import { UnderwaterLivingBackdrop } from '../ui/UnderwaterLivingBackdrop';
 import { UnderwaterWordChest } from '../ui/UnderwaterWordChest';
 import { UnderwaterChestReward, type UnderwaterChestLoot } from '../ui/UnderwaterChestReward';
 import { UnderwaterCurrentPuzzle } from '../ui/UnderwaterCurrentPuzzle';
@@ -45,6 +48,7 @@ import { UnderwaterRoutingPuzzle } from '../ui/UnderwaterRoutingPuzzle';
 import { UnderwaterLightPuzzle } from '../ui/UnderwaterLightPuzzle';
 import { waterPearl } from '../ui/UnderwaterPearls';
 import { getPlayerSpriteConfig } from '../utils/characterUtils';
+import { MermaidSprite, hasMermaidForm } from '../ui/MermaidSprite';
 import { needsDepthCrystalShipReturn } from '../systems/DepthCrystalProgressSystem';
 import { createEnemyRankBadge } from '../ui/EnemyRankBadge';
 
@@ -68,18 +72,19 @@ export class UnderwaterRoomScene extends Phaser.Scene {
     private party: Phaser.GameObjects.Container[] = [];
     private path: Array<{ x: number; y: number }> = [];
     bellPuzzle?: UnderwaterBellPuzzle;
-    livingBackdrop?: UnderwaterLivingBackdrop;
-    private bellMotion?: UnderwaterBellMotion;
     wordChest?: UnderwaterWordChest;
     currentPuzzle?: UnderwaterCurrentPuzzle;
     pumpPuzzle?: UnderwaterPumpPuzzle;
     reversePuzzle?: UnderwaterReversePuzzle;
     routingPuzzle?: UnderwaterRoutingPuzzle;
     lightPuzzle?: UnderwaterLightPuzzle;
+    livingBackdrop?: UnderwaterLivingBackdrop;
+    private hotspots: UnderwaterHotspot[] = [];
     private bellHotspot?: UnderwaterHotspot;
     private guardianHotspot?: UnderwaterHotspot;
     private bellLights: Phaser.GameObjects.Image[] = [];
-    private exits: Array<{ id: string; hotspot: UnderwaterHotspot; blocker?: Phaser.GameObjects.Image }> = [];
+    private bellMotion?: UnderwaterBellMotion;
+    private exits: Array<{ id: string; hotspot: UnderwaterHotspot; blockers: Phaser.GameObjects.Image[] }> = [];
     private mechanismHotspot?: UnderwaterHotspot;
     private refreshChest?: () => void;
     private revealing = false;
@@ -101,11 +106,12 @@ export class UnderwaterRoomScene extends Phaser.Scene {
         this.reversePuzzle = undefined;
         this.routingPuzzle = undefined;
         this.lightPuzzle = undefined;
+        this.livingBackdrop = undefined;
+        this.hotspots = [];
         this.bellHotspot = undefined;
         this.guardianHotspot = undefined;
         this.bellLights = [];
         this.bellMotion = undefined;
-        this.livingBackdrop = undefined;
         this.exits = [];
         this.mechanismHotspot = undefined;
         this.refreshChest = undefined;
@@ -146,73 +152,124 @@ export class UnderwaterRoomScene extends Phaser.Scene {
     }
 
     create(): void {
-        if (this.blocked) { this.scene.start('SilverpondTownMockScene'); return; }
+        if (this.blocked) {
+            this.scene.start('SilverpondTownMockScene');
+            return;
+        }
         this.ui?.close();
         this.ui = new UnderwaterUI(this);
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
             this.savePuzzle();
-            if (this.activePuzzle) stopObservingPuzzleViewState(this.activePuzzle.state);
+            if (this.activePuzzle) {
+                stopObservingPuzzleViewState(this.activePuzzle.state);
+            }
         });
         if (this.loadFailed) {
-            this.ui.dialog('SPOJENÍ', '📶 ↻',
-                'ZKUSIT ZNOVU', () => this.scene.restart(this.entry), () => this.scene.start('MenuScene'), 'ZPĚT DO MENU');
+            this.ui.dialog('SPOJENÍ', '📶 ↻', 'ZKUSIT ZNOVU', () => this.scene.restart(this.entry), () => this.scene.start('MenuScene'), 'ZPĚT DO MENU');
             return;
         }
         const progress = this.progress();
-        if (!progress.introSeen) { this.showSurfaceIntro(); return; }
+        if (!progress.introSeen) {
+            this.showSurfaceIntro();
+            return;
+        }
         this.builder = new SceneBuilder(this);
         this.builder.buildScene(this.room.layout);
         this.eachPlayer(player => visitUnderwaterRoom(player, this.roomId, this.entryId));
         this.path = [0, 1, 2, 3].map(index => {
             const point = this.builder.getZone(`path${index}`);
-            if (!point) throw new Error(`Missing underwater path point ${index}`);
+            if (!point) {
+                throw new Error(`Missing underwater path point ${index}`);
+            }
             return point;
         }).sort((a, b) => a.x - b.x);
-        if (this.entry.battleLost) this.rest();
+        if (this.entry.battleLost) {
+            this.rest();
+        }
         this.createParty();
         this.createWaterEffects();
         const title = this.ui.text('titleHost', this.room.name, 24);
-        this.tweens.add({ targets: title, alpha: 0, delay: 2400, duration: 600 });
+        this.tweens.add({
+            targets: title, alpha: 0, delay: 2400, duration: 600
+        });
         this.room.exits.forEach(exit => {
             const host = waterHost(this.builder, exit.host);
-            const hotspot = new UnderwaterHotspot(this, host, { id: exit.host,
-                kind: exit.target === 'surface' ? 'stairs' : 'arch',
-                enabled: canUseUnderwaterExit(this.player(), this.roomId, exit.id), onClick: () => {
-                if (this.busy()) return;
-                if (!canUseUnderwaterExit(this.player(), this.roomId, exit.id)) {
+            const hotspot = this.createHotspot({
+                kind: 'exit', id: exit.id
+            }, exit.host, exit.host.replace('Host', 'MarkerHost'), exit.target === 'surface' ? 'stairs' : 'arch', state => {
+                if (state.action === 'hint') {
                     if (exit.requiresSeals) {
-                        this.ui.notice('Najdi lasturovou a proudovou pečeť.');
                         this.bellHotspot?.pulse();
-                    } else if (exit.requiresBell) this.bellHotspot?.pulse();
-                    else if (exit.requiresShortcut || exit.requiresMechanism) this.mechanismHotspot?.pulse();
-                    else this.guardianHotspot?.pulse();
+                        for (const seal of this.seals.values())
+                            waterRipple(this, seal.x, seal.y, seal.depth);
+                    }
+                    else if (exit.requiresBell) {
+                        this.bellHotspot?.pulse();
+                    }
+                    else if (exit.requiresShortcut || exit.requiresMechanism) {
+                        this.mechanismHotspot?.pulse();
+                    }
+                    else
+                        this.guardianHotspot?.pulse();
                     return;
                 }
                 hotspot.pulse();
-                this.swimTo(host.x, () => this.enterOpening(host, exit.target, exit.entry, exit.descent));
-            } });
-            const blocker = exit.requiresBell || exit.requiresShortcut || exit.requiresMechanism || exit.requiresEncounter || exit.requiresSeals
-                ? waterArtwork(this, 'underwater-sealed-kelp', host).setDepth(host.depth - 1) : undefined;
-            this.exits.push({ id: exit.id, hotspot, blocker });
+                this.swimTo(host.x, () => {
+                    if (this.hotspotState({
+                        kind: 'exit', id: exit.id
+                    }).action === 'enter') {
+                        this.enterOpening(host, exit.target, exit.entry, exit.descent);
+                    }
+                });
+            });
+            const blockers: Phaser.GameObjects.Image[] = [];
+            if (exit.requiresBell || exit.requiresShortcut || exit.requiresMechanism || exit.requiresEncounter || exit.requiresSeals) {
+                // Each approved layer follows the original doorway, independently
+                // of its touch target. SceneBuilder owns its texture, pose and depth.
+                const id = exit.host.replace('Host', 'KelpHost');
+                const layer = this.builder.get<Phaser.GameObjects.Image>(id);
+                if (!layer) throw new Error(`Missing underwater gate artwork: ${this.roomId}:${id}`);
+                const box = waterHost(this.builder, id);
+                layer.setScale(Math.min(box.width / layer.width, box.height / layer.height));
+                layer.setData('waterArtwork', true).setData('waterGateDetail', true);
+                blockers.push(layer);
+            }
+            this.exits.push({ id: exit.id, hotspot, blockers });
         });
         this.refreshExits();
         // One-way currents have visible receiving mouths, never reverse navigation.
         this.room.arrivals?.forEach(arrival => {
-            const flow = new UnderwaterHotspot(this, waterHost(this.builder, arrival.host), {
-                id: arrival.host, kind: 'arrival',
-                enabled: Boolean(progress.restoredMechanisms?.includes(arrival.requiresMechanism)), onClick: () => undefined,
+            this.createHotspot({
+                kind: 'arrival', id: arrival.id
+            }, arrival.host, arrival.host, 'arrival', () => {
             });
-            flow.root.disableInteractive().setData('waterHotspot', false);
         });
-        if (this.room.encounter) this.createGuardian();
-        if (this.room.mechanism) this.createMechanism();
-        if (this.room.chest) this.createChest();
-        if (this.room.puzzle) this.createBellHub();
-        if (this.room.rest) this.createRestPoint();
-        if (this.room.finale) this.createFinale();
-        this.hud = new WalkingSceneHud(this, { onMenu: () => this.leaveToMenu() });
+        if (this.room.encounter) {
+            this.createGuardian();
+        }
+        if (this.room.mechanism) {
+            this.createMechanism();
+        }
+        if (this.room.chest) {
+            this.createChest();
+        }
+        if (this.room.puzzle) {
+            this.createBellHub();
+        }
+        if (this.room.rest) {
+            this.createRestPoint();
+        }
+        if (this.room.finale) {
+            this.createFinale();
+        }
+        this.refreshHotspots();
+        this.hud = new WalkingSceneHud(this, {
+            onMenu: () => this.leaveToMenu()
+        });
         this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-            if (this.busy() || pointer.y < 220 || this.input.hitTestPointer(pointer).length > 0) return;
+            if (this.busy() || pointer.y < 220 || this.input.hitTestPointer(pointer).length > 0) {
+                return;
+            }
             this.swimTo(pointer.x);
         });
         // The shared pause menu owns Escape and fullscreen, as in other walking scenes.
@@ -221,10 +278,61 @@ export class UnderwaterRoomScene extends Phaser.Scene {
         });
         this.cameras.main.fadeIn(350, 4, 43, 55);
         this.revealing = true;
-        this.time.delayedCall(550, () => { this.revealing = false; this.presentUnlocks(); });
+        this.time.delayedCall(550, () => {
+            this.revealing = false;
+            this.presentUnlocks();
+        });
         // A book/pause overlay may have been open during arrival; reveal as soon as it closes.
-        this.time.addEvent({ delay: 500, loop: true, callback: () => this.presentUnlocks() });
-        if (this.entry.battleLost) this.ui.notice('♥ Zdraví doplněno');
+        this.time.addEvent({
+            delay: 500, loop: true, callback: () => {
+                if (!this.busy()) {
+                    this.refreshHotspots();
+                    this.presentUnlocks();
+                }
+            }
+        });
+        if (this.entry.battleLost) {
+            this.ui.notice('♥ Zdraví doplněno');
+        }
+    }
+
+    private worldPlayer(): PlayerState {
+        const coop = CoopSessionManager.getInstance();
+        return coop.isCoopActive() && coop.getActivePlayer() === 'B'
+            ? SaveSystem.load(coop.getPlayerASlotIndex())?.player ?? this.player() : this.player();
+    }
+    private hotspotState(target: UnderwaterHotspotTarget) {
+        return underwaterHotspotState(this.worldPlayer(), this.roomId, target);
+    }
+    private createHotspot(
+        target: UnderwaterHotspotTarget,
+        hostId: string,
+        markerId: string | undefined,
+        kind: 'arch' | 'stairs' | 'arrival' | 'bell' | 'spring' | 'chest',
+        onClick: (state: UnderwaterHotspotState) => void,
+        body = waterHost(this.builder, hostId),
+    ) {
+        const hotspot = new UnderwaterHotspot(this, body, {
+            id: hostId.replace('Host', 'Interact'),
+            kind,
+            markerHost: markerId ? waterHost(this.builder, markerId) : undefined,
+            bodyHitHost: this.builder.getElementDef(hostId.replace('Host', 'HitHost'))
+                ? waterHost(this.builder, hostId.replace('Host', 'HitHost')) : body,
+            pearlHosts: markerId ? ((this.builder.getElementDef(markerId)?.data?.pearlHosts ?? []) as string[])
+                .map(id => waterHost(this.builder, id)) : [],
+            pearlTextures: UNDERWATER_PEARL_TEXTURES,
+            textures: UNDERWATER_WAYMARK_TEXTURES,
+            getState: () => this.hotspotState(target),
+            isBlocked: () => this.busy(),
+            onClick,
+        });
+        this.hotspots.push(hotspot);
+        return hotspot;
+    }
+    private refreshHotspots() {
+        this.hotspots.forEach(hotspot => hotspot.refresh());
+        this.room.arrivals?.forEach(arrival => this.livingBackdrop?.setArrivalFlow(arrival.id,
+            Boolean(this.hotspotState({ kind: 'arrival', id: arrival.id }).flow)));
     }
 
     private player(): PlayerState { return GameStateManager.getInstance().getPlayer(); }
@@ -279,8 +387,15 @@ export class UnderwaterRoomScene extends Phaser.Scene {
             const root = this.add.container(x, this.pathY(x)).setDepth(host.depth).setName(`underwaterPlayer${index}`);
             const aura = this.add.ellipse(0, -host.height * 0.43, host.width, host.height, 0x8fe9e7, 0.12)
                 .setStrokeStyle(2, 0xb7ffed, 0.55);
-            const sprite = this.add.sprite(0, 0, config.idleTexture).setOrigin(0.5, 1);
-            sprite.setScale(Math.min(host.width * 0.86 / sprite.width, host.height * 0.86 / sprite.height));
+            const sheet = this.textures.get(config.idleTexture).get();
+            const scale = Math.min(host.width * 0.86 / sheet.realWidth, host.height * 0.86 / sheet.realHeight);
+            // Under water the girl knight is the code-drawn mermaid, floating in the middle of her bubble
+            // and sized by the knight she stands in for.
+            const sprite = hasMermaidForm(player.characterType)
+                ? this.add.existing(new MermaidSprite(this, aura.x, aura.y, {
+                    height: MermaidSprite.heightBeside(this, config.idleTexture, scale), config, seed: 7 + index,
+                }))
+                : this.add.sprite(0, 0, config.idleTexture).setOrigin(0.5, 1).setScale(scale);
             sprite.setData('waterArtwork', true);
             if (this.anims.exists(config.idleAnim)) sprite.play(config.idleAnim);
             root.add([aura, sprite]);
@@ -330,6 +445,7 @@ export class UnderwaterRoomScene extends Phaser.Scene {
     private createWaterEffects(): void {
         const host = waterHost(this.builder, 'waterEffectsHost');
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        // Rooms whose painting has a living-backdrop profile animate the artwork itself.
         this.livingBackdrop = UnderwaterLivingBackdrop.create(this, this.builder, this.room.background, host) ?? undefined;
         if (this.livingBackdrop) return;
         // Small pooled vector bubbles; no full-screen distortion over text or UI.
@@ -344,48 +460,67 @@ export class UnderwaterRoomScene extends Phaser.Scene {
 
     private createGuardian(): void {
         const encounter = this.room.encounter!;
-        if (this.progress().defeatedEncounters.includes(encounter.id)) return;
-        const catalog = createEncounterCatalog(this.cache.json.get('encounters'), { core: this.cache.json.get('enemies') as EnemyDefinition[] });
+        if (this.progress().defeatedEncounters.includes(encounter.id))
+            return;
+        const catalog = createEncounterCatalog(this.cache.json.get('encounters'), {
+            core: this.cache.json.get('enemies') as EnemyDefinition[]
+        });
         const enemies = catalog.resolveJourneyEncounter(encounter.id, 'solo').enemies;
         const host = waterHost(this.builder, encounter.host);
         const startBattle = () => {
-            if (this.busy()) return;
+            if (this.busy())
+                return;
             this.swimTo(host.x - 150, () => {
+                if (this.hotspotState({
+                    kind: 'guardian'
+                }).action !== 'battle')
+                    return;
                 this.transitioning = true;
-                this.eachPlayer(player => { getUnderwaterProgress(player).position = { roomId: this.roomId, x: host.x }; });
-                this.scene.start('BattleScene', { encounterId: encounter.id, mode: 'journey',
-                    returnScene: 'UnderwaterRoomScene', returnData: { roomId: this.roomId, entryId: this.entryId, resumeX: host.x,
-                        guardianFreed: Boolean(this.room.finale) },
-                    backgroundKey: this.room.background });
+                this.eachPlayer(player => {
+                    getUnderwaterProgress(player).position = {
+                        roomId: this.roomId, x: host.x
+                    };
+                });
+                this.scene.start('BattleScene', {
+                    encounterId: encounter.id, mode: 'journey',
+                    returnScene: 'UnderwaterRoomScene', returnData: {
+                        roomId: this.roomId, entryId: this.entryId, resumeX: host.x,
+                        guardianFreed: Boolean(this.room.finale)
+                    },
+                    backgroundKey: this.room.background
+                });
             });
         };
+        const bodies = enemies.map((_, index) => waterHost(this.builder, index === 0 ? encounter.host : 'guardianEscortHost'));
+        const left = Math.min(...bodies.map(h => h.x - h.width / 2)), right = Math.max(...bodies.map(h => h.x + h.width / 2));
+        const top = Math.min(...bodies.map(h => h.y - h.height / 2)), bottom = Math.max(...bodies.map(h => h.y + h.height / 2));
+        this.guardianHotspot = this.createHotspot({
+            kind: 'guardian'
+        }, encounter.host, 'guardianMarkerHost', 'bell', startBattle, {
+            ...host, x: (left + right) / 2, y: (top + bottom) / 2, width: right - left, height: bottom - top,
+            depth: Math.min(...bodies.map(body => body.depth))
+        });
         enemies.forEach((enemy, index) => {
             const actorHost = index === 0 ? host : waterHost(this.builder, 'guardianEscortHost');
-            // Put the interaction light behind the creature so it does not wash out its palette.
-            const hotspot = new UnderwaterHotspot(this, actorHost, {
-                id: index === 0 ? 'guardianInteract' : 'guardianEscortInteract', kind: 'bell', onClick: startBattle,
-            });
             const fish = this.add.sprite(actorHost.x, actorHost.y, enemy.spriteKey).setDepth(actorHost.depth);
             fish.setScale(Math.min(actorHost.width / fish.width, actorHost.height / fish.height));
             fish.setData('waterArtwork', true);
             const anim = `${enemy.animPrefix}-idle`;
-            if (this.anims.exists(anim)) fish.play(anim);
-            if (enemy.rank === 'elite') createEnemyRankBadge(this, enemy,
-                waterHost(this.builder, index === 0 ? 'guardianRankHost' : 'guardianEscortRankHost'));
-            if (index === 0) this.guardianHotspot = hotspot;
+            if (this.anims.exists(anim))
+                fish.play(anim);
+            if (enemy.rank === 'elite')
+                createEnemyRankBadge(this, enemy, waterHost(this.builder, index === 0 ? 'guardianRankHost' : 'guardianEscortRankHost'));
         });
     }
 
     private refreshExits(): void {
-        const restored = this.progress().restoredMechanisms;
-        for (const arrival of this.room.arrivals ?? []) {
-            this.livingBackdrop?.setArrivalFlow(arrival.id, Boolean(restored?.includes(arrival.requiresMechanism)));
-        }
+        const worldPlayer = this.worldPlayer();
         this.exits.forEach(exit => {
-            const enabled = canUseUnderwaterExit(this.player(), this.roomId, exit.id);
-            const shown = !exit.blocker || this.progress().revealedPassages?.includes(`${this.roomId}:${exit.id}`);
-            exit.hotspot.setEnabled(enabled && Boolean(shown));
-            exit.blocker?.setVisible(!enabled || !shown);
+            const state = underwaterHotspotState(worldPlayer, this.roomId, {
+                kind: 'exit', id: exit.id
+            });
+            exit.hotspot.refresh();
+            exit.blockers.forEach(layer => layer.setVisible(state.state !== 'available'));
         });
     }
 
@@ -393,7 +528,7 @@ export class UnderwaterRoomScene extends Phaser.Scene {
         if (this.busy()) return;
         const progress = this.progress();
         const hubSeals = this.room.puzzle ? getUnderwaterSeals(this.player()).filter(kind => !progress.litHubSeals?.includes(kind)) : [];
-        const openings = this.exits.filter(exit => exit.blocker && canUseUnderwaterExit(this.player(), this.roomId, exit.id)
+        const openings = this.exits.filter(exit => exit.blockers.length > 0 && canUseUnderwaterExit(this.player(), this.roomId, exit.id)
             && !progress.revealedPassages?.includes(`${this.roomId}:${exit.id}`));
         const pending = this.pendingSeal; this.pendingSeal = undefined;
         if (!pending && !hubSeals.length && !openings.length) return;
@@ -408,14 +543,14 @@ export class UnderwaterRoomScene extends Phaser.Scene {
         })));
         openings.forEach(exit => jobs.push(done => {
             const open = () => {
-                exit.hotspot.setEnabled(true); exit.hotspot.pulse();
-                dissolveUnderwaterKelp(this, exit.blocker!, () => {
+                exit.hotspot.pulse();
+                dissolveUnderwaterKelpLayers(this, exit.blockers, () => {
                     this.eachPlayer(player => {
                         const shown = getUnderwaterProgress(player).revealedPassages ??= [];
                         const id = `${this.roomId}:${exit.id}`;
                         if (!shown.includes(id)) shown.push(id);
                     });
-                    exit.hotspot.pulse(); done();
+                    this.refreshExits();exit.hotspot.pulse(); done();
                 });
             };
             if (this.room.exits.find(e => e.id === exit.id)?.requiresSeals) {
@@ -423,8 +558,8 @@ export class UnderwaterRoomScene extends Phaser.Scene {
                 for (const source of this.seals.values()) for (let i = 0; i < 3; i++) {
                     const pearl = waterPearl(this, source.x, source.y, 19).setDepth(source.depth + 2);
                     const path = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(source.x, source.y),
-                        new Phaser.Math.Vector2((source.x + exit.blocker!.x) / 2, source.y - 100),
-                        new Phaser.Math.Vector2(exit.blocker!.x, exit.blocker!.y));
+                        new Phaser.Math.Vector2((source.x + exit.blockers[0].x) / 2, source.y - 100),
+                        new Phaser.Math.Vector2(exit.blockers[0].x, exit.blockers[0].y));
                     this.tweens.addCounter({ from: 0, to: 1, duration: 800, delay: i * 120,
                         onUpdate: tween => { const p = path.getPoint(tween.getValue() ?? 0); pearl.setPosition(p.x, p.y); },
                         onComplete: () => pearl.destroy() });
@@ -466,103 +601,147 @@ export class UnderwaterRoomScene extends Phaser.Scene {
         const host = waterHost(this.builder, mechanism.host);
         const restored = () => this.progress().restoredMechanisms?.includes(mechanism.id) ?? false;
         const rotary = mechanism.kind === 'pump' || mechanism.kind === 'routing';
-        const image = waterArtwork(this, rotary ? 'underwater-pump-impeller' : 'underwater-pearl-shell', host)
+        const texture = mechanism.id === 'garden-current' ? 'underwater-waymark-garden-shell-v1'
+            : rotary ? 'underwater-pump-impeller' : 'underwater-pearl-shell';
+        const image = waterArtwork(this, texture, host)
             .setDepth(host.depth);
-        if (!rotary) waterPearl(this, host.x, host.y - 4, host.height * 0.44).setDepth(host.depth + 1);
+        if (!rotary && mechanism.id !== 'garden-current') {
+            waterPearl(this, host.x, host.y - 4, host.height * 0.44).setDepth(host.depth + 1);
+        }
         const seal = mechanism.seal ? this.createSeal('sealHost', mechanism.seal, restored()) : undefined;
         const flowHost = waterHost(this.builder, 'restoredFlowHost');
         const flow = this.add.container(flowHost.x, flowHost.y).setDepth(flowHost.depth).setVisible(restored());
         for (let i = 0; i < 10; i++) {
             const spark = this.add.circle(-flowHost.width / 2, (i % 5 - 2) * flowHost.height / 7, 2 + i % 2, 0xbaffde, 0.45);
             flow.add(spark);
-            this.tweens.add({ targets: spark, x: flowHost.width / 2, duration: 3000, delay: i * 300, repeat: -1 });
+            this.tweens.add({
+                targets: spark, x: flowHost.width / 2, duration: 3000, delay: i * 300, repeat: -1
+            });
         }
         const spin = rotary
-            ? this.tweens.add({ targets: image, angle: 360, duration: 6500, repeat: -1, paused: !restored() }) : undefined;
+            ? this.tweens.add({
+                targets: image, angle: 360, duration: 6500, repeat: -1, paused: !restored()
+            }) : undefined;
         const finish = () => {
             sfx(this, 'water.pump');
             const first = !restored();
             const worldPlayer = this.player();
             this.eachPlayer(player => {
-                if (restoreUnderwaterMechanism(player, this.roomId, worldPlayer)) ManaSystem.add(player, mechanism.mana);
+                if (restoreUnderwaterMechanism(player, this.roomId, worldPlayer)) {
+                    ManaSystem.add(player, mechanism.mana);
+                }
             });
-            flow.setVisible(true); spin?.resume();
-            if (first && mechanism.seal) this.pendingSeal = mechanism.seal;
-            else seal?.setAlpha(1);
-            this.refreshExits(); this.refreshChest?.();
-            this.rest(); this.hud.refresh();
+            flow.setVisible(true);
+            spin?.resume();
+            if (first && mechanism.seal) {
+                this.pendingSeal = mechanism.seal;
+            }
+            else
+                seal?.setAlpha(1);
+            this.refreshExits();
+            this.refreshChest?.();
+            this.refreshHotspots();
+            this.rest();
+            this.hud.refresh();
             waterRipple(this, host.x, host.y, host.depth);
         };
-        this.mechanismHotspot = new UnderwaterHotspot(this, host, {
-            id: 'mechanismInteract', kind: 'spring', enabled: canRestoreUnderwaterMechanism(this.player(), this.roomId),
-            onClick: () => {
-                if (this.busy()) return;
-                if (!canRestoreUnderwaterMechanism(this.player(), this.roomId)) { this.guardianHotspot?.pulse(); return; }
-                this.swimTo(host.x - 130, () => {
-                    if (mechanism.kind === 'light') {
-                        const instance = this.drawPuzzle('light', mechanism.id, underwaterLightChallenge, true, isCurrentLightChallenge);
-                        this.lightPuzzle = new UnderwaterLightPuzzle(this, this.ui, {
+        this.mechanismHotspot = this.createHotspot({
+            kind: 'mechanism'
+        }, mechanism.host, 'mechanismMarkerHost', 'spring', state => {
+            if (state.action === 'hint') {
+                this.guardianHotspot?.pulse();
+                return;
+            }
+            this.swimTo(host.x - 130, () => {
+                if (this.hotspotState({
+                    kind: 'mechanism'
+                }).action !== 'puzzle') {
+                    return;
+                }
+                if (mechanism.kind === 'light') {
+                    const instance = this.drawPuzzle('light', mechanism.id, underwaterLightChallenge, true, isCurrentLightChallenge);
+                    this.lightPuzzle = new UnderwaterLightPuzzle(this, this.ui, {
+                        state: observePuzzleViewState(instance.state),
+                        onAnswer: (correct, assisted) => {
+                            this.answerPuzzle(correct, assisted);
+                            this.eachPlayer(player => recordUnderwaterMechanismAttempt(player, this.roomId, assisted));
+                            if (correct) {
+                                finish();
+                            }
+                        }, onClose: () => this.closePuzzle(),
+                    }, instance.payload);
+                    return;
+                }
+                if (mechanism.kind === 'reverse') {
+                    const openStage = (stage: number) => {
+                        const instance = this.drawPuzzle('reverse', `${mechanism.id}:${stage}`, p => underwaterReverseChallenge(p, stage));
+                        this.reversePuzzle = new UnderwaterReversePuzzle(this, this.ui, instance.payload, {
                             state: observePuzzleViewState(instance.state),
                             onAnswer: (correct, assisted) => {
                                 this.answerPuzzle(correct, assisted);
-                                this.eachPlayer(player => recordUnderwaterMechanismAttempt(player, this.roomId, assisted));
-                                if (correct) finish();
+                                this.eachPlayer(player => {
+                                    recordUnderwaterMechanismAttempt(player, this.roomId, assisted);
+                                    if (correct) {
+                                        completeUnderwaterMechanismStage(player, this.roomId, stage);
+                                    }
+                                });
+                                if (correct && stage === mechanism.stages! - 1) {
+                                    finish();
+                                }
+                            },
+                            onNext: () => {
+                                this.closePuzzle();
+                                if (stage < mechanism.stages! - 1) {
+                                    openStage(stage + 1);
+                                }
                             }, onClose: () => this.closePuzzle(),
-                        }, instance.payload); return;
-                    }
-                    if (mechanism.kind === 'reverse') {
-                        const openStage = (stage: number) => {
-                            const instance = this.drawPuzzle('reverse', `${mechanism.id}:${stage}`, p => underwaterReverseChallenge(p, stage));
-                            this.reversePuzzle = new UnderwaterReversePuzzle(this, this.ui, instance.payload, { state: observePuzzleViewState(instance.state),
-                                onAnswer: (correct, assisted) => {
-                                this.answerPuzzle(correct, assisted);
-                                    this.eachPlayer(player => {
-                                        recordUnderwaterMechanismAttempt(player, this.roomId, assisted);
-                                        if (correct) completeUnderwaterMechanismStage(player, this.roomId, stage);
-                                    });
-                                    if (correct && stage === mechanism.stages! - 1) finish();
-                                },
-                                onNext: () => {
-                                    this.closePuzzle();
-                                    if (stage < mechanism.stages! - 1) openStage(stage + 1);
-                                }, onClose: () => this.closePuzzle(),
-                            });
-                        };
-                        openStage(restored() ? 0 : Math.min(mechanism.stages! - 1, this.progress().mechanismStages?.[mechanism.id] ?? 0));
-                        return;
-                    }
-                    if (mechanism.kind === 'routing') {
-                        const instance = this.drawPuzzle('routing', mechanism.id, underwaterRoutingChallenge);
-                        this.routingPuzzle = new UnderwaterRoutingPuzzle(this, this.ui, instance.payload, { state: observePuzzleViewState(instance.state),
-                            onAnswer: (correct, assisted) => {
-                                this.answerPuzzle(correct, assisted);
-                                this.eachPlayer(player => recordUnderwaterMechanismAttempt(player, this.roomId, assisted));
-                                if (correct) finish();
-                            }, onClose: () => this.closePuzzle(),
-                        }); return;
-                    }
-                    if (mechanism.kind === 'pump') {
-                        const instance = this.drawPuzzle('pump', mechanism.id, underwaterPumpChallenge);
-                        this.pumpPuzzle = new UnderwaterPumpPuzzle(this, this.ui, instance.payload, { state: observePuzzleViewState(instance.state),
-                            onAnswer: (correct, assisted) => {
-                                this.answerPuzzle(correct, assisted);
-                                this.eachPlayer(player => recordUnderwaterMechanismAttempt(player, this.roomId, assisted));
-                                if (correct) finish();
-                            }, onClose: () => this.closePuzzle(),
-                        }); return;
-                    }
-                    const instance = this.drawPuzzle('current', mechanism.id, underwaterCurrentChallenge);
-                    this.currentPuzzle = new UnderwaterCurrentPuzzle(this, this.ui, instance.payload, { state: observePuzzleViewState(instance.state),
+                        });
+                    };
+                    openStage(restored() ? 0 : Math.min(mechanism.stages! - 1, this.progress().mechanismStages?.[mechanism.id] ?? 0));
+                    return;
+                }
+                if (mechanism.kind === 'routing') {
+                    const instance = this.drawPuzzle('routing', mechanism.id, underwaterRoutingChallenge);
+                    this.routingPuzzle = new UnderwaterRoutingPuzzle(this, this.ui, instance.payload, {
+                        state: observePuzzleViewState(instance.state),
                         onAnswer: (correct, assisted) => {
-                                this.answerPuzzle(correct, assisted);
-                            // Joint application is world evidence, not an independently recalled math fact.
+                            this.answerPuzzle(correct, assisted);
                             this.eachPlayer(player => recordUnderwaterMechanismAttempt(player, this.roomId, assisted));
-                            if (correct) finish();
-                        },
-                        onClose: () => this.closePuzzle(),
+                            if (correct) {
+                                finish();
+                            }
+                        }, onClose: () => this.closePuzzle(),
                     });
+                    return;
+                }
+                if (mechanism.kind === 'pump') {
+                    const instance = this.drawPuzzle('pump', mechanism.id, underwaterPumpChallenge);
+                    this.pumpPuzzle = new UnderwaterPumpPuzzle(this, this.ui, instance.payload, {
+                        state: observePuzzleViewState(instance.state),
+                        onAnswer: (correct, assisted) => {
+                            this.answerPuzzle(correct, assisted);
+                            this.eachPlayer(player => recordUnderwaterMechanismAttempt(player, this.roomId, assisted));
+                            if (correct) {
+                                finish();
+                            }
+                        }, onClose: () => this.closePuzzle(),
+                    });
+                    return;
+                }
+                const instance = this.drawPuzzle('current', mechanism.id, underwaterCurrentChallenge);
+                this.currentPuzzle = new UnderwaterCurrentPuzzle(this, this.ui, instance.payload, {
+                    state: observePuzzleViewState(instance.state),
+                    onAnswer: (correct, assisted) => {
+                        this.answerPuzzle(correct, assisted);
+                        // Joint application is world evidence, not an independently recalled math fact.
+                        this.eachPlayer(player => recordUnderwaterMechanismAttempt(player, this.roomId, assisted));
+                        if (correct) {
+                            finish();
+                        }
+                    },
+                    onClose: () => this.closePuzzle(),
                 });
-            },
+            });
         });
     }
 
@@ -570,7 +749,9 @@ export class UnderwaterRoomScene extends Phaser.Scene {
         const chest = this.room.chest!;
         let pendingLoot: UnderwaterChestLoot | undefined;
         const showLoot = () => {
-            if (!pendingLoot) return;
+            if (!pendingLoot) {
+                return;
+            }
             new UnderwaterChestReward(this, pendingLoot);
             pendingLoot = undefined;
         };
@@ -579,7 +760,7 @@ export class UnderwaterRoomScene extends Phaser.Scene {
         const refresh = () => {
             const opened = this.progress().openedChests.includes(chest.id);
             image.setAlpha(opened ? 0.48 : canOpenUnderwaterChest(this.player(), this.roomId) ? 1 : 0.65);
-            glow.setEnabled(!opened && canOpenUnderwaterChest(this.player(), this.roomId));
+            glow.refresh();
         };
         const claim = () => {
             const worldPlayer = this.player();
@@ -587,38 +768,65 @@ export class UnderwaterRoomScene extends Phaser.Scene {
             const coop = CoopSessionManager.getInstance();
             this.eachPlayer(player => {
                 const reward = claimUnderwaterChest(player, this.roomId, worldPlayer);
-                if (!reward) return;
+                if (!reward) {
+                    return;
+                }
                 ProgressionSystem.awardBattleCoin(player, reward.coins);
                 ManaSystem.add(player, reward.mana);
                 recipients.push(coop.getActivePlayer());
             });
             // Values come from the same catalog entry that was just paid and saved.
-            if (recipients.length) pendingLoot = { coins: chest.coins, mana: chest.mana,
-                players: coop.isCoopActive() ? recipients : undefined };
-            refresh(); this.hud.refresh(); waterRipple(this, host.x, host.y, host.depth);
-            if (!this.ui.modal) showLoot();
+            if (recipients.length) {
+                pendingLoot = {
+                    coins: chest.coins, mana: chest.mana,
+                    players: coop.isCoopActive() ? recipients : undefined
+                };
+            }
+            refresh();
+            this.hud.refresh();
+            waterRipple(this, host.x, host.y, host.depth);
+            if (!this.ui.modal) {
+                showLoot();
+            }
         };
-        const glow = new UnderwaterHotspot(this, host, { id: 'chestInteract', kind: 'chest',
-            enabled: !this.progress().openedChests.includes(chest.id), onClick: () => {
-            if (this.busy() || this.progress().openedChests.includes(chest.id)) return;
-            if (!canOpenUnderwaterChest(this.player(), this.roomId)) {
-                if (chest.requiresEncounter) this.guardianHotspot?.pulse();
-                else this.mechanismHotspot?.pulse();
+        const glow = this.createHotspot({
+            kind: 'chest'
+        }, chest.host, undefined, 'chest', state => {
+            if (state.action === 'hint') {
+                if (chest.requiresEncounter) {
+                    this.guardianHotspot?.pulse();
+                }
+                else
+                    this.mechanismHotspot?.pulse();
                 return;
             }
             this.swimTo(host.x - 80, () => {
-                if (chest.lock === 'none') { claim(); return; }
+                if (!['puzzle', 'claim'].includes(this.hotspotState({
+                    kind: 'chest'
+                }).action)) {
+                    return;
+                }
+                if (chest.lock === 'none') {
+                    claim();
+                    return;
+                }
                 const instance = this.drawPuzzle('word_cipher', chest.id, profile => {
-                    const word = cipherWord(); return { word, clues: underwaterWordCipher(word, profile, chest.postal) };
+                    const word = cipherWord();
+                    return {
+                        word, clues: underwaterWordCipher(word, profile, chest.postal)
+                    };
                 });
                 this.wordChest = new UnderwaterWordChest(this, this.ui, {
                     state: observePuzzleViewState(instance.state), word: instance.payload.word, band: instance.profile.band, clues: instance.payload.clues, postal: chest.postal,
                     onAnswer: (correct, assisted) => this.answerPuzzle(correct, assisted),
-                    onClose: () => { this.closePuzzle(); showLoot(); },
+                    onClose: () => {
+                        this.closePuzzle();
+                        showLoot();
+                    },
                     onSolved: claim,
                 });
             });
-        } });
+        });
         this.refreshChest = refresh;
         refresh();
     }
@@ -633,9 +841,16 @@ export class UnderwaterRoomScene extends Phaser.Scene {
         const seals = getUnderwaterSeals(this.player());
         this.createSeal('shellSealHost', 'shell', seals.includes('shell') && Boolean(this.progress().litHubSeals?.includes('shell')));
         this.createSeal('currentSealHost', 'current', seals.includes('current') && Boolean(this.progress().litHubSeals?.includes('current')));
-        this.bellHotspot = new UnderwaterHotspot(this, waterHost(this.builder, 'bellHost'), { id: 'bellInteract', kind: 'bell', onClick: () => {
-            if (!this.busy()) this.swimTo(waterHost(this.builder, 'bellHost').x - 150, () => this.openPuzzle());
-        } });
+        this.bellHotspot = this.createHotspot({
+            kind: 'bell'
+        }, 'bellHost', 'bellMarkerHost', 'bell', () => {
+            this.swimTo(waterHost(this.builder, 'bellHost').x - 150, () => {
+                if (['puzzle', 'resonate'].includes(this.hotspotState({
+                    kind: 'bell'
+                }).action))
+                    this.openPuzzle();
+            });
+        });
         const lights = waterHost(this.builder, 'bellProgressHost');
         const notes = this.progress().bellNotes;
         for (let i = 0; i < this.room.puzzle!.requiredNotes; i++) {
@@ -647,18 +862,25 @@ export class UnderwaterRoomScene extends Phaser.Scene {
     private createRestPoint(): void {
         const rest = this.room.rest!;
         const spring = waterHost(this.builder, rest.host);
-        new UnderwaterHotspot(this, spring, { id: 'springInteract', kind: 'spring', onClick: () => {
-            if (!this.busy()) {
-                if (rest.requiresEncounter && !this.progress().defeatedEncounters.includes(rest.requiresEncounter)) {
-                    this.guardianHotspot?.pulse(); return;
-                }
-                this.swimTo(spring.x, () => {
-                    this.eachPlayer(player => setUnderwaterRestPoint(player, this.roomId, rest.entry));
-                    this.rest(); this.hud.refresh(); waterRipple(this, spring.x, spring.y, spring.depth);
-                    this.showHealing();
-                });
+        this.createHotspot({
+            kind: 'rest'
+        }, rest.host, 'restMarkerHost', 'spring', state => {
+            if (state.action === 'hint') {
+                this.guardianHotspot?.pulse();
+                return;
             }
-        } });
+            this.swimTo(spring.x, () => {
+                if (this.hotspotState({
+                    kind: 'rest'
+                }).action !== 'rest')
+                    return;
+                this.eachPlayer(player => setUnderwaterRestPoint(player, this.roomId, rest.entry));
+                this.rest();
+                this.hud.refresh();
+                waterRipple(this, spring.x, spring.y, spring.depth);
+                this.showHealing();
+            });
+        });
     }
 
     private openPuzzle(): void {
@@ -667,7 +889,7 @@ export class UnderwaterRoomScene extends Phaser.Scene {
         if (notes >= total) {
             this.bellHotspot?.pulse();
             this.bellMotion?.ring();
-            sfx(this, 'water.bell');
+            sfx(this,'water.bell');
             const bell = waterHost(this.builder, 'bellHost');
             waterRipple(this, bell.x, bell.y, bell.depth);
             return;
@@ -693,7 +915,7 @@ export class UnderwaterRoomScene extends Phaser.Scene {
                     this.bellMotion?.ring();
                     sfx(this, 'water.bell');
                 }
-                this.refreshExits();
+                this.refreshExits();this.refreshHotspots();
                 if (coop.isCoopActive()) coop.applyAndPersistMasteryProgress();
                 this.hud.refresh();
             },
@@ -716,7 +938,7 @@ export class UnderwaterRoomScene extends Phaser.Scene {
         this.wordChest = undefined;
         CoopSessionManager.getInstance().activatePlayerA();
         MasterySystem.getInstance().setActiveData(null);
-        this.hud?.refresh();
+        this.hud?.refresh();this.refreshHotspots();
         this.presentUnlocks();
     }
 
@@ -803,12 +1025,16 @@ export class UnderwaterRoomScene extends Phaser.Scene {
                 ? 'silverpond-depth-guardian-friendly-idle-sheet' : 'underwater-guardian-calm')
                 .setDepth(host.depth).setName('friendlyDepthGuardian').setData('waterArtwork', true);
             guardian.setScale(Math.min(host.width / guardian.width, host.height / guardian.height));
-            if (animated) guardian.play('depth-guardian-friendly-idle');
+            if (animated) {
+                guardian.play('depth-guardian-friendly-idle');
+            }
             // Phaser flips the currently sampled frame, not the full spritesheet.
             // A small dead zone keeps him from twitching when the hero swims beneath him.
             const faceHero = () => {
                 const dx = (this.party[0]?.x ?? crystalHost.x) - guardian.x;
-                if (Math.abs(dx) > 32) guardian.setFlipX(dx > 0);
+                if (Math.abs(dx) > 32) {
+                    guardian.setFlipX(dx > 0);
+                }
             };
             faceHero();
             this.events.on(Phaser.Scenes.Events.UPDATE, faceHero);
@@ -818,24 +1044,28 @@ export class UnderwaterRoomScene extends Phaser.Scene {
             if (this.entry.guardianFreed && !this.entry.battleLost) {
                 const arrival = waterHost(this.builder, finale.guardianArrivalHost);
                 guardian.setPosition(arrival.x, arrival.y);
-                this.tweens.add({ targets: guardian, x: host.x, y: host.y,
-                    delay: 400, duration: 2200, ease: 'Sine.easeInOut' });
+                this.tweens.add({
+                    targets: guardian, x: host.x, y: host.y,
+                    delay: 400, duration: 2200, ease: 'Sine.easeInOut'
+                });
             }
         }
         crystal.setVisible(!this.progress().depthCrystalClaimed);
-        const glow = new UnderwaterHotspot(this, crystalHost, { id: 'depthCrystalInteract', kind: 'spring', enabled: won && !this.progress().depthCrystalClaimed,
-            onClick: () => {
-                if (this.busy() || this.progress().depthCrystalClaimed) return;
-                if (!won) { this.guardianHotspot?.pulse(); return; }
-                this.swimTo(crystalHost.x - 120, () => {
-                    this.eachPlayer(player => claimUnderwaterDepthCrystal(player));
-                    sfx(this, 'reward.crystal');
-                    crystal.setVisible(false); glow.setEnabled(false);
-                    this.ui.dialog('KRYSTAL ZACHRÁNĚN', '💎 → 🚀', 'K LODI', () => {
-                        this.takeExit('surface', 'surface');
-                    }, () => this.ui.close(), 'JEŠTĚ PROZKOUMAT');
-                });
-            },
+        const glow = this.createHotspot({
+            kind: 'crystal'
+        }, finale.crystalHost, 'depthCrystalMarkerHost', 'spring', () => {
+            this.swimTo(crystalHost.x - 120, () => {
+                if (this.hotspotState({
+                    kind: 'crystal'
+                }).action !== 'claim') {
+                    return;
+                }
+                this.eachPlayer(player => claimUnderwaterDepthCrystal(player));
+                sfx(this, 'reward.crystal');
+                crystal.setVisible(false);
+                glow.refresh();
+                this.ui.dialog('KRYSTAL ZACHRÁNĚN', '💎 → 🚀', 'K LODI', () => this.takeExit('surface', 'surface'), () => this.ui.close(), 'JEŠTĚ PROZKOUMAT');
+            });
         });
     }
 

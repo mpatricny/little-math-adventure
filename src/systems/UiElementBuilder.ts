@@ -3,6 +3,7 @@ import { uiTemplateLoader, type UiElementTemplate, type UiElementLayer, type Lay
 import { uiEffectSystem, type BaseProps } from './UiEffectSystem';
 import type { NineSlicesFile } from '../types/assets';
 import { LocalizationService } from './LocalizationService';
+import { createImageNineSlice } from '../ui/MedievalPanel';
 
 /**
  * Animation timing configuration
@@ -132,6 +133,20 @@ export class UiElementBuilder {
         }
       } else if (layer.sourceType === 'nineSlice' && layer.nineSliceConfigId) {
         try {
+          // This static board shares its source with PictureDialog. Native
+          // NineSlice has no Canvas renderer. Keep this path scoped to the
+          // noninteractive board; other templates retain their effect contract.
+          if (template.id === '1769790026152-n7qtn1nyx' && layer.id === '1769789879501-y3y8yriom') {
+            const config = (this.scene.registry.get('nineSlices') as NineSlicesFile)?.configs[layer.nineSliceConfigId];
+            if (config && this.scene.textures.exists(config.texture)) {
+              const panel = createImageNineSlice(this.scene, layerX + layerW / 2, layerY + layerH / 2,
+                layerW, layerH, config.texture,
+                { left: config.leftWidth, right: config.rightWidth, top: config.topHeight, bottom: config.bottomHeight });
+              panel.setName('arenaBoardBackground').setAlpha(layer.opacity ?? 1).setVisible(layer.visible !== false);
+              container.add(panel);
+            }
+            continue;
+          }
           const nineSliceObj = this.createNineSliceLayer(layer, layerX, layerY, layerW, layerH);
           if (nineSliceObj) {
             // Apply rotation (NineSlice doesn't support flip)
@@ -306,7 +321,7 @@ export class UiElementBuilder {
       x,
       y,
       config.texture,
-      undefined,  // frame
+      '__BASE',
       width,
       height,
       config.leftWidth,

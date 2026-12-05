@@ -39,8 +39,9 @@ export class SceneAudioPlugin extends Phaser.Plugins.ScenePlugin {
         scene.input.on('gameobjectdown', this.clicked, this);
         scene.events.on('update', this.footsteps, this);
         if (greetings[key]) scene.time.delayedCall(600, () => voice(scene, greetings[key], true));
-        const arenaCompleted = (scene as unknown as { victoryData?: { arenaCompleted?: boolean } }).victoryData?.arenaCompleted;
-        if (key === 'ForestCrystalRewardScene' || (key === 'VictoryScene' && arenaCompleted)) {
+        const result = (scene as unknown as { victoryData?: { arenaCompleted?: boolean; mathoriaFeedback?: boolean; arenaCity?: string } }).victoryData;
+        if (key === 'ForestCrystalRewardScene' || (key === 'VictoryScene' && result?.arenaCompleted
+            && !result.mathoriaFeedback && result.arenaCity !== 'mathoria')) {
             scene.time.delayedCall(800, () => sfx(scene, 'reward.milestone'));
         }
     }

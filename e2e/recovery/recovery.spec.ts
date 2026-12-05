@@ -1,5 +1,6 @@
 import { test, expect, type Page } from 'playwright/test';
 import { activateCoopSession, openSeededGame, startArenaBattleFromCoordinates } from '../arena/helpers/arena-harness';
+import { isolateDevProfile } from '../helpers/isolated-dev-profile';
 import sharp from 'sharp';
 
 const KEY = '__LITTLE_MATH_GAME__';
@@ -44,6 +45,9 @@ async function paused(page: Page, expected: boolean) {
 
 test('local diagnostics preserve the previous scene across reload and leave saves untouched', async ({ page }) => {
     const events: Record<string, any>[] = [];
+    // The fixture's profile isolation answers this endpoint as well, and the route added last is
+    // asked first: install the isolation now so that this listener sits in front of it.
+    await isolateDevProfile(page);
     await page.route('**/__device-diagnostics', route => {
         events.push(route.request().postDataJSON());
         return route.fulfill({ status: 204 });
@@ -92,7 +96,8 @@ test('an arena battle keeps other waves out of its combat textures and accepts a
             .filter(([, animation]: any) => animation.texture !== 'slime-sheet' && required.has(animation.texture))
             .map(([name]) => name));
     }, KEY);
-    expect(unexpected).toEqual([]);
+    // Soft, so that a stray texture does not hide whether the board still answers after the idle below.
+    expect.soft(unexpected).toEqual([]);
     expect(await page.evaluate(key => {
         const battle = (window as any)[key].scene.keys.BattleScene;
         return [...battle.sceneAssets.getSceneTextureKeys()].filter((texture: any) =>
@@ -107,7 +112,8 @@ test('an arena battle keeps other waves out of its combat textures and accepts a
         const problem = board.problems[board.currentProblemIndex];
         const index = problem.choices.indexOf(problem.answer);
         const button = board.sequential ? board.sequentialView.buttons[index] : board.problemRows[board.currentProblemIndex].buttons[index];
-        const bounds = button.getBounds(), canvas = game.canvas.getBoundingClientRect();
+        // The one-problem board keeps each answer as a plain record whose drawn part is `root`.
+        const bounds = (button.root ?? button).getBounds(), canvas = game.canvas.getBoundingClientRect();
         return { x: canvas.x + bounds.centerX * canvas.width / 1280, y: canvas.y + bounds.centerY * canvas.height / 720 };
     }, KEY);
     if (info.project.use.hasTouch) await page.touchscreen.tap(point.x, point.y);
@@ -129,11 +135,18 @@ test('portrait and GPU recovery preserve the same co-op battle, regardless of in
     const snapshot = () => page.evaluate(key => {
         const game = (window as any)[key];
         const battle = game.scene.keys.BattleScene;
-        return {
-            battle: JSON.stringify(battle.battleState),
-            saves: [0, 1].map(slot => localStorage.getItem(`littleMathAdventure_slot_${slot}`)),
+        // Each save also carries today's play time and the moment it was written; both move with
+        // the clock at every pause, so they are compared separately below.
+        const steady = (slot: number) => {
+            const save = JSON.parse(localStorage.getItem(`littleMathAdventure_slot_${slot}`)!);
+            delete save.player.playTime;
+            delete save.timestamp;
+            return JSON.stringify(save);
         };
+        return { battle: JSON.stringify(battle.battleState), saves: [0, 1].map(steady) };
     }, KEY);
+    const played = () => page.evaluate(() => [0, 1].map(slot => JSON.stringify(
+        JSON.parse(localStorage.getItem(`littleMathAdventure_slot_${slot}`)!).player.playTime)));
     const original = await snapshot();
     for (const first of ['portrait', 'gpu']) {
         if (first === 'portrait') {
@@ -149,9 +162,12 @@ test('portrait and GPU recovery preserve the same co-op battle, regardless of in
             await paused(page, true); // The GPU is still unavailable.
         }
         const clock = await page.evaluate(key => (window as any)[key].scene.keys.BattleScene.time.now, KEY);
+        const playedAtPause = await played();
         await page.waitForTimeout(700);
         expect(await page.evaluate(key => (window as any)[key].scene.keys.BattleScene.time.now, KEY)).toBe(clock);
         expect(await snapshot()).toEqual(original);
+        // A paused battle is not counted as time played.
+        expect(await played()).toEqual(playedAtPause);
         if (first === 'portrait') await page.setViewportSize(info.project.use.viewport!);
         else await restore(page);
         await paused(page, false);

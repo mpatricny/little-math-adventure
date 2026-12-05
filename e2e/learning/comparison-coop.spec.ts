@@ -1,5 +1,8 @@
 import { test, expect, openSeededGame, waitForScene, activateCoopSession } from '../arena/helpers/arena-harness';
 import type { Page } from 'playwright/test';
+import { beginBattle, pressNext } from './board';
+
+const BOARD = 'BattleScene.mathBoard';
 
 const ready = (page: Page) => page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.acceptingAnswer);
 const shot = (page: Page, name: string) => page.screenshot({ path: `artifacts/comparison-coop/${name}.png` });
@@ -54,7 +57,7 @@ async function setup(page: Page, renderer: string, chapterB = false) {
         return remote.getControllerUrl()!;
     });
     await waitForScene(page, 'BattleScene');
-    await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.battleState.phase === 'player_turn');
+    await beginBattle(page);
     await page.evaluate(() => {
         const b = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
         // Keep the encounter alive through both players' attacks; retain its real
@@ -98,6 +101,7 @@ test('co-op switches from mixed arithmetic to the other player’s chapter and s
         return p.choices.indexOf(p.answer);
     });
     await phone.locator('[data-layout="answers"] button').nth(firstChoice).click();
+    await pressNext(page, BOARD);
     for (let i = 1; i < 3; i++) {
         await page.waitForFunction(i => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.currentProblemIndex === i, i);
         await answer(page, phone);
@@ -125,10 +129,10 @@ async function answer(page: Page, phone: Page, correct = true, quick = true) {
         return correct ? index : (index + 1) % 3;
     }, { correct, quick });
     await phone.locator('[data-layout="answers"] button').nth(choice).click();
-    if (!correct) {
-        await expect(phone.locator('#remote-controller-root')).toHaveAttribute('data-screen', 'feedback');
-        await phone.getByRole('button', { name: 'Pokračovat', exact: true }).click();
-    }
+    // Right or wrong, the answer is shown on the TV until its arrow is pressed there;
+    // the phone only waits meanwhile.
+    await expect(phone.locator('#remote-controller-root')).toHaveAttribute('data-screen', 'waiting');
+    await pressNext(page, BOARD);
 }
 
 for (const renderer of ['canvas', 'webgl']) {
@@ -140,15 +144,18 @@ for (const renderer of ['canvas', 'webgl']) {
             await ready(page);
             const state = await page.evaluate(() => {
                 const b = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
+                const view = b.mathBoard.sequentialView;
                 return { owner: b.coopSession.getActivePlayer(), sequential: b.mathBoard.sequential,
-                    rows: b.mathBoard.problemRows.length, keys: b.battleState.currentProblems.map((p: any) => p.masteryKey),
-                    slots: b.mathBoard.problemRows.filter((r: any) => r.comparison).map((r: any) => r.comparison.relation.list[0].name),
-                    label: b.coopTurnLabel.text };
+                    problems: b.mathBoard.problems.length, keys: b.battleState.currentProblems.map((p: any) => p.masteryKey),
+                    comparisons: b.mathBoard.problems.filter((p: any) => String(p.problemType).startsWith('comparison')).length,
+                    slot: view.relation.list[0].name, turn: view.contextState.activePlayer };
             });
-            expect(state.owner).toBe(owner); expect(state.sequential).toBe(false); expect(state.rows).toBe(3);
+            // The mixed batch of three is asked one problem at a time; its first problem is a comparison.
+            expect(state.owner).toBe(owner); expect(state.sequential).toBe(true); expect(state.problems).toBe(3);
             expect(state.keys.every((k: string) => k.startsWith(band))).toBe(true);
-            expect(state.slots).toEqual(['emptyComparisonSlot', 'emptyComparisonSlot']);
-            expect(state.label).toContain(owner === 'A' ? 'Ada' : 'Borek');
+            expect(state.comparisons).toBe(2); expect(state.slot).toBe('emptyComparisonSlot');
+            // The board lights the portrait of the player whose turn it is.
+            expect(state.turn).toBe(owner === 'A' ? 1 : 2);
             await expect(phone.locator('.remote-comparison-slot')).toBeVisible();
             await expect(phone.locator('.remote-header p')).toHaveText(owner === 'A' ? 'Ada' : 'Borek');
             await expect(phone.locator('.remote-comparison-answers button img')).toHaveCount(3);
@@ -156,27 +163,18 @@ for (const renderer of ['canvas', 'webgl']) {
             for (let i = 0; i < 3; i++) {
                 await page.waitForFunction(i => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.currentProblemIndex === i, i);
                 await answer(page, phone, !(owner === 'A' && i === 2), owner === 'A' || i === 0);
-                if (i === 0) {
-                    expect(await page.evaluate(() => {
-                        const b = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
-                        return [b.speedChargeBar.getCharges(), b.speedChargeBarB.getCharges()];
-                    // A has two fast correct answers: four charges become a
-                    // bonus, with no fourth attack problem to refill the meter.
-                    })).toEqual(owner === 'A' ? [2, 0] : [0, 2]);
-                }
             }
             await page.waitForFunction(owner => (window as any).__coopCompletions.some((c: any) => c.owner === owner && c.context === 'attack'), owner);
         }
         const attackSummary = await page.evaluate(() => {
             const b = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
             return { calls: (window as any).__coopCompletions.filter((c: any) => c.context === 'attack'),
-                wrong: [b.coopSession.playerAWrongCount, b.coopSession.playerBWrongCount],
-                charges: [b.speedChargeBar.getCharges(), b.speedChargeBarB.getCharges()] };
+                wrong: [b.coopSession.playerAWrongCount, b.coopSession.playerBWrongCount] };
         });
         expect(attackSummary.calls.map((c: any) => [c.owner, c.args[1]])).toEqual([
             ['A', [true, true, false]], ['B', [true, true, true]],
         ]);
-        expect(attackSummary.wrong).toEqual([1, 0]); expect(attackSummary.charges).toEqual([0, 2]);
+        expect(attackSummary.wrong).toEqual([1, 0]);
 
         const enemyCount = await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.battleState.enemies.length);
         let expectedBHp = 20;
@@ -191,8 +189,9 @@ for (const renderer of ['canvas', 'webgl']) {
                 await ready(page);
                 const shield = await page.evaluate(() => {
                     const b = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
+                    const view = b.mathBoard.sequentialView;
                     return { owner: b.coopSession.getActivePlayer(), target: b.currentEnemyAttackTarget,
-                        slot: b.mathBoard.sequentialView.expression.relation.list[0].name, damage: b.pendingDamage };
+                        slot: (view.relation ?? view.comparison.relation).list[0].name, damage: b.pendingDamage };
                 });
                 expect(shield.owner).toBe(owner); expect(shield.target).toBe(owner); expect(shield.slot).toBe('emptyComparisonSlot');
                 if (i === 0) await shot(page, `${renderer}-${owner}-shield`);
@@ -202,8 +201,8 @@ for (const renderer of ['canvas', 'webgl']) {
                 await page.waitForFunction(() => !(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.isBlockPhase);
                 expect(await page.evaluate(() => {
                     const b = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
-                    return [b.battleState.playerHp, b.battleState.playerBHp, b.speedChargeBar.getCharges(), b.speedChargeBarB.getCharges()];
-                })).toEqual([20, expectedBHp, 0, 2]);
+                    return [b.battleState.playerHp, b.battleState.playerBHp];
+                })).toEqual([20, expectedBHp]);
             }
         }
         await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.battleState.phase === 'player_turn');

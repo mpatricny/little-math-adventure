@@ -1,4 +1,6 @@
 import { test, expect, openSeededGame, waitForScene, activateCoopSession } from '../arena/helpers/arena-harness';
+import { clickGamePoint, nextBattleControl } from '../helpers/battle-controls';
+import { solve, tapNamed, waitForQuestion } from './helpers/observatory';
 import type { Page } from 'playwright/test';
 
 const foxOwner = { unlockedPets: ['catacomb_creature_A'], ownedPets: ['pet_catacomb_A'], activePet: 'pet_catacomb_A' };
@@ -10,36 +12,25 @@ async function clickPoint(page: Page, point: { x: number; y: number }) {
     await page.mouse.click(box.x + point.x * box.width / 1280, box.y + point.y * box.height / 720);
 }
 
-async function clickHost(page: Page, id: string) {
-    await clickPoint(page, await page.evaluate(id => {
-        const s = (window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene;
-        const host = s.sceneBuilder.get(id);
-        return { x: host.x, y: host.y };
-    }, id));
-}
-
+/** Starts one module trial of A1; the trial is today's timed constellation. */
 async function startTrial(page: Page, examType: string) {
     await page.evaluate(examType => {
         const game = (window as any).__LITTLE_MATH_GAME__;
         game.scene.getScenes(true).at(-1).scene.start('CatacombTrialScene', { examType, subAtomId: 'A1' });
     }, examType);
     await waitForScene(page, 'CatacombTrialScene');
-    await clickHost(page, 'catacombPrimary');
+    await waitForQuestion(page);
 }
 
-async function passTrial(page: Page) {
-    while (true) {
-        await page.waitForFunction(() => {
-            const s = (window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene;
-            return s.phase === 'victory' || (s.phase === 'charging' && !s.mathBoard.answered);
-        });
-        const state = await page.evaluate(() => {
-            const s = (window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene;
-            return { phase: s.phase, answer: s.currentProblem.choices.indexOf(s.currentProblem.answer) + 1 };
-        });
-        if (state.phase === 'victory') break;
-        await clickHost(page, `catacombAnswer${state.answer}`);
-    }
+/** Answers every question of the running trial correctly with real touches and waits for the verdict. */
+async function passTrial(page: Page): Promise<number> {
+    const total = await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene.round.batch.rules.total as number);
+    for (let i = 0; i < total; i++) await solve(page);
+    await page.waitForFunction(() => {
+        const s = (window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene;
+        return s.resultShown && Boolean(s.children.getByName('catacombTrialPanel'));
+    });
+    return total;
 }
 
 async function startBattle(page: Page) {
@@ -64,23 +55,29 @@ async function petAttack(page: Page, owner: 'A' | 'B', power: number, name: stri
         const key = ProblemDatabase.getInstance().getProblemsForForm('A1', 'result_unknown')[0].key;
         b.getCoopSafeMasterySystem().drawFromReviewPool = () => [key];
     }, owner);
-    expect(await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.battleActionDock.petBadge.text.text)).toBe(String(power));
+    // On the companion's turn the dock's one action button is hers and its badge carries her attack.
+    expect(await page.evaluate(() => {
+        const dock = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.battleActionDock;
+        return { actor: dock.attackRoot.getData('actorKind'), pet: dock.attackRoot.getData('petId'), power: dock.powerBadge.text.text };
+    })).toEqual({ actor: 'pet', pet: 'pet_catacomb_A', power: String(power) });
     await shot(page, `${name}-dock`);
     await clickPoint(page, await page.evaluate(() => {
-        const root = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.battleActionDock.petRoot;
+        const root = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.battleActionDock.attackRoot;
         return { x: root.x, y: root.y };
     }));
     await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.acceptingAnswer);
     const before = await page.evaluate(() => {
         const b = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
-        const p = b.petMathProblem;
-        const bounds = b.mathBoard.problemRows[0].buttons[p.choices.indexOf(p.answer)].getBounds();
-        return { hp: b.battleState.enemies[0].hp, power: p.damageMultiplier, x: bounds.centerX, y: bounds.centerY };
+        return { hp: b.battleState.enemies[0].hp as number, power: b.petMathProblem.damageMultiplier as number };
     });
     expect(before.power).toBe(power);
     await shot(page, `${name}-problem`);
-    await clickPoint(page, before);
-    await expect.poll(() => page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.battleState.enemies[0].hp)).toBe(before.hp - (power - 2));
+    // The right answer, then the board's arrow: only then does she strike.
+    await expect.poll(async () => {
+        const control = await nextBattleControl(page);
+        if (control.kind === 'answer' || control.kind === 'next') await clickGamePoint(page, control);
+        return page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.battleState.enemies[0].hp);
+    }, { timeout: 20_000 }).toBe(before.hp - (power - 2));
     // Wait for the real attack return before starting the next owner's turn.
     await page.waitForFunction(() => !['pet_attack', 'pet_b_attack', 'pet_math', 'pet_b_math'].includes((window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.battleState.phase));
 }
@@ -88,19 +85,28 @@ async function petAttack(page: Page, owner: 'A' | 'B', power: number, name: stri
 for (const renderer of ['canvas', 'webgl']) test(`fox gains +1 on repeated fluency/mastery runs, reloads and attacks: ${renderer}`, async ({ page }) => {
     await openSeededGame(page, false, {}, {}, { ...foxOwner, catacombPetUpgrades: { A: 2, B: 4 } });
     if (renderer === 'canvas') { await page.goto('/?renderer=canvas'); await waitForScene(page, 'MenuScene'); }
+    // A1 is ready for its fluency trial; passing it makes it ready for the mastery trial.
+    await page.evaluate(async () => {
+        const { GameStateManager } = await import('/src/systems/GameStateManager.ts');
+        const state = GameStateManager.getInstance();
+        state.loadSlot(0);
+        Object.assign(state.getMasteryData()!.subAtoms.A1, { state: 'secure', examBestMedal: 'gold' });
+        state.save();
+    });
     for (const [index, exam] of ['fluency_challenge', 'mastery_challenge'].entries()) {
         await startTrial(page, exam);
-        await passTrial(page);
+        const total = await passTrial(page);
         const reward = await page.evaluate(() => {
             const s = (window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene;
-            const body = s.mathBoard.modal.list.find((o: any) => o.name === 'catacombBody');
-            const stats = s.mathBoard.modal.list.find((o: any) => o.name === 'catacombStats');
-            return { body: body.text, fits: [body, stats].every(t => {
-                const host = s.sceneBuilder.getElementDef(t.name), bounds = t.getBounds();
+            const panel = s.children.getByName('catacombTrialPanel');
+            const find = (o: any, name: string): any => o.name === name ? o : o.list?.map((child: any) => find(child, name)).find(Boolean);
+            const detail = find(panel, 'observatoryResultDetail'), score = find(panel, 'observatoryResultScore');
+            return { outcome: panel.getData('outcome'), detail: detail?.text, score: score.text, fits: [detail, score].every(t => {
+                const host = t.getData('safeRegion'), bounds = t.getBounds();
                 return bounds.width <= host.width && bounds.height <= host.height && t.frame.source.resolution === 2;
             }), saved: JSON.parse(localStorage.getItem('littleMathAdventure_slot_0')!).player.catacombFoxBonus };
         });
-        expect(reward).toEqual({ body: `Útok +1\n${10 + index} → ${11 + index}`, fits: true, saved: 5 + index });
+        expect(reward).toEqual({ outcome: 'won', detail: `Útok ${10 + index} → ${11 + index}`, score: `${total}/${total}`, fits: true, saved: 5 + index });
         await shot(page, `${renderer}-reward-${index + 1}`);
         await page.setViewportSize({ width: 1024, height: 768 });
         await page.waitForTimeout(250);
@@ -109,10 +115,11 @@ for (const renderer of ['canvas', 'webgl']) test(`fox gains +1 on repeated fluen
         await page.waitForTimeout(250);
         await page.evaluate(() => {
             const s = (window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene;
-            s.onVictory(); s.onVictory(); // Duplicate animation completion cannot pay twice.
+            // A round that reports its end a second time cannot pay twice.
+            s.finish(s.round.batch, s.round.questions); s.finish(s.round.batch, s.round.questions);
         });
         expect(await page.evaluate(() => JSON.parse(localStorage.getItem('littleMathAdventure_slot_0')!).player.catacombFoxBonus)).toBe(5 + index);
-        await clickHost(page, 'catacombPrimary');
+        await tapNamed(page, 'catacombPrimary');
         await waitForScene(page, 'GuildScene');
     }
 
@@ -128,7 +135,7 @@ for (const renderer of ['canvas', 'webgl']) test(`fox gains +1 on repeated fluen
         const s = (window as any).__LITTLE_MATH_GAME__.scene.keys.PythiaWorkshopScene;
         const row = s.petRows.find((r: any) => r.pet?.id === 'pet_catacomb_A');
         return row.container.getData('textObjects').get('1770151305912-jgyluh2pg').text.text;
-    })).toBe('12x');
+    })).toBe('⚔ 12');
     await shot(page, `${renderer}-workshop`);
     await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.PythiaWorkshopScene.scene.start('TownScene'));
     await waitForScene(page, 'TownScene');

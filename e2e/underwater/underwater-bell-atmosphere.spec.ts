@@ -77,7 +77,7 @@ test('bell backdrop pauses without jumping, keeps one bell and releases composit
     }
     // The atmosphere remains behind the existing illustrated puzzle and does not eat input.
     const marker = await page.evaluate(() => {
-        const h = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.builder.get('bellHost');
+        const h = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.builder.get('bellMarkerHost');
         return { x: h.x, y: h.y };
     });
     const canvas = (await page.locator('canvas').boundingBox())!;
@@ -92,7 +92,7 @@ test('bell backdrop pauses without jumping, keeps one bell and releases composit
         progress.restoredMechanisms = ['shrine-memory', 'chamber-routes'];
         progress.litHubSeals = ['shell', 'current'];
         progress.revealedPassages = s.room.exits.map((exit: any) => `sp_bell_hub:${exit.id}`);
-        s.refreshExits();
+        s.refreshHotspots();
     });
     expect((await state(page)).currents).toEqual([true, true, true]);
     await page.evaluate(() => {

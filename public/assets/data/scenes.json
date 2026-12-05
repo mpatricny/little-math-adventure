@@ -289,6 +289,74 @@
           "width": 720,
           "height": 170,
           "depth": 18
+        },
+        {
+          "id": "exitCanalMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 155,
+          "y": 508.5,
+          "width": 84,
+          "height": 58.2,
+          "depth": 42,
+          "visible": false,
+          "data": {
+            "waymarkDirection": "left",
+            "pearlHosts": [
+              "exitCanalPearl1Host",
+              "exitCanalPearl2Host",
+              "exitCanalPearl3Host"
+            ]
+          }
+        },
+        {
+          "id": "mechanismMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 604.156,
+          "y": 386.398,
+          "width": 97.456,
+          "height": 92.815,
+          "depth": 46,
+          "visible": false
+        },
+        {
+          "id": "guardianMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 849.373,
+          "y": 651.781,
+          "width": 72.368,
+          "height": 68.922,
+          "depth": 43,
+          "visible": false
+        },
+        {
+          "id": "exitCanalPearl1Host",
+          "asset": "ui.containers.empty",
+          "x": 141.5,
+          "y": 434.5,
+          "width": 6.588,
+          "height": 6.588,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitCanalPearl2Host",
+          "asset": "ui.containers.empty",
+          "x": 149,
+          "y": 446.5,
+          "width": 13.176,
+          "height": 13.176,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitCanalPearl3Host",
+          "asset": "ui.containers.empty",
+          "x": 152,
+          "y": 466.5,
+          "width": 23.059,
+          "height": 23.059,
+          "depth": 42,
+          "visible": false
         }
       ],
       "zones": [
@@ -419,6 +487,132 @@
           "width": 48,
           "height": 48,
           "depth": 23
+        },
+        {
+          "id": "exitBellMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 154,
+          "y": 526,
+          "width": 84,
+          "height": 58.2,
+          "depth": 42,
+          "visible": false,
+          "data": {
+            "waymarkDirection": "left",
+            "pearlHosts": [
+              "exitBellPearl1Host",
+              "exitBellPearl2Host",
+              "exitBellPearl3Host"
+            ]
+          }
+        },
+        {
+          "id": "exitHeartMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 1052,
+          "y": 515,
+          "width": 84,
+          "height": 58.2,
+          "depth": 42,
+          "visible": false,
+          "data": {
+            "waymarkDirection": "right",
+            "pearlHosts": [
+              "exitHeartPearl1Host",
+              "exitHeartPearl2Host",
+              "exitHeartPearl3Host"
+            ]
+          }
+        },
+        {
+          "id": "restMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 366.415,
+          "y": 332.162,
+          "width": 67.544,
+          "height": 64.327,
+          "depth": 52,
+          "visible": false
+        },
+        {
+          "id": "guardianMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 783.373,
+          "y": 617.281,
+          "width": 72.368,
+          "height": 68.922,
+          "depth": 43,
+          "visible": false
+        },
+        {
+          "id": "exitBellPearl1Host",
+          "asset": "ui.containers.empty",
+          "x": 140.5,
+          "y": 452,
+          "width": 6.588,
+          "height": 6.588,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitBellPearl2Host",
+          "asset": "ui.containers.empty",
+          "x": 148,
+          "y": 464,
+          "width": 13.176,
+          "height": 13.176,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitBellPearl3Host",
+          "asset": "ui.containers.empty",
+          "x": 151,
+          "y": 484,
+          "width": 23.059,
+          "height": 23.059,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitHeartPearl1Host",
+          "asset": "ui.containers.empty",
+          "x": 1065.5,
+          "y": 441,
+          "width": 6.588,
+          "height": 6.588,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitHeartPearl2Host",
+          "asset": "ui.containers.empty",
+          "x": 1058,
+          "y": 453,
+          "width": 13.176,
+          "height": 13.176,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitHeartPearl3Host",
+          "asset": "ui.containers.empty",
+          "x": 1055,
+          "y": 473,
+          "width": 23.059,
+          "height": 23.059,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitHeartKelpHost",
+          "asset": "underwater.gates-v4.12-hlubiny-srdce",
+          "x": 1096,
+          "y": 328,
+          "width": 368,
+          "height": 464,
+          "depth": -5,
+          "visible": false
         }
       ],
       "zones": [
@@ -485,6 +679,69 @@
           "depth": 30
         },
         {
+          "id": "bubbleVent0Host",
+          "asset": "ui.containers.empty",
+          "x": 1006,
+          "y": 287,
+          "width": 42,
+          "height": 228,
+          "depth": 30
+        },
+        {
+          "id": "bubbleVent1Host",
+          "asset": "ui.containers.empty",
+          "x": 332,
+          "y": 414,
+          "width": 24,
+          "height": 466,
+          "depth": 30
+        },
+        {
+          "id": "bubbleVent2Host",
+          "asset": "ui.containers.empty",
+          "x": 738,
+          "y": 396,
+          "width": 24,
+          "height": 426,
+          "depth": 30
+        },
+        {
+          "id": "bubbleVent3Host",
+          "asset": "ui.containers.empty",
+          "x": 900,
+          "y": 403,
+          "width": 24,
+          "height": 476,
+          "depth": 30
+        },
+        {
+          "id": "bubbleVent4Host",
+          "asset": "ui.containers.empty",
+          "x": 193,
+          "y": 403,
+          "width": 24,
+          "height": 377,
+          "depth": 30
+        },
+        {
+          "id": "bubbleVent5Host",
+          "asset": "ui.containers.empty",
+          "x": 1164,
+          "y": 389,
+          "width": 24,
+          "height": 396,
+          "depth": 30
+        },
+        {
+          "id": "bubbleVent6Host",
+          "asset": "ui.containers.empty",
+          "x": 518,
+          "y": 413,
+          "width": 24,
+          "height": 357,
+          "depth": 30
+        },
+        {
           "id": "partyHost",
           "asset": "ui.containers.empty",
           "x": 330,
@@ -548,67 +805,72 @@
           "depth": 24
         },
         {
-          "id": "bubbleVent0Host",
+          "id": "exitGateMarkerHost",
           "asset": "ui.containers.empty",
-          "x": 1006,
-          "y": 287,
-          "width": 42,
-          "height": 228,
-          "depth": 30
+          "x": 166,
+          "y": 479,
+          "width": 84,
+          "height": 58.2,
+          "depth": 42,
+          "visible": false,
+          "data": {
+            "waymarkDirection": "left",
+            "pearlHosts": [
+              "exitGatePearl1Host",
+              "exitGatePearl2Host",
+              "exitGatePearl3Host"
+            ]
+          }
         },
         {
-          "id": "bubbleVent1Host",
+          "id": "guardianMarkerHost",
           "asset": "ui.containers.empty",
-          "x": 332,
-          "y": 414,
-          "width": 24,
-          "height": 466,
-          "depth": 30
+          "x": 837.373,
+          "y": 651.781,
+          "width": 72.368,
+          "height": 68.922,
+          "depth": 44,
+          "visible": false
         },
         {
-          "id": "bubbleVent2Host",
+          "id": "depthCrystalMarkerHost",
           "asset": "ui.containers.empty",
-          "x": 738,
-          "y": 396,
-          "width": 24,
-          "height": 426,
-          "depth": 30
+          "x": 959.332,
+          "y": 254.899,
+          "width": 77.193,
+          "height": 73.517,
+          "depth": 46,
+          "visible": false
         },
         {
-          "id": "bubbleVent3Host",
+          "id": "exitGatePearl1Host",
           "asset": "ui.containers.empty",
-          "x": 900,
-          "y": 403,
-          "width": 24,
-          "height": 476,
-          "depth": 30
+          "x": 152.5,
+          "y": 405,
+          "width": 6.588,
+          "height": 6.588,
+          "depth": 42,
+          "visible": false
         },
         {
-          "id": "bubbleVent4Host",
+          "id": "exitGatePearl2Host",
           "asset": "ui.containers.empty",
-          "x": 193,
-          "y": 403,
-          "width": 24,
-          "height": 377,
-          "depth": 30
+          "x": 160,
+          "y": 417,
+          "width": 13.176,
+          "height": 13.176,
+          "depth": 42,
+          "visible": false
         },
         {
-          "id": "bubbleVent5Host",
+          "id": "exitGatePearl3Host",
           "asset": "ui.containers.empty",
-          "x": 1164,
-          "y": 389,
-          "width": 24,
-          "height": 396,
-          "depth": 30
-        },
-        {
-          "id": "bubbleVent6Host",
-          "asset": "ui.containers.empty",
-          "x": 518,
-          "y": 413,
-          "width": 24,
-          "height": 357,
-          "depth": 30
+          "x": 163,
+          "y": 437,
+          "width": 23.059,
+          "height": 23.059,
+          "depth": 42,
+          "visible": false
         }
       ],
       "zones": [
@@ -1083,6 +1345,122 @@
           "width": 48,
           "height": 48,
           "depth": 23
+        },
+        {
+          "id": "exitLeftMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 247,
+          "y": 469,
+          "width": 84,
+          "height": 58.2,
+          "depth": 42,
+          "visible": false,
+          "data": {
+            "waymarkDirection": "left",
+            "pearlHosts": [
+              "exitLeftPearl1Host",
+              "exitLeftPearl2Host",
+              "exitLeftPearl3Host"
+            ]
+          }
+        },
+        {
+          "id": "exitRightMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 975,
+          "y": 481,
+          "width": 84,
+          "height": 58.2,
+          "depth": 42,
+          "visible": false,
+          "data": {
+            "waymarkDirection": "right",
+            "pearlHosts": [
+              "exitRightPearl1Host",
+              "exitRightPearl2Host",
+              "exitRightPearl3Host"
+            ]
+          }
+        },
+        {
+          "id": "guardianMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 844.373,
+          "y": 624.281,
+          "width": 72.368,
+          "height": 68.922,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitLeftPearl1Host",
+          "asset": "ui.containers.empty",
+          "x": 233.5,
+          "y": 395,
+          "width": 6.588,
+          "height": 6.588,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitLeftPearl2Host",
+          "asset": "ui.containers.empty",
+          "x": 241,
+          "y": 407,
+          "width": 13.176,
+          "height": 13.176,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitLeftPearl3Host",
+          "asset": "ui.containers.empty",
+          "x": 244,
+          "y": 427,
+          "width": 23.059,
+          "height": 23.059,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitRightPearl1Host",
+          "asset": "ui.containers.empty",
+          "x": 988.5,
+          "y": 407,
+          "width": 6.588,
+          "height": 6.588,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitRightPearl2Host",
+          "asset": "ui.containers.empty",
+          "x": 981,
+          "y": 419,
+          "width": 13.176,
+          "height": 13.176,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitRightPearl3Host",
+          "asset": "ui.containers.empty",
+          "x": 978,
+          "y": 439,
+          "width": 23.059,
+          "height": 23.059,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitRightKelpHost",
+          "asset": "underwater.gates-v4.02-melcina-zvonice",
+          "x": 976,
+          "y": 360,
+          "width": 288,
+          "height": 320,
+          "depth": -5,
+          "visible": false
         }
       ],
       "zones": [
@@ -1255,6 +1633,248 @@
           "width": 80,
           "height": 100,
           "depth": 32
+        },
+        {
+          "id": "exitLeftMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 209,
+          "y": 530,
+          "width": 84,
+          "height": 58.2,
+          "depth": 42,
+          "visible": false,
+          "data": {
+            "waymarkDirection": "left",
+            "pearlHosts": [
+              "exitLeftPearl1Host",
+              "exitLeftPearl2Host",
+              "exitLeftPearl3Host"
+            ]
+          }
+        },
+        {
+          "id": "exitGardenMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 658,
+          "y": 473,
+          "width": 84,
+          "height": 58.2,
+          "depth": 41,
+          "visible": false,
+          "data": {
+            "waymarkDirection": "straight",
+            "pearlHosts": [
+              "exitGardenPearl1Host",
+              "exitGardenPearl2Host",
+              "exitGardenPearl3Host"
+            ]
+          }
+        },
+        {
+          "id": "branchRightMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 1090,
+          "y": 538,
+          "width": 84,
+          "height": 58.2,
+          "depth": 42,
+          "visible": false,
+          "data": {
+            "waymarkDirection": "right",
+            "pearlHosts": [
+              "branchRightPearl1Host",
+              "branchRightPearl2Host",
+              "branchRightPearl3Host"
+            ]
+          }
+        },
+        {
+          "id": "exitDepthsMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 423,
+          "y": 496,
+          "width": 84,
+          "height": 58.2,
+          "depth": 42,
+          "visible": false,
+          "data": {
+            "waymarkDirection": "left",
+            "pearlHosts": [
+              "exitDepthsPearl1Host",
+              "exitDepthsPearl2Host",
+              "exitDepthsPearl3Host"
+            ]
+          }
+        },
+        {
+          "id": "bellMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 657.332,
+          "y": 222.899,
+          "width": 77.193,
+          "height": 73.517,
+          "depth": 52,
+          "visible": false
+        },
+        {
+          "id": "restMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 894.415,
+          "y": 406.662,
+          "width": 67.544,
+          "height": 64.327,
+          "depth": 52,
+          "visible": false
+        },
+        {
+          "id": "exitLeftPearl1Host",
+          "asset": "ui.containers.empty",
+          "x": 195.5,
+          "y": 456,
+          "width": 6.588,
+          "height": 6.588,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitLeftPearl2Host",
+          "asset": "ui.containers.empty",
+          "x": 203,
+          "y": 468,
+          "width": 13.176,
+          "height": 13.176,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitLeftPearl3Host",
+          "asset": "ui.containers.empty",
+          "x": 206,
+          "y": 488,
+          "width": 23.059,
+          "height": 23.059,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitGardenPearl1Host",
+          "asset": "ui.containers.empty",
+          "x": 658,
+          "y": 399,
+          "width": 6.588,
+          "height": 6.588,
+          "depth": 41,
+          "visible": false
+        },
+        {
+          "id": "exitGardenPearl2Host",
+          "asset": "ui.containers.empty",
+          "x": 658,
+          "y": 411,
+          "width": 13.176,
+          "height": 13.176,
+          "depth": 41,
+          "visible": false
+        },
+        {
+          "id": "exitGardenPearl3Host",
+          "asset": "ui.containers.empty",
+          "x": 658,
+          "y": 431,
+          "width": 23.059,
+          "height": 23.059,
+          "depth": 41,
+          "visible": false
+        },
+        {
+          "id": "exitGardenKelpHost",
+          "asset": "underwater.gates-v4.03-zvonice-zahrada",
+          "x": 656,
+          "y": 352,
+          "width": 256,
+          "height": 384,
+          "depth": -5,
+          "visible": false
+        },
+        {
+          "id": "branchRightPearl1Host",
+          "asset": "ui.containers.empty",
+          "x": 1103.5,
+          "y": 464,
+          "width": 6.588,
+          "height": 6.588,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "branchRightPearl2Host",
+          "asset": "ui.containers.empty",
+          "x": 1096,
+          "y": 476,
+          "width": 13.176,
+          "height": 13.176,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "branchRightPearl3Host",
+          "asset": "ui.containers.empty",
+          "x": 1093,
+          "y": 496,
+          "width": 23.059,
+          "height": 23.059,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "branchRightKelpHost",
+          "asset": "underwater.gates-v4.04-zvonice-kanal",
+          "x": 1104,
+          "y": 392,
+          "width": 256,
+          "height": 320,
+          "depth": -5,
+          "visible": false
+        },
+        {
+          "id": "exitDepthsPearl1Host",
+          "asset": "ui.containers.empty",
+          "x": 409.5,
+          "y": 422,
+          "width": 6.588,
+          "height": 6.588,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitDepthsPearl2Host",
+          "asset": "ui.containers.empty",
+          "x": 417,
+          "y": 434,
+          "width": 13.176,
+          "height": 13.176,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitDepthsPearl3Host",
+          "asset": "ui.containers.empty",
+          "x": 420,
+          "y": 454,
+          "width": 23.059,
+          "height": 23.059,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitDepthsKelpHost",
+          "asset": "underwater.gates-v4.05-zvonice-hlubiny",
+          "x": 424,
+          "y": 400,
+          "width": 192,
+          "height": 256,
+          "depth": -5,
+          "visible": false
         },
         {
           "id": "bellCleanPlateHost",
@@ -1520,10 +2140,10 @@
         {
           "id": "mechanismHost",
           "asset": "ui.containers.empty",
-          "x": 650,
-          "y": 478,
-          "width": 145,
-          "height": 92,
+          "x": 645,
+          "y": 503,
+          "width": 142,
+          "height": 80,
           "depth": 28
         },
         {
@@ -1534,6 +2154,211 @@
           "width": 76,
           "height": 90,
           "depth": 32
+        },
+        {
+          "id": "exitLeftMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 179,
+          "y": 526,
+          "width": 84,
+          "height": 58.2,
+          "depth": 42,
+          "visible": false,
+          "data": {
+            "waymarkDirection": "left",
+            "pearlHosts": [
+              "exitLeftPearl1Host",
+              "exitLeftPearl2Host",
+              "exitLeftPearl3Host"
+            ]
+          }
+        },
+        {
+          "id": "exitRightMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 1158,
+          "y": 520,
+          "width": 84,
+          "height": 58.2,
+          "depth": 42,
+          "visible": false,
+          "data": {
+            "waymarkDirection": "right",
+            "pearlHosts": [
+              "exitRightPearl1Host",
+              "exitRightPearl2Host",
+              "exitRightPearl3Host",
+              "exitRightPearl4Host"
+            ]
+          }
+        },
+        {
+          "id": "exitShrineMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 445,
+          "width": 64,
+          "height": 44.3,
+          "depth": 42,
+          "visible": false,
+          "data": {
+            "waymarkDirection": "straight",
+            "pearlHosts": [
+              "exitShrinePearl1Host",
+              "exitShrinePearl2Host",
+              "exitShrinePearl3Host"
+            ]
+          }
+        },
+        {
+          "id": "mechanismMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 759.8,
+          "y": 505.3,
+          "width": 96.46,
+          "height": 91.87,
+          "depth": 48,
+          "visible": false
+        },
+        {
+          "id": "guardianMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 859.373,
+          "y": 650.281,
+          "width": 72.368,
+          "height": 68.922,
+          "depth": 43,
+          "visible": false
+        },
+        {
+          "id": "exitLeftPearl1Host",
+          "asset": "ui.containers.empty",
+          "x": 165.5,
+          "y": 452,
+          "width": 6.588,
+          "height": 6.588,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitLeftPearl2Host",
+          "asset": "ui.containers.empty",
+          "x": 173,
+          "y": 464,
+          "width": 13.176,
+          "height": 13.176,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitLeftPearl3Host",
+          "asset": "ui.containers.empty",
+          "x": 176,
+          "y": 484,
+          "width": 23.059,
+          "height": 23.059,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitRightPearl1Host",
+          "asset": "ui.containers.empty",
+          "x": 1182,
+          "y": 418,
+          "width": 6.588,
+          "height": 6.588,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitRightPearl2Host",
+          "asset": "ui.containers.empty",
+          "x": 1178,
+          "y": 430,
+          "width": 9.882,
+          "height": 9.882,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitRightPearl3Host",
+          "asset": "ui.containers.empty",
+          "x": 1171,
+          "y": 448,
+          "width": 26.353,
+          "height": 26.353,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitRightPearl4Host",
+          "asset": "ui.containers.empty",
+          "x": 1159,
+          "y": 474,
+          "width": 39.529,
+          "height": 39.529,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitRightKelpHost",
+          "asset": "underwater.gates-v4.06-zahrada-vrak",
+          "x": 1152,
+          "y": 416,
+          "width": 256,
+          "height": 320,
+          "depth": -5,
+          "visible": false
+        },
+        {
+          "id": "exitShrinePearl1Host",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 384,
+          "width": 6.588,
+          "height": 6.588,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitShrinePearl2Host",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 397,
+          "width": 14.824,
+          "height": 14.824,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitShrinePearl3Host",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 417,
+          "width": 24.706,
+          "height": 24.706,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitShrineKelpHost",
+          "asset": "underwater.gates-v4.07-zahrada-svatyne",
+          "x": 640,
+          "y": 384,
+          "width": 192,
+          "height": 240,
+          "depth": -5,
+          "visible": false
+        },
+        {
+          "id": "mechanismHitHost",
+          "asset": "ui.containers.empty",
+          "x": 645,
+          "y": 508,
+          "width": 142,
+          "height": 60,
+          "depth": 48,
+          "visible": false
         }
       ],
       "zones": [
@@ -1712,6 +2537,281 @@
           "width": 82,
           "height": 140,
           "depth": 32
+        },
+        {
+          "id": "exitLeftMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 170,
+          "y": 526,
+          "width": 84,
+          "height": 58.2,
+          "depth": 42,
+          "visible": false,
+          "data": {
+            "waymarkDirection": "left",
+            "pearlHosts": [
+              "exitLeftPearl1Host",
+              "exitLeftPearl2Host",
+              "exitLeftPearl3Host",
+              "exitLeftPearl4Host"
+            ]
+          }
+        },
+        {
+          "id": "exitRightMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 1120,
+          "y": 538,
+          "width": 84,
+          "height": 58.2,
+          "depth": 42,
+          "visible": false,
+          "data": {
+            "waymarkDirection": "right",
+            "pearlHosts": [
+              "exitRightPearl1Host",
+              "exitRightPearl2Host",
+              "exitRightPearl3Host",
+              "exitRightPearl4Host"
+            ]
+          }
+        },
+        {
+          "id": "exitChamberMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 877,
+          "y": 463,
+          "width": 84,
+          "height": 58.2,
+          "depth": 42,
+          "visible": false,
+          "data": {
+            "waymarkDirection": "right",
+            "pearlHosts": [
+              "exitChamberPearl1Host",
+              "exitChamberPearl2Host",
+              "exitChamberPearl3Host",
+              "exitChamberPearl4Host"
+            ]
+          }
+        },
+        {
+          "id": "exitGrottoMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 357,
+          "y": 501,
+          "width": 84,
+          "height": 58.2,
+          "depth": 42,
+          "visible": false,
+          "data": {
+            "waymarkDirection": "left",
+            "pearlHosts": [
+              "exitGrottoPearl1Host",
+              "exitGrottoPearl2Host",
+              "exitGrottoPearl3Host"
+            ]
+          }
+        },
+        {
+          "id": "mechanismMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 649.156,
+          "y": 229.398,
+          "width": 97.456,
+          "height": 92.815,
+          "depth": 46,
+          "visible": false
+        },
+        {
+          "id": "guardianMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 859.373,
+          "y": 651.781,
+          "width": 72.368,
+          "height": 68.922,
+          "depth": 43,
+          "visible": false
+        },
+        {
+          "id": "exitLeftPearl1Host",
+          "asset": "ui.containers.empty",
+          "x": 138,
+          "y": 425,
+          "width": 11.529,
+          "height": 11.529,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitLeftPearl2Host",
+          "asset": "ui.containers.empty",
+          "x": 142,
+          "y": 442,
+          "width": 16.471,
+          "height": 16.471,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitLeftPearl3Host",
+          "asset": "ui.containers.empty",
+          "x": 152,
+          "y": 461,
+          "width": 21.412,
+          "height": 21.412,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitLeftPearl4Host",
+          "asset": "ui.containers.empty",
+          "x": 167,
+          "y": 483,
+          "width": 28,
+          "height": 28,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitRightPearl1Host",
+          "asset": "ui.containers.empty",
+          "x": 1149,
+          "y": 422,
+          "width": 13.176,
+          "height": 13.176,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitRightPearl2Host",
+          "asset": "ui.containers.empty",
+          "x": 1144,
+          "y": 439,
+          "width": 16.471,
+          "height": 16.471,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitRightPearl3Host",
+          "asset": "ui.containers.empty",
+          "x": 1135,
+          "y": 459,
+          "width": 23.059,
+          "height": 23.059,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitRightPearl4Host",
+          "asset": "ui.containers.empty",
+          "x": 1119,
+          "y": 483,
+          "width": 31.294,
+          "height": 31.294,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitRightKelpHost",
+          "asset": "underwater.gates-v4.08-kanal-vrak",
+          "x": 1128,
+          "y": 416,
+          "width": 256,
+          "height": 320,
+          "depth": -5,
+          "visible": false
+        },
+        {
+          "id": "exitChamberPearl1Host",
+          "asset": "ui.containers.empty",
+          "x": 896,
+          "y": 383,
+          "width": 8.235,
+          "height": 8.235,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitChamberPearl2Host",
+          "asset": "ui.containers.empty",
+          "x": 893,
+          "y": 394,
+          "width": 13.176,
+          "height": 13.176,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitChamberPearl3Host",
+          "asset": "ui.containers.empty",
+          "x": 887,
+          "y": 408,
+          "width": 16.471,
+          "height": 16.471,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitChamberPearl4Host",
+          "asset": "ui.containers.empty",
+          "x": 875,
+          "y": 424,
+          "width": 23.059,
+          "height": 23.059,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitChamberKelpHost",
+          "asset": "underwater.gates-v4.09-kanal-komora",
+          "x": 896,
+          "y": 376,
+          "width": 224,
+          "height": 256,
+          "depth": -5,
+          "visible": false
+        },
+        {
+          "id": "exitGrottoPearl1Host",
+          "asset": "ui.containers.empty",
+          "x": 331,
+          "y": 425,
+          "width": 11.529,
+          "height": 11.529,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitGrottoPearl2Host",
+          "asset": "ui.containers.empty",
+          "x": 336,
+          "y": 441,
+          "width": 18.118,
+          "height": 18.118,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitGrottoPearl3Host",
+          "asset": "ui.containers.empty",
+          "x": 350,
+          "y": 459,
+          "width": 23.059,
+          "height": 23.059,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "chestHitHost",
+          "asset": "ui.containers.empty",
+          "x": 445,
+          "y": 575,
+          "width": 112,
+          "height": 84,
+          "depth": 24,
+          "visible": false
         }
       ],
       "zones": [
@@ -2549,6 +3649,170 @@
           "width": 126,
           "height": 116,
           "depth": 24
+        },
+        {
+          "id": "exitGardenMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 101,
+          "y": 540,
+          "width": 84,
+          "height": 58.2,
+          "depth": 42,
+          "visible": false,
+          "data": {
+            "waymarkDirection": "left",
+            "pearlHosts": [
+              "exitGardenPearl1Host",
+              "exitGardenPearl2Host",
+              "exitGardenPearl3Host"
+            ]
+          }
+        },
+        {
+          "id": "exitCanalMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 1162,
+          "y": 538.5,
+          "width": 84,
+          "height": 58.2,
+          "depth": 42,
+          "visible": false,
+          "data": {
+            "waymarkDirection": "right",
+            "pearlHosts": [
+              "exitCanalPearl1Host",
+              "exitCanalPearl2Host",
+              "exitCanalPearl3Host"
+            ]
+          }
+        },
+        {
+          "id": "exitHoldMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 775,
+          "y": 535,
+          "width": 84,
+          "height": 58.2,
+          "depth": 42,
+          "visible": false,
+          "data": {
+            "waymarkDirection": "straight",
+            "pearlHosts": [
+              "exitHoldPearl1Host",
+              "exitHoldPearl2Host",
+              "exitHoldPearl3Host"
+            ]
+          }
+        },
+        {
+          "id": "guardianMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 917.373,
+          "y": 651.781,
+          "width": 72.368,
+          "height": 68.922,
+          "depth": 43,
+          "visible": false
+        },
+        {
+          "id": "exitGardenPearl1Host",
+          "asset": "ui.containers.empty",
+          "x": 87.5,
+          "y": 466,
+          "width": 6.588,
+          "height": 6.588,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitGardenPearl2Host",
+          "asset": "ui.containers.empty",
+          "x": 95,
+          "y": 478,
+          "width": 13.176,
+          "height": 13.176,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitGardenPearl3Host",
+          "asset": "ui.containers.empty",
+          "x": 98,
+          "y": 498,
+          "width": 23.059,
+          "height": 23.059,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitCanalPearl1Host",
+          "asset": "ui.containers.empty",
+          "x": 1175.5,
+          "y": 464.5,
+          "width": 6.588,
+          "height": 6.588,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitCanalPearl2Host",
+          "asset": "ui.containers.empty",
+          "x": 1168,
+          "y": 476.5,
+          "width": 13.176,
+          "height": 13.176,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitCanalPearl3Host",
+          "asset": "ui.containers.empty",
+          "x": 1165,
+          "y": 496.5,
+          "width": 23.059,
+          "height": 23.059,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitHoldPearl1Host",
+          "asset": "ui.containers.empty",
+          "x": 775,
+          "y": 461,
+          "width": 6.588,
+          "height": 6.588,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitHoldPearl2Host",
+          "asset": "ui.containers.empty",
+          "x": 775,
+          "y": 473,
+          "width": 13.176,
+          "height": 13.176,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitHoldPearl3Host",
+          "asset": "ui.containers.empty",
+          "x": 775,
+          "y": 493,
+          "width": 23.059,
+          "height": 23.059,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitHoldKelpHost",
+          "asset": "underwater.gates-v4.01-vrak-podpalubi",
+          "x": 776,
+          "y": 416,
+          "width": 240,
+          "height": 304,
+          "depth": -5,
+          "visible": false
         }
       ],
       "zones": [
@@ -2646,6 +3910,54 @@
           "width": 195,
           "height": 176,
           "depth": 24
+        },
+        {
+          "id": "exitWreckMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 205,
+          "y": 526,
+          "width": 84,
+          "height": 58.2,
+          "depth": 42,
+          "visible": false,
+          "data": {
+            "waymarkDirection": "left",
+            "pearlHosts": [
+              "exitWreckPearl1Host",
+              "exitWreckPearl2Host",
+              "exitWreckPearl3Host"
+            ]
+          }
+        },
+        {
+          "id": "exitWreckPearl1Host",
+          "asset": "ui.containers.empty",
+          "x": 191.5,
+          "y": 452,
+          "width": 6.588,
+          "height": 6.588,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitWreckPearl2Host",
+          "asset": "ui.containers.empty",
+          "x": 199,
+          "y": 464,
+          "width": 13.176,
+          "height": 13.176,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitWreckPearl3Host",
+          "asset": "ui.containers.empty",
+          "x": 202,
+          "y": 484,
+          "width": 23.059,
+          "height": 23.059,
+          "depth": 42,
+          "visible": false
         }
       ],
       "zones": [
@@ -3422,6 +4734,31 @@
               }
             }
           }
+        },
+        {
+          "id": "mathoriaProgressHost",
+          "asset": "ui.containers.empty",
+          "x": 965,
+          "y": 122,
+          "width": 194,
+          "height": 52,
+          "depth": 108,
+          "data": {
+            "regions": {
+              "icon": {
+                "x": -67,
+                "y": 0,
+                "width": 56,
+                "height": 50
+              },
+              "label": {
+                "x": 28,
+                "y": 0,
+                "width": 128,
+                "height": 32
+              }
+            }
+          }
         }
       ]
     },
@@ -3654,6 +4991,122 @@
           "width": 118,
           "height": 185,
           "depth": 32
+        },
+        {
+          "id": "exitLeftMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 224,
+          "y": 543,
+          "width": 84,
+          "height": 58.2,
+          "depth": 42,
+          "visible": false,
+          "data": {
+            "waymarkDirection": "left",
+            "pearlHosts": [
+              "exitLeftPearl1Host",
+              "exitLeftPearl2Host",
+              "exitLeftPearl3Host"
+            ]
+          }
+        },
+        {
+          "id": "exitReturnMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 1188,
+          "y": 534.5,
+          "width": 84,
+          "height": 58.2,
+          "depth": 42,
+          "visible": false,
+          "data": {
+            "waymarkDirection": "right",
+            "pearlHosts": [
+              "exitReturnPearl1Host",
+              "exitReturnPearl2Host",
+              "exitReturnPearl3Host"
+            ]
+          }
+        },
+        {
+          "id": "mechanismMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 841.156,
+          "y": 385.398,
+          "width": 97.456,
+          "height": 92.815,
+          "depth": 48,
+          "visible": false
+        },
+        {
+          "id": "exitLeftPearl1Host",
+          "asset": "ui.containers.empty",
+          "x": 210.5,
+          "y": 469,
+          "width": 6.588,
+          "height": 6.588,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitLeftPearl2Host",
+          "asset": "ui.containers.empty",
+          "x": 218,
+          "y": 481,
+          "width": 13.176,
+          "height": 13.176,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitLeftPearl3Host",
+          "asset": "ui.containers.empty",
+          "x": 221,
+          "y": 501,
+          "width": 23.059,
+          "height": 23.059,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitReturnPearl1Host",
+          "asset": "ui.containers.empty",
+          "x": 1201.5,
+          "y": 460.5,
+          "width": 6.588,
+          "height": 6.588,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitReturnPearl2Host",
+          "asset": "ui.containers.empty",
+          "x": 1194,
+          "y": 472.5,
+          "width": 13.176,
+          "height": 13.176,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitReturnPearl3Host",
+          "asset": "ui.containers.empty",
+          "x": 1191,
+          "y": 492.5,
+          "width": 23.059,
+          "height": 23.059,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitReturnKelpHost",
+          "asset": "underwater.gates-v4.10-svatyne-navrat",
+          "x": 1176,
+          "y": 408,
+          "width": 208,
+          "height": 320,
+          "depth": -5,
+          "visible": false
         }
       ],
       "zones": [
@@ -3802,6 +5255,132 @@
           "width": 100,
           "height": 190,
           "depth": 32
+        },
+        {
+          "id": "exitLeftMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 224,
+          "y": 543,
+          "width": 84,
+          "height": 58.2,
+          "depth": 42,
+          "visible": false,
+          "data": {
+            "waymarkDirection": "left",
+            "pearlHosts": [
+              "exitLeftPearl1Host",
+              "exitLeftPearl2Host",
+              "exitLeftPearl3Host"
+            ]
+          }
+        },
+        {
+          "id": "exitReturnMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 1169,
+          "y": 526,
+          "width": 84,
+          "height": 58.2,
+          "depth": 42,
+          "visible": false,
+          "data": {
+            "waymarkDirection": "right",
+            "pearlHosts": [
+              "exitReturnPearl1Host",
+              "exitReturnPearl2Host",
+              "exitReturnPearl3Host"
+            ]
+          }
+        },
+        {
+          "id": "mechanismMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 819.156,
+          "y": 420.398,
+          "width": 97.456,
+          "height": 92.815,
+          "depth": 48,
+          "visible": false
+        },
+        {
+          "id": "guardianMarkerHost",
+          "asset": "ui.containers.empty",
+          "x": 579.373,
+          "y": 650.281,
+          "width": 72.368,
+          "height": 68.922,
+          "depth": 43,
+          "visible": false
+        },
+        {
+          "id": "exitLeftPearl1Host",
+          "asset": "ui.containers.empty",
+          "x": 210.5,
+          "y": 469,
+          "width": 6.588,
+          "height": 6.588,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitLeftPearl2Host",
+          "asset": "ui.containers.empty",
+          "x": 218,
+          "y": 481,
+          "width": 13.176,
+          "height": 13.176,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitLeftPearl3Host",
+          "asset": "ui.containers.empty",
+          "x": 221,
+          "y": 501,
+          "width": 23.059,
+          "height": 23.059,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitReturnPearl1Host",
+          "asset": "ui.containers.empty",
+          "x": 1182.5,
+          "y": 452,
+          "width": 6.588,
+          "height": 6.588,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitReturnPearl2Host",
+          "asset": "ui.containers.empty",
+          "x": 1175,
+          "y": 464,
+          "width": 13.176,
+          "height": 13.176,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitReturnPearl3Host",
+          "asset": "ui.containers.empty",
+          "x": 1172,
+          "y": 484,
+          "width": 23.059,
+          "height": 23.059,
+          "depth": 42,
+          "visible": false
+        },
+        {
+          "id": "exitReturnKelpHost",
+          "asset": "underwater.gates-v4.11-komora-navrat",
+          "x": 1160,
+          "y": 408,
+          "width": 240,
+          "height": 320,
+          "depth": -5,
+          "visible": false
         }
       ],
       "zones": [
@@ -5878,25 +7457,25 @@
         {
           "id": "witch",
           "asset": "environments.buildings.witch-hut",
-          "x": 815,
+          "x": 894,
           "y": 674,
-          "scale": 0.224,
+          "scale": 0.18,
           "visible": true
         },
         {
           "id": "guild",
           "asset": "environments.buildings.guild",
-          "x": 612,
+          "x": 135,
           "y": 696,
-          "scale": 0.224,
+          "scale": 0.195,
           "visible": true
         },
         {
           "id": "shop",
           "asset": "environments.buildings.shop",
-          "x": 382,
+          "x": 355,
           "y": 665,
-          "scale": 0.184,
+          "scale": 0.17,
           "visible": true
         },
         {
@@ -5912,15 +7491,14 @@
         {
           "id": "Crystal Forge small",
           "asset": "misc.crystal-forge-small",
-          "x": 1039,
+          "x": 1082,
           "y": 657,
-          "scaleX": 0.49999999999999645,
-          "scaleY": 0.49999999999999906
+          "scale": 0.335
         },
         {
           "id": "arena-building",
           "asset": "misc.arena-building",
-          "x": 108,
+          "x": 640,
           "y": 660,
           "scale": 0.6
         },
@@ -5931,13 +7509,142 @@
           "y": 30,
           "depth": 500,
           "visible": true
+        },
+        {
+          "id": "guildGuideHost",
+          "asset": "ui.containers.empty",
+          "x": 200,
+          "y": 620,
+          "depth": 50
+        },
+        {
+          "id": "guildBadgeHost",
+          "asset": "ui.containers.empty",
+          "x": 175,
+          "y": 636,
+          "depth": 55
+        },
+        {
+          "id": "shopGuideHost",
+          "asset": "ui.containers.empty",
+          "x": 420,
+          "y": 620,
+          "depth": 50
+        },
+        {
+          "id": "shopBadgeHost",
+          "asset": "ui.containers.empty",
+          "x": 395,
+          "y": 605,
+          "depth": 55
+        },
+        {
+          "id": "arena-buildingGuideHost",
+          "asset": "ui.containers.empty",
+          "x": 705,
+          "y": 620,
+          "depth": 50
+        },
+        {
+          "id": "arena-buildingBadgeHost",
+          "asset": "ui.containers.empty",
+          "x": 680,
+          "y": 600,
+          "depth": 55
+        },
+        {
+          "id": "witchGuideHost",
+          "asset": "ui.containers.empty",
+          "x": 959,
+          "y": 620,
+          "depth": 50
+        },
+        {
+          "id": "witchBadgeHost",
+          "asset": "ui.containers.empty",
+          "x": 934,
+          "y": 614,
+          "depth": 55
+        },
+        {
+          "id": "Crystal Forge smallGuideHost",
+          "asset": "ui.containers.empty",
+          "x": 1147,
+          "y": 620,
+          "depth": 50
+        },
+        {
+          "id": "Crystal Forge smallBadgeHost",
+          "asset": "ui.containers.empty",
+          "x": 1122,
+          "y": 597,
+          "depth": 55
+        },
+        {
+          "id": "shopDistant",
+          "asset": "environments.buildings.shop",
+          "x": 355,
+          "y": 651,
+          "depth": -1,
+          "data": {
+            "sourceCanvasHeight": 132
+          }
+        },
+        {
+          "id": "witchDistant",
+          "asset": "environments.buildings.witch-hut",
+          "x": 894,
+          "y": 643,
+          "depth": -1,
+          "data": {
+            "sourceCanvasHeight": 118
+          }
+        },
+        {
+          "id": "forest-exitGuideHost",
+          "asset": "ui.containers.empty",
+          "x": 1160,
+          "y": 620,
+          "depth": 50
+        },
+        {
+          "id": "forest-exitBadgeHost",
+          "asset": "ui.containers.empty",
+          "x": 1220,
+          "y": 500,
+          "depth": 55
         }
       ],
       "zones": [
         {
           "id": "playerSpawn",
           "zone": "zones.spawns.player-spawn-town",
-          "x": 80,
+          "x": 411,
+          "y": 615
+        },
+        {
+          "id": "guildEntrance",
+          "x": 135,
+          "y": 615
+        },
+        {
+          "id": "shopEntrance",
+          "x": 355,
+          "y": 615
+        },
+        {
+          "id": "arena-buildingEntrance",
+          "x": 640,
+          "y": 615
+        },
+        {
+          "id": "witchEntrance",
+          "x": 894,
+          "y": 615
+        },
+        {
+          "id": "Crystal Forge smallEntrance",
+          "x": 1082,
           "y": 615
         }
       ],
@@ -5953,7 +7660,7 @@
         {
           "id": "workshop-label",
           "asset": "ui.labels.building-label",
-          "x": 817,
+          "x": 894,
           "y": 446,
           "depth": 10,
           "text": "$buildings.BLD_001",
@@ -5962,7 +7669,7 @@
         {
           "id": "guild-label",
           "asset": "ui.labels.building-label",
-          "x": 612,
+          "x": 135,
           "y": 435,
           "depth": 10,
           "text": "$buildings.BLD_002",
@@ -5971,7 +7678,7 @@
         {
           "id": "forge-label",
           "asset": "ui.labels.building-label",
-          "x": 1039,
+          "x": 1082,
           "y": 425,
           "depth": 10,
           "text": "$buildings.BLD_003",
@@ -5980,7 +7687,7 @@
         {
           "id": "shop-label",
           "asset": "ui.labels.building-label",
-          "x": 382,
+          "x": 355,
           "y": 425,
           "depth": 10,
           "text": "$buildings.BLD_004",
@@ -5989,7 +7696,7 @@
         {
           "id": "arena-label",
           "asset": "ui.labels.building-label",
-          "x": 108,
+          "x": 640,
           "y": 380,
           "depth": 10,
           "text": "$ui.titles.TTL_001",
@@ -5998,7 +7705,7 @@
         {
           "id": "guild-notification",
           "asset": "ui.indicators.notification-badge",
-          "x": 613,
+          "x": 135,
           "y": 369,
           "depth": 80,
           "visible": false
@@ -10724,61 +12431,6 @@
           "height": 720
         },
         {
-          "id": "shopDoorHost",
-          "asset": "ui.containers.empty",
-          "x": 168,
-          "y": 443,
-          "scaleX": 0.4999999999999997,
-          "scaleY": 0.9024390243902355,
-          "depth": 12,
-          "width": 92,
-          "height": 80
-        },
-        {
-          "id": "guildDoorHost",
-          "asset": "ui.containers.empty",
-          "x": 444,
-          "y": 417,
-          "scaleX": 0.6777777777777734,
-          "scaleY": 0.7384615384615443,
-          "depth": 12,
-          "width": 88,
-          "height": 128
-        },
-        {
-          "id": "workshopDoorHost",
-          "asset": "ui.containers.empty",
-          "x": 687,
-          "y": 437,
-          "scaleX": 0.8999999999999985,
-          "scaleY": 0.8478260869565145,
-          "depth": 12,
-          "width": 58,
-          "height": 90
-        },
-        {
-          "id": "forgeDoorHost",
-          "asset": "ui.containers.empty",
-          "x": 931,
-          "y": 439,
-          "scaleX": 0.7065217391304335,
-          "scaleY": 0.7019230769230818,
-          "depth": 12,
-          "width": 90,
-          "height": 102
-        },
-        {
-          "id": "arenaGateHost",
-          "asset": "ui.containers.empty",
-          "x": 1167,
-          "y": 365,
-          "scaleX": 0.7909090909090933,
-          "scaleY": 0.8351063829787255,
-          "depth": 12,
-          "width": 108,
-          "height": 186
-        },
-        {
           "id": "townAtmosphereHost",
           "asset": "ui.containers.empty",
           "x": 640,
@@ -10855,6 +12507,61 @@
               ]
             ]
           }
+        },
+        {
+          "id": "shopDoorHost",
+          "asset": "ui.containers.empty",
+          "x": 168,
+          "y": 443,
+          "scaleX": 0.4999999999999997,
+          "scaleY": 0.9024390243902355,
+          "depth": 12,
+          "width": 92,
+          "height": 80
+        },
+        {
+          "id": "guildDoorHost",
+          "asset": "ui.containers.empty",
+          "x": 444,
+          "y": 417,
+          "scaleX": 0.6777777777777734,
+          "scaleY": 0.7384615384615443,
+          "depth": 12,
+          "width": 88,
+          "height": 128
+        },
+        {
+          "id": "workshopDoorHost",
+          "asset": "ui.containers.empty",
+          "x": 687,
+          "y": 437,
+          "scaleX": 0.8999999999999985,
+          "scaleY": 0.8478260869565145,
+          "depth": 12,
+          "width": 58,
+          "height": 90
+        },
+        {
+          "id": "forgeDoorHost",
+          "asset": "ui.containers.empty",
+          "x": 931,
+          "y": 439,
+          "scaleX": 0.7065217391304335,
+          "scaleY": 0.7019230769230818,
+          "depth": 12,
+          "width": 90,
+          "height": 102
+        },
+        {
+          "id": "arenaGateHost",
+          "asset": "ui.containers.empty",
+          "x": 1167,
+          "y": 365,
+          "scaleX": 0.7909090909090933,
+          "scaleY": 0.8351063829787255,
+          "depth": 12,
+          "width": 108,
+          "height": 186
         }
       ],
       "ui": [
@@ -14383,6 +16090,18 @@
           "top": 555,
           "right": 982,
           "bottom": 619
+        },
+        "combatStatus": {
+          "left": 290,
+          "top": 105,
+          "right": 990,
+          "bottom": 201
+        },
+        "examProgress": {
+          "left": 155,
+          "top": 100,
+          "right": 1125,
+          "bottom": 204
         }
       },
       "elements": [
@@ -14664,6 +16383,36 @@
           "width": 110,
           "height": 44,
           "depth": 103,
+          "visible": false
+        },
+        {
+          "id": "combatStatus",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 153,
+          "width": 700,
+          "height": 96,
+          "depth": 102,
+          "visible": false
+        },
+        {
+          "id": "combatParchmentPatch",
+          "asset": "ui.containers.empty",
+          "x": 642,
+          "y": 149,
+          "width": 728,
+          "height": 190,
+          "depth": 102,
+          "visible": false
+        },
+        {
+          "id": "examProgress",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 163.5,
+          "width": 970,
+          "height": 104,
+          "depth": 102,
           "visible": false
         }
       ]

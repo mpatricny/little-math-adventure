@@ -1,3 +1,6 @@
+import { mathoriaProgressAdvice } from '../systems/MathoriaFeedback';
+import { readLearningProfiles } from '../systems/LearningProfileView';
+import { guildCatacombEntrance } from '../systems/GuildOffers';
 import { sfx, voice, gameAudio } from '../audio/AudioDirector';
 import { createEnemyRankBadge } from '../ui/EnemyRankBadge';
 import { waterHost } from '../ui/SceneLayoutHost';
@@ -67,6 +70,7 @@ import { completeForestGuardianJourneyProgress } from '../systems/ForestCrystalP
 import { completeUnderwaterEncounter, hasUnderwaterBlessing } from '../systems/UnderwaterProgressSystem';
 import { resolveTidalWave } from '../systems/UnderwaterTidalWave';
 import { UnderwaterBossHud } from '../ui/UnderwaterBossHud';
+import { MermaidSprite, hasMermaidForm } from '../ui/MermaidSprite';
 import { battleBodyBounds } from '../ui/BattleActorGeometry';
 import { StorySystem } from '../systems/StorySystem';
 import { applyProblemComplexityDamage } from '../systems/ProblemComplexity';
@@ -526,9 +530,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         // Create the hero independently from the UI-layer status plate. The
         // plate follows this container during attacks and knockback.
         this.heroContainer = this.add.container(heroX, heroY);
-        this.hero = this.add.sprite(0, 0, this.playerSpriteConfig.idleTexture)
-            .setScale(heroScale)
-            .play(this.playerSpriteConfig.idleAnim);
+        this.hero = this.createHeroSprite(player.characterType, this.playerSpriteConfig, heroScale, 7);
         this.heroContainer.add(this.hero);
         const referencePlayer = referenceSpawnPoints?.player ?? { x: 239, y: 445 };
         this.heroHpBar = this.createActorStatusHud(
@@ -901,6 +903,17 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         }
 
         return animPrefix; // Return potentially modified animPrefix
+    }
+
+    /** Battles reached from the underwater rooms are fought swimming; everywhere else the knight walks. */
+    private createHeroSprite(characterType: Parameters<typeof hasMermaidForm>[0], config: PlayerSpriteConfig,
+        scale: number, seed: number): Phaser.GameObjects.Sprite {
+        if (this.returnScene === 'UnderwaterRoomScene' && hasMermaidForm(characterType)) {
+            // Sized by the walking knight who would stand here.
+            const height = MermaidSprite.heightBeside(this, config.idleTexture, scale);
+            return this.add.existing(new MermaidSprite(this, 0, 0, { height, config, seed }));
+        }
+        return this.add.sprite(0, 0, config.idleTexture).setScale(scale).play(config.idleAnim);
     }
 
     private createActorStatusHud(
@@ -1511,9 +1524,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
 
         // Create Player B hero container
         this.heroBContainer = this.add.container(heroBX, heroBY);
-        this.heroB = this.add.sprite(0, 0, this.heroBSpriteConfig.idleTexture)
-            .setScale(heroScale)
-            .play(this.heroBSpriteConfig.idleAnim);
+        this.heroB = this.createHeroSprite(playerB.characterType, this.heroBSpriteConfig, heroScale, 8);
         this.heroBContainer.add(this.heroB);
         const referencePlayerB = referenceSpawnPoints?.playerB ?? { x: 340, y: 539 };
         this.heroBHpBar = this.createActorStatusHud(
@@ -2815,7 +2826,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         gameAudio().stopVoice();
         // The 2.48 s victory tail continues across the existing 2 s scene transition.
         sfx(gameAudio(), 'reward.victory');
-        this.time.delayedCall(600, () => voice(this, 'vo.common.complete', true));
+        if (!this.usesMathoriaFeedback()) this.time.delayedCall(600, () => voice(this, 'vo.common.complete', true));
         this.hideActiveHighlight();
         this.publishRemoteWaitingState('Vítězství', 'Sleduj TV obrazovku.');
         this.onVictory();
@@ -3687,6 +3698,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         sfx(this, 'combat.hit');
         const hero = isTargetB ? this.heroB! : this.hero;
         hero.setTint(0xff0000); this.time.delayedCall(100, () => hero.clearTint());
+        if (hero instanceof MermaidSprite) hero.flinch();
         return true;
     }
 
@@ -4129,8 +4141,10 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         const startX = this.heroContainer.x;
         const startY = this.heroContainer.y;
         // Move to enemy's actual position (offset slightly to the left)
-        const targetX = enemyContainer.x - 50;
-        const targetY = enemyContainer.y;
+        // A swimmer stops where her blade reaches the enemy rather than on top of it.
+        const reach = this.hero instanceof MermaidSprite ? this.hero.strikeOffset : { x: 50, y: 0 };
+        const targetX = enemyContainer.x - reach.x;
+        const targetY = enemyContainer.y - reach.y;
 
         // Hero appears on top during attack
         this.heroContainer.setDepth(BattleScene.ATTACK_DEPTH);
@@ -4416,8 +4430,9 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
 
         const startX = this.heroBContainer.x;
         const startY = this.heroBContainer.y;
-        const targetX = enemyContainer.x - 50;
-        const targetY = enemyContainer.y;
+        const reach = this.heroB instanceof MermaidSprite ? this.heroB.strikeOffset : { x: 50, y: 0 };
+        const targetX = enemyContainer.x - reach.x;
+        const targetY = enemyContainer.y - reach.y;
 
         this.heroBContainer.setDepth(BattleScene.ATTACK_DEPTH);
 
@@ -4631,7 +4646,10 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
 
         const startX = enemyContainer.x;
         const startY = enemyContainer.y;
-        const targetX = targetContainer.x + 50;
+        // An attacker meets a swimmer at her shield rather than covering her: the two bodies just overlap.
+        const targetHero = targetContainer === this.heroBContainer ? this.heroB : this.hero;
+        const targetX = targetContainer.x + (targetHero instanceof MermaidSprite
+            ? targetHero.guardOffset + battleBodyBounds(enemySprite).width / 2 - 12 : 50);
         const targetY = targetContainer.y;
 
         // Store start position for return after attack
@@ -5621,8 +5639,20 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         });
     }
 
+    private usesMathoriaFeedback(): boolean {
+        return this.fromArena ? this.arenaDefinition?.cityId === 'mathoria' : this.returnScene === 'CrashSiteScene';
+    }
+
     private victoryEncounter() {
+        const mathoriaFeedback = this.usesMathoriaFeedback();
+        const profiles = mathoriaFeedback ? readLearningProfiles() : [];
+        // The hall has one real door, including its cross-player lesson priority.
+        const entrance = guildCatacombEntrance(profiles) ?? null;
+        const mathoriaProgress = mathoriaFeedback ? profiles.map((profile, index) => mathoriaProgressAdvice(profile,
+            this.personalBonuses[index ? 'B' : 'A']?.summary(true),
+            MasterySystem.getInstance().getAvailableExamsForData(profile.stats.masteryData), this.isCoopMode, entrance)) : undefined;
         return {
+            mathoriaFeedback, mathoriaProgress,
             foes: this.enemyDefs.map(({ id, name, nameCs, spriteKey }) => ({ id, name: nameCs ?? name, spriteKey })),
             arenaWave: this.fromArena ? this.arenaWave : undefined,
             arenaCity: this.fromArena ? this.arenaDefinition?.cityId : undefined,

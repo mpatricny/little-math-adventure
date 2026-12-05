@@ -1,0 +1,237 @@
+{
+  "method": "Offline Web Audio decode; peak normalized to at most 0.7",
+  "assets": [
+    {
+      "id": "vo.mathoria.round.1",
+      "duration": 1.0681179138321995,
+      "peak": 0.7103793621063232,
+      "gain": 0.9853889869835918,
+      "rms": 0.07571415858627299,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.round.2",
+      "duration": 1.0681179138321995,
+      "peak": 0.554931640625,
+      "gain": 1,
+      "rms": 0.09065327783320158,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.round.3",
+      "duration": 1.1145578231292517,
+      "peak": 0.76129150390625,
+      "gain": 0.919490098613004,
+      "rms": 0.10390348272409645,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.round.4",
+      "duration": 1.253877551020408,
+      "peak": 0.72906494140625,
+      "gain": 0.960133947258267,
+      "rms": 0.09632319522582046,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.round.5",
+      "duration": 1.1145578231292517,
+      "peak": 0.915557861328125,
+      "gain": 0.7645611812939568,
+      "rms": 0.13340380794763343,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.foe.slime",
+      "duration": 1.5325170068027212,
+      "peak": 0.711822509765625,
+      "gain": 0.9833912111468381,
+      "rms": 0.07192209744709889,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.foe.demon",
+      "duration": 1.6718367346938776,
+      "peak": 0.692718505859375,
+      "gain": 1,
+      "rms": 0.07590084186472985,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.foe.beast",
+      "duration": 1.7182766439909296,
+      "peak": 0.66314697265625,
+      "gain": 1,
+      "rms": 0.07465278322650966,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.foe.leaf",
+      "duration": 1.5325170068027212,
+      "peak": 0.7031464576721191,
+      "gain": 0.9955251745382662,
+      "rms": 0.07905106146666656,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.foe.slimes",
+      "duration": 1.9969160997732427,
+      "peak": 0.618560791015625,
+      "gain": 1,
+      "rms": 0.06736029209303618,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.foe.demons",
+      "duration": 2.043356009070295,
+      "peak": 0.5896481275558472,
+      "gain": 1,
+      "rms": 0.07738918323613904,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.foe.mixed",
+      "duration": 2.7399546485260773,
+      "peak": 0.579132080078125,
+      "gain": 1,
+      "rms": 0.06549103710633673,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.foe.one",
+      "duration": 1.5325170068027212,
+      "peak": 0.549896240234375,
+      "gain": 1,
+      "rms": 0.06630785038850674,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.foe.two",
+      "duration": 1.5325170068027212,
+      "peak": 0.7357177734375,
+      "gain": 0.9514518002322879,
+      "rms": 0.08806501461270794,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.foe.three",
+      "duration": 1.486077097505669,
+      "peak": 0.77197265625,
+      "gain": 0.9067678684376976,
+      "rms": 0.08979340623202531,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.reward.coins",
+      "duration": 1.6718367346938776,
+      "peak": 0.7961668968200684,
+      "gain": 0.8792126409623863,
+      "rms": 0.07804581044816489,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.reward.mana",
+      "duration": 1.3003174603174603,
+      "peak": 0.507080078125,
+      "gain": 1,
+      "rms": 0.07760703240000168,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.reward.crystals",
+      "duration": 1.811156462585034,
+      "peak": 0.815948486328125,
+      "gain": 0.8578972958821108,
+      "rms": 0.09769580291944903,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.reward.coins-mana",
+      "duration": 1.6718367346938776,
+      "peak": 0.676483154296875,
+      "gain": 1,
+      "rms": 0.08720853285039296,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.reward.coins-crystals",
+      "duration": 2.6006349206349206,
+      "peak": 0.736572265625,
+      "gain": 0.9503480278422273,
+      "rms": 0.07933874568343396,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.reward.mana-crystals",
+      "duration": 2.507755102040816,
+      "peak": 0.506591796875,
+      "gain": 1,
+      "rms": 0.07152040596417757,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.reward.coins-mana-crystals",
+      "duration": 2.043356009070295,
+      "peak": 0.82037353515625,
+      "gain": 0.8532698459936016,
+      "rms": 0.08809643774027462,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.progress.practice",
+      "duration": 1.9969160997732427,
+      "peak": 0.7941221594810486,
+      "gain": 0.8814764726593745,
+      "rms": 0.07027583644298196,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.progress.faster",
+      "duration": 1.7182766439909296,
+      "peak": 0.538285493850708,
+      "gain": 1,
+      "rms": 0.06954522005434122,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.progress.near",
+      "duration": 3.947392290249433,
+      "peak": 0.828887939453125,
+      "gain": 0.8445049887706637,
+      "rms": 0.080133621632177,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.progress.exam",
+      "duration": 1.9969160997732427,
+      "peak": 0.79583740234375,
+      "gain": 0.8795766546514303,
+      "rms": 0.07728247427188385,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.progress.rescue",
+      "duration": 3.0650340136054424,
+      "peak": 0.7674560546875,
+      "gain": 0.9121043422936217,
+      "rms": 0.07222978177058924,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.progress.fox",
+      "duration": 2.7399546485260773,
+      "peak": 0.65155029296875,
+      "gain": 1,
+      "rms": 0.06835306236670691,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.mathoria.progress.rune",
+      "duration": 2.6006349206349206,
+      "peak": 0.8272652626037598,
+      "gain": 0.846161481260314,
+      "rms": 0.08050198200632512,
+      "pronunciationReview": "pending"
+    }
+  ]
+}

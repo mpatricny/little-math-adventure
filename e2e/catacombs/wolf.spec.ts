@@ -1,4 +1,5 @@
 import {test,expect,openSeededGame,waitForScene} from '../arena/helpers/arena-harness';
+import {clickGamePoint,nextBattleControl} from '../helpers/battle-controls';
 
 test('first forest wolf victory makes the single wolf available in the workshop',async({page})=>{
     // Extra health isolates liberation from combat balance; all answers use real controls.
@@ -10,18 +11,9 @@ test('first forest wolf victory makes the single wolf available in the workshop'
     await waitForScene(page,'BattleScene');
     const deadline=Date.now()+90000;
     while(Date.now()<deadline){
-        const state=await page.evaluate(()=>{
-            const game=(window as any).__LITTLE_MATH_GAME__;
-            const s=game.scene.keys.BattleScene;
-            if(!game.scene.isActive('BattleScene')||s.battleState.phase==='victory')return {done:true};
-            const b=s.mathBoard;const row=b?.problemRows[b.currentProblemIndex];
-            const button=row?.buttons.find((o:any)=>o.getData('isCorrect')&&o.getData('bg')?.input?.enabled);
-            if(b?.container.visible&&button){const r=button.getBounds();return{x:r.centerX,y:r.centerY};}
-            if(s.battleState.phase==='player_turn')return{x:s.battleActionDock.attackRoot.x,y:s.battleActionDock.attackRoot.y};
-            return{};
-        });
-        if(state.done)break;
-        if(state.x!==undefined){const b=(await page.locator('canvas').boundingBox())!;await page.mouse.click(b.x+state.x*b.width/1280,b.y+state.y!*b.height/720);}
+        const control=await nextBattleControl(page);
+        if(control.kind==='done')break;
+        if(control.kind!=='wait')await clickGamePoint(page,control);
         await page.waitForTimeout(400);
     }
     await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('littleMathAdventure_slot_0')!).player.unlockedPets)).toContain('forest_wolf');

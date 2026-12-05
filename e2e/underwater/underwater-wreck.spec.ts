@@ -1,6 +1,6 @@
 import { test, expect, openSeededGame, activateCoopSession, waitForScene } from '../arena/helpers/arena-harness';
 import { tapPracticeControl } from '../practice/controls';
-import { tap, solveOpenChest } from './hands-on-helpers';
+import { tap, solveOpenChest, fightWithAnswers } from './hands-on-helpers';
 import type { Page } from 'playwright/test';
 import rooms from '../../public/assets/data/underwater-rooms.json';
 import enemies from '../../public/assets/data/enemies.json';
@@ -13,7 +13,10 @@ const hero = { storyProgress: { hasCompletedIntro: true, hasUnlockedSilverpond: 
 async function ready(page: Page, id: string) {
     await page.waitForFunction(id => {
         const s = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene;
-        return s.scene.isActive() && s.roomId === id && s.party.length && !s.transitioning && !s.ui.modal;
+        // A passage that has just become usable is first shown opening, a moment after arrival; until its
+        // kelp has dissolved the doorway does nothing and every other hotspot is held busy.
+        return s.scene.isActive() && s.roomId === id && s.party.length && !s.transitioning && !s.revealing && !s.ui.modal
+            && s.exits.every((exit: any) => s.hotspotState({ kind: 'exit', id: exit.id }).state !== 'revealing');
     }, id);
     await page.waitForTimeout(400);
 }
@@ -37,22 +40,8 @@ for (const coop of [false, true]) test(`wreck corridor, real optional fight, two
     await hostTap(page, 'exitRightHost'); await ready(page, 'sp_post_wreck');
     expect(await page.evaluate(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.progress().defeatedEncounters)).toEqual([]);
     await hostTap(page, 'guardianHost'); await waitForScene(page, 'BattleScene');
-    let answers = 0;
-    const deadline = Date.now() + 120_000;
-    while (Date.now() < deadline) {
-        const state = await page.evaluate(() => {
-            const b = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
-            if (!b.scene.isActive()) return 'done';
-            b.time.timeScale = 6; b.tweens.timeScale = 6;
-            const board = b.mathBoard, row = board.problemRows[board.currentProblemIndex];
-            if (board.getContainer().visible && row && !row.solved) { board.submitChoice(row.problem.choices.indexOf(row.problem.answer)); return 'answer'; }
-            if (['player_turn', 'player_b_turn'].includes(b.battleState.phase)) b.onAttackClicked();
-            return 'wait';
-        });
-        if (state === 'answer') answers++;
-        if (state === 'done') break;
-        await page.waitForTimeout(120);
-    }
+    // The watch is an elite pair that outlasts this hero; the test is about what winning the optional fight opens.
+    const answers = await fightWithAnswers(page, { enemyHp: 1, speed: 6, timeout: 120_000 });
     await waitForScene(page, 'VictoryScene'); await page.waitForTimeout(1650);
     expect(await page.evaluate(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene.auditLayout())).toEqual([]);
     await page.screenshot({ path: `artifacts/underwater/wreck-${coop ? 'coop' : 'solo'}-victory.png` });
@@ -117,14 +106,21 @@ for (const viewport of [{ width: 1280, height: 720, canvas: false }, { width: 10
         await audit(); await page.screenshot({ path: `${prefix}-lock-normal.png` });
         const b = (await page.locator('canvas').boundingBox())!;
         const move = (x: number, y: number) => page.mouse.move(b.x + x / 1280 * b.width, b.y + y / 720 * b.height);
-        for (const [id, x, y] of [['unlock', 640, 552], ['close', 1060, 165], ['hint', 980, 525]] as const) {
+        // The lock's own layout says where its controls are.
+        const control = (id: string) => page.evaluate(id => {
+            const host = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.wordChest.builder.get(id);
+            return { x: host.x as number, y: host.y as number };
+        }, id);
+        const unlock = await control('iconUnlockHost'), hint = await control('iconClueHost');
+        for (const [id, host] of [['unlock', 'iconUnlockHost'], ['close', 'iconCloseHost'], ['hint', 'iconClueHost']] as const) {
+            const { x, y } = await control(host);
             await move(x, y); await page.waitForTimeout(160); await audit(); await page.screenshot({ path: `${prefix}-${id}-hover.png` });
             await page.mouse.down(); await page.waitForTimeout(100); await page.screenshot({ path: `${prefix}-${id}-pressed.png` });
             await move(1150, 670); await page.mouse.up();
             await page.waitForTimeout(170); await audit(); await page.screenshot({ path: `${prefix}-${id}-out.png` });
         }
-        await tap(page, 640, 552); await audit(); await page.screenshot({ path: `${prefix}-lock-wrong.png` });
-        for (let i = 0; i < 5; i++) await tap(page, 980, 525);
+        await tap(page, unlock.x, unlock.y); await audit(); await page.screenshot({ path: `${prefix}-lock-wrong.png` });
+        for (let i = 0; i < 5; i++) await tap(page, hint.x, hint.y);
         await page.waitForTimeout(1400); await audit(); await page.screenshot({ path: `${prefix}-lock-hinted-disabled.png` });
         await solveOpenChest(page, async () => {
             await audit(); await page.screenshot({ path: `${prefix}-lock-complete.png` });

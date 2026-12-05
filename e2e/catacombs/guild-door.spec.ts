@@ -1,6 +1,6 @@
 import { activateCoopSession, expect, openSeededGame, test, waitForScene } from '../arena/helpers/arena-harness';
 
-for (const renderer of ['canvas', 'webgl']) test(`guild door follows the partner’s fox trial and always opens the overview (${renderer})`, async ({ page }, testInfo) => {
+for (const renderer of ['canvas', 'webgl']) test(`guild door lights up for the partner’s fox trial and always opens the overview on the right profile (${renderer})`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1024, height: 640 });
     await openSeededGame(page, true, {}, {}, {}, {
         unlockedPets: ['catacomb_creature_A'], ownedPets: ['pet_catacomb_A'], catacombFoxBonus: 0,
@@ -20,6 +20,10 @@ for (const renderer of ['canvas', 'webgl']) test(`guild door follows the partner
     const ready = () => page.evaluate(() =>
         (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene.children.getByName('catacombTrialReady')?.visible);
     await expect.poll(ready).toBe(false);
+    /** How brightly the arch glows: it is lit only while something waits behind it. */
+    const glow = () => page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene
+        .children.getByName('catacombDoorway').getData('waterGlow').alpha as number);
+    await expect.poll(glow).toBeLessThan(.1);
 
     // Record the actual touch route and owner without depending on the overlay's drawing technology.
     const door = await page.evaluate(async () => {
@@ -28,14 +32,17 @@ for (const renderer of ['canvas', 'webgl']) test(`guild door follows the partner
         const overlay = CatacombProgressOverlay.forScene(scene);
         const show = overlay.show.bind(overlay);
         overlay.show = (target, slot) => { scene.lastDoorSlot = slot; show(target, slot); };
-        const point = scene.children.getByName('catacombDoorway');
-        return { x: point.x, y: point.y };
+        // The arch is lit only while a trial or lesson waits, but it opens the overview lit or dark,
+        // and so does the caption under it.
+        const arch = scene.children.getByName('catacombDoorway'), caption = scene.sceneBuilder.get('catacombLabelHost');
+        return { arch: { x: arch.x, y: arch.y }, caption: { x: caption.x, y: caption.y } };
     });
     const box = (await page.locator('canvas').boundingBox())!;
-    const open = () => page.mouse.click(box.x + box.width * door.x / 1280, box.y + box.height * door.y / 720);
+    const open = (control: 'arch' | 'caption') =>
+        page.mouse.click(box.x + box.width * door[control].x / 1280, box.y + box.height * door[control].y / 720);
     const profile = () => page.evaluate(() =>
         (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene.lastDoorSlot);
-    await open();
+    await open('arch');
     await expect.poll(profile).toBe(0);
 
     await page.evaluate(async () => {
@@ -47,9 +54,10 @@ for (const renderer of ['canvas', 'webgl']) test(`guild door follows the partner
         SaveSystem.save(1, partner.player, partner.mathStats);
     });
     await expect.poll(ready).toBe(true);
+    await expect.poll(glow).toBeGreaterThan(.8);
     await page.screenshot({ path: testInfo.outputPath('partner-ready-tablet.png') });
     const slotsBefore = await page.evaluate(() => [0, 1].map(i => localStorage.getItem('littleMathAdventure_slot_' + i)));
-    await open();
+    await open('arch');
     await expect.poll(profile).toBe(1);
     expect(await page.evaluate(async () => {
         const { GameStateManager } = await import('/src/systems/GameStateManager.ts');
@@ -73,7 +81,17 @@ for (const renderer of ['canvas', 'webgl']) test(`guild door follows the partner
         SaveSystem.save(1, partner.player, partner.mathStats);
     });
     await expect.poll(ready).toBe(false);
+    await expect.poll(glow).toBeLessThan(.1);
     await page.screenshot({ path: testInfo.outputPath('practice-tablet.png') });
-    await open();
+    await open('arch');
+    await expect.poll(profile).toBe(0);
+    // The caption is a second way in to the same overview.
+    await page.evaluate(async () => {
+        const { CatacombProgressOverlay } = await import('/src/ui/CatacombProgressOverlay.ts');
+        const scene = (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene;
+        CatacombProgressOverlay.forScene(scene).hide();
+        scene.lastDoorSlot = undefined;
+    });
+    await open('caption');
     await expect.poll(profile).toBe(0);
 });

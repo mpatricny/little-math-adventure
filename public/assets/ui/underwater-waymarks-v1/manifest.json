@@ -1,0 +1,90 @@
+{
+  "reference": "docs/design-drafts/playtest-mathoria-padani-voda/voda-v1.png",
+  "assets": {
+    "hand-normal": {
+      "width": 126,
+      "height": 112,
+      "sha256": "0856d97d75f17955bc6f05d5c5a396cf0e2a335fb0445783558a7447b8e72997"
+    },
+    "hand-active": {
+      "width": 126,
+      "height": 112,
+      "sha256": "6e6b452a9363dd0ec030c63a7dd383daafec42f846a5209905f973ec3d46a7a6"
+    },
+    "arrow-normal": {
+      "width": 104,
+      "height": 144,
+      "sha256": "54853efe56dbd71aa8e80d98e6a399bd6f7a51d5d05fe971b4e6ae88e4c6e2d6"
+    },
+    "arrow-active": {
+      "width": 104,
+      "height": 144,
+      "sha256": "6fc23e416b49bea5f7f7043e2e0a7e43e44b063ed4720cc745366f946e81a6fe"
+    },
+    "garden-shell": {
+      "width": 176,
+      "height": 80,
+      "sha256": "ae2117bb6e264ea6468361d231db64a101e25237eba8d7987f3d61424cb5c647"
+    },
+    "frame": {
+      "width": 126,
+      "height": 112,
+      "sha256": "44d0ad2e2e907c3a089be9b85205e7aac73384972fed5d4085dd5328453d2965"
+    },
+    "replay-icon": {
+      "width": 56,
+      "height": 55,
+      "sha256": "831ef274b39102702d73f3c9eb24317eb695b688a5488091e89c94df79985df2"
+    },
+    "replay-normal": {
+      "width": 126,
+      "height": 112,
+      "sha256": "e5e2ac168b3a96472ab2a19d6d41610deb0da9829cbf7c2e7bcccea467f9473d"
+    },
+    "replay-active": {
+      "width": 126,
+      "height": 112,
+      "sha256": "f3e8e72ea8b3a102e7c555e81e78b216c969b34af547954343162e70919923ae"
+    },
+    "heart-icon": {
+      "width": 58,
+      "height": 49,
+      "sha256": "74794a0a4c93b40235d3a44def32674cac6fe6c7da2add739ea96ed19622a4af"
+    },
+    "heart-normal": {
+      "width": 126,
+      "height": 112,
+      "sha256": "2efba9d5c13f776051dde21202b3c5419b61aaab17092a99677811f61c8b3bea"
+    },
+    "heart-active": {
+      "width": 126,
+      "height": 112,
+      "sha256": "fcd440ec03a30a876ee3c20279cd3f4afea31c1add5e8f0e86fb7bfab5079b2b"
+    },
+    "sword-icon": {
+      "width": 57,
+      "height": 65,
+      "sha256": "3ee2621110147016254199a226bcaacbee20d98fd5fd670bb28057cd9c91d484"
+    },
+    "sword-normal": {
+      "width": 126,
+      "height": 112,
+      "sha256": "23f5f9d1ff857fe54cb4995057c7c8fdaed6fe533f2b2ff9ab7dcb095e1cfcf5"
+    },
+    "sword-active": {
+      "width": 126,
+      "height": 112,
+      "sha256": "5234ce00805d2410bcd5b7f2a354c55deefca2c9807793fa9d6832fa75e739cd"
+    },
+    "kelp": {
+      "width": 150,
+      "height": 196,
+      "sha256": "03d91483a14d3f49c18d64ea7dbbcfc0a843baff1e2666ea9198d6d152733bbf"
+    },
+    "kelp-shrine": {
+      "width": 116,
+      "height": 108,
+      "sha256": "f356063e77929f3b03f715bfd3fd22487939faeea9abc2c6b46df301df3eb7cb"
+    }
+  }
+}

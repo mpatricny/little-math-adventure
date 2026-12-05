@@ -1,0 +1,11 @@
+{
+  "mode": "built-in image_gen",
+  "useCase": "lighting-weather",
+  "prompt": "Use case: lighting-weather.\nAsset: exact shallow-water kelp door crop for an existing hand-painted children's game.\nImage 1 is the edit target, an OVERLY BRIGHT first lighting pass. Image 2 is the original approved crop, too dark and high-contrast. Image 3 is the full real game screen, the reference for surrounding vegetation and water light. Return only the same 9:10 tight crop and composition as image 1.\n\nCorrect ONLY kelp color and lighting. Image 1 looks like a luminous mint-green portal. Make it natural, subdued, non-emissive underwater vegetation, about halfway between images 1 and 2 in brightness, preferably closer to the original for the leaf highlights but with more blue-green fill in deep shadows. Darken the main X straps noticeably from image 1, mute their saturation, use soft moss/olive-green leaf highlights like the algae on nearby stones. Keep the cool teal ambient water light in the recesses, gentle low-contrast water haze. The kelp should have the same depth and exposure as the arch's surrounding seaweed, not grab attention as the brightest object. NO luminous mint, neon green, fluorescent cyan, glowing portal, bright edge light, or opaque colored fog. Soft reflected daylight only. Preserve enough detail for a clear closed-door X, but reduce the crisp pasted-on microcontrast.\n\nPreserve EXACT geometry, crop, stone frame, opening contour, threshold, two crossing straps with same angles/widths/crossing point, leaf arrangement and depth. Do not redesign any forms. Change no pixels outside the kelp opening. Keep the existing painted style. No text, lettering, numerals, icons, new objects or characters; children's visual-only game. This is a restrained exposure/color adjustment, not new artwork or a redesigned scene.",
+  "inputs": [
+    "../voda-v4-shallows-light-v1/02-melcina-zvonice.png",
+    "../voda-v4-detail/selected/02-melcina-zvonice.png",
+    "../../../../artifacts/underwater-waymarks-v4/desktop-closed-sp_shallows.png"
+  ],
+  "generatedSource": "/Users/datamole/.codex/generated_images/01a21c61-2863-7953-b0a8-c14334c4c8e2/exec-e4f24825-9eed-45c9-a11a-97e50a4f28a4.png"
+}

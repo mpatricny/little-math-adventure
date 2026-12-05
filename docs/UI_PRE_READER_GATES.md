@@ -10,6 +10,10 @@ textu zobrazovaného dítěti. Starší schválení screenshotu tato pravidla ne
 
 ## Povinné kontroly při návrhu, review, testování a vydání
 
+- [ ] **Shoda se schváleným návrhem:** uložit konkrétní návrh z ImageGen a schválení
+  autora. V Playwrightu zachytit stejná data, stav a okamžik animace na desktopu
+  i tabletu. Porovnat vedle sebe i v překryvu. Každá viditelná odlišnost zůstává
+  otevřená do opravy nebo do výslovného schválení nové reference z ImageGen.
 - [ ] **Bez čtení:** po skrytí všech slovních popisků a vypnutí zvuku je z obrázků
   a předvedení jasné, co dítě dělá, kam se dotkne a co jeho volba znamená.
 - [ ] **Žádné dlouhé texty:** běžné popisky mají 1–3 známá slova, krátký nadpis

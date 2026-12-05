@@ -1,6 +1,6 @@
 # Číslokraj — technický plán administrace a analytiky
 
-Datum plánu: 29. 9. 2026. Aktualizace: 1. 10. 2026.
+Datum plánu: 29. 9. 2026. Aktualizace: 30. 11. 2026.
 Stav: **implementováno v pracovním stromu; zatím nenasazeno do produkce**.
 
 ## Implementace a provoz (1. 10. 2026)
@@ -41,15 +41,16 @@ Testovací a dospělé úseky jsou vratná analytická označení, nikoli úprav
 4. Nasadit pilotní frontend + Worker, ověřit admin s povoleným i nepovoleným
    účtem, potom zapnout `ANALYTICS_COLLECTION_ENABLED=true`. Google callback
    zůstává stávající `/api/auth/callback/google`; `/admin/` je návratová cesta.
-5. Měření hraní a návštěv je opt-in pro konkrétní prohlížeč přes rodičovskou
-   sekci landingu. Minulá návštěvnost se nedopočítává. SSO registrace a
-   serverově potvrzené login události jsou oddělené od tohoto měření.
+5. Měření hraní a návštěv je automatické, včetně anonymního hraní. Není vázané
+   na přihlášení, lokální přepínač ani dostupnost konfiguračního API. Místní
+   fronta čeká na potvrzené přijetí serverem. Jediná informace pro rodiče je
+   v patičce landingu. Minulá návštěvnost se nedopočítává. Registrace zahrnují
+   Google i ověřené e-mailové účty; propojené metody se nepočítají dvakrát.
 
 Pro rollback lze nezávisle vypnout admin a nový sběr. Schéma ponechat:
 žádné DROP, mazání historie ani přepis původních migračních checksumů.
-Odvolání měření vyprázdní pouze místní měřicí fronty a volitelnou cookie
-pro přiřazení Google loginu k návštěvě; uložené hry i přihlášení zůstanou.
-Nové povolení neodesílá odpovědi z předchozího nepovoleného období.
+Provozní vypnutí sběru ponechává místní fronty pro pozdější opakování. Uživatelský
+přepínač souhlasu byl podle zadání pilotu odstraněný; stará hodnota se ignoruje.
 
 ### Cílené ověření
 

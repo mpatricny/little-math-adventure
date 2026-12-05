@@ -3001,6 +3001,760 @@
       "status": "generated_not_listened",
       "integrated": true,
       "sha256": "365d8a0191897212db54c706603f67ae85dd211e5eb39a98b9f97b6f9f8c47ca"
+    },
+    {
+      "id": "vo.mathoria.round.1",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "První kolo!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po výběru kola v Mathorii.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.round.1.mp3",
+      "request": {
+        "text": "První kolo!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:00:25.556404+00:00",
+      "reported_credit_cost": "4",
+      "bytes": 18015,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "6a14cfb3a26e1b35ca5413c61166819ebf7b47363132015b15b1a5b79bc6630a"
+    },
+    {
+      "id": "vo.mathoria.round.2",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Druhé kolo!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po výběru kola v Mathorii.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.round.2.mp3",
+      "request": {
+        "text": "Druhé kolo!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:00:28.069837+00:00",
+      "reported_credit_cost": "4",
+      "bytes": 18015,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "14270a1adb2f8702f0bae39befdaa3b4d4536fca2c6e80acdb9213735ce2d679"
+    },
+    {
+      "id": "vo.mathoria.round.3",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Třetí kolo!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po výběru kola v Mathorii.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.round.3.mp3",
+      "request": {
+        "text": "Třetí kolo!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:00:30.557685+00:00",
+      "reported_credit_cost": "4",
+      "bytes": 18851,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "2cc7688841622cba0a8e8c3f093702ebe83a2842b2a7c9d142b94bba0c8bf890"
+    },
+    {
+      "id": "vo.mathoria.round.4",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Čtvrté kolo!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po výběru kola v Mathorii.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.round.4.mp3",
+      "request": {
+        "text": "Čtvrté kolo!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:00:33.114277+00:00",
+      "reported_credit_cost": "5",
+      "bytes": 20941,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "499f038b34e46a6a92b20f5a7b8e6f6d980e058862407da7a2e5e139fa70e5e1"
+    },
+    {
+      "id": "vo.mathoria.round.5",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Páté kolo!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po výběru kola v Mathorii.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.round.5.mp3",
+      "request": {
+        "text": "Páté kolo!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:00:35.573444+00:00",
+      "reported_credit_cost": "4",
+      "bytes": 18851,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "8c6f4f4a3f3a61494f2f0b44ecf3db81453d272a90fdbec30f01c5c8021151d2"
+    },
+    {
+      "id": "vo.mathoria.foe.slime",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Čeká tě zelený sliz.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po ohlášení kola podle zobrazených soupeřů.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.foe.slime.mp3",
+      "request": {
+        "text": "Čeká tě zelený sliz.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:00:38.122304+00:00",
+      "reported_credit_cost": "8",
+      "bytes": 25538,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "7892d1e7aac043eb71d42fe73beb449ce8f93c977ec5088e51b21e70b73c3ad0"
+    },
+    {
+      "id": "vo.mathoria.foe.demon",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Čeká tě fialový démon.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po ohlášení kola podle zobrazených soupeřů.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.foe.demon.mp3",
+      "request": {
+        "text": "Čeká tě fialový démon.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:00:40.603848+00:00",
+      "reported_credit_cost": "9",
+      "bytes": 27628,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "5bae6f8c550eec735a1f1323d6f94020148a8d8cb9427b67b06ce536444669c5"
+    },
+    {
+      "id": "vo.mathoria.foe.beast",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Čeká tě růžová bestie.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po ohlášení kola podle zobrazených soupeřů.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.foe.beast.mp3",
+      "request": {
+        "text": "Čeká tě růžová bestie.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:00:43.141682+00:00",
+      "reported_credit_cost": "9",
+      "bytes": 28464,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "7c7d0aac07e185e79f0470afebf6a979256643bad735684d1ecb71753206b854"
+    },
+    {
+      "id": "vo.mathoria.foe.leaf",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Čeká tě listový tvor.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po ohlášení kola podle zobrazených soupeřů.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.foe.leaf.mp3",
+      "request": {
+        "text": "Čeká tě listový tvor.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:00:45.597236+00:00",
+      "reported_credit_cost": "8",
+      "bytes": 25538,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "2ca75d34d05cf637293fc79bbb191c465fb35c56c056d607e4e30cbc7f2676fa"
+    },
+    {
+      "id": "vo.mathoria.foe.slimes",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Čekají tě dva zelení slizové.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po ohlášení kola podle zobrazených soupeřů.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.foe.slimes.mp3",
+      "request": {
+        "text": "Čekají tě dva zelení slizové.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:00:48.160546+00:00",
+      "reported_credit_cost": "12",
+      "bytes": 33061,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "b1102c6ae386733ee6ba2774b7f91c22c6eb37f2730f0a60eed288edf1403229"
+    },
+    {
+      "id": "vo.mathoria.foe.demons",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Čekají tě dva fialoví démoni.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po ohlášení kola podle zobrazených soupeřů.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.foe.demons.mp3",
+      "request": {
+        "text": "Čekají tě dva fialoví démoni.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:00:50.791941+00:00",
+      "reported_credit_cost": "12",
+      "bytes": 33897,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "b4e88fc5e4b3a3f1bf706c83dfbdba72b78706f95fd96d1169b7288405ece3dc"
+    },
+    {
+      "id": "vo.mathoria.foe.mixed",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Na řadě jsou zelený sliz a fialový démon.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po ohlášení kola podle zobrazených soupeřů.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.foe.mixed.mp3",
+      "request": {
+        "text": "Na řadě jsou zelený sliz a fialový démon.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:00:53.337211+00:00",
+      "reported_credit_cost": "16",
+      "bytes": 44764,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "cbc5e62786d87168143d5beedd103f028d74e3abc5088cb1d85a88e2409a6162"
+    },
+    {
+      "id": "vo.mathoria.foe.one",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Čeká tě jeden soupeř.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po ohlášení kola podle zobrazených soupeřů.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.foe.one.mp3",
+      "request": {
+        "text": "Čeká tě jeden soupeř.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:00:55.775600+00:00",
+      "reported_credit_cost": "8",
+      "bytes": 25538,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "292b84ab61c71d3e2e354be65dfc1a31f34f3e97f1d757ead8dcef19a3148890"
+    },
+    {
+      "id": "vo.mathoria.foe.two",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Čekají tě dva soupeři.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po ohlášení kola podle zobrazených soupeřů.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.foe.two.mp3",
+      "request": {
+        "text": "Čekají tě dva soupeři.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:00:58.258830+00:00",
+      "reported_credit_cost": "9",
+      "bytes": 25538,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "05d59a0d47583a187048b4aa715443392ff170fa7b6af0d35d14ca6311dee496"
+    },
+    {
+      "id": "vo.mathoria.foe.three",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Čekají tě tři soupeři.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po ohlášení kola podle zobrazených soupeřů.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.foe.three.mp3",
+      "request": {
+        "text": "Čekají tě tři soupeři.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:01:00.726076+00:00",
+      "reported_credit_cost": "9",
+      "bytes": 24702,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "783cae66903ec7403dde2dfeaf3013b1e4d7fb67102fd152a03e25d53ed392af"
+    },
+    {
+      "id": "vo.mathoria.reward.coins",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Máš odměnu v měďácích!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene po znělce při zobrazení udělené odměny.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.reward.coins.mp3",
+      "request": {
+        "text": "Máš odměnu v měďácích!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:01:03.413661+00:00",
+      "reported_credit_cost": "9",
+      "bytes": 27628,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "42d4e9a56d740ea995dd57aae5333510698a6c3fdd3d3dde02968e3b85449c2d"
+    },
+    {
+      "id": "vo.mathoria.reward.mana",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Získáváš manu!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene po znělce při zobrazení udělené odměny.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.reward.mana.mp3",
+      "request": {
+        "text": "Získáváš manu!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:01:05.895885+00:00",
+      "reported_credit_cost": "6",
+      "bytes": 21776,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "f695c1a71c07e7cbff9321c5d38180ecc1f0ca8c2f1c6d6f0270cdafb7abdbb3"
+    },
+    {
+      "id": "vo.mathoria.reward.crystals",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Čeká tě krystalová odměna!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene po znělce při zobrazení udělené odměny.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.reward.crystals.mp3",
+      "request": {
+        "text": "Čeká tě krystalová odměna!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:01:08.497153+00:00",
+      "reported_credit_cost": "10",
+      "bytes": 30136,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "f34edd8c5b9335bef56700c67dce321aff1101416a2d21742b3ce27b15f6c85c"
+    },
+    {
+      "id": "vo.mathoria.reward.coins-mana",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Získáváš měďáky a manu!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene po znělce při zobrazení udělené odměny.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.reward.coins-mana.mp3",
+      "request": {
+        "text": "Získáváš měďáky a manu!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:01:11.141550+00:00",
+      "reported_credit_cost": "9",
+      "bytes": 27628,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "74be521e5dd24920889e6113b873ef621c3f291860579006c9ab0405cde4d8e8"
+    },
+    {
+      "id": "vo.mathoria.reward.coins-crystals",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Máš měďáky a krystalovou odměnu!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene po znělce při zobrazení udělené odměny.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.reward.coins-crystals.mp3",
+      "request": {
+        "text": "Máš měďáky a krystalovou odměnu!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:01:13.752813+00:00",
+      "reported_credit_cost": "13",
+      "bytes": 42674,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "fb3619043ce5dbd2215f5c1ccd61cbe33c4474245bec20c7b80600c2d628144c"
+    },
+    {
+      "id": "vo.mathoria.reward.mana-crystals",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Získáváš manu a krystalovou odměnu!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene po znělce při zobrazení udělené odměny.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.reward.mana-crystals.mp3",
+      "request": {
+        "text": "Získáváš manu a krystalovou odměnu!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:01:16.297161+00:00",
+      "reported_credit_cost": "14",
+      "bytes": 41003,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "b58aaf1ddbedc492f747d0af9273543b6641b61cd23b0cd5158167758a2af7d6"
+    },
+    {
+      "id": "vo.mathoria.reward.coins-mana-crystals",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Máš měďáky, manu i krystaly!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene po znělce při zobrazení udělené odměny.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.reward.coins-mana-crystals.mp3",
+      "request": {
+        "text": "Máš měďáky, manu i krystaly!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:01:18.846373+00:00",
+      "reported_credit_cost": "11",
+      "bytes": 33897,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "6331f3b7e7ea4ff13a34ccafd02acba7a0e1edb23d355af5b28da996c5bbc47a"
+    },
+    {
+      "id": "vo.mathoria.progress.practice",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Dnes jsme trénovali počítání.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene podle doloženého pokroku právě zobrazeného hráče.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.progress.practice.mp3",
+      "request": {
+        "text": "Dnes jsme trénovali počítání.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:01:21.404597+00:00",
+      "reported_credit_cost": "12",
+      "bytes": 33061,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "6bbe71321658c660c13439acd819816935f9bd3e8abf6760bd40cc7decbbbee1"
+    },
+    {
+      "id": "vo.mathoria.progress.faster",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Počítání ti jde rychleji!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene podle doloženého pokroku právě zobrazeného hráče.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.progress.faster.mp3",
+      "request": {
+        "text": "Počítání ti jde rychleji!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:01:23.916674+00:00",
+      "reported_credit_cost": "10",
+      "bytes": 28464,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "1b4fa62b075084e5ff7ff4bfb340a16d80c722f31990621d82ac63546160cc9c"
+    },
+    {
+      "id": "vo.mathoria.progress.near",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Počítání ti jde rychleji! K další komnatě už zbývá kousek.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene podle doloženého pokroku právě zobrazeného hráče.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.progress.near.mp3",
+      "request": {
+        "text": "Počítání ti jde rychleji! K další komnatě už zbývá kousek.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:01:26.490499+00:00",
+      "reported_credit_cost": "23",
+      "bytes": 64408,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "bd679be70b9ab2786380ac49307e17401e9e55b3a93e89f2ef8221cf95721cf1"
+    },
+    {
+      "id": "vo.mathoria.progress.exam",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "V cechu na tebe čeká zkouška.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene podle doloženého pokroku právě zobrazeného hráče.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.progress.exam.mp3",
+      "request": {
+        "text": "V cechu na tebe čeká zkouška.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:01:29.003831+00:00",
+      "reported_credit_cost": "12",
+      "bytes": 33061,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "94db76f48129f65865e605b88d20e1191480a90da7b2ca5aebc1041f5b1e7934"
+    },
+    {
+      "id": "vo.mathoria.progress.rescue",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "V katakombách čeká liška. Pojď ji zachránit!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene podle doloženého pokroku právě zobrazeného hráče.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.progress.rescue.mp3",
+      "request": {
+        "text": "V katakombách čeká liška. Pojď ji zachránit!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:01:31.609519+00:00",
+      "reported_credit_cost": "18",
+      "bytes": 50198,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "a0fb90b50858f48ed8a728d3eb5c9609a0058152f2594d04316a94126600a3cf"
+    },
+    {
+      "id": "vo.mathoria.progress.fox",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Tvoje liška může zesílit. Pojď do katakomb!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene podle doloženého pokroku právě zobrazeného hráče.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.progress.fox.mp3",
+      "request": {
+        "text": "Tvoje liška může zesílit. Pojď do katakomb!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:01:34.174009+00:00",
+      "reported_credit_cost": "17",
+      "bytes": 44764,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "997f5817bf8bbf11fe64e164234393e54ec291aac0a8c48800981d2ab7bff821"
+    },
+    {
+      "id": "vo.mathoria.progress.rune",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "V katakombách můžeš získat runu pro lišku.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene podle doloženého pokroku právě zobrazeného hráče.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.mathoria.progress.rune.mp3",
+      "request": {
+        "text": "V katakombách můžeš získat runu pro lišku.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-11-27T13:01:36.723980+00:00",
+      "reported_credit_cost": "17",
+      "bytes": 42674,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "c59172ce47025128582a7ced180f072c80263d89e2dcdba4d5159745044cc96f"
     }
   ],
   "in_flight": null

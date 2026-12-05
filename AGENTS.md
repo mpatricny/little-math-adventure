@@ -634,6 +634,15 @@ When creating or modifying any visual elements (buttons, panels, labels, overlay
 
 ### Visual acceptance gates (not replaced by functional tests)
 
+- Every new or changed player-facing UI design starts with an ImageGen reference
+  based on the actual game screen. Get the author's approval of the specific
+  version before implementing its visual design. Keep the approved reference
+  with the design, and capture the same states in the running game using
+  Playwright on desktop and tablet. Compare at matched framing, data and animation
+  phase. Any visible discrepancy keeps acceptance open until the implementation
+  matches or the author explicitly approves a revised ImageGen reference. Never
+  replace the approved image with a runtime screenshot to make the comparison pass.
+
 - **BLOCKER: pre-reader gates in `docs/UI_PRE_READER_GATES.md` must pass in every
   UI state. No long text anywhere in player UI; explanations must work visually.
   Comparison signs `<`, `>` and `=` must all meet the 2× visible-size rule.**

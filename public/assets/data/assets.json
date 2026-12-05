@@ -25,6 +25,22 @@
       "type": "image",
       "texture": "underwater-bell-bg"
     },
+    "bell-atmosphere-mask": {
+      "type": "image",
+      "texture": "underwater-bell-atmosphere-regions"
+    },
+    "bell-ray-clean-plate": {
+      "type": "image",
+      "texture": "underwater-bell-ray-clean-plate-v3"
+    },
+    "silverpond-atmosphere-mask": {
+      "type": "image",
+      "texture": "silverpond-atmosphere-regions"
+    },
+    "silverpond-water-wheel": {
+      "type": "image",
+      "texture": "silverpond-water-wheel-v1"
+    },
     "bell-instrument": {
       "type": "image",
       "texture": "underwater-bell-instrument"
@@ -102,23 +118,113 @@
       },
       "depth": 25
     },
-    "bell-atmosphere-mask": {
-      "type": "image",
-      "texture": "underwater-bell-atmosphere-regions"
-    },
-    "bell-ray-clean-plate": {
-      "type": "image",
-      "texture": "underwater-bell-ray-clean-plate-v3"
-    },
-    "silverpond-atmosphere-mask": {
-      "type": "image",
-      "texture": "silverpond-atmosphere-regions"
-    },
-    "silverpond-water-wheel": {
-      "type": "image",
-      "texture": "silverpond-water-wheel-v1"
+    "waymarks-v2": {
+      "arrow-normal": {
+        "type": "image",
+        "texture": "underwater-waymark-arrow-normal-v2"
+      },
+      "arrow-active": {
+        "type": "image",
+        "texture": "underwater-waymark-arrow-active-v2"
+      },
+      "pearl-normal": {
+        "type": "image",
+        "texture": "underwater-waymark-pearl-normal-v2"
+      },
+      "pearl-active": {
+        "type": "image",
+        "texture": "underwater-waymark-pearl-active-v2"
+      },
+      "kelp-cross": {
+        "type": "image",
+        "texture": "underwater-waymark-kelp-cross-v2"
+      },
+      "hand-normal": {
+        "type": "image",
+        "texture": "underwater-waymark-hand-normal-v2"
+      },
+      "hand-active": {
+        "type": "image",
+        "texture": "underwater-waymark-hand-active-v2"
+      },
+      "replay-normal": {
+        "type": "image",
+        "texture": "underwater-waymark-replay-normal-v2"
+      },
+      "replay-active": {
+        "type": "image",
+        "texture": "underwater-waymark-replay-active-v2"
+      },
+      "sword-normal": {
+        "type": "image",
+        "texture": "underwater-waymark-sword-normal-v2"
+      },
+      "sword-active": {
+        "type": "image",
+        "texture": "underwater-waymark-sword-active-v2"
+      },
+      "heart-normal": {
+        "type": "image",
+        "texture": "underwater-waymark-heart-normal-v2"
+      },
+      "heart-active": {
+        "type": "image",
+        "texture": "underwater-waymark-heart-active-v2"
+      },
+      "kelp-fill": {
+        "type": "image",
+        "texture": "underwater-waymark-kelp-fill-v2"
+      }
     },
     "gates-v4": {
+      "01-vrak-podpalubi": {
+        "type": "image",
+        "texture": "underwater-gate-01-vrak-podpalubi-v4"
+      },
+      "02-melcina-zvonice": {
+        "type": "image",
+        "texture": "underwater-gate-02-melcina-zvonice-v4"
+      },
+      "03-zvonice-zahrada": {
+        "type": "image",
+        "texture": "underwater-gate-03-zvonice-zahrada-v4"
+      },
+      "04-zvonice-kanal": {
+        "type": "image",
+        "texture": "underwater-gate-04-zvonice-kanal-v4"
+      },
+      "05-zvonice-hlubiny": {
+        "type": "image",
+        "texture": "underwater-gate-05-zvonice-hlubiny-v4"
+      },
+      "06-zahrada-vrak": {
+        "type": "image",
+        "texture": "underwater-gate-06-zahrada-vrak-v4"
+      },
+      "07-zahrada-svatyne": {
+        "type": "image",
+        "texture": "underwater-gate-07-zahrada-svatyne-v4"
+      },
+      "08-kanal-vrak": {
+        "type": "image",
+        "texture": "underwater-gate-08-kanal-vrak-v4"
+      },
+      "09-kanal-komora": {
+        "type": "image",
+        "texture": "underwater-gate-09-kanal-komora-v4"
+      },
+      "10-svatyne-navrat": {
+        "type": "image",
+        "texture": "underwater-gate-10-svatyne-navrat-v4"
+      },
+      "11-komora-navrat": {
+        "type": "image",
+        "texture": "underwater-gate-11-komora-navrat-v4"
+      },
+      "12-hlubiny-srdce": {
+        "type": "image",
+        "texture": "underwater-gate-12-hlubiny-srdce-v4"
+      },
       "bell-open-patch": {
         "type": "image",
         "texture": "underwater-bell-open-patch-v4"

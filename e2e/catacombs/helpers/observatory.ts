@@ -67,6 +67,9 @@ export async function tapNamed(page: Page, name: string) {
         const matrix = target.getWorldTransformMatrix();
         return { x: matrix.tx, y: matrix.ty };
     }, name);
+    await tapGamePoint(page, position);
+}
+async function tapGamePoint(page: Page, position: { x: number; y: number }) {
     const canvas = (await page.locator('canvas').first().boundingBox())!;
     const x = canvas.x + position.x / 1280 * canvas.width, y = canvas.y + position.y / 720 * canvas.height;
     if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await page.touchscreen.tap(x, y);

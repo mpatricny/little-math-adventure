@@ -1,0 +1,30 @@
+{
+  "version": "voda-v4-shallows-light-v1",
+  "status": "superseded-by-approved-v2",
+  "productionChanged": false,
+  "date": "2026-12-02",
+  "door": "02-melcina-zvonice",
+  "room": "sp_shallows",
+  "exit": "bell",
+  "sourceApprovedReference": "../voda-v4-detail/selected/02-melcina-zvonice.png",
+  "sourceApprovedSha256": "588503d48f8b230db57676374dc3e398ddcf06b56c1c72bdffff35ec1de4a267",
+  "sourceProductionLayerSha256": "32356cf147bde13b872a02050324d28a10d3d2865b8b776e4e0b2a6aa92b321f",
+  "generated": "imagegen.png",
+  "generatedSha256": "c7d69202979791cacd16b52edaff39c9ae6c3893e6403f2b75fb6be80bcc0a97",
+  "selected": "02-melcina-zvonice.png",
+  "selectedSha256": "d2f104086d65ecfba57f09bc49be61985558df84cf83b5ea44ca8258147891a5",
+  "layer": "02-melcina-zvonice-layer.png",
+  "layerSha256": "003a61ef77963fbe66d9c047ea38bcd6e53d09f42dcd9321b636d77adf0f89c1",
+  "crop": {
+    "left": 832,
+    "top": 200,
+    "width": 288,
+    "height": 320
+  },
+  "changedOutsideAperture": 0,
+  "alphaDifferences": 0,
+  "generatedAspectDrift": 0.00016809547823171123,
+  "method": "ImageGen lighting edit, uniform resize, unchanged production alpha, original background outside aperture",
+  "runtimeAcceptance": "pending",
+  "authorApproval": null
+}

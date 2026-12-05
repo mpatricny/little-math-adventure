@@ -654,6 +654,7 @@ describe('CoopSessionManager per-player progression', () => {
         const masteryA = createMasteryData();
         const masteryB = createMasteryData();
         setCurrentBand(masteryA, 'E', 3);
+        masteryA.selectedStartBand = 'E';
         setCurrentBand(masteryB, 'A', 1);
 
         const engineA = new MathEngine(createRegistryStub({ playerLevel: 5 }) as any, {
@@ -795,6 +796,7 @@ describe('CoopSessionManager per-player progression', () => {
         const engine = new MathEngine(createRegistryStub({playerLevel: 5}) as any, {
             fixedLevel: 5, initialStats: createMathStats(data), autoPersist: false,
         });
+        data.selectedStartBand = 'F';
         const mana = ManaPlayerLane.buildManaPool(engine, data);
         expect(mana).toHaveLength(20);
         expect(mana.every(p => p.masteryKey?.startsWith('F1:add-tens:target:'))).toBe(true);
@@ -813,7 +815,7 @@ describe('CoopSessionManager per-player progression', () => {
         expect(lane.answerSlots.filter((slot: {isCorrect:boolean}) => slot.isCorrect)).toHaveLength(4);
     });
 
-    it('keeps completed E learning and old retry queues away from A in combat and mana', () => {
+    it('keeps combat on completed E while falling practice starts at A1 without Grandmaster evidence', () => {
         const data = createMasteryData();
         setCurrentBand(data, 'E', 4);
         // This profile completed the original A–E curriculum.
@@ -835,7 +837,7 @@ describe('CoopSessionManager per-player progression', () => {
         });
         const mana = ManaPlayerLane.buildManaPool(engine, data);
         expect(mana).toHaveLength(20);
-        expect(mana.every(problem => problem.masteryKey?.startsWith('E') && isCrossingTen(problem))).toBe(true);
+        expect(mana.every(problem => problem.masteryKey?.startsWith('A1:') && problem.operator === '+')).toBe(true);
     });
 
     function pausedLaterBand(): MasteryData {
@@ -1011,6 +1013,7 @@ describe('CoopSessionManager per-player progression', () => {
     it('filters zero-containing mana problems and keeps E1 pools on crossing-10 calculations', () => {
         const mastery = createMasteryData();
         setCurrentBand(mastery, 'E', 1);
+        mastery.selectedStartBand = 'E';
 
         const engine = new MathEngine(createRegistryStub({ playerLevel: 5 }) as any, {
             fixedLevel: 5,

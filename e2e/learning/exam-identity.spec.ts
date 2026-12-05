@@ -1,5 +1,8 @@
 import { test, expect, openSeededGame, waitForScene } from '../arena/helpers/arena-harness';
 import type { Page } from 'playwright/test';
+import { boardReady, pressAnswer, pressNext } from './board';
+
+const EXAM = 'GuildScene.illustratedTrialBoard';
 
 const shot = (page: Page, name: string) => page.screenshot({ path: `artifacts/exam-identity/${name}.png` });
 async function tap(page: Page, id: string) {
@@ -51,28 +54,26 @@ for (const renderer of ['canvas', 'webgl']) {
         }
         await tap(page, 'trialOverviewActionHost');
         await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene.trialState.phase === 'problem');
+        // The exam itself is wordless: the illustrated board shows one seal per problem and marks the current one.
+        await boardReady(page, EXAM);
         const active = await page.evaluate(() => {
             const s = (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene;
-            const a = s.trialIdentityText, b = s.trialQuestionCounter;
-            return { title: a.text, count: b.text, fits: a.getBounds().bottom < b.getBounds().top, total: s.trialState.totalProblems };
+            const view = s.illustratedTrialBoard.sequentialView, seals = view.examProgress;
+            return { mode: view.state.mode, seals: seals.list.length, current: seals.getData('index'), marked: seals.getData('results').length,
+                words: [s.trialIdentityText, s.trialQuestionCounter].some((t: any) => t.visible), total: s.trialState.totalProblems };
         });
-        expect(active).toMatchObject({ title: 'Odčítání do 5', count: '1 / 8', fits: true, total: 8 });
+        expect(active).toEqual({ mode: 'exam', seals: 8, current: 0, marked: 0, words: false, total: 8 });
         await shot(page, `${renderer}-active-tablet`);
         for (let index = 0; index < active.total; index++) {
             await page.waitForFunction(index => {
                 const s = (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene;
                 return s.trialState.phase === 'problem' && s.trialState.currentProblemIndex === index;
             }, index);
-            const choice = await page.evaluate(wrong => {
-                const p = (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene.currentTrialProblem;
-                return p.choices.findIndex(c => wrong ? c !== p.answer : c === p.answer) + 1;
-            }, index === 0);
-            await tap(page, `answerButton${choice}`);
-            if (index === 0) {
-                await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene.trialState.phase === 'feedback');
-                await shot(page, `${renderer}-wrong-tablet`);
-                await tap(page, 'trialFeedbackActionHost');
-            }
+            await pressAnswer(page, EXAM, index === 0 ? 'wrong' : 'right', 'touch');
+            await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene.trialState.phase === 'feedback');
+            if (index === 0) await shot(page, `${renderer}-wrong-tablet`);
+            // The board keeps the answer on show until its arrow is pressed.
+            await pressNext(page, EXAM, 'touch');
         }
         await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene.resultsOverlay.visible);
         expect(await page.evaluate(() => {

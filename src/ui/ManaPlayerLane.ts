@@ -3,13 +3,9 @@ import Phaser from 'phaser';
 import { MathEngine } from '../systems/MathEngine';
 import { GameStateManager } from '../systems/GameStateManager';
 import { CoopSessionManager } from '../systems/CoopSessionManager';
-import { isAdvancedNode } from '../systems/AdvancedCurriculum';
-import { knownAdvancedArithmetic } from '../systems/AdvancedReview';
-import { getLearningFrontier } from '../systems/LearningProgress';
-import { ensureComparisonChapter } from '../systems/ComparisonLearningSystem';
+import { manaPracticeProblems, simpleManaProblem } from '../systems/ManaPractice';
 import { MasterySystem } from '../systems/MasterySystem';
-import { ProblemDatabase } from '../systems/ProblemDatabase';
-import { MasteryData, MathProblem, MathProblemDef, PlayerState, ProblemDefinition, ProblemStats, SubAtomId } from '../types';
+import { MasteryData, MathProblem, MathProblemDef, PlayerState, ProblemStats } from '../types';
 import { formatMathProblem } from '../utils/formatMathProblem';
 import { manaForCorrectAnswers } from '../systems/ManaCollectionRewards';
 import { MANA_ROW_COUNT, MANA_READING_PAUSE_MS, getManaRowHoldMs, getManaRowY } from '../systems/ManaStepMotion';
@@ -170,146 +166,22 @@ export class ManaPlayerLane {
 
     // ============ STATIC: BUILD MANA POOL ============
 
-    static buildManaPool(mathEngine: MathEngine, masteryData?: MasteryData): PoolProblem[] {
-        if (masteryData) ensureComparisonChapter(masteryData);
-        const frontierSubAtom = masteryData ? getLearningFrontier(masteryData) : null;
-        if (frontierSubAtom && masteryData) {
-            const known = isAdvancedNode(frontierSubAtom) ? knownAdvancedArithmetic(masteryData, frontierSubAtom, true) : undefined;
-            const masteryPool = ManaPlayerLane.buildFrontierSubAtomPool(frontierSubAtom, known);
-            if (masteryPool.length > 0) {
-                return masteryPool;
-            }
-        }
-
-        const levelProblems = mathEngine.getLevelProblemsWithStats()
-            .filter(problem => ManaPlayerLane.isSimpleTwoOperand(problem))
-            .filter(p => p.answer >= 0)
-            .filter(problem => !ManaPlayerLane.hasZero(problem))
-            .map(problem => ({
-                ...problem,
-                stats: problem.stats ?? { correctCount: 0, wrongCount: 0, lastAttempt: 0, mastered: false, manaCollected: 0 },
-            } as PoolProblem));
-
-        if (levelProblems.length === 0) {
-            return [];
-        }
-
-        const rankedProblems = [...levelProblems].sort((a, b) => {
-            if (a.stats.wrongCount !== b.stats.wrongCount) {
-                return b.stats.wrongCount - a.stats.wrongCount;
-            }
-            if (a.stats.correctCount !== b.stats.correctCount) {
-                return a.stats.correctCount - b.stats.correctCount;
-            }
-            return a.id.localeCompare(b.id);
-        });
+    static buildManaPool(mathEngine: MathEngine, masteryData?: MasteryData,
+        player: Pick<PlayerState, 'catacombFoxJourney'> = {}): PoolProblem[] {
+        const candidates: PoolProblem[] = masteryData
+            ? manaPracticeProblems(masteryData, player).map(problem => ({ ...problem, id: problem.key,
+                masteryKey: problem.key, stats: { correctCount: 0, wrongCount: 0, lastAttempt: 0, mastered: false, manaCollected: 0 } }))
+            : mathEngine.getLevelProblemsWithStats().filter(simpleManaProblem).map(problem => ({ ...problem,
+                stats: problem.stats ?? { correctCount: 0, wrongCount: 0, lastAttempt: 0, mastered: false, manaCollected: 0 } }));
+        if (!candidates.length) return [];
         const pool: PoolProblem[] = [];
-
         while (pool.length < ManaPlayerLane.FIXED_POOL_SIZE) {
-            const batch = ManaPlayerLane.shuffle(rankedProblems);
-            for (const problem of batch) {
-                if (pool.length >= ManaPlayerLane.FIXED_POOL_SIZE) {
-                    break;
-                }
-                pool.push({
-                    ...problem,
-                    stats: { ...problem.stats },
-                });
+            for (const problem of ManaPlayerLane.shuffle(candidates)) {
+                if (pool.length === ManaPlayerLane.FIXED_POOL_SIZE) break;
+                pool.push({ ...problem, stats: { ...problem.stats } });
             }
         }
-
         return pool;
-    }
-
-    private static buildFrontierSubAtomPool(subAtomId: SubAtomId, known?: ProblemDefinition[]): PoolProblem[] {
-        const sourceSubAtoms = subAtomId.endsWith('3')
-            ? ([`${subAtomId[0]}1`, `${subAtomId[0]}2`] as SubAtomId[])
-            : [subAtomId];
-        const sourceProblems = known ?? sourceSubAtoms
-            .flatMap(sourceSubAtom => ProblemDatabase.getInstance().getProblemsForForm(sourceSubAtom, 'result_unknown'))
-            .filter(problem => ManaPlayerLane.isSimpleTwoOperand(problem))
-            .filter(problem => !ManaPlayerLane.hasZero(problem));
-        if (sourceProblems.length === 0) {
-            return [];
-        }
-
-        const rankedProblems = ManaPlayerLane.rankFrontierProblems(sourceProblems, subAtomId);
-        const pool: PoolProblem[] = [];
-
-        while (pool.length < ManaPlayerLane.FIXED_POOL_SIZE) {
-            for (const problem of rankedProblems) {
-                if (pool.length >= ManaPlayerLane.FIXED_POOL_SIZE) {
-                    break;
-                }
-                pool.push({
-                    id: problem.key,
-                    masteryKey: problem.key,
-                    operand1: problem.operand1,
-                    operand2: problem.operand2,
-                    operand3: problem.operand3,
-                    operand4: problem.operand4,
-                    operator: problem.operator,
-                    operator2: problem.operator2,
-                    operator3: problem.operator3,
-                    answer: problem.answer,
-                    stats: { correctCount: 0, wrongCount: 0, lastAttempt: 0, mastered: false, manaCollected: 0 },
-                });
-            }
-        }
-
-        return pool;
-    }
-
-    private static isSimpleTwoOperand(problem: {
-        operator?: string;
-        operator2?: string;
-        operator3?: string;
-        operand3?: number;
-        operand4?: number;
-        problemType?: string;
-    }): boolean {
-        return (problem.operator === '+' || problem.operator === '-')
-            && problem.operator2 === undefined
-            && problem.operator3 === undefined
-            && problem.operand3 === undefined
-            && problem.operand4 === undefined
-            && (!problem.problemType || problem.problemType === 'standard');
-    }
-
-    private static rankFrontierProblems(sourceProblems: ProblemDefinition[], subAtomId: SubAtomId): ProblemDefinition[] {
-        if (!subAtomId.startsWith('E')) {
-            return ManaPlayerLane.shuffle(sourceProblems);
-        }
-
-        const preferred = ManaPlayerLane.shuffle(sourceProblems.filter(problem => ManaPlayerLane.isPreferredEProblem(problem)));
-        const remaining = ManaPlayerLane.shuffle(sourceProblems.filter(problem => !ManaPlayerLane.isPreferredEProblem(problem)));
-        return preferred.length > 0 ? [...preferred, ...remaining] : remaining;
-    }
-
-    private static hasZero(problem: { operand1?: number; operand2?: number; operand3?: number; operand4?: number; answer?: number }): boolean {
-        return [problem.operand1, problem.operand2, problem.operand3, problem.operand4, problem.answer]
-            .some(value => value === 0);
-    }
-
-    private static isPreferredEProblem(problem: ProblemDefinition): boolean {
-        if (problem.bandId !== 'E' || problem.answer < 0 || problem.answer > 20) {
-            return false;
-        }
-
-        // Prefer the classic two-term crossing-10 shape for E pools.
-        if (problem.operand3 !== undefined || problem.operand4 !== undefined || problem.operator2 || problem.operator3) {
-            return false;
-        }
-
-        if (problem.operator === '+') {
-            return problem.operand1 < 10 && problem.operand2 > 0 && problem.operand2 < 10 && problem.answer > 10;
-        }
-
-        return problem.operator === '-'
-            && problem.operand1 > 10
-            && problem.operand2 > 0
-            && problem.operand2 < 10
-            && problem.answer < 10;
     }
 
     // ============ CHANNEL ============
@@ -554,10 +426,11 @@ export class ManaPlayerLane {
 
     // ============ POOL ============
 
-    private fetchNextPoolProblem(): PoolProblem {
+    private fetchNextPoolProblem(): PoolProblem | null {
         if (this.manaPool.length === 0) {
-            this.manaPool = ManaPlayerLane.buildManaPool(this.mathEngine, this.masteryData ?? undefined);
+            this.manaPool = ManaPlayerLane.buildManaPool(this.mathEngine, this.masteryData ?? undefined, this.playerState ?? {});
         }
+        if (!this.manaPool.length) return null;
         if (this.poolIndex >= this.manaPool.length) {
             this.poolIndex = 0;
             this.manaPool = ManaPlayerLane.shuffle(this.manaPool);
@@ -574,6 +447,7 @@ export class ManaPlayerLane {
         this.clearAnswerSlots();
 
         const poolProblem = this.nextPoolProblem ?? this.fetchNextPoolProblem();
+        if (!poolProblem) { this.stopGame(); return; }
         this.nextPoolProblem = this.fetchNextPoolProblem();
 
         this.currentProblem = poolProblem.masteryKey

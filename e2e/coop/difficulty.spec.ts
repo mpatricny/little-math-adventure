@@ -1,5 +1,6 @@
 import { test, expect, openSeededGame, waitForScene, startArenaPreview, startBattleFromPreview } from '../arena/helpers/arena-harness';
 import type { Page } from 'playwright/test';
+import { nextBattleControl } from '../helpers/battle-controls';
 
 async function click(page: Page, x: number, y: number) {
     const box = (await page.locator('canvas').boundingBox())!;
@@ -18,6 +19,9 @@ test('different starting bands survive preparation, player switches, combat and 
             PlacementInitializer.applyBandSelection(band, gs);
             gs.getPlayer().equippedWeapon = 'sword_wooden';
             gs.getPlayer().hp = gs.getPlayer().maxHp = 100;
+            // Both players have already been shown round the shop and the arena, so no first-visit guide
+            // steps in front of the preparation.
+            gs.getPlayer().seenGuides = ['shop.intro.v1', 'shop.sword.v1', 'shop.shield.v1', 'arena.free.v1'];
             gs.save();
         }
     });
@@ -39,7 +43,8 @@ test('different starting bands survive preparation, player switches, combat and 
         for (let n = 0; n < 3; n++) {
             await page.waitForFunction(n => {
                 const o = (window as any).__LITTLE_MATH_GAME__.scene.keys.ShopScene.preparationOverlay;
-                return o.root.getData('phase') === 'training' && o.root.getData('activeProblemIndex') === n;
+                return o.root.getData('phase') === 'training' && o.root.getData('activeProblemIndex') === n
+                    && o.mathBoard.acceptingAnswer;
             }, n);
             const key = await page.evaluate(() => {
                 const o = (window as any).__LITTLE_MATH_GAME__.scene.keys.ShopScene.preparationOverlay;
@@ -52,6 +57,9 @@ test('different starting bands survive preparation, player switches, combat and 
                 const p = o.sampleProblems[o.attemptsCompleted];
                 o.mathBoard.submitChoice(p.choices.indexOf(p.answer));
             });
+            // The board shows the finished sum and waits for its arrow before the overlay moves on.
+            await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.ShopScene.preparationOverlay.mathBoard.sequentialView.state.pendingNext);
+            await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.ShopScene.preparationOverlay.mathBoard.sequentialView.advance());
         }
         await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.ShopScene.preparationOverlay.root.getData('phase') === 'complete');
         await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.ShopScene.preparationOverlay.close(true));
@@ -68,24 +76,15 @@ test('different starting bands survive preparation, player switches, combat and 
     const seen = new Set<string>();
     const deadline = Date.now() + 90_000;
     while (Date.now() < deadline && seen.size < 2) {
-        const state = await page.evaluate(() => {
-            const s = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
-            const b = s.mathBoard;
-            const row = b?.problemRows[b.currentProblemIndex];
-            const button = row?.buttons.find((o: any) => o.getData('isCorrect') && o.getData('bg')?.input?.enabled);
-            if (b?.container.visible && button) {
-                const r = button.getBounds();
-                return { x: r.centerX, y: r.centerY, player: s.coopSession.getActivePlayer(), key: b.problems[b.currentProblemIndex].masteryKey, phase: s.battleState.phase };
-            }
-            if (['player_turn', 'player_b_turn'].includes(s.battleState.phase)) return { x: s.battleActionDock.attackRoot.x, y: s.battleActionDock.attackRoot.y };
-            return {};
-        });
-        if (state.key && ['player_math', 'player_b_math'].includes(state.phase)) {
-            expect(state.key).toMatch(new RegExp(`^${state.player === 'A' ? 'A' : 'D'}1:`));
-            if (!seen.has(state.player)) await page.screenshot({ path: `artifacts/coop-difficulty/battle-${state.player}.png` });
-            seen.add(state.player);
+        const control = await nextBattleControl(page);
+        if (control.kind === 'done') break;
+        if (control.kind === 'answer' && ['player_math', 'player_b_math'].includes(control.phase)) {
+            const player = control.player!;
+            expect(control.problem.masteryKey).toMatch(new RegExp(`^${player === 'A' ? 'A' : 'D'}1:`));
+            if (!seen.has(player)) await page.screenshot({ path: `artifacts/coop-difficulty/battle-${player}.png` });
+            seen.add(player);
         }
-        if (state.x !== undefined) await click(page, state.x, state.y!);
+        if (control.kind !== 'wait') await click(page, control.x, control.y);
         await page.waitForTimeout(400);
     }
     expect([...seen].sort()).toEqual(['A', 'B']);

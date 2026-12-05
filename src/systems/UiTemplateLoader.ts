@@ -38,6 +38,8 @@ export interface UiElementLayer {
   nineSliceConfigId?: string;  // Reference to nine-slice config in nine-slices.json
   bounds: { x: number; y: number; w: number; h: number };
   states?: LayerStateConfig;
+  opacity?: number;
+  visible?: boolean;
   flipX?: boolean;
   flipY?: boolean;
   rotation?: number;  // Rotation in degrees

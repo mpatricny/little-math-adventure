@@ -1,5 +1,5 @@
 import { test, expect, openSeededGame, waitForScene, activateCoopSession } from '../arena/helpers/arena-harness';
-import { tap } from './hands-on-helpers';
+import { tap, tapRoomHost } from './hands-on-helpers';
 
 const progress = { schemaVersion: 1, active: true, introSeen: true, roomId: 'sp_bell_hub', entryId: 'shallows',
     visitedRooms: ['sp_bell_hub'], defeatedEncounters: ['silverpond-depth-watch', 'silverpond-grotto-keeper'], openedChests: [],
@@ -35,7 +35,7 @@ for (const canvas of [false, true]) test(`seal arrival and gate dissolve, Canvas
         s.tweens.resumeAll(); s.time.paused = false; });
     await page.waitForFunction(() => !(globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.revealing);
     expect(await page.evaluate(() => { const s = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene;
-        return { lit: s.progress().litHubSeals, blocked: s.exits.find((e: any) => e.id === 'depths').blocker.visible }; }))
+        return { lit: s.progress().litHubSeals, blocked: s.exits.find((e: any) => e.id === 'depths').blockers.some((layer: any) => layer.visible) }; }))
         .toEqual({ lit: ['shell'], blocked: true });
     await page.evaluate(() => { const s = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene;
         s.progress().restoredMechanisms.push('chamber-routes'); s.scene.restart(); });
@@ -44,7 +44,7 @@ for (const canvas of [false, true]) test(`seal arrival and gate dissolve, Canvas
     await page.waitForFunction(() => !(globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.revealing);
     await page.screenshot({ path: `artifacts/underwater/interaction-open-${canvas}.png` });
     expect(await page.evaluate(() => { const s = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene;
-        return { lit: s.progress().litHubSeals, blocked: s.exits.find((e: any) => e.id === 'depths').blocker.visible }; }))
+        return { lit: s.progress().litHubSeals, blocked: s.exits.find((e: any) => e.id === 'depths').blockers.some((layer: any) => layer.visible) }; }))
         .toEqual({ lit: ['shell', 'current'], blocked: false });
     await page.evaluate(() => { (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.scene.restart(); });
     await page.waitForTimeout(1000);
@@ -75,8 +75,12 @@ test('descent keyboard, touch, collision HP persistence and calm mode in co-op',
     await openSeededGame(page, true, {}, {}, { ...hero, underwaterProgress: { ...progress, roomId: 'sp_depth_gate', entryId: 'bell' } },
         { ...hero, underwaterProgress: { ...progress, roomId: 'sp_depth_gate', entryId: 'bell' } });
     await activateCoopSession(page, 'UnderwaterRoomScene');
-    await waitForScene(page, 'UnderwaterRoomScene'); await page.waitForTimeout(800);
-    await tap(page, 1052, 364); await waitForScene(page, 'UnderwaterDescentScene');
+    await waitForScene(page, 'UnderwaterRoomScene');
+    await page.waitForFunction(() => { const s = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene;
+        return s.party.length === 2 && !s.transitioning && !s.revealing; });
+    await tapRoomHost(page, 'exitHeartHost'); await waitForScene(page, 'UnderwaterDescentScene');
+    // The swimmers hold still while the dive is explained aloud; steering starts when the briefing is over.
+    await page.waitForFunction(() => !(globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterDescentScene.audioBriefing);
     await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(500); await page.keyboard.up('ArrowLeft');
     expect(await page.evaluate(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterDescentScene.actors[0].x)).toBeLessThan(540);
     await tap(page, 950, 350); await page.waitForTimeout(1800);

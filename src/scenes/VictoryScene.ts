@@ -14,6 +14,10 @@ import { RemoteCommand } from '../remote/types';
 import { legacyArenaEncounterId } from '../systems/ArenaProgressSystem';
 import { PracticeVictoryView, isPracticeVictory } from '../ui/PracticeVictoryView';
 import type { PracticeVictoryResult } from '../systems/PersonalBattleBonuses';
+import { gameAudio } from '../audio/AudioDirector';
+import { MathoriaNarration } from '../audio/MathoriaNarration';
+import { rewardSummary, rewardVoice, victoryReceipt, type MathoriaProgressAdvice } from '../systems/MathoriaFeedback';
+import { createMathoriaProgressCue } from '../ui/MathoriaResultCues';
 
 export interface VictoryLoot {
     crystalDrops: Crystal[];
@@ -35,6 +39,9 @@ export interface VictoryData extends VictoryLoot {
     practiceReward?: PracticeVictoryResult;
     practiceRewardA?: PracticeVictoryResult;
     practiceRewardB?: PracticeVictoryResult;
+    mathoriaFeedback?: boolean;
+    /** Frozen after the battle's final updates; card changes only read this receipt. */
+    mathoriaProgress?: (MathoriaProgressAdvice | undefined)[];
     enemyName?: string;
     foes?: { id: string; name: string; spriteKey: string }[];
     battleBackground?: string | null;
@@ -76,6 +83,10 @@ export class VictoryScene extends Phaser.Scene {
     private remoteContinueReady = false;
     private result?: BattleVictoryView | PracticeVictoryView;
     private destination!: VictoryDestination;
+    private narration?: MathoriaNarration;
+    private progressCue?: Phaser.GameObjects.Container;
+    private narratedOwners = new Set<number>();
+    private celebration: Promise<void> = Promise.resolve();
 
     private builder!: SceneBuilder;
 
@@ -88,6 +99,8 @@ export class VictoryScene extends Phaser.Scene {
         this.gameState = GameStateManager.getInstance();
         this.remoteContinueReady = false;
         this.result = undefined;
+        this.narratedOwners = new Set();
+        this.progressCue = undefined;
         this.destination = victoryDestination(this, data);
 
         // Handle arena completion
@@ -129,6 +142,22 @@ export class VictoryScene extends Phaser.Scene {
         const data = this.victoryData;
         this.builder = new SceneBuilder(this);
         this.builder.buildScene('VictoryScene');
+        const mathoria = data.mathoriaFeedback || data.arenaCity === 'mathoria';
+        this.narration = new MathoriaNarration();
+        let celebrationCanceled = false;
+        const cancelNarration = () => {
+            celebrationCanceled = true; this.narration?.cancel();
+            if (mathoria) gameAudio().cancel(gameAudio());
+        };
+        this.events.on('pause', cancelNarration).on('sleep', cancelNarration);
+        // The BattleScene-owned jingle deliberately crosses the scene boundary.
+        // Await its download and actual ending, then the milestone, once per result.
+        this.celebration = mathoria ? (async () => {
+            await gameAudio().afterEffects(['reward.victory']);
+            if (!celebrationCanceled && this.sys.isActive() && data.arenaCompleted) {
+                await gameAudio().effect('reward.milestone', this);
+            }
+        })() : Promise.resolve();
         const refreshRemoteFeedback = () => { if (this.remoteContinueReady) this.publishRemoteVictoryState(); };
         const forward = createVictoryFrame(this, this.builder, data, this.destination, () => this.returnToNextScene());
         const rewards = data.coopMode ? [data.practiceRewardA, data.practiceRewardB] : [data.practiceReward];
@@ -136,12 +165,27 @@ export class VictoryScene extends Phaser.Scene {
         let owner = -1;
         const showOwner = (index: number) => {
             if (index === owner || index >= owners) return;
+            this.narration?.cancel();
+            this.progressCue?.destroy();
             owner = index;
             this.result?.destroy();
             const reward = rewards[index];
             this.result = isPracticeVictory(reward)
                 ? new PracticeVictoryView(this, this.builder, data, index, reward, showOwner)
                 : new BattleVictoryView(this, this.builder, data, this.destination, index, showOwner);
+            if (mathoria) {
+                const receipt = victoryReceipt(data, index, isPracticeVictory(reward) ? false : undefined);
+                const advice = receipt.shared ? undefined : data.mathoriaProgress?.[index];
+                this.progressCue = createMathoriaProgressCue(this, this.builder, advice);
+                if (!this.narratedOwners.has(index)) {
+                    this.narratedOwners.add(index);
+                    const rewardId = rewardVoice(receipt);
+                    const ids = [rewardId, advice && `vo.mathoria.progress.${advice.kind}`].filter((id): id is string => !!id);
+                    void this.narration?.play(ids, () => this.celebration, id => {
+                        if (id === rewardId) this.result?.highlightRewards();
+                    });
+                }
+            }
             refreshRemoteFeedback();
         };
         showOwner(Math.max(0, rewards.findIndex(isPracticeVictory)));
@@ -159,6 +203,8 @@ export class VictoryScene extends Phaser.Scene {
         this.events.on('wake', refreshRemoteFeedback);
         this.unsubscribeRemoteCommand = this.remoteInput.onCommand(command => this.handleRemoteCommand(command));
         this.events.once('shutdown', () => {
+            cancelNarration();
+            this.events.off('pause', cancelNarration).off('sleep', cancelNarration);
             this.unsubscribeRemoteCommand?.();
             this.unsubscribeRemoteCommand = null;
             this.events.off('wake', refreshRemoteFeedback);
@@ -173,6 +219,9 @@ export class VictoryScene extends Phaser.Scene {
     private returnToNextScene(): void {
         if (!this.remoteContinueReady || !this.sys.isActive()) return;
         this.remoteContinueReady = false;
+        this.narration?.cancel();
+        // Also cancel a pending/playing cross-scene victory tail when skipped.
+        if (this.victoryData.mathoriaFeedback || this.victoryData.arenaCity === 'mathoria') gameAudio().cancel(gameAudio());
         this.scene.start(this.victoryData.returnScene, this.victoryData.returnData);
     }
 
@@ -185,7 +234,7 @@ export class VictoryScene extends Phaser.Scene {
     private publishRemoteVictoryState(): void {
         if (!this.remoteInput.getRoom()) return;
 
-        const reward = this.result?.remoteSummary() ?? ('🪙 +' + this.victoryData.goldReward);
+        const reward = this.result?.remoteSummary() ?? rewardSummary(this.victoryData, 0);
         this.remoteInput.publishState({
             screen: 'feedback',
             title: this.victoryData.arenaCompleted ? 'Aréna dokončena' : 'Vítězství',

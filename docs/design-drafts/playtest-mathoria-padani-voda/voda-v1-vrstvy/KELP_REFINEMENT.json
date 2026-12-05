@@ -1,0 +1,6 @@
+{
+  "tool": "built-in image_gen",
+  "reference": "kelp-right-source.png",
+  "prompt": "Use case: background-extraction. This is an APPROVED GAME DESIGN, not inspiration. Precisely extract the two crossed dark olive-green kelp stalks in this crop. Keep their exact slender curves and anatomy: lower left to upper right is the front stalk, upper left to lower right passes behind, an asymmetrical slender X with only tiny pre-existing side leaves. Preserve dark olive colors, small pale oval highlights and painterly texture. Remove all stone doorway, turquoise water, plants behind, white flower at bottom right. Isolate ONLY the crossed stalks on a truly transparent background. Complete their obscured ends very minimally following the existing tangent, tuck into clean tapering ends. Do NOT add big curly leaf handles, broad fat ribbon stems, ornament, new foliage, exaggerated symmetrical X, icon border, lettering or scenery. Keep the tall narrow aspect ratio of the original object. Small children need to immediately recognize the physical crossed barrier. Generous transparent padding. Do not create a new design.",
+  "reason": "The first extraction added curly leaves absent from the approved reference. The second preserves the slender crossed barrier."
+}

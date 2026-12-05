@@ -5,7 +5,10 @@ import { tap } from './hands-on-helpers';
 async function ready(page: Page, roomId: string) {
     await page.waitForFunction(roomId => {
         const s = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene;
-        return s.scene.isActive() && s.roomId === roomId && s.party.length && !s.transitioning && !s.ui.modal && !s.revealing;
+        // A passage that has just become usable is first shown opening, a moment after arrival; until its
+        // kelp has dissolved the doorway does nothing and every other hotspot is held busy.
+        return s.scene.isActive() && s.roomId === roomId && s.party.length && !s.transitioning && !s.ui.modal && !s.revealing
+            && s.exits.every((exit: any) => s.hotspotState({ kind: 'exit', id: exit.id }).state !== 'revealing');
     }, roomId);
 }
 async function hit(page: Page, id: string, puzzle?: string) {
@@ -83,14 +86,22 @@ for (const config of [
         }
         await hit(page, shrine ? 'exitShrineHost' : 'exitChamberHost'); await ready(page, roomId);
         await hit(page, 'exitReturnHost'); await page.waitForTimeout(500); await ready(page, roomId);
-        expect(await page.evaluate(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.exits.find((e: any) => e.id === 'bell-shortcut').blocker.visible)).toBe(true);
+        // The way back is overgrown, by every layer of its kelp, until the mechanism runs.
+        const kelp = () => page.evaluate(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.exits
+            .find((e: any) => e.id === 'bell-shortcut').blockers.map((layer: any) => layer.visible as boolean));
+        expect(await kelp()).not.toHaveLength(0);
+        expect(await kelp()).not.toContain(false);
         await shot(`${roomId}-locked`);
         await solve(page, shrine);
-        expect(await page.evaluate(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.exits.find((e: any) => e.id === 'bell-shortcut').blocker.visible)).toBe(false);
+        expect(await kelp()).not.toContain(true);
         await shot(`${roomId}-open`);
         await hit(page, 'exitReturnHost'); await ready(page, 'sp_bell_hub');
         expect(await page.evaluate(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.entryId)).toBe(shrine ? 'shrine_return' : 'chamber_return');
-        expect(await page.evaluate(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.party[0].x)).toBe(shrine ? 205 : 1100);
+        // The current sets the hero down at its own receiving mouth, not at the door of an ordinary arrival.
+        expect(await page.evaluate(entry => {
+            const s = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene;
+            return s.party[0].x - s.builder.getZone(entry).x;
+        }, shrine ? 'shrine_return' : 'chamber_return')).toBe(0);
         await shot(shrine ? 'shell-arrival' : 'current-arrival');
         const saves = await page.evaluate(() => [0, 1].map(i => JSON.parse(localStorage.getItem(`littleMathAdventure_slot_${i}`) ?? 'null')).filter(Boolean));
         for (const save of saves) expect(save.player.underwaterProgress.entryId).toBe(shrine ? 'shrine_return' : 'chamber_return');

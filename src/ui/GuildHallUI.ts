@@ -449,9 +449,16 @@ export class GuildHallUI {
         };
 
         // Reuse Silverpond's continuously lit passage, including its touch and
-        // hover feedback. Availability must be visible without a mouse pointer.
+        // hover feedback. Availability must be visible without a mouse pointer:
+        // the arch is lit only while a lesson or trial waits behind it, and it
+        // opens the overview whether it is lit or dark.
         const doorway = new UnderwaterHotspot(this.scene, host, {
-            id: 'catacombDoorway', kind: 'arch', enabled: false, onClick: activateCatacomb,
+            id: 'catacombDoorway', kind: 'arch', onClick: activateCatacomb,
+            getState: () => ({
+                purpose: 'exit', icon: null,
+                state: entrance ? 'available' : 'complete',
+                action: entrance ? 'enter' : 'hint',
+            }),
         });
 
         const catacombCaption = this.createEnvironmentalCaption({
@@ -490,7 +497,7 @@ export class GuildHallUI {
                 releaseArt = retainObservatoryAssets();
                 this.scene.time.delayedCall(0, () => warmObservatory());
             }
-            doorway.setEnabled(!!entrance);
+            doorway.refresh();
             notification.setVisible(!!entrance);
             catacombCaption.status.setText(entrance ? 'VÝZVA' : 'TRÉNINK');
         };

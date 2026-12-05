@@ -51,12 +51,15 @@ for (const canvas of [false, true]) test(`video creature artwork and full motion
                 sprite.play(key);
             },key);
             await page.waitForTimeout(action==='attack-crystal'?1050:600);
-            expect(await page.evaluate(() => {
+            expect(await page.evaluate(async () => {
+                // The video frames carry a wide empty margin; what has to stay on screen is the creature drawn in them.
+                const { battleBodyBounds } = await import('/src/ui/BattleActorGeometry.ts');
                 const b=(globalThis as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
-                const sprite=b.enemies[0],bounds=sprite.getBounds();
+                const sprite=b.enemies[0],bounds=battleBodyBounds(sprite);
                 return {square:sprite.width===512&&sprite.height===512,uniform:sprite.scaleX===sprite.scaleY,
+                    drawn:bounds.width>100&&bounds.height>100,
                     visible:bounds.left>=0&&bounds.right<=1280&&bounds.top>=0&&bounds.bottom<=720};
-            })).toEqual({square:true,uniform:true,visible:true});
+            })).toEqual({square:true,uniform:true,drawn:true,visible:true});
             await page.screenshot({path:`artifacts/underwater/creature-${prefix}-${canvas}-${action}.png`});
             await page.waitForFunction(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.__motionComplete);
         }

@@ -1,5 +1,6 @@
 import { test, expect, openSeededGame, waitForScene, activateCoopSession } from '../arena/helpers/arena-harness';
 import type { Page } from 'playwright/test';
+import { openModule, solve, tapNamed } from '../catacombs/helpers/observatory';
 
 const shot = (page: Page, name: string) => page.screenshot({ path: `artifacts/player-feedback/${name}.png` });
 async function boot(page: Page, renderer: string, coop = false) {
@@ -44,8 +45,13 @@ for (const renderer of ['canvas', 'webgl']) {
             }
             chapter.currentStageIndex = 5;
             chapter.status = 'training';
-            // Availability is covered by mastery tests; isolate the two visual states here.
+            // No standard exam is ready, so the progress panel shows the way to the next one.
             MasterySystem.getInstance().getAvailableExams = () => [{ type: 'fluency_challenge', targetId: 'A1', label: 'Plynulost A1' }];
+            // The doorway is lit while something waits behind it for its owner. Here that is the fox's first
+            // lesson: she is rescued, trained once, and one module is mastered.
+            m.subAtoms.A1.state = 'mastery';
+            Object.assign(GameStateManager.getInstance().getPlayer(),
+                { unlockedPets: ['catacomb_creature_A'], ownedPets: ['pet_catacomb_A'], catacombFoxBonus: 1 });
         });
         await startScene(page, 'GuildScene');
         const info = () => page.evaluate(() => {
@@ -65,15 +71,27 @@ for (const renderer of ['canvas', 'webgl']) {
             expect(state.labels[1].font).toBeGreaterThanOrEqual(26);
             await shot(page, `${renderer}-guild-${device}`);
         }
-        await page.setViewportSize({ width: 1024, height: 768 });
-        for (const [event, name, threshold] of [['pointerover', 'hover', .6], ['pointerdown', 'pressed', .8], ['pointerout', 'out', 0]] as const) {
-            await page.evaluate(event => (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene.children.getByName('catacombDoorway').emit(event), event);
-            await expect.poll(async () => (await info()).hover).toBe(threshold === 0 ? 0 : event === 'pointerdown' ? .9 : .65);
-            const state = await info();
-            expect(state.normal).toBeGreaterThan(.8);
-            if (threshold) expect(state.hover).toBeGreaterThan(threshold); else expect(state.hover).toBe(0);
+        await page.setViewportSize({ width: 1024, height: 768 }); await page.waitForTimeout(250);
+        // The doorway under a real pointer: hovering, pressing, and leaving it while still pressed.
+        const door = await page.evaluate(() => {
+            const matrix = (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene.children.getByName('catacombDoorway').getWorldTransformMatrix();
+            return { x: matrix.tx, y: matrix.ty };
+        });
+        const canvas = (await page.locator('canvas').boundingBox())!;
+        const at = { x: canvas.x + door.x * canvas.width / 1280, y: canvas.y + door.y * canvas.height / 720 };
+        const pointer: Array<[string, number, () => Promise<void>]> = [
+            ['hover', .65, () => page.mouse.move(at.x, at.y)],
+            ['pressed', .9, () => page.mouse.down()],
+            ['out', 0, async () => { await page.mouse.move(2, 2); await page.mouse.up(); }],
+        ];
+        for (const [name, glow, act] of pointer) {
+            await act();
+            await expect.poll(async () => (await info()).hover).toBe(glow);
+            expect((await info()).normal).toBeGreaterThan(.8);
             await shot(page, `${renderer}-door-${name}`);
         }
+        // Leaving with the button held is not a press: the overview stays closed.
+        expect(await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene.children.getByName('catacombProgress')?.visible ?? false)).toBe(false);
         await page.evaluate(() => {
             const o = (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene.masteryMapOverlay;
             o.expandedSubAtoms.add('comparison_symbols'); o.show();
@@ -92,8 +110,9 @@ for (const renderer of ['canvas', 'webgl']) {
         await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(250);
         await shot(page, `${renderer}-comparison-mobile`);
         await page.evaluate(async () => {
-            const { MasterySystem } = await import('/src/systems/MasterySystem.ts');
-            MasterySystem.getInstance().getAvailableExams = () => [];
+            const { GameStateManager } = await import('/src/systems/GameStateManager.ts');
+            // An untrained fox has no lesson waiting, and no module trial is ready either.
+            GameStateManager.getInstance().getPlayer().catacombFoxBonus = 0;
         });
         await startScene(page, 'GuildScene');
         await page.waitForTimeout(250);
@@ -147,31 +166,47 @@ for (const renderer of ['canvas', 'webgl']) {
         expect(await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.ManaCollectionScene.laneA.problemText.y)).toBe(stopped);
     });
 
-    test(`first fox rescue stays at base strength, later win upgrades, defeat never upgrades: ${renderer}`, async ({ page }) => {
-        await boot(page, renderer);
+    test(`first fox rescue stays at base strength, defeat never upgrades, later win upgrades: ${renderer}`, async ({ page }) => {
+        await page.route(/^http:\/\/127\.0\.0\.1:\d+\/v1\//, r => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+        // Opens the fluency trial of a secure module: the first pass rescues the fox.
+        await openModule(page, renderer, 'A1', 'fluency_challenge');
         const base = await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.cache.json.get('pets').find(p => p.id === 'pet_catacomb_A').damageMultiplier);
-        for (const win of [1, 2]) {
-            await startScene(page, 'CatacombTrialScene', { examType: 'fluency_challenge', subAtomId: 'A1' });
-            await clickHost(page, 'CatacombTrialScene', 'catacombPrimary');
+        // A restarted trial has a round of its own; the finished one must not be read in its place.
+        const freshTrial = () => page.waitForFunction(() => {
+            const s = (window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene;
+            return !s.resultShown && s.round?.batch.answers.length === 0 && !!s.round.board.getActiveProblemSnapshot();
+        }, undefined, { timeout: 30_000 });
+        const trial = async (win: boolean) => {
             for (;;) {
-                await page.waitForFunction(() => { const s = (window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene;
-                    return s.phase === 'victory' || (s.phase === 'charging' && !s.mathBoard.answered); });
-                const step = await page.evaluate(() => { const s = (window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene;
-                    return { victory: s.phase === 'victory', choice: s.currentProblem.choices.indexOf(s.currentProblem.answer) + 1 }; });
-                if (step.victory) break;
-                await clickHost(page, 'CatacombTrialScene', `catacombAnswer${step.choice}`);
+                if (await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene.round.batch.finished)) break;
+                await solve(page, win);
             }
-            const reward = await page.evaluate(() => { const s = (window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene;
-                s.onVictory(); s.onVictory();
-                return { text: s.mathBoard.modal.list.find(o => o.name === 'catacombBody').text,
-                    bonus: JSON.parse(localStorage.getItem('littleMathAdventure_slot_0')!).player.catacombFoxBonus ?? 0 }; });
-            expect(reward).toEqual({ text: win === 1 ? `Síla ${base}` : `Útok +1\n${base} → ${base + 1}`, bonus: win - 1 });
-            await page.setViewportSize({ width: 1024, height: 768 }); await page.waitForTimeout(200);
-            await shot(page, `${renderer}-fox-win-${win}`);
-        }
-        await startScene(page, 'CatacombTrialScene', { examType: 'fluency_challenge', subAtomId: 'A1' });
-        await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene.onDefeat());
-        expect(await page.evaluate(() => JSON.parse(localStorage.getItem('littleMathAdventure_slot_0')!).player.catacombFoxBonus)).toBe(1);
+            await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene.resultShown);
+            return page.evaluate(() => {
+                const s = (window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene;
+                const find = (o: any, name: string): any => o.name === name ? o : o.list?.map((child: any) => find(child, name)).find(Boolean);
+                const panel = s.children.getByName('catacombTrialPanel');
+                const player = JSON.parse(localStorage.getItem('littleMathAdventure_slot_0')!).player;
+                return { outcome: panel.getData('outcome'), detail: find(panel, 'observatoryResultDetail')?.text ?? '',
+                    rescued: player.unlockedPets.includes('catacomb_creature_A'), bonus: player.catacombFoxBonus ?? 0 };
+            });
+        };
+        expect(await trial(true)).toEqual({ outcome: 'won', detail: 'Liška u Pythie', rescued: true, bonus: 0 });
+        await page.setViewportSize({ width: 1024, height: 768 }); await page.waitForTimeout(200);
+        await shot(page, `${renderer}-fox-win-1`);
+
+        // The module is fluent now. Its mastery trial is the next one that can train her: lost, it gives nothing.
+        await startScene(page, 'CatacombTrialScene', { examType: 'mastery_challenge', subAtomId: 'A1' });
+        await freshTrial();
+        expect(await trial(false)).toEqual({ outcome: 'lost', detail: 'Málo hvězd', rescued: true, bonus: 0 });
+        await shot(page, `${renderer}-fox-defeat`);
+
+        // The offered retry of the same trial, won this time, trains her once.
+        await tapNamed(page, 'catacombPrimary');
+        await freshTrial();
+        expect(await trial(true)).toEqual({ outcome: 'won', detail: `Útok ${base} → ${base + 1}`, rescued: true, bonus: 1 });
+        await shot(page, `${renderer}-fox-win-2`);
+
         await page.evaluate(() => sessionStorage.setItem('lma-e2e-preserve-saves', 'true'));
         await page.reload(); await waitForScene(page, 'MenuScene');
         expect(await page.evaluate(async () => { const { GameStateManager } = await import('/src/systems/GameStateManager.ts');

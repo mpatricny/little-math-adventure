@@ -148,6 +148,9 @@ for (const scenario of [
                 let answer = false;
                 if (board.getContainer().visible && board.acceptingAnswer && problem) {
                     board.submitChoice(problem.choices.indexOf(problem.answer)); answer = true;
+                } else if (board.getContainer().visible) {
+                    // One problem at a time: the board waits for its arrow before it shows the next.
+                    board.sequentialView?.advance();
                 }
                 if (['player_turn', 'player_b_turn'].includes(b.battleState.phase)) {
                     const target = b.battleState.phase === 'player_b_turn' ? 1 : 0;

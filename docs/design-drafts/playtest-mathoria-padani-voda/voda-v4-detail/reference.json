@@ -1,0 +1,123 @@
+{
+  "version": "voda-v4-detail-r1",
+  "date": "2026-12-02",
+  "status": "approved-for-implementation",
+  "authorApproval": {
+    "date": "2026-12-02",
+    "quote": "j, to by šlo, tak to zkus integrovat",
+    "scope": "Selected 12 per-door PNG references in this version, including preserved original geometry."
+  },
+  "acceptedStyle": "../voda-v3/reference.json",
+  "productionChanges": false,
+  "composition": "ImageGen detail painting clipped to original aperture; immutable original crop outside and in foreground. Not a substituted runtime screenshot.",
+  "files": [
+    {
+      "id": "01-vrak-podpalubi",
+      "file": "selected/01-vrak-podpalubi.png",
+      "sha256": "1033b8b2512a4bea60ca971dde035a78ebaae9e839e3f3ebe69967756b6d2308",
+      "raw": "raw/01-vrak-podpalubi.png",
+      "input": "inputs/01-vrak-podpalubi.png",
+      "mask": "apertures.json",
+      "changedOutsideAperture": 0
+    },
+    {
+      "id": "02-melcina-zvonice",
+      "file": "selected/02-melcina-zvonice.png",
+      "sha256": "588503d48f8b230db57676374dc3e398ddcf06b56c1c72bdffff35ec1de4a267",
+      "raw": "raw/02-melcina-zvonice.png",
+      "input": "inputs/02-melcina-zvonice.png",
+      "mask": "apertures.json",
+      "changedOutsideAperture": 0
+    },
+    {
+      "id": "03-zvonice-zahrada",
+      "file": "selected/03-zvonice-zahrada.png",
+      "sha256": "378c11c05b92f6c08cd571d5f2b38f3c815a7fc50c359048ab48c7dc3ba13162",
+      "raw": "raw/03-zvonice-zahrada-clean.png",
+      "input": "inputs/03-zvonice-zahrada.png",
+      "mask": "apertures.json",
+      "changedOutsideAperture": 0
+    },
+    {
+      "id": "04-zvonice-kanal",
+      "file": "selected/04-zvonice-kanal.png",
+      "sha256": "5fd8149b68d5de75ef8a2e56d5cf8b1e2a3f30e8850faeb3997d536d96af5fd5",
+      "raw": "raw/04-zvonice-kanal.png",
+      "input": "inputs/04-zvonice-kanal.png",
+      "mask": "apertures.json",
+      "changedOutsideAperture": 0
+    },
+    {
+      "id": "05-zvonice-hlubiny",
+      "file": "selected/05-zvonice-hlubiny.png",
+      "sha256": "63d7b42cc0275dec2299eaa35ad67cc5a9fa63b449bcbb16ce72862b17e3e28f",
+      "raw": "raw/05-zvonice-hlubiny.png",
+      "input": "inputs/05-zvonice-hlubiny.png",
+      "mask": "apertures.json",
+      "changedOutsideAperture": 0
+    },
+    {
+      "id": "06-zahrada-vrak",
+      "file": "selected/06-zahrada-vrak.png",
+      "sha256": "e313726c239065519778d348af24b55811aad360f5d85d16c5a578b687990bc5",
+      "raw": "raw/06-zahrada-vrak.png",
+      "input": "inputs/06-zahrada-vrak.png",
+      "mask": "apertures.json",
+      "changedOutsideAperture": 0
+    },
+    {
+      "id": "07-zahrada-svatyne",
+      "file": "selected/07-zahrada-svatyne.png",
+      "sha256": "d92aca6de68e67ce17a64df8ccc177680fc3623c50bc8299ea828d5c4421d20b",
+      "raw": "raw/07-zahrada-svatyne.png",
+      "input": "inputs/07-zahrada-svatyne.png",
+      "mask": "apertures.json",
+      "changedOutsideAperture": 0
+    },
+    {
+      "id": "08-kanal-vrak",
+      "file": "selected/08-kanal-vrak.png",
+      "sha256": "33b48aa821aab312517350fe1ede5097f32f669ec97e95038d4160e02f649bb7",
+      "raw": "raw/08-kanal-vrak.png",
+      "input": "inputs/08-kanal-vrak.png",
+      "mask": "apertures.json",
+      "changedOutsideAperture": 0
+    },
+    {
+      "id": "09-kanal-komora",
+      "file": "selected/09-kanal-komora.png",
+      "sha256": "e95ca3c287b2a88a6ee035bf424bfcfcbdcf59344fb04c64584e27ada2c42f6e",
+      "raw": "raw/09-kanal-komora.png",
+      "input": "inputs/09-kanal-komora.png",
+      "mask": "apertures.json",
+      "changedOutsideAperture": 0
+    },
+    {
+      "id": "10-svatyne-navrat",
+      "file": "selected/10-svatyne-navrat.png",
+      "sha256": "e9fd84d98b9c0a9708f27980dd5d33851a8d1905ae1f8622cc4a85bea7483501",
+      "raw": "raw/10-svatyne-navrat.png",
+      "input": "inputs/10-svatyne-navrat.png",
+      "mask": "apertures.json",
+      "changedOutsideAperture": 0
+    },
+    {
+      "id": "11-komora-navrat",
+      "file": "selected/11-komora-navrat.png",
+      "sha256": "693fb1f8aaef2826a60552bee1f1848d3c21ba819b9c0cf471ab756ee894ebaa",
+      "raw": "raw/11-komora-navrat.png",
+      "input": "inputs/11-komora-navrat.png",
+      "mask": "apertures.json",
+      "changedOutsideAperture": 0
+    },
+    {
+      "id": "12-hlubiny-srdce",
+      "file": "selected/12-hlubiny-srdce.png",
+      "sha256": "ed34baf90192dcfff58132dd787cf740cd40b238c1664e20373b8aac1d694c52",
+      "raw": "raw/12-hlubiny-srdce.png",
+      "input": "inputs/12-hlubiny-srdce.png",
+      "mask": "apertures.json",
+      "changedOutsideAperture": 0
+    }
+  ]
+}

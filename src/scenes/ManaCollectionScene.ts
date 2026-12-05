@@ -5,6 +5,7 @@ import { ManaSystem } from '../systems/ManaSystem';
 import { SceneBuilder } from '../systems/SceneBuilder';
 import { CoopSessionManager } from '../systems/CoopSessionManager';
 import { SaveSystem } from '../systems/SaveSystem';
+import { MasteryMigration } from '../systems/MasteryMigration';
 import { ManaPlayerLane, PlayerLaneConfig } from '../ui/ManaPlayerLane';
 import { manaForCorrectAnswers } from '../systems/ManaCollectionRewards';
 import { sfx } from '../audio/AudioDirector';
@@ -169,7 +170,8 @@ export class ManaCollectionScene extends Phaser.Scene {
         const player = this.gameState.getPlayer();
         this.registry.set('playerLevel', player.level);
         const mathEngine = new MathEngine(this.registry);
-        const pool = ManaPlayerLane.buildManaPool(mathEngine, this.gameState.getMathStats().masteryData);
+        const masteryData = this.gameState.getMasteryData();
+        const pool = ManaPlayerLane.buildManaPool(mathEngine, masteryData, player);
 
         // Lane geometry defaults; laneConfig reads the editable HUD hosts.
         const config: LaneBaseConfig = {
@@ -195,7 +197,8 @@ export class ManaCollectionScene extends Phaser.Scene {
             fontScale: 1.0,
         };
 
-        this.laneA = new ManaPlayerLane(this, this.laneConfig(config, 'solo'), mathEngine, this.gameState, pool, () => this.onLaneDead());
+        this.laneA = new ManaPlayerLane(this, this.laneConfig(config, 'solo'), mathEngine, this.gameState, pool, () => this.onLaneDead(),
+            { playerState: player, masteryData });
     }
 
     // ============ CO-OP LANES ============
@@ -206,8 +209,10 @@ export class ManaCollectionScene extends Phaser.Scene {
         const coop = CoopSessionManager.getInstance();
         const slotA = coop.getPlayerASlotIndex();
         const slotB = coop.getPlayerBSlotIndex();
-        const masteryA = coop.getPlayerAMasteryData() ?? saveA?.mathStats.masteryData;
-        const masteryB = coop.getPlayerBMasteryData() ?? saveB?.mathStats.masteryData;
+        const masteryA = coop.getPlayerAMasteryData() ?? (saveA ? (saveA.mathStats.masteryData
+            ??= MasteryMigration.migrateFromLevel(saveA.player.level, saveA.mathStats)) : undefined);
+        const masteryB = coop.getPlayerBMasteryData() ?? (saveB ? (saveB.mathStats.masteryData
+            ??= MasteryMigration.migrateFromLevel(saveB.player.level, saveB.mathStats)) : undefined);
 
         this.coopSaveA = saveA;
         this.coopSaveB = saveB;
@@ -222,8 +227,8 @@ export class ManaCollectionScene extends Phaser.Scene {
             initialStats: saveB?.mathStats,
             autoPersist: false,
         });
-        const poolA = ManaPlayerLane.buildManaPool(mathEngineA, masteryA);
-        const poolB = ManaPlayerLane.buildManaPool(mathEngineB, masteryB);
+        const poolA = ManaPlayerLane.buildManaPool(mathEngineA, masteryA, saveA?.player);
+        const poolB = ManaPlayerLane.buildManaPool(mathEngineB, masteryB, saveB?.player);
 
         this.persistCoopPlayerA = () => {
             if (!saveA || slotA < 0) return;

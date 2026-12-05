@@ -5,7 +5,6 @@ import {
     startArenaPreview,
     startBattleFromPreview,
     test,
-    waitForScene,
 } from './helpers/arena-harness';
 import { getRepresentativeCoopWaves } from './helpers/production-encounters';
 
@@ -135,59 +134,5 @@ test.describe('production battle HUD', () => {
             const game = (globalThis as Record<string, any>)[globalName];
             return game.scene.keys.BattleScene.pauseMenu.isPaused();
         }, GAME_GLOBAL)).toBe(true);
-    });
-
-    test('catacomb trial uses one actor-bound status plate without standard battle controls', async ({ page }) => {
-        await openSeededGame(page, false);
-        await page.evaluate((globalName) => {
-            const game = (globalThis as Record<string, any>)[globalName];
-            const source = game.scene.getScenes(true).at(-1);
-            source.scene.start('CatacombTrialScene', {
-                examType: 'fluency_challenge',
-                subAtomId: 'A1',
-                returnScene: 'GuildScene',
-            });
-        }, GAME_GLOBAL);
-        await waitForScene(page, 'CatacombTrialScene');
-
-        const before = await page.evaluate((globalName) => {
-            const game = (globalThis as Record<string, any>)[globalName];
-            const trial = game.scene.keys.CatacombTrialScene as any;
-            const countTexture = (items: any[], textureKey: string): number => items.reduce(
-                (count, child) => count
-                    + (child.texture?.key === textureKey ? 1 : 0)
-                    + (Array.isArray(child.list) ? countTexture(child.list, textureKey) : 0),
-                0,
-            );
-            const offset = {
-                x: trial.enemyHpBar.root.x - trial.creatureContainer.x,
-                y: trial.enemyHpBar.root.y - trial.creatureContainer.y,
-            };
-            trial.creatureContainer.x -= 42;
-            trial.creatureContainer.y += 17;
-            return {
-                offset,
-                statusFrameCount: countTexture(trial.children.list, 'battle-hud-status-frame-v2'),
-                actionDockFrameCount: countTexture(trial.children.list, 'battle-hud-action-dock-v1'),
-            };
-        }, GAME_GLOBAL);
-        await page.waitForFunction(({ globalName, offset }) => {
-            const trial = (globalThis as Record<string, any>)[globalName].scene.keys.CatacombTrialScene;
-            return Math.abs(trial.enemyHpBar.root.x - trial.creatureContainer.x - offset.x) < 0.01
-                && Math.abs(trial.enemyHpBar.root.y - trial.creatureContainer.y - offset.y) < 0.01;
-        }, { globalName: GAME_GLOBAL, offset: before.offset });
-        const after = await page.evaluate((globalName) => {
-            const game = (globalThis as Record<string, any>)[globalName];
-            const trial = game.scene.keys.CatacombTrialScene as any;
-            return {
-                x: trial.enemyHpBar.root.x - trial.creatureContainer.x,
-                y: trial.enemyHpBar.root.y - trial.creatureContainer.y,
-            };
-        }, GAME_GLOBAL);
-
-        expect(before.statusFrameCount).toBe(1);
-        expect(before.actionDockFrameCount).toBe(0);
-        expect(after.x).toBeCloseTo(before.offset.x, 4);
-        expect(after.y).toBeCloseTo(before.offset.y, 4);
     });
 });

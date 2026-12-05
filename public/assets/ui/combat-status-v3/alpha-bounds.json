@@ -1,0 +1,186 @@
+{
+  "hero": {
+    "width": 45,
+    "height": 54,
+    "left": 0,
+    "right": 44,
+    "top": 1,
+    "bottom": 52
+  },
+  "hero-active": {
+    "width": 45,
+    "height": 54,
+    "left": 0,
+    "right": 44,
+    "top": 1,
+    "bottom": 52
+  },
+  "sword": {
+    "width": 36,
+    "height": 43,
+    "left": 0,
+    "right": 35,
+    "top": 1,
+    "bottom": 41
+  },
+  "sword-active": {
+    "width": 36,
+    "height": 43,
+    "left": 0,
+    "right": 35,
+    "top": 1,
+    "bottom": 42
+  },
+  "shield": {
+    "width": 45,
+    "height": 54,
+    "left": 0,
+    "right": 43,
+    "top": 0,
+    "bottom": 52
+  },
+  "shield-active": {
+    "width": 45,
+    "height": 54,
+    "left": 1,
+    "right": 44,
+    "top": 0,
+    "bottom": 53
+  },
+  "paw": {
+    "width": 54,
+    "height": 50,
+    "left": 1,
+    "right": 52,
+    "top": 1,
+    "bottom": 48
+  },
+  "paw-active": {
+    "width": 54,
+    "height": 50,
+    "left": 1,
+    "right": 52,
+    "top": 1,
+    "bottom": 48
+  },
+  "threat": {
+    "width": 27,
+    "height": 42,
+    "left": 1,
+    "right": 25,
+    "top": 0,
+    "bottom": 41
+  },
+  "threat-active": {
+    "width": 27,
+    "height": 42,
+    "left": 1,
+    "right": 25,
+    "top": 0,
+    "bottom": 41
+  },
+  "slot-empty": {
+    "width": 54,
+    "height": 41,
+    "left": 1,
+    "right": 52,
+    "top": 10,
+    "bottom": 38
+  },
+  "slot-ok": {
+    "width": 54,
+    "height": 41,
+    "left": 1,
+    "right": 52,
+    "top": 10,
+    "bottom": 38
+  },
+  "slot-quick": {
+    "width": 54,
+    "height": 41,
+    "left": 1,
+    "right": 52,
+    "top": 10,
+    "bottom": 38
+  },
+  "slot-miss": {
+    "width": 54,
+    "height": 41,
+    "left": 1,
+    "right": 52,
+    "top": 10,
+    "bottom": 38
+  },
+  "slot-current": {
+    "width": 54,
+    "height": 41,
+    "left": 0,
+    "right": 52,
+    "top": 1,
+    "bottom": 38
+  },
+  "seal": {
+    "width": 46,
+    "height": 47,
+    "left": 0,
+    "right": 45,
+    "top": 0,
+    "bottom": 46
+  },
+  "link": {
+    "width": 27,
+    "height": 4,
+    "left": 0,
+    "right": 26,
+    "top": 0,
+    "bottom": 3
+  },
+  "parchment-patch": {
+    "width": 728,
+    "height": 190,
+    "left": 7,
+    "right": 720,
+    "top": 2,
+    "bottom": 187
+  },
+  "exam-ok": {
+    "width": 68,
+    "height": 96,
+    "left": 5,
+    "right": 62,
+    "top": 35,
+    "bottom": 91
+  },
+  "exam-miss": {
+    "width": 68,
+    "height": 96,
+    "left": 5,
+    "right": 62,
+    "top": 35,
+    "bottom": 91
+  },
+  "exam-current": {
+    "width": 68,
+    "height": 96,
+    "left": 5,
+    "right": 62,
+    "top": 4,
+    "bottom": 91
+  },
+  "exam-empty": {
+    "width": 68,
+    "height": 96,
+    "left": 5,
+    "right": 62,
+    "top": 35,
+    "bottom": 91
+  },
+  "exam-parchment-patch": {
+    "width": 728,
+    "height": 190,
+    "left": 7,
+    "right": 720,
+    "top": 2,
+    "bottom": 187
+  }
+}

@@ -64,6 +64,23 @@ test('animated backdrops retain their editor layouts, textures and files in the 
   }
 });
 
+test('public build contains the approved underwater gates and combat MathBoard status artwork', () => {
+  const gates = JSON.parse(readFileSync(path.join(rootDir, 'public/assets/ui/underwater-gates-v4/manifest.json'), 'utf8'));
+  assert.equal(gates.gates.length, 12);
+  const published = json('textures.json').images;
+  const textures = original('textures.json').images;
+  const combatStatus = Object.keys(textures).filter(key => key.startsWith('combat-status-'));
+  assert.ok(combatStatus.length >= 24);
+  for (const key of [...gates.gates.map(gate => gate.texture), ...combatStatus,
+    'mathboard-answer-v4', 'underwater-waymark-arrow-normal-v2', 'underwater-waymark-pearl-normal-v2']) {
+    assert.equal(published[key], textures[key], key);
+    assert.ok(content.publicFiles.has(`assets/${published[key]}`), key);
+  }
+  for (const file of ['src/ui/MermaidSprite.ts', 'src/ui/mathboard/CombatStatusView.ts']) {
+    assert.ok(content.report.sourceFiles.includes(file), file);
+  }
+});
+
 test('comparison lessons retain their editor layouts and illustrated choices in the pilot', () => {
   const scenes = json('scenes.json').scenes;
   for (const key of ['MathBoardComparisonLayout', 'ComparisonFeedbackLayout']) {
@@ -149,7 +166,7 @@ test('victory keeps shared frames and both continue-button states despite histor
   const scenes = json('scenes.json').scenes;
   assert.ok(scenes.PracticeChoiceOverlay && scenes.CatacombProgressOverlay);
   assert.ok(scenes.VictoryScene.elements.some(element => element.id === 'practiceVictoryJourney'));
-  for (const key of ['practice-victory-rail', 'practice-victory-fox', 'practice-victory-coin',
+  for (const key of ['practice-victory-rail', 'practice-victory-fox', 'shop-coins-sheet',
     'practice-victory-lock-open-active', 'practice-victory-lock-closed-active']) assert.ok(textures.has(key), key);
   assert.ok(content.publicFiles.has('assets/ui/mathboard-v4/Gelasio.ttf'));
   assert.ok(content.report.sourceFiles.includes('src/ui/UnderwaterTheme.ts'));

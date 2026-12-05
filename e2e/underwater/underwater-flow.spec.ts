@@ -1,6 +1,6 @@
 import type { Page } from 'playwright/test';
 import { test, expect, openSeededGame, activateCoopSession, waitForScene } from '../arena/helpers/arena-harness';
-import { tap, solveChest, answerPearl } from './hands-on-helpers';
+import { tap, tapRoomHost, confirmDive, fightWithAnswers, solveChest, answerPearl } from './hands-on-helpers';
 import { tapPracticeControl } from '../practice/controls';
 import rooms from '../../public/assets/data/underwater-rooms.json';
 import type { UnderwaterProgress } from '../../src/types/underwater';
@@ -10,7 +10,9 @@ const WORLD = '__LITTLE_MATH_GAME__';
 async function waterReady(page: Page, room = 'sp_shallows'): Promise<void> {
     await page.waitForFunction(({ name, room }) => {
         const scene = (globalThis as any)[name].scene.keys.UnderwaterRoomScene;
-        return scene.scene.isActive() && scene.roomId === room && scene.party.length > 0 && !scene.transitioning && !scene.revealing && !scene.ui.modal;
+        // A passage that has just become usable is first shown opening; until then its doorway does nothing.
+        return scene.scene.isActive() && scene.roomId === room && scene.party.length > 0 && !scene.transitioning && !scene.revealing && !scene.ui.modal
+            && scene.exits.every((exit: any) => scene.hotspotState({ kind: 'exit', id: exit.id }).state !== 'revealing');
     }, { name: WORLD, room });
 }
 
@@ -21,34 +23,27 @@ async function snapshot(page: Page) {
     }, WORLD);
 }
 
+const shallows = rooms.rooms.sp_shallows;
+const exitToBell = shallows.exits.find(exit => exit.id === 'bell')!.host;
+
 async function startFish(page: Page): Promise<void> {
-    await tap(page, 845, 505);
+    await tapRoomHost(page, shallows.encounter.host);
     await waitForScene(page, 'BattleScene');
 }
 
+/** Taps a control of the bell puzzle that is open, wherever its layout has it. */
+async function tapBellControl(page: Page, id: string): Promise<void> {
+    const point = await page.evaluate(({ name, id }) => {
+        const host = (globalThis as any)[name].scene.keys.UnderwaterRoomScene.bellPuzzle.builder.get(id);
+        return { x: host.x as number, y: host.y as number };
+    }, { name: WORLD, id });
+    await tap(page, point.x, point.y);
+}
+
+/** Wins the fight through the math board, leaves the victory screen and waits for the room again. */
 async function winWithAnswers(page: Page): Promise<number> {
-    let answers = 0;
-    const until = Date.now() + 30_000;
-    while (Date.now() < until) {
-        const result = await page.evaluate(name => {
-            const game = (globalThis as any)[name];
-            const battle = game.scene.keys.BattleScene;
-            if (!battle.scene.isActive()) return { done: true };
-            battle.time.timeScale = 4;
-            battle.tweens.timeScale = 4;
-            const board = battle.mathBoard;
-            const row = board.problemRows[board.currentProblemIndex];
-            if (board.getContainer().visible && row && !row.solved) {
-                board.submitChoice(row.problem.choices.indexOf(row.problem.answer));
-                return { answered: true };
-            }
-            if (battle.battleState.phase === 'player_turn') battle.onAttackClicked();
-            return {};
-        }, WORLD);
-        if (result.answered) answers++;
-        if (result.done) break;
-        await page.waitForTimeout(150);
-    }
+    // Two elite fish outlast any hero these saves hold; the test is about what the victory leads to.
+    const answers = await fightWithAnswers(page, { enemyHp: 1 });
     await waitForScene(page, 'VictoryScene');
     await page.waitForTimeout(1650);
     await page.keyboard.press('Space');
@@ -60,27 +55,41 @@ test('menu preview: touch, real combat, puzzle, chest idempotence and unchanged 
     await openSeededGame(page);
     await page.waitForTimeout(150);
     const original = await page.evaluate(() => JSON.stringify({ ...localStorage }));
-    await tap(page, 1060, 650);
-    await page.waitForFunction(name => (globalThis as any)[name].scene.keys.UnderwaterRoomScene.ui?.modal, WORLD);
-    await tap(page, 960, 510);
+    const preview = await page.evaluate(name => {
+        const root = (globalThis as any)[name].scene.keys.MenuScene.menuButtons.get('btnUnderwaterAdventure').root;
+        return { x: root.x as number, y: root.y as number };
+    }, WORLD);
+    await tap(page, preview.x, preview.y);
+    await confirmDive(page);
     await waterReady(page);
-    await tap(page, 975, 364); // Forward exit must remain gated.
+    const hosts = await page.evaluate(({ name, chest, guardian }) => {
+        const builder = (globalThis as any)[name].scene.keys.UnderwaterRoomScene.builder;
+        return { chestX: builder.get(chest).x as number, guardianX: builder.get(guardian).x as number };
+    }, { name: WORLD, chest: shallows.chest.host, guardian: shallows.encounter.host });
+    const startX = (await snapshot(page)).partyX;
+    await tapRoomHost(page, exitToBell); // Forward exit must remain gated.
+    await page.waitForTimeout(400); // An open exit would have the hero well on the way to it by now.
+    expect(await page.evaluate(name => {
+        const s = (globalThis as any)[name].scene.keys.UnderwaterRoomScene;
+        return { room: s.roomId, x: s.party[0].x, kelp: s.exits.find((exit: any) => exit.id === 'bell').blockers.every((layer: any) => layer.visible) };
+    }, WORLD)).toEqual({ room: 'sp_shallows', x: startX, kelp: true });
     expect((await snapshot(page)).progress.roomId).toBe('sp_shallows');
     await solveChest(page);
     const chest = await snapshot(page);
-    expect(chest.partyX).toBeCloseTo(400);
-    await tap(page, 480, 555);
+    expect(chest.progress.openedChests).toEqual([shallows.chest.id]);
+    expect(chest.partyX).toBeCloseTo(hosts.chestX - 80);
+    await tapRoomHost(page, shallows.chest.host);
     await page.waitForTimeout(600);
     expect((await snapshot(page)).player.coins).toEqual(chest.player.coins);
     await startFish(page);
     expect(await winWithAnswers(page)).toBeGreaterThan(0);
     expect((await snapshot(page)).progress.defeatedEncounters).toEqual(['silverpond-shallows-guardian']);
-    expect((await snapshot(page)).partyX).toBeCloseTo(845);
-    await tap(page, 975, 364);
+    expect((await snapshot(page)).partyX).toBeCloseTo(hosts.guardianX);
+    await tapRoomHost(page, exitToBell);
     await waterReady(page, 'sp_bell_hub');
     await page.waitForTimeout(500);
     await page.screenshot({ path: 'artifacts/underwater/bell-hub.png' });
-    await tap(page, 658, 316);
+    await tapRoomHost(page, 'bellHost');
     await page.waitForFunction(name => (globalThis as any)[name].scene.keys.UnderwaterRoomScene.ui.modal, WORLD);
     await answerPearl(page, false);
     expect((await snapshot(page)).progress.bellNotes).toBe(0);
@@ -149,8 +158,7 @@ test('production co-op: guest protection, per-player learning and persistent roo
         const source = (globalThis as any)[name].scene.getScenes(true).at(-1);
         source.scene.start('UnderwaterRoomScene', { fromSurface: true });
     }, WORLD);
-    await page.waitForFunction(name => (globalThis as any)[name].scene.keys.UnderwaterRoomScene.ui?.modal, WORLD);
-    await tap(page, 960, 510);
+    await confirmDive(page);
     await waterReady(page);
     expect((await snapshot(page)).partyCount).toBe(2);
     await solveChest(page);
@@ -160,14 +168,14 @@ test('production co-op: guest protection, per-player learning and persistent roo
     await page.waitForTimeout(1650);
     await page.keyboard.press('Space');
     await waterReady(page);
-    await tap(page, 975, 364);
+    await tapRoomHost(page, exitToBell);
     await waterReady(page, 'sp_bell_hub');
-    await tap(page, 658, 316);
+    await tapRoomHost(page, 'bellHost');
     await page.waitForFunction(name => (globalThis as any)[name].scene.keys.UnderwaterRoomScene.ui.modal, WORLD);
     await answerPearl(page, true);
     expect(await page.evaluate(name => (globalThis as any)[name].scene.keys.UnderwaterRoomScene.ui.modal.getByName('activePuzzleSolver').getData('solverId'), WORLD)).toBe('B');
     await answerPearl(page, true);
-    await tap(page, 1060, 165);
+    await tapBellControl(page, 'iconCloseHost');
     const slots = await page.evaluate(() => [0, 1].map(i => JSON.parse(localStorage.getItem(`littleMathAdventure_slot_${i}`)!)));
     for (const slot of slots) {
         expect(slot.player.underwaterProgress).toMatchObject({ roomId: 'sp_bell_hub', bellNotes: 2, openedChests: ['shallows-chest'] });
@@ -189,8 +197,7 @@ test('production co-op: guest protection, per-player learning and persistent roo
 test('losing a production fight recovers in the shallows without replaying looted chests', async ({ page }) => {
     await openSeededGame(page, false, {}, {}, { storyProgress: story });
     await page.evaluate(name => (globalThis as any)[name].scene.keys.MenuScene.scene.start('UnderwaterRoomScene', { fromSurface: true }), WORLD);
-    await page.waitForFunction(name => (globalThis as any)[name].scene.keys.UnderwaterRoomScene.ui?.modal, WORLD);
-    await tap(page, 960, 510);
+    await confirmDive(page);
     await waterReady(page);
     await solveChest(page);
     await startFish(page);
@@ -205,12 +212,11 @@ test('losing a production fight recovers in the shallows without replaying loote
 test('repair and hints advance the mechanism without manufacturing independent correct answers', async ({ page }) => {
     await openSeededGame(page, false, {}, {}, { storyProgress: story, coins: { copper: 5, silver: 0, gold: 0, pouch: 0 } });
     await page.evaluate(name => (globalThis as any)[name].scene.keys.MenuScene.scene.start('UnderwaterRoomScene', { roomId: 'sp_bell_hub' }), WORLD);
-    await page.waitForFunction(name => (globalThis as any)[name].scene.keys.UnderwaterRoomScene.ui?.buttons.some((b: any) => b.root.name === 'iconDiveHost'), WORLD);
-    await tap(page, 960, 510);
+    await confirmDive(page);
     await waterReady(page);
     await page.evaluate(name => (globalThis as any)[name].scene.keys.UnderwaterRoomScene.scene.restart({ roomId: 'sp_bell_hub' }), WORLD);
     await waterReady(page, 'sp_bell_hub');
-    await tap(page, 658, 316);
+    await tapRoomHost(page, 'bellHost');
     const attempts = () => page.evaluate(() => {
         const save = JSON.parse(localStorage.getItem('littleMathAdventure_slot_0')!);
         return save.player.puzzleProgress?.results.bell?.attempts ?? [];
@@ -221,10 +227,10 @@ test('repair and hints advance the mechanism without manufacturing independent c
     expect(await attempts()).toHaveLength(1);
     expect((await snapshot(page)).progress.bellNotes).toBe(1);
     await page.evaluate(() => { (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.events.emit('update', 0, 30000); });
-    await tap(page, 840, 169);
+    await tapBellControl(page, 'iconFlowHintHost');
     await answerPearl(page, true);
     expect(await attempts()).toHaveLength(2);
     expect((await attempts())[1]).toMatchObject({firstCorrect:true,assisted:true});
     expect((await snapshot(page)).progress).toMatchObject({ bellNotes: 2, assistedPuzzleAttempts: 1 });
-    await tap(page, 1060, 165);
+    await tapBellControl(page, 'iconCloseHost');
 });

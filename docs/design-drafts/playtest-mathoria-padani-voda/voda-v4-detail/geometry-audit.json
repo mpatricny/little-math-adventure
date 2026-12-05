@@ -1,0 +1,234 @@
+{
+  "status": "design-composite-only-not-runtime-acceptance",
+  "source": "original production backgrounds and ImageGen detail edits",
+  "doors": [
+    {
+      "id": "01-vrak-podpalubi",
+      "width": 240,
+      "height": 304,
+      "input": "inputs/01-vrak-podpalubi.png",
+      "raw": "raw/01-vrak-podpalubi.png",
+      "selected": "selected/01-vrak-podpalubi.png",
+      "selectedSha256": "1033b8b2512a4bea60ca971dde035a78ebaae9e839e3f3ebe69967756b6d2308",
+      "layerSha256": "62031cb73d8f65d1c4903eef53a917f15a5849ad1de83d70488f7f16dc7fa857",
+      "originalPixelsKept": 53190,
+      "changedOutsideAperture": 0,
+      "changedInsideAperture": 19761,
+      "uniformResizeAspectDifference": 0.00004724781478837592,
+      "artFit": {
+        "scale": 1,
+        "x": 120,
+        "y": 152
+      }
+    },
+    {
+      "id": "02-melcina-zvonice",
+      "width": 288,
+      "height": 320,
+      "input": "inputs/02-melcina-zvonice.png",
+      "raw": "raw/02-melcina-zvonice.png",
+      "selected": "selected/02-melcina-zvonice.png",
+      "selectedSha256": "588503d48f8b230db57676374dc3e398ddcf06b56c1c72bdffff35ec1de4a267",
+      "layerSha256": "32356cf147bde13b872a02050324d28a10d3d2865b8b776e4e0b2a6aa92b321f",
+      "originalPixelsKept": 71293,
+      "changedOutsideAperture": 0,
+      "changedInsideAperture": 20867,
+      "uniformResizeAspectDifference": 0.00016809547823171123,
+      "artFit": {
+        "scale": 1.14,
+        "x": 143,
+        "y": 153
+      }
+    },
+    {
+      "id": "03-zvonice-zahrada",
+      "width": 256,
+      "height": 384,
+      "input": "inputs/03-zvonice-zahrada.png",
+      "raw": "raw/03-zvonice-zahrada-clean.png",
+      "selected": "selected/03-zvonice-zahrada.png",
+      "selectedSha256": "378c11c05b92f6c08cd571d5f2b38f3c815a7fc50c359048ab48c7dc3ba13162",
+      "layerSha256": "d45bed37eba8dd86a998d1098b87c8dc4db2d444138e7756a3e7110c75bf4149",
+      "originalPixelsKept": 87573,
+      "changedOutsideAperture": 0,
+      "changedInsideAperture": 10730,
+      "uniformResizeAspectDifference": 0,
+      "artFit": {
+        "scale": 1,
+        "x": 128,
+        "y": 192
+      }
+    },
+    {
+      "id": "04-zvonice-kanal",
+      "width": 256,
+      "height": 320,
+      "input": "inputs/04-zvonice-kanal.png",
+      "raw": "raw/04-zvonice-kanal.png",
+      "selected": "selected/04-zvonice-kanal.png",
+      "selectedSha256": "5fd8149b68d5de75ef8a2e56d5cf8b1e2a3f30e8850faeb3997d536d96af5fd5",
+      "layerSha256": "a3f200878efe459bc469464dcc2db7a98a2f385b1611c1852083ad14e01a4304",
+      "originalPixelsKept": 63542,
+      "changedOutsideAperture": 0,
+      "changedInsideAperture": 18375,
+      "uniformResizeAspectDifference": 0.0003566333808844302,
+      "artFit": {
+        "scale": 1.07,
+        "x": 109,
+        "y": 184
+      }
+    },
+    {
+      "id": "05-zvonice-hlubiny",
+      "width": 192,
+      "height": 256,
+      "input": "inputs/05-zvonice-hlubiny.png",
+      "raw": "raw/05-zvonice-hlubiny.png",
+      "selected": "selected/05-zvonice-hlubiny.png",
+      "selectedSha256": "63d7b42cc0275dec2299eaa35ad67cc5a9fa63b449bcbb16ce72862b17e3e28f",
+      "layerSha256": "d57b5ad29b7c886ae1819cecd1d36cd04dffaf0d0b2a794257c188ee73d3c114",
+      "originalPixelsKept": 44137,
+      "changedOutsideAperture": 0,
+      "changedInsideAperture": 5015,
+      "uniformResizeAspectDifference": 0,
+      "artFit": {
+        "scale": 1,
+        "x": 96,
+        "y": 128
+      }
+    },
+    {
+      "id": "06-zahrada-vrak",
+      "width": 256,
+      "height": 320,
+      "input": "inputs/06-zahrada-vrak.png",
+      "raw": "raw/06-zahrada-vrak.png",
+      "selected": "selected/06-zahrada-vrak.png",
+      "selectedSha256": "e313726c239065519778d348af24b55811aad360f5d85d16c5a578b687990bc5",
+      "layerSha256": "d72c448b61cb4d33ada30843aa878b43f9cacb1bc5a76308b9408f20bab2e55c",
+      "originalPixelsKept": 65844,
+      "changedOutsideAperture": 0,
+      "changedInsideAperture": 16075,
+      "uniformResizeAspectDifference": 0.0003566333808844302,
+      "artFit": {
+        "scale": 1.06,
+        "x": 140,
+        "y": 183
+      }
+    },
+    {
+      "id": "07-zahrada-svatyne",
+      "width": 192,
+      "height": 240,
+      "input": "inputs/07-zahrada-svatyne.png",
+      "raw": "raw/07-zahrada-svatyne.png",
+      "selected": "selected/07-zahrada-svatyne.png",
+      "selectedSha256": "d92aca6de68e67ce17a64df8ccc177680fc3623c50bc8299ea828d5c4421d20b",
+      "layerSha256": "fbd1a56f898b65b7b658a5aede6a407d7dbe74af92edcec5616dc8708c32fe95",
+      "originalPixelsKept": 41031,
+      "changedOutsideAperture": 0,
+      "changedInsideAperture": 5049,
+      "uniformResizeAspectDifference": 0.0003566333808844302,
+      "artFit": {
+        "scale": 1,
+        "x": 96,
+        "y": 120
+      }
+    },
+    {
+      "id": "08-kanal-vrak",
+      "width": 256,
+      "height": 320,
+      "input": "inputs/08-kanal-vrak.png",
+      "raw": "raw/08-kanal-vrak.png",
+      "selected": "selected/08-kanal-vrak.png",
+      "selectedSha256": "33b48aa821aab312517350fe1ede5097f32f669ec97e95038d4160e02f649bb7",
+      "layerSha256": "a1fbd117e948640d9548664cd54ca3d30f65d94cbc578b9a49bd4461af261625",
+      "originalPixelsKept": 64598,
+      "changedOutsideAperture": 0,
+      "changedInsideAperture": 17315,
+      "uniformResizeAspectDifference": 0.0003566333808844302,
+      "artFit": {
+        "scale": 1.06,
+        "x": 124,
+        "y": 170
+      }
+    },
+    {
+      "id": "09-kanal-komora",
+      "width": 224,
+      "height": 256,
+      "input": "inputs/09-kanal-komora.png",
+      "raw": "raw/09-kanal-komora.png",
+      "selected": "selected/09-kanal-komora.png",
+      "selectedSha256": "e95ca3c287b2a88a6ee035bf424bfcfcbdcf59344fb04c64584e27ada2c42f6e",
+      "layerSha256": "f287ec95683b05f07f0ad8a15fee64679db0dc1a9534e1a156d4259a5c902a85",
+      "originalPixelsKept": 48893,
+      "changedOutsideAperture": 0,
+      "changedInsideAperture": 8451,
+      "uniformResizeAspectDifference": 0.0003195909236177741,
+      "artFit": {
+        "scale": 1.1,
+        "x": 104,
+        "y": 135
+      }
+    },
+    {
+      "id": "10-svatyne-navrat",
+      "width": 208,
+      "height": 320,
+      "input": "inputs/10-svatyne-navrat.png",
+      "raw": "raw/10-svatyne-navrat.png",
+      "selected": "selected/10-svatyne-navrat.png",
+      "selectedSha256": "e9fd84d98b9c0a9708f27980dd5d33851a8d1905ae1f8622cc4a85bea7483501",
+      "layerSha256": "13dbb068c599f1e82e7ea10a9452001e4d6c80f8fb29cbb56fc689d69e5e3f69",
+      "originalPixelsKept": 54025,
+      "changedOutsideAperture": 0,
+      "changedInsideAperture": 12520,
+      "uniformResizeAspectDifference": 0.0002473410833538914,
+      "artFit": {
+        "scale": 1,
+        "x": 104,
+        "y": 160
+      }
+    },
+    {
+      "id": "11-komora-navrat",
+      "width": 240,
+      "height": 320,
+      "input": "inputs/11-komora-navrat.png",
+      "raw": "raw/11-komora-navrat.png",
+      "selected": "selected/11-komora-navrat.png",
+      "selectedSha256": "693fb1f8aaef2826a60552bee1f1848d3c21ba819b9c0cf471ab756ee894ebaa",
+      "layerSha256": "8f788c48d1e16c8ef348ec57e786f65485b987fdc7f6b3c00253af8586d0bbd3",
+      "originalPixelsKept": 65203,
+      "changedOutsideAperture": 0,
+      "changedInsideAperture": 11579,
+      "uniformResizeAspectDifference": 0,
+      "artFit": {
+        "scale": 1,
+        "x": 120,
+        "y": 160
+      }
+    },
+    {
+      "id": "12-hlubiny-srdce",
+      "width": 368,
+      "height": 464,
+      "input": "inputs/12-hlubiny-srdce.png",
+      "raw": "raw/12-hlubiny-srdce.png",
+      "selected": "selected/12-hlubiny-srdce.png",
+      "selectedSha256": "ed34baf90192dcfff58132dd787cf740cd40b238c1664e20373b8aac1d694c52",
+      "layerSha256": "a6fc61059367c7bc05497dcc1366ef88af7961548e98fe057bde673f45402a74",
+      "originalPixelsKept": 127497,
+      "changedOutsideAperture": 0,
+      "changedInsideAperture": 43233,
+      "uniformResizeAspectDifference": 0.00027791501976270894,
+      "artFit": {
+        "scale": 1,
+        "x": 184,
+        "y": 232
+      }
+    }
+  ]
+}

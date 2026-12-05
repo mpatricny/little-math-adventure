@@ -1,0 +1,551 @@
+{
+  "datum": "2026-11-30",
+  "verze": 4,
+  "stav": "schváleno autorem k implementaci",
+  "platno": [
+    1280,
+    720
+  ],
+  "navrhy": [
+    {
+      "soubor": "stavy/mec-1.webp",
+      "vahaUloh": [
+        1,
+        2
+      ],
+      "zdroje": [
+        "player",
+        "sword"
+      ],
+      "odpovedi": [
+        true
+      ],
+      "zarezy": [
+        "ok",
+        "current"
+      ],
+      "vysledek": null,
+      "prvky": [
+        {
+          "typ": "rukavice",
+          "x": 553,
+          "y": 123
+        },
+        {
+          "typ": "zářez hrdiny",
+          "x": 613,
+          "y": 123
+        },
+        {
+          "typ": "meč",
+          "x": 672,
+          "y": 123
+        },
+        {
+          "typ": "zářez meče",
+          "x": 724,
+          "y": 123
+        }
+      ],
+      "indexOtazky": 1,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640.5,
+      "osaY": 123,
+      "sha256": "0af99dda4b03e6c0688fb22fb1938ae59f266654cbbe968a67c26d5485a6fdd6"
+    },
+    {
+      "soubor": "stavy/mec-2.webp",
+      "vahaUloh": [
+        1,
+        1,
+        2
+      ],
+      "zdroje": [
+        "player",
+        "player",
+        "sword"
+      ],
+      "odpovedi": [
+        true,
+        true
+      ],
+      "zarezy": [
+        "ok",
+        "ok",
+        "current"
+      ],
+      "vysledek": null,
+      "prvky": [
+        {
+          "typ": "rukavice",
+          "x": 524,
+          "y": 123
+        },
+        {
+          "typ": "zářez hrdiny",
+          "x": 584,
+          "y": 123
+        },
+        {
+          "typ": "zářez hrdiny",
+          "x": 642,
+          "y": 123
+        },
+        {
+          "typ": "meč",
+          "x": 701,
+          "y": 123
+        },
+        {
+          "typ": "zářez meče",
+          "x": 753,
+          "y": 123
+        }
+      ],
+      "indexOtazky": 2,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640.5,
+      "osaY": 123,
+      "sha256": "0ef3064b4dd493f1b3140dc74d7604237b76d72f6e76b35cba593477aac278de"
+    },
+    {
+      "soubor": "stavy/mec-3.webp",
+      "vahaUloh": [
+        1,
+        1,
+        1,
+        2
+      ],
+      "zdroje": [
+        "player",
+        "player",
+        "player",
+        "sword"
+      ],
+      "odpovedi": [
+        true,
+        true,
+        true
+      ],
+      "zarezy": [
+        "ok",
+        "ok",
+        "ok",
+        "current"
+      ],
+      "vysledek": null,
+      "prvky": [
+        {
+          "typ": "rukavice",
+          "x": 495,
+          "y": 123
+        },
+        {
+          "typ": "zářez hrdiny",
+          "x": 555,
+          "y": 123
+        },
+        {
+          "typ": "zářez hrdiny",
+          "x": 613,
+          "y": 123
+        },
+        {
+          "typ": "zářez hrdiny",
+          "x": 671,
+          "y": 123
+        },
+        {
+          "typ": "meč",
+          "x": 730,
+          "y": 123
+        },
+        {
+          "typ": "zářez meče",
+          "x": 782,
+          "y": 123
+        }
+      ],
+      "indexOtazky": 3,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640.5,
+      "osaY": 123,
+      "sha256": "79c576062d052f3e6a2e6452e8bca2a4d0ab6a1dde4a5f5fbaabd2a66ca85445"
+    },
+    {
+      "soubor": "stavy/mec-bezny.webp",
+      "vahaUloh": [
+        1,
+        1,
+        1,
+        2
+      ],
+      "zdroje": [
+        "player",
+        "player",
+        "player",
+        "sword"
+      ],
+      "odpovedi": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "zarezy": [
+        "ok",
+        "ok",
+        "ok",
+        "ok"
+      ],
+      "vysledek": 5,
+      "prvky": [
+        {
+          "typ": "rukavice",
+          "x": 466,
+          "y": 123
+        },
+        {
+          "typ": "zářez hrdiny",
+          "x": 526,
+          "y": 123
+        },
+        {
+          "typ": "zářez hrdiny",
+          "x": 584,
+          "y": 123
+        },
+        {
+          "typ": "zářez hrdiny",
+          "x": 642,
+          "y": 123
+        },
+        {
+          "typ": "meč",
+          "x": 701,
+          "y": 123
+        },
+        {
+          "typ": "zářez meče",
+          "x": 753,
+          "y": 123
+        },
+        {
+          "typ": "součet",
+          "x": 814,
+          "y": 123
+        }
+      ],
+      "indexOtazky": 3,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640.5,
+      "osaY": 123,
+      "sha256": "3ffe029611977c2f771a57ae8503573409e87a9d3c1469a0c804bef99371d0d1"
+    },
+    {
+      "soubor": "stavy/mec-bonus.webp",
+      "vahaUloh": [
+        1,
+        1,
+        1,
+        2
+      ],
+      "zdroje": [
+        "player",
+        "player",
+        "player",
+        "sword"
+      ],
+      "odpovedi": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "zarezy": [
+        "ok",
+        "ok",
+        "ok",
+        "quick"
+      ],
+      "vysledek": 6,
+      "prvky": [
+        {
+          "typ": "rukavice",
+          "x": 466,
+          "y": 123
+        },
+        {
+          "typ": "zářez hrdiny",
+          "x": 526,
+          "y": 123
+        },
+        {
+          "typ": "zářez hrdiny",
+          "x": 584,
+          "y": 123
+        },
+        {
+          "typ": "zářez hrdiny",
+          "x": 642,
+          "y": 123
+        },
+        {
+          "typ": "meč",
+          "x": 701,
+          "y": 123
+        },
+        {
+          "typ": "zářez meče",
+          "x": 753,
+          "y": 123
+        },
+        {
+          "typ": "součet",
+          "x": 814,
+          "y": 123
+        }
+      ],
+      "indexOtazky": 3,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640.5,
+      "osaY": 123,
+      "sha256": "c242f892f216f6ab3322b950f7c4c3ddd64ddeb1fa867d125abc2747da1bb182"
+    },
+    {
+      "soubor": "stavy/mec-zacatek.webp",
+      "vahaUloh": [
+        1,
+        1,
+        1,
+        2
+      ],
+      "zdroje": [
+        "player",
+        "player",
+        "player",
+        "sword"
+      ],
+      "odpovedi": [],
+      "zarezy": [
+        "current",
+        "empty",
+        "empty",
+        "empty"
+      ],
+      "vysledek": null,
+      "prvky": [
+        {
+          "typ": "rukavice",
+          "x": 495,
+          "y": 123
+        },
+        {
+          "typ": "zářez hrdiny",
+          "x": 555,
+          "y": 123
+        },
+        {
+          "typ": "zářez hrdiny",
+          "x": 613,
+          "y": 123
+        },
+        {
+          "typ": "zářez hrdiny",
+          "x": 671,
+          "y": 123
+        },
+        {
+          "typ": "meč",
+          "x": 730,
+          "y": 123
+        },
+        {
+          "typ": "zářez meče",
+          "x": 782,
+          "y": 123
+        }
+      ],
+      "indexOtazky": 0,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640.5,
+      "osaY": 123,
+      "sha256": "64da70b13cb2b0d2d77406a8dfa75b40fcc8ec6582bd3f1bb8ba2be45cc9f012"
+    },
+    {
+      "soubor": "stavy/tah-s-chybou.webp",
+      "vahaUloh": [
+        1,
+        1,
+        1,
+        2
+      ],
+      "zdroje": [
+        "player",
+        "player",
+        "player",
+        "sword"
+      ],
+      "odpovedi": [
+        true,
+        false
+      ],
+      "zarezy": [
+        "quick",
+        "miss",
+        "current",
+        "empty"
+      ],
+      "vysledek": null,
+      "prvky": [
+        {
+          "typ": "rukavice",
+          "x": 495,
+          "y": 123
+        },
+        {
+          "typ": "zářez hrdiny",
+          "x": 555,
+          "y": 123
+        },
+        {
+          "typ": "zářez hrdiny",
+          "x": 613,
+          "y": 123
+        },
+        {
+          "typ": "zářez hrdiny",
+          "x": 671,
+          "y": 123
+        },
+        {
+          "typ": "meč",
+          "x": 730,
+          "y": 123
+        },
+        {
+          "typ": "zářez meče",
+          "x": 782,
+          "y": 123
+        }
+      ],
+      "indexOtazky": 2,
+      "rendererPodkladu": "WebGL",
+      "herniPlocha": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720
+      },
+      "stredX": 640.5,
+      "osaY": 123,
+      "sha256": "d4505db1eeef87604d7a1f3b396a3d98e7faeedcf0f1be2d1a2478afb64d978c"
+    },
+    {
+      "soubor": "stavy/tablet-mec-3.webp",
+      "vahaUloh": [
+        1,
+        1,
+        1,
+        2
+      ],
+      "zdroje": [
+        "player",
+        "player",
+        "player",
+        "sword"
+      ],
+      "odpovedi": [
+        true,
+        true,
+        true
+      ],
+      "zarezy": [
+        "ok",
+        "ok",
+        "ok",
+        "current"
+      ],
+      "vysledek": null,
+      "prvky": [
+        {
+          "typ": "rukavice",
+          "x": 396,
+          "y": 194.4
+        },
+        {
+          "typ": "zářez hrdiny",
+          "x": 444,
+          "y": 194.4
+        },
+        {
+          "typ": "zářez hrdiny",
+          "x": 490.40000000000003,
+          "y": 194.4
+        },
+        {
+          "typ": "zářez hrdiny",
+          "x": 536.8000000000001,
+          "y": 194.4
+        },
+        {
+          "typ": "meč",
+          "x": 584,
+          "y": 194.4
+        },
+        {
+          "typ": "zářez meče",
+          "x": 625.6,
+          "y": 194.4
+        }
+      ],
+      "indexOtazky": 3,
+      "rendererPodkladu": "Canvas",
+      "herniPlocha": {
+        "x": 0,
+        "y": 96,
+        "width": 1024,
+        "height": 576
+      },
+      "stredX": 512.4,
+      "osaY": 194.4,
+      "sha256": "413649ce4799439c3e99b24738e19fc28077a482a039fcb566078402e380444e"
+    }
+  ]
+}

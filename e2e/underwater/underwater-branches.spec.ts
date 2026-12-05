@@ -1,6 +1,6 @@
 import type { Page } from 'playwright/test';
 import { test, expect, openSeededGame, activateCoopSession, waitForScene } from '../arena/helpers/arena-harness';
-import { tap, solveOpenChest } from './hands-on-helpers';
+import { tap, solveOpenChest, fightWithAnswers } from './hands-on-helpers';
 import rooms from '../../public/assets/data/underwater-rooms.json';
 
 const story = { hasCompletedIntro: true, hasUnlockedSilverpond: true, hasWaterBreathingScale: true };
@@ -11,11 +11,19 @@ const seedProgress = { schemaVersion: 1, active: true, introSeen: true, roomId: 
 const hero = { storyProgress: story, underwaterProgress: seedProgress, attack: 8, defense: 2, hp: 40, maxHp: 40,
     equippedWeapon: 'sword_iron', equippedShield: 'shield_iron', potions: 3 };
 
+type PuzzleScreen = 'currentPuzzle' | 'pumpPuzzle' | 'wordChest';
+
+// A wait that will never come true fails where it stands instead of running out the whole test's clock.
+test.beforeEach(async ({ page }) => { page.setDefaultTimeout(30_000); });
+
 async function ready(page: Page, roomId: string) {
     await page.waitForFunction(room => {
         const s = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene;
-        return s.scene.isActive() && s.roomId === room && s.party.length > 0 && !s.transitioning && !s.revealing && !s.ui.modal;
-    }, roomId, { timeout: 15_000 }).catch(async error => {
+        // A passage that has just become usable takes no touches until the room has shown it opening, and
+        // after an arrival through a doorway that showing starts a moment later than the arrival ends.
+        return s.scene.isActive() && s.roomId === room && s.party.length > 0 && !s.transitioning && !s.revealing && !s.ui.modal
+            && s.exits.every((exit: any) => exit.hotspot.root.getData('waterState') !== 'revealing');
+    }, roomId, { timeout: 30_000 }).catch(async error => {
         const state = await page.evaluate(() => {
             const s = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene;
             return { room: s.roomId, transitioning: s.transitioning, revealing: s.revealing,
@@ -26,10 +34,11 @@ async function ready(page: Page, roomId: string) {
     // Let Phaser refresh pointer targets after the arrival/reveal animation's final frame.
     await page.waitForTimeout(500);
 }
-async function hostTap(page: Page, id: string, puzzle = false) {
+/** Taps a named element of the room, or of the puzzle screen that is open, wherever the layout has it. */
+async function hostTap(page: Page, id: string, puzzle?: PuzzleScreen) {
     const point = await page.evaluate(({ id, puzzle }) => {
         const s = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene;
-        const h = (puzzle ? s.currentPuzzle.builder : s.builder).get(id); return { x: h.x, y: h.y };
+        const h = (puzzle ? s[puzzle].builder : s.builder).get(id); return { x: h.x, y: h.y };
     }, { id, puzzle });
     await tap(page, point.x, point.y);
 }
@@ -52,26 +61,14 @@ async function fight(page: Page, room: string, prefix: string) {
     await hostTap(page, 'guardianHost'); await waitForScene(page, 'BattleScene');
     await page.waitForTimeout(650);
     await page.screenshot({ path: `${prefix}-battle.png` });
-    let answers = 0;
-    // Real co-op combat can require 100+ answers; renderer/load timing is not a game rule.
-    const until = Date.now() + 120_000;
-    while (Date.now() < until) {
-        const state = await page.evaluate(() => {
-            const b = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
-            if (!b.scene.isActive()) return { done: true };
-            b.time.timeScale = 5; b.tweens.timeScale = 5;
-            const board = b.mathBoard, row = board.problemRows[board.currentProblemIndex];
-            if (board.getContainer().visible && row && !row.solved) {
-                board.submitChoice(row.problem.choices.indexOf(row.problem.answer)); return { answer: true };
-            }
-            if (['player_turn', 'player_b_turn'].includes(b.battleState.phase)) b.onAttackClicked();
-            return {};
-        });
-        if (state.answer) answers++;
-        if (state.done) break;
-        await page.waitForTimeout(130);
-    }
-    expect(await page.evaluate(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.getScenes(true).map((s: any) => s.scene.key)), `Combat ended after ${answers} answers`).toContain('VictoryScene');
+    // The guards are elite now and would take a hundred answers or more; the fight is real but starts
+    // with them nearly beaten, because these tests are about what a victory leads to.
+    const answers = await fightWithAnswers(page, { enemyHp: 1, speed: 5, timeout: 120_000 });
+    // The battle scene closes a moment before the victory screen is up; a lost fight never gets there.
+    await waitForScene(page, 'VictoryScene').catch(async () => {
+        const scenes = await page.evaluate(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.getScenes(true).map((s: any) => s.scene.key));
+        throw new Error(`Combat ended after ${answers} answers in ${scenes.join(', ')} instead of a victory`);
+    });
     await page.waitForTimeout(1650); await page.keyboard.press('Space'); await ready(page, room);
     expect(answers).toBeGreaterThan(5);
     return answers;
@@ -85,23 +82,23 @@ async function currentPlan(page: Page, correct: boolean) {
                 c.cards.map((___: number, d: number) => [a, b, d])))
                 .find((v: number[]) => new Set(v).size === 3 && !c.solutions.some((s: number[]) => s.every((n, i) => n === v[i]))) };
     }, correct);
-    for (const i of plan.clear) await hostTap(page, `currentStep${i}Host`, true);
-    for (const i of plan.cards) await hostTap(page, `currentCard${i}Host`, true);
-    await hostTap(page, 'iconCurrentRunHost', true);
+    for (const i of plan.clear) await hostTap(page, `currentStep${i}Host`, 'currentPuzzle');
+    for (const i of plan.cards) await hostTap(page, `currentCard${i}Host`, 'currentPuzzle');
+    await hostTap(page, 'iconCurrentRunHost', 'currentPuzzle');
 }
 async function mechanism(page: Page, room: string, prefix: string) {
     await hostTap(page, 'mechanismHost');
     if (room === garden) {
         await page.waitForFunction(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.currentPuzzle);
-        await hostTap(page, 'iconCurrentRunHost', true); // Incomplete is not an attempt.
+        await hostTap(page, 'iconCurrentRunHost', 'currentPuzzle'); // Incomplete is not an attempt.
         expect((await saves(page))[0].player.underwaterProgress.mechanismAttempts?.['garden-current']).toBeUndefined();
         await currentPlan(page, false);
         await page.screenshot({ path: `${prefix}-wrong-plan.png` });
         await page.waitForFunction(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.currentPuzzle?.phase === 'building');
         // Real hint delays are covered by underwater-interactions; this test covers branch rewards.
         await page.evaluate(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.events.emit('update', 0, 30000));
-        await hostTap(page, 'iconCurrentHintHost', true);
-        await hostTap(page, 'iconCurrentHintHost', true);
+        await hostTap(page, 'iconCurrentHintHost', 'currentPuzzle');
+        await hostTap(page, 'iconCurrentHintHost', 'currentPuzzle');
         await currentPlan(page, true);
         await page.screenshot({ path: `${prefix}-correct-plan.png` });
     } else {
@@ -113,7 +110,7 @@ async function mechanism(page: Page, room: string, prefix: string) {
         });
         for (const t of turns) for (let i = 0; i < t.count; i++) { await tap(page, t.x, t.y); await page.waitForTimeout(240); }
         await page.screenshot({ path: `${prefix}-valves.png` });
-        await tap(page, 1060, 550);
+        await hostTap(page, 'iconPumpRunHost', 'pumpPuzzle');
     }
     const id = room === garden ? 'garden-current' : 'canal-pump';
     await page.waitForFunction(id => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.progress().restoredMechanisms?.includes(id), id);
@@ -130,7 +127,8 @@ async function mechanism(page: Page, room: string, prefix: string) {
         const s = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene;
         return Boolean(s.currentPuzzle || s.pumpPuzzle);
     });
-    await tap(page, 1060, 165); // Restored mechanisms can be replayed, without repeat rewards.
+    // Restored mechanisms can be replayed, without repeat rewards.
+    await hostTap(page, 'iconCloseHost', room === garden ? 'currentPuzzle' : 'pumpPuzzle');
     if (room === canal) await hostTap(page, 'chestHost');
     await page.waitForTimeout(500);
     const now = await saves(page);
@@ -152,7 +150,7 @@ for (const first of [garden, canal]) test(`two real fights, either-order loop, a
         await hostTap(page, 'chestHost');
         await page.waitForFunction(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.wordChest);
         expect((await saves(page))[0].player.underwaterProgress.openedChests).toEqual([]);
-        await tap(page, 1060, 165);
+        await hostTap(page, 'iconCloseHost', 'wordChest');
     }
     let answers = await fight(page, first, `${prefix}-first`);
     await reloadSave(page, first); // Victory persists before the mechanism is solved.

@@ -1250,6 +1250,296 @@
       "script_status": "prepared_for_recording",
       "source_note": "User requested Czech story narration; fairy uses Lily as existing warm female voice.",
       "subtitle_sync_required": false
+    },
+    {
+      "id": "vo.mathoria.round.1",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "První kolo!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po výběru kola v Mathorii."
+    },
+    {
+      "id": "vo.mathoria.round.2",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Druhé kolo!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po výběru kola v Mathorii."
+    },
+    {
+      "id": "vo.mathoria.round.3",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Třetí kolo!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po výběru kola v Mathorii."
+    },
+    {
+      "id": "vo.mathoria.round.4",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Čtvrté kolo!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po výběru kola v Mathorii."
+    },
+    {
+      "id": "vo.mathoria.round.5",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Páté kolo!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po výběru kola v Mathorii."
+    },
+    {
+      "id": "vo.mathoria.foe.slime",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Čeká tě zelený sliz.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po ohlášení kola podle zobrazených soupeřů."
+    },
+    {
+      "id": "vo.mathoria.foe.demon",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Čeká tě fialový démon.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po ohlášení kola podle zobrazených soupeřů."
+    },
+    {
+      "id": "vo.mathoria.foe.beast",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Čeká tě růžová bestie.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po ohlášení kola podle zobrazených soupeřů."
+    },
+    {
+      "id": "vo.mathoria.foe.leaf",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Čeká tě listový tvor.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po ohlášení kola podle zobrazených soupeřů."
+    },
+    {
+      "id": "vo.mathoria.foe.slimes",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Čekají tě dva zelení slizové.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po ohlášení kola podle zobrazených soupeřů."
+    },
+    {
+      "id": "vo.mathoria.foe.demons",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Čekají tě dva fialoví démoni.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po ohlášení kola podle zobrazených soupeřů."
+    },
+    {
+      "id": "vo.mathoria.foe.mixed",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Na řadě jsou zelený sliz a fialový démon.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po ohlášení kola podle zobrazených soupeřů."
+    },
+    {
+      "id": "vo.mathoria.foe.one",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Čeká tě jeden soupeř.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po ohlášení kola podle zobrazených soupeřů."
+    },
+    {
+      "id": "vo.mathoria.foe.two",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Čekají tě dva soupeři.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po ohlášení kola podle zobrazených soupeřů."
+    },
+    {
+      "id": "vo.mathoria.foe.three",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Čekají tě tři soupeři.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "ArenaScene po ohlášení kola podle zobrazených soupeřů."
+    },
+    {
+      "id": "vo.mathoria.reward.coins",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Máš odměnu v měďácích!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene po znělce při zobrazení udělené odměny."
+    },
+    {
+      "id": "vo.mathoria.reward.mana",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Získáváš manu!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene po znělce při zobrazení udělené odměny."
+    },
+    {
+      "id": "vo.mathoria.reward.crystals",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Čeká tě krystalová odměna!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene po znělce při zobrazení udělené odměny."
+    },
+    {
+      "id": "vo.mathoria.reward.coins-mana",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Získáváš měďáky a manu!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene po znělce při zobrazení udělené odměny."
+    },
+    {
+      "id": "vo.mathoria.reward.coins-crystals",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Máš měďáky a krystalovou odměnu!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene po znělce při zobrazení udělené odměny."
+    },
+    {
+      "id": "vo.mathoria.reward.mana-crystals",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Získáváš manu a krystalovou odměnu!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene po znělce při zobrazení udělené odměny."
+    },
+    {
+      "id": "vo.mathoria.reward.coins-mana-crystals",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Máš měďáky, manu i krystaly!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene po znělce při zobrazení udělené odměny."
+    },
+    {
+      "id": "vo.mathoria.progress.practice",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Dnes jsme trénovali počítání.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene podle doloženého pokroku právě zobrazeného hráče."
+    },
+    {
+      "id": "vo.mathoria.progress.faster",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Počítání ti jde rychleji!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene podle doloženého pokroku právě zobrazeného hráče."
+    },
+    {
+      "id": "vo.mathoria.progress.near",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Počítání ti jde rychleji! K další komnatě už zbývá kousek.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene podle doloženého pokroku právě zobrazeného hráče."
+    },
+    {
+      "id": "vo.mathoria.progress.exam",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "V cechu na tebe čeká zkouška.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene podle doloženého pokroku právě zobrazeného hráče."
+    },
+    {
+      "id": "vo.mathoria.progress.rescue",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "V katakombách čeká liška. Pojď ji zachránit!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene podle doloženého pokroku právě zobrazeného hráče."
+    },
+    {
+      "id": "vo.mathoria.progress.fox",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Tvoje liška může zesílit. Pojď do katakomb!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene podle doloženého pokroku právě zobrazeného hráče."
+    },
+    {
+      "id": "vo.mathoria.progress.rune",
+      "kind": "voice",
+      "phase": "mathoria",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "V katakombách můžeš získat runu pro lišku.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "VictoryScene podle doloženého pokroku právě zobrazeného hráče."
     }
   ],
   "casting": {

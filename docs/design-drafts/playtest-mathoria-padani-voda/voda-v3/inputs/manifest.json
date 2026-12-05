@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-02",
+  "inputType": "real runtime screenshots with explicit all-closed visual fixture",
+  "inputs": [
+    {
+      "room": "depth",
+      "file": "inputs/10-sp_depth_gate.png",
+      "source": "artifacts/underwater-waymarks-v2/all-closed-2026-12-02/10-sp_depth_gate.png",
+      "sha256": "bb4ab1b2d86465dd88bf325a0a05a6c47d3a98bbd56000e9a80d593811cdcefc"
+    },
+    {
+      "room": "bell",
+      "file": "inputs/04-sp_bell_hub.png",
+      "source": "artifacts/underwater-waymarks-v2/all-closed-2026-12-02/04-sp_bell_hub.png",
+      "sha256": "f45325c35c75530814ba3588d30cc4bf721643fc26dc4968f9e2652ace9754c9"
+    },
+    {
+      "room": "shallows",
+      "file": "inputs/03-sp_shallows.png",
+      "source": "artifacts/underwater-waymarks-v2/all-closed-2026-12-02/03-sp_shallows.png",
+      "sha256": "c72ea49712d1699c7d9ac222c2fd1d4bc3f1f6e182f443460161d73608646fba"
+    },
+    {
+      "room": "chamber",
+      "file": "inputs/08-sp_current_chamber.png",
+      "source": "artifacts/underwater-waymarks-v2/all-closed-2026-12-02/08-sp_current_chamber.png",
+      "sha256": "ad58d540f2f102c4e9382bef8b7bd17ce3016f11ef1be58994f65ad1be413a1b"
+    },
+    {
+      "room": "garden",
+      "file": "inputs/05-sp_reed_garden.png",
+      "source": "artifacts/underwater-waymarks-v2/all-closed-2026-12-02/05-sp_reed_garden.png",
+      "sha256": "d02a9030617a2fbb61e022079dbf3bf804407258e632d73765f4d4e5d240689d"
+    },
+    {
+      "room": "canal",
+      "file": "inputs/06-sp_sunken_canal.png",
+      "source": "artifacts/underwater-waymarks-v2/all-closed-2026-12-02/06-sp_sunken_canal.png",
+      "sha256": "b1292afdae0127a86abe0ae5f836ced0a2197cd31567d10789995a1098054c33"
+    },
+    {
+      "room": "shrine",
+      "file": "inputs/07-sp_shell_shrine.png",
+      "source": "artifacts/underwater-waymarks-v2/all-closed-2026-12-02/07-sp_shell_shrine.png",
+      "sha256": "12f32f6b1612f6ad67a7a73b11441e5f94e2fde94529cb07ab28b5cfd84bec47"
+    }
+  ]
+}

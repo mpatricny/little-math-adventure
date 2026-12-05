@@ -13,7 +13,7 @@ async function answer(page: Page, id: 'A' | 'B', correct = true) {
     await page.evaluate(({ id, correct }) => {
         const scene = (window as any).__LITTLE_MATH_GAME__.scene.keys.ManaCollectionScene;
         const lane = scene[`lane${id}`];
-        lane.fallingTween?.pause();
+        lane.stopRowTimer();
         lane.problemText.y = lane.answerSlots.find((slot: any) => slot.isCorrect === correct).y;
         lane.resolveButton.emit('pointerdown');
         lane.resolveButton.emit('pointerdown'); // One physical answer must count once.
@@ -33,6 +33,10 @@ for (const renderer of ['canvas', 'webgl']) {
                 if (coop) { state.loadSlot(1); state.getPlayer().name = 'Matěj'; state.getPlayer().mana = 11; state.save(); state.loadSlot(0); }
             }, coop);
             if (coop) await activateCoopSession(page);
+            // What each save slot holds before the game. A solo game may find an untouched second slot there.
+            const manaBefore = await page.evaluate(() => [0, 1].map(slot => JSON.parse(localStorage.getItem(`littleMathAdventure_slot_${slot}`) || 'null')?.player.mana ?? null));
+            expect(manaBefore[0]).toBe(7);
+            if (coop) expect(manaBefore[1]).toBe(11);
             await page.evaluate(() => {
                 const g = (window as any).__LITTLE_MATH_GAME__;
                 g.scene.getScenes(true).at(-1).scene.start('ManaCollectionScene');
@@ -44,12 +48,13 @@ for (const renderer of ['canvas', 'webgl']) {
             await page.evaluate(() => {
                 const s = (window as any).__LITTLE_MATH_GAME__.scene.keys.ManaCollectionScene;
                 s.startGame();
-                for (const lane of [s.laneA, s.laneB]) lane?.fallingTween?.pause();
-                // Freeze newly generated falling problems, while retaining the real
-                // resolve handlers, score updates, feedback timers and persistence.
+                for (const lane of [s.laneA, s.laneB]) lane?.stopRowTimer();
+                // Hold every problem on its first floor (a lane left alone would otherwise let its
+                // problems run out and lose lives), while retaining the real resolve handlers,
+                // score updates, feedback timers and persistence.
                 for (const lane of [s.laneA, s.laneB].filter(Boolean)) {
                     const next = lane.nextProblem.bind(lane);
-                    lane.nextProblem = () => { next(); lane.fallingTween?.pause(); };
+                    lane.nextProblem = () => { next(); lane.stopRowTimer(); };
                 }
             });
             expect(await page.evaluate(() => {
@@ -117,7 +122,7 @@ for (const renderer of ['canvas', 'webgl']) {
                 expect(results.labels.manaResultBManaValueHost).toBe('+6');
             }
             expect(results.resolutions).toBe(true); expect(results.boundsFit).toBe(true);
-            expect(results.mana).toEqual([13, coop ? 17 : null]);
+            expect(results.mana).toEqual([manaBefore[0] + 6, coop ? manaBefore[1] + 6 : manaBefore[1]]);
             expect(results.effectCount).toBe(0);
             expect(results.cardsFit).toBe(true); expect(results.oldFinishedVisible).toBe(false);
             expect(results.icons.every(([, h, uniform]: any) => h >= 100 && uniform)).toBe(true);

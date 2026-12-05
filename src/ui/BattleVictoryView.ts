@@ -1,3 +1,5 @@
+import { victoryReceipt, rewardSummary } from '../systems/MathoriaFeedback';
+import { highlightRewardIcons } from './MathoriaResultCues';
 import Phaser from 'phaser';
 import type { VictoryData, VictoryLoot } from '../scenes/VictoryScene';
 import { actorPortraitKey } from '../loading/actor-portraits';
@@ -24,15 +26,11 @@ export class BattleVictoryView {
 
     constructor(private scene: Phaser.Scene, private builder: SceneBuilder, private data: VictoryData,
         private destination: VictoryDestination, private owner: number, selectOwner: (index: number) => void) {
-        this.loot = data.personalLoot?.[owner] ?? data;
-        // Older co-op receipts only identify the owners of the coins.
-        // Present their combined haul once when the other awards cannot be attributed.
-        this.shared = !!data.coopMode && !data.personalLoot;
-        const coinA = data.goldRewardA ?? data.goldReward, coinB = data.goldRewardB ?? data.goldReward;
-        this.coins = this.shared ? coinA + coinB : owner ? coinB : coinA;
-        const practice = data.coopMode ? [data.practiceRewardA, data.practiceRewardB] : [data.practiceReward];
-        const shown = this.shared ? practice : [practice[owner]];
-        this.mana = shown.reduce((sum, reward) => sum + (reward?.mana ?? 0), this.loot.arenaMana ?? 0);
+        const receipt = victoryReceipt(data, owner);
+        this.loot = receipt.loot;
+        this.shared = receipt.shared;
+        this.coins = receipt.coins;
+        this.mana = receipt.mana;
         this.hero = this.portrait(owner);
         const body = victoryHost(builder, 'practiceVictoryBody');
         this.content = scene.add.container(body.x, body.y).setDepth(body.depth).setName('battleVictoryResult').setData('owner', owner);
@@ -49,10 +47,10 @@ export class BattleVictoryView {
     destroy(): void { this.content.destroy(); }
 
     remoteSummary(): string {
-        const owner = this.shared ? '①②  ' : this.data.coopMode ? (this.owner ? '②  ' : '①  ') : '';
-        const gems = (this.loot.crystalDrops ?? []).map(crystal => '💎 ' + crystal.value);
-        return owner + ['🪙 +' + this.coins, ...(this.mana ? ['⚡ +' + this.mana] : []), ...gems].join('   ');
+        return rewardSummary(this.data, this.owner, this.shared);
     }
+
+    highlightRewards(): void { highlightRewardIcons(this.scene, this.content); }
 
     private host(id: string) { return victoryHost(this.builder, 'battleVictory' + id); }
 
@@ -168,7 +166,7 @@ export class BattleVictoryView {
         group.removeAll(true);
         const h = this.host('Rewards'), r = h.regions;
         const prizes: Prize[] = [];
-        if (this.coins > 0) prizes.push({ key: 'practice-victory-coin', value: '+' + this.coins, color: gold });
+        if (this.coins > 0) prizes.push({ key: 'shop-coins-sheet', frame: 1, value: '+' + this.coins, color: gold });
         if (this.mana) prizes.push({ key: 'mana-icon', value: '+' + this.mana, color: '#a9edff' });
         for (const crystal of this.loot.crystalDrops ?? []) {
             prizes.push({ key: 'gemstone-icons', frame: crystal.tier === 'prism' ? 5 : crystal.tier === 'fragment' ? 3 : 1,
@@ -191,7 +189,8 @@ export class BattleVictoryView {
         entries.forEach((item, i) => {
             const width = unit * weights[i], x = left + width / 2;
             left += width;
-            this.art(item.key, { ...r.picture, x, width: Math.min(width, r.picture.width) }, group, item.frame);
+            this.art(item.key, { ...r.picture, x, width: Math.min(width, r.picture.width) }, group, item.frame)
+                .setData('rewardKind', item.caption ? undefined : item.key);
             if (item.caption) this.label('↓', { ...r.picture, x: x + width * .28, width: width * .4 }, 28, group, gold, false);
             const size = item.caption ? 19 : item.key === 'gemstone-icons' ? 34 : 43;
             this.label(item.value, { ...r.value, x, width }, size, group, item.color, !!item.caption);

@@ -1,3 +1,5 @@
+import { rewardSummary } from '../systems/MathoriaFeedback';
+import { highlightRewardIcons } from './MathoriaResultCues';
 import Phaser from 'phaser';
 import type { VictoryData } from '../scenes/VictoryScene';
 import { CoopSessionManager } from '../systems/CoopSessionManager';
@@ -53,10 +55,11 @@ export class PracticeVictoryView {
 
     remoteSummary(): string {
         const reward = this.reward;
-        const owner = this.data.coopMode ? (this.ownerIndex ? '②  ' : '①  ') : '';
-        return owner + '⏱ ' + time(reward.journey.before?.medianMs) + ' → ' + time(reward.journey.after.medianMs)
-            + '    ⚡ ' + (reward.mana ? '+' + reward.mana : '0');
+        return rewardSummary(this.data, this.ownerIndex, false) + '   ⏱ ' + time(reward.journey.before?.medianMs)
+            + ' → ' + time(reward.journey.after.medianMs);
     }
+
+    highlightRewards(): void { highlightRewardIcons(this.scene, this.content); }
 
     private host(id: string) {
         return victoryHost(this.builder, 'practiceVictory' + id);
@@ -112,7 +115,7 @@ export class PracticeVictoryView {
         const h = this.host('Coins');
         const coins = this.scene.add.container(h.x, h.y).setDepth(h.depth);
         this.content.add(coins);
-        this.art(coins, 'practice-victory-coin', h.regions.icon);
+        this.art(coins, 'shop-coins-sheet', h.regions.icon, 1).setData('rewardKind', 'coins');
         const gold = (index ? this.data.goldRewardB : this.data.goldRewardA) ?? this.data.goldReward;
         this.label(coins, 'victoryCoin' + index, '+' + gold, h.regions.value, 44);
         const loot = this.scene.add.container().setName('practiceVictoryLoot').setDepth(this.host('Loot1').depth);
@@ -146,7 +149,8 @@ export class PracticeVictoryView {
             const h = this.host('Loot' + (i + 1)), r = h.regions;
             const group = this.scene.add.container(h.x, h.y).setDepth(h.depth);
             row.add(group);
-            this.art(group, item.key, item.value ? r.icon : { ...r.icon, x: 0 }, item.frame);
+            this.art(group, item.key, item.value ? r.icon : { ...r.icon, x: 0 }, item.frame)
+                .setData('rewardKind', item.value && item.value !== '↓' ? item.key : undefined);
             if (item.value) this.label(group, 'practiceLootValue' + i, item.value, r.value, 26);
             this.label(group, 'practiceLootCaption' + i, item.caption, r.caption, 17, '#e8d6ac', true);
         });
@@ -182,7 +186,7 @@ export class PracticeVictoryView {
         const m = this.host('Mana'), owner = this.data.coopMode ? index ? 'B' : 'A' : 'Solo';
         const mana = this.scene.add.container(m.x, m.y).setDepth(m.depth);
         this.content.add(mana);
-        this.art(mana, 'mana-icon', m.regions.icon).setAlpha(reward.mana ? 1 : .52);
+        this.art(mana, 'mana-icon', m.regions.icon).setAlpha(reward.mana ? 1 : .52).setData('rewardKind', reward.mana ? 'mana' : undefined);
         this.label(mana, 'victoryMana' + owner + 'ValueHost', reward.mana ? '+' + reward.mana : '0', m.regions.value, 39, '#aeeaff');
         this.label(mana, 'practiceManaTitle', 'Bonus tempa', m.regions.heading, 19, '#c3e4eb', true);
         if (reward.mana && reward.improvement !== null) {

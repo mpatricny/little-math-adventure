@@ -15,13 +15,15 @@ describe('authored victory layout', () => {
     it('fits the creature, rewards, route and controls within the common frame', () => {
         const frame = box('practiceVictoryFrame');
         const safe = frame.data!.safeContentInset!;
-        for (const host of elements.filter(e => e.id.startsWith('battleVictory'))) {
+        for (const host of elements.filter(e => e.id.startsWith('battleVictory') || e.id === 'mathoriaProgressHost')) {
             expect(host.x - host.width / 2, host.id).toBeGreaterThanOrEqual(frame.x - frame.width / 2 + safe.left);
             expect(host.x + host.width / 2, host.id).toBeLessThanOrEqual(frame.x + frame.width / 2 - safe.right);
             expect(host.y - host.height / 2, host.id).toBeGreaterThanOrEqual(frame.y - frame.height / 2 + safe.top);
             expect(host.y + host.height / 2, host.id).toBeLessThanOrEqual(frame.y + frame.height / 2 - safe.bottom);
         }
         for (const row of [
+            ['mathoriaProgressHost', 'practiceVictoryTitle', 'practiceVictoryMana'],
+            ['mathoriaProgressHost', 'battleVictoryRewardTitle', 'battleVictoryOwnerA', 'battleVictoryOwnerB'],
             ['battleVictoryCreature', 'battleVictoryRewards'],
             ['battleVictoryRewardTitle', 'battleVictoryOwnerA', 'battleVictoryOwnerB'],
             ['battleVictoryRewards', 'battleVictoryRoute', 'practiceVictoryContinue'],

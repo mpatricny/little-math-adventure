@@ -6,6 +6,8 @@ export interface MathBoardFeedbackCheckpoint {
     choiceIndex: number;
     correct: boolean;
     speedCharges: number;
+    /** Useful damage awarded by this answer; older saves stored charges only. */
+    speedDamage?: number;
     blocked: number;
     quickBlock: boolean;
 }
@@ -57,6 +59,7 @@ export function validMathBoardCheckpoint(value: MathBoardCheckpoint): boolean {
         && feedback.correct === value.results[index] && Number.isInteger(feedback.choiceIndex)
         && feedback.choiceIndex >= 0 && feedback.choiceIndex < value.problems[index].choices.length
         && Number.isFinite(feedback.speedCharges) && feedback.speedCharges >= 0
+        && (feedback.speedDamage === undefined || (Number.isFinite(feedback.speedDamage) && feedback.speedDamage >= 0))
         && Number.isFinite(feedback.blocked) && feedback.blocked >= 0 && typeof feedback.quickBlock === 'boolean')) return false;
     if (value.stage === 'feedback') return value.index < value.problems.length && value.results.length === value.index + 1;
     if (value.stage === 'complete') return value.index === value.problems.length && value.results.length === value.problems.length;

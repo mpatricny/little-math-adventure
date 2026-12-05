@@ -1,5 +1,11 @@
 # ElevenLabs — stav přípravy
 
+## Mathoria, 27. listopadu 2026
+
+Will namluvil 29 českých replik pro čísla kol, soupeře, odměny a osobní pokrok. ElevenLabs vykázal 302 kreditů ze schváleného limitu 1 508. Hra přehrává soubory WAV přímo ze svého balíku.
+
+Celkem 55,08 s řeči. Kontrola všech souborů ověřila formát PCM mono 44,1 kHz, skutečnou délku, hlasitost a přiřazení textů k herním identifikátorům. Poslechové schválení české výslovnosti zůstává otevřené. [Hlášky a technické měření](mathoria-voice-checks.json) · [Návrh a ověření ve hře](../MATHORIA_ARENA_PLAYTEST_IMPLEMENTATION.md)
+
 Doplnění 7. 11. 2026: na žádost uživatele je v dávce `story` osm nových skutečných nahrávek, 152 vykázaných kreditů a 25,73 s řeči. Zyx má pět replik hlasem Will; jezerní víla tři hlasem Lily (zvolený stávající ženský hlas). Všech osm je dekódováno a zapojeno jako místní WAV; poslech nového obsazení a výslovnosti čeká na lidské schválení. Žádné automatické placené opakování; `in_flight` je prázdné. Podrobnosti a omezení v INTEGRATION.md, story-voice-checks.json a LISTEN.md.
 
 ## Historický stav 8. 9. 2026

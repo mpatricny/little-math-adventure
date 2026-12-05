@@ -1,0 +1,393 @@
+{
+  "texture": "combat-status-numbers-v3",
+  "sizes": {
+    "22": {
+      "lineHeight": 17,
+      "baseline": 17,
+      "color": "#fff0c9",
+      "glyphs": {
+        "0": {
+          "x": 2,
+          "y": 2,
+          "width": 12,
+          "height": 17,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 12
+        },
+        "1": {
+          "x": 28,
+          "y": 2,
+          "width": 8,
+          "height": 16,
+          "xOffset": 1,
+          "yOffset": 0,
+          "advance": 12
+        },
+        "2": {
+          "x": 54,
+          "y": 2,
+          "width": 12,
+          "height": 16,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 12
+        },
+        "3": {
+          "x": 80,
+          "y": 2,
+          "width": 12,
+          "height": 17,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 12
+        },
+        "4": {
+          "x": 106,
+          "y": 2,
+          "width": 12,
+          "height": 16,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 12
+        },
+        "5": {
+          "x": 132,
+          "y": 2,
+          "width": 12,
+          "height": 17,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 12
+        },
+        "6": {
+          "x": 158,
+          "y": 2,
+          "width": 12,
+          "height": 17,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 12
+        },
+        "7": {
+          "x": 184,
+          "y": 2,
+          "width": 12,
+          "height": 16,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 12
+        },
+        "8": {
+          "x": 210,
+          "y": 2,
+          "width": 12,
+          "height": 17,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 12
+        },
+        "9": {
+          "x": 236,
+          "y": 2,
+          "width": 12,
+          "height": 17,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 12
+        }
+      }
+    },
+    "23": {
+      "lineHeight": 18,
+      "baseline": 18,
+      "color": "#873e29",
+      "glyphs": {
+        "0": {
+          "x": 2,
+          "y": 34,
+          "width": 12,
+          "height": 18,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 13
+        },
+        "1": {
+          "x": 28,
+          "y": 34,
+          "width": 8,
+          "height": 17,
+          "xOffset": 1,
+          "yOffset": 0,
+          "advance": 13
+        },
+        "2": {
+          "x": 54,
+          "y": 34,
+          "width": 12,
+          "height": 18,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 13
+        },
+        "3": {
+          "x": 80,
+          "y": 34,
+          "width": 12,
+          "height": 18,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 13
+        },
+        "4": {
+          "x": 106,
+          "y": 34,
+          "width": 13,
+          "height": 18,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 13
+        },
+        "5": {
+          "x": 132,
+          "y": 34,
+          "width": 12,
+          "height": 18,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 13
+        },
+        "6": {
+          "x": 158,
+          "y": 34,
+          "width": 12,
+          "height": 18,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 13
+        },
+        "7": {
+          "x": 184,
+          "y": 34,
+          "width": 13,
+          "height": 18,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 13
+        },
+        "8": {
+          "x": 210,
+          "y": 34,
+          "width": 12,
+          "height": 18,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 13
+        },
+        "9": {
+          "x": 236,
+          "y": 34,
+          "width": 13,
+          "height": 18,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 13
+        }
+      }
+    },
+    "24": {
+      "lineHeight": 19,
+      "baseline": 19,
+      "color": "#fff0c9",
+      "glyphs": {
+        "0": {
+          "x": 2,
+          "y": 66,
+          "width": 13,
+          "height": 19,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 13
+        },
+        "1": {
+          "x": 28,
+          "y": 66,
+          "width": 9,
+          "height": 17,
+          "xOffset": 1,
+          "yOffset": 1,
+          "advance": 13
+        },
+        "2": {
+          "x": 54,
+          "y": 66,
+          "width": 13,
+          "height": 18,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 13
+        },
+        "3": {
+          "x": 80,
+          "y": 66,
+          "width": 13,
+          "height": 19,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 13
+        },
+        "4": {
+          "x": 106,
+          "y": 66,
+          "width": 13,
+          "height": 17,
+          "xOffset": 0,
+          "yOffset": 1,
+          "advance": 13
+        },
+        "5": {
+          "x": 132,
+          "y": 66,
+          "width": 13,
+          "height": 18,
+          "xOffset": 0,
+          "yOffset": 1,
+          "advance": 13
+        },
+        "6": {
+          "x": 158,
+          "y": 66,
+          "width": 13,
+          "height": 19,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 13
+        },
+        "7": {
+          "x": 184,
+          "y": 66,
+          "width": 13,
+          "height": 17,
+          "xOffset": 0,
+          "yOffset": 1,
+          "advance": 13
+        },
+        "8": {
+          "x": 210,
+          "y": 66,
+          "width": 13,
+          "height": 19,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 13
+        },
+        "9": {
+          "x": 236,
+          "y": 66,
+          "width": 13,
+          "height": 19,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 13
+        }
+      }
+    },
+    "30": {
+      "lineHeight": 23,
+      "baseline": 23,
+      "color": "#fff0c9",
+      "glyphs": {
+        "0": {
+          "x": 2,
+          "y": 98,
+          "width": 16,
+          "height": 23,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 17
+        },
+        "1": {
+          "x": 28,
+          "y": 98,
+          "width": 10,
+          "height": 22,
+          "xOffset": 2,
+          "yOffset": 0,
+          "advance": 17
+        },
+        "2": {
+          "x": 54,
+          "y": 98,
+          "width": 16,
+          "height": 22,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 17
+        },
+        "3": {
+          "x": 80,
+          "y": 98,
+          "width": 16,
+          "height": 23,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 17
+        },
+        "4": {
+          "x": 106,
+          "y": 98,
+          "width": 16,
+          "height": 22,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 17
+        },
+        "5": {
+          "x": 132,
+          "y": 98,
+          "width": 16,
+          "height": 22,
+          "xOffset": 0,
+          "yOffset": 1,
+          "advance": 17
+        },
+        "6": {
+          "x": 158,
+          "y": 98,
+          "width": 16,
+          "height": 23,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 17
+        },
+        "7": {
+          "x": 184,
+          "y": 98,
+          "width": 16,
+          "height": 21,
+          "xOffset": 0,
+          "yOffset": 1,
+          "advance": 17
+        },
+        "8": {
+          "x": 210,
+          "y": 98,
+          "width": 16,
+          "height": 23,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 17
+        },
+        "9": {
+          "x": 236,
+          "y": 98,
+          "width": 16,
+          "height": 23,
+          "xOffset": 0,
+          "yOffset": 0,
+          "advance": 17
+        }
+      }
+    }
+  }
+}

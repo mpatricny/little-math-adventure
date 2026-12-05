@@ -33,7 +33,8 @@ export type MathBoardPresentation = Pick<SequentialMathView,
     'cancel' | 'hide' | 'destroy'> & { readonly handlesWrongFeedback?: boolean;
         playNumberDemo?: (lines: readonly [string, string], done: () => void) => void;
         finishEntry?: () => void;
-        restoreFeedback?: (state: MathBoardFeedbackCheckpoint, done: () => void) => void };
+        restoreFeedback?: (state: MathBoardFeedbackCheckpoint, done: () => void) => void;
+        setBatch?: (problems: readonly MathProblem[], feedback: readonly MathBoardFeedbackCheckpoint[]) => void };
 export type MathBoardPresentationFactory = (scene: Phaser.Scene, onDemo: () => void) => MathBoardPresentation;
 export type NumberIntroductionProvider = (problem: MathProblem) =>
     { lines: readonly [string, string]; complete: () => void } | undefined;
@@ -702,7 +703,10 @@ export class MathBoard {
     }
 
     private updateSequentialProgress(): void {
-        if (this.sequential) this.sequentialView?.updateProgress(this.currentProblemIndex, this.problems.length, this.results, this.damageDealt, this.damageDisplayEnabled);
+        if (this.sequential) {
+            this.sequentialView?.setBatch?.(this.problems, this.feedbackCheckpoints);
+            this.sequentialView?.updateProgress(this.currentProblemIndex, this.problems.length, this.results, this.damageDealt, this.damageDisplayEnabled);
+        }
     }
 
     private beginNumberIntroduction(resetTime: boolean, startObservation: boolean): boolean {
@@ -1073,7 +1077,7 @@ export class MathBoard {
             this.damageDealt += (problem.damageMultiplier || 1) + chargeBonusDamage;
         }
         const feedback: MathBoardFeedbackCheckpoint = { choiceIndex: buttonIndex, correct: isCorrect,
-            speedCharges, blocked: 0, quickBlock: false };
+            speedCharges, speedDamage: chargeBonusDamage, blocked: 0, quickBlock: false };
         if (this.defense) {
             const quick = responseTimeMs > 0 && responseTimeMs < MasterySystem.getInstance().getMasteryRTThreshold(problem.masteryKey);
             feedback.blocked = calculateShieldAnswerBlock(this.defense.power, this.defense.incomingDamage, isCorrect, quick, usedAssistance);

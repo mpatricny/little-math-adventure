@@ -1052,6 +1052,14 @@ export class MasterySystem {
     // ========================================
 
     /** Get all available exams for the Guild scene */
+    getAvailableExamsForData(data: MasteryData): ReturnType<MasterySystem['getAvailableExams']> {
+        // Use the exact admission rules on an inspection copy. Presentation must
+        // never switch the active child or hydrate the live learning profile.
+        const inspector = new MasterySystem();
+        inspector.activeData = structuredClone(data);
+        return inspector.getAvailableExams();
+    }
+
     getAvailableExams(): Array<{ type: ExamType; targetId: MasteryTargetId; label: string }> {
         const exams: Array<{ type: ExamType; targetId: MasteryTargetId; label: string }> = [];
 

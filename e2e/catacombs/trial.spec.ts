@@ -34,6 +34,8 @@ test('eight of ten in E2 shows the earned attack on the fox, once, after returni
     await tapNamed(page, 'catacombPrimary'); await waitForScene(page, guild);
     await expect.poll(() => foxPanel(page)).toMatchObject({ slot: 0, target: 'E2', choices: [], labels: { foxPreviousAttack: '10 →', foxAttackPower: '11' } });
     await page.screenshot({ path: 'artifacts/observatory-review/fox-earned-attack.png' });
+    // Whether the next trial is ready straight away depends on how fast these answers were given, so the
+    // arch may be dark by now. It opens the overview either way.
     await tapNamed(page, 'catacombProgressClose'); await tapNamed(page, 'catacombDoorway'); await tapNamed(page, 'catacombJourney');
     expect((await foxPanel(page))?.labels.foxPreviousAttack).toBeUndefined();
     expect((await foxPanel(page))?.labels.foxAttackPower).toBe('11');

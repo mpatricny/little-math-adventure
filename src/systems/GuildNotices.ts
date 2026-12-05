@@ -1,35 +1,12 @@
-import type { MasteryData, PracticeTargetId } from '../types';
-import { catacombProgress } from './CatacombProgress';
+import type { MasteryData } from '../types';
 import { CoopSessionManager } from './CoopSessionManager';
-import { getFoxLessonProgress } from './FoxLessons';
 import { GameStateManager } from './GameStateManager';
-import { readLearningProfiles, type LearningProfileSnapshot } from './LearningProfileView';
+import { readLearningProfiles } from './LearningProfileView';
 import { MasterySystem } from './MasterySystem';
-import { getOpenPracticeTargets } from './PracticeProgress';
 import { PracticeSystem } from './PracticeSystem';
 
-type Exam = ReturnType<MasterySystem['getAvailableExams']>[number];
-type GuildOffer = { slotIndex: number; key: string; target?: PracticeTargetId };
-
-export function guildBoardExam(exams: readonly Exam[], coop: boolean): Exam | undefined {
-    if (coop) return;
-    return exams.find(exam => exam.type !== 'fluency_challenge' && exam.type !== 'mastery_challenge');
-}
-
-/** The door opens one specific player's lesson or module. Only that offer is advertised outside. */
-export function guildCatacombEntrance(profiles: readonly LearningProfileSnapshot[]): GuildOffer | undefined {
-    for (const { slotIndex, stats, player } of profiles) {
-        const lesson = getFoxLessonProgress(player, stats.masteryData);
-        if (lesson.ready) return { slotIndex, key: `lesson:${lesson.next}` };
-    }
-    for (const { slotIndex, stats, player } of profiles) {
-        for (const target of getOpenPracticeTargets(stats.masteryData)) {
-            const stage = catacombProgress(stats.masteryData, player, target).find(progress => progress.ready);
-            if (stage) return { slotIndex, target, key: `trial:${target}:${stage.stage}` };
-        }
-    }
-    return undefined;
-}
+import { guildBoardExam, guildCatacombEntrance, type GuildOffer } from './GuildOffers';
+export { guildBoardExam, guildCatacombEntrance } from './GuildOffers';
 
 function currentGuildOffers(): GuildOffer[] {
     const offers: GuildOffer[] = [];

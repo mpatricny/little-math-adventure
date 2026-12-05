@@ -35,6 +35,24 @@ function solve(session: PersonalBattleBonuses, n: number, extra: Partial<BattleA
 }
 
 describe('personal battle bonuses', () => {
+    it('retains independent battle evidence without a comparison baseline, including reload', () => {
+        const data = fresh();
+        const session = new PersonalBattleBonuses(data);
+        solve(session, 4);
+        const resumed = new PersonalBattleBonuses(data);
+        expect(resumed.restoreCheckpoint(session.exportCheckpoint())).toBe(true);
+        expect(resumed.summary(true)).toMatchObject({ independentAnswers: 4, measuredAnswers: 0, improved: false });
+        resumed.answer(evidence({ assisted: true }));
+        resumed.answer(evidence({ correct: false }));
+        const demo = { ...evidence().problem, comparisonMeta: { stage: 'numeric_symbols', exam: true } } as any;
+        resumed.answer(evidence({ problem: demo }));
+        expect(resumed.summary(true).independentAnswers).toBe(4);
+    });
+    it('does not report improvement after invalid clock evidence, even with quick valid answers', () => {
+        const session = fight(); solve(session, 6); session.answer(evidence({ responseTimeMs: 0 }));
+        expect(session.summary(true)).toMatchObject({ mana: 0, improved: false });
+        expect(session.summary(true).improvement).toBeGreaterThan(0);
+    });
     it('uses the arithmetic mean of the latest ten, frozen before this battle', () => {
         const data = fresh(); history(data, [100, 100, ...Array(9).fill(1000), 10000]);
         const before = JSON.stringify(data); const session = new PersonalBattleBonuses(data);

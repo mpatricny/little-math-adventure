@@ -96,7 +96,7 @@ export class TownScene extends Phaser.Scene {
         if (lastBuildingId) {
             const lastBuilding = this.sceneBuilder.get<Phaser.GameObjects.Image>(lastBuildingId);
             if (lastBuilding) {
-                playerX = lastBuilding.x;
+                playerX = this.buildingEntranceX(lastBuildingId, lastBuilding.x);
             }
             // Clear the lastBuildingId so next time we use default spawn
             player.lastBuildingId = undefined;
@@ -541,6 +541,10 @@ export class TownScene extends Phaser.Scene {
     /**
      * Override building click handlers to add walk animation before scene transition
      */
+    private buildingEntranceX(id: string, fallback: number): number {
+        return this.sceneBuilder.getZone(id + 'Entrance')?.x ?? fallback;
+    }
+
     private setupBuildingTransitions(): void {
         const buildings = [
             { id: 'witch', scene: 'PythiaWorkshopScene' },
@@ -553,7 +557,7 @@ export class TownScene extends Phaser.Scene {
             const building = this.sceneBuilder.get<Phaser.GameObjects.Image>(id);
             if (building) {
                 building.removeAllListeners('pointerdown');
-                building.on('pointerdown', () => this.walkToBuilding(building.x, scene, id));
+                building.on('pointerdown', () => this.walkToBuilding(this.buildingEntranceX(id, building.x), scene, id));
             }
         });
 
@@ -561,7 +565,7 @@ export class TownScene extends Phaser.Scene {
         const arenaBuilding = this.sceneBuilder.get<Phaser.GameObjects.Image>('arena-building');
         if (arenaBuilding) {
             arenaBuilding.removeAllListeners('pointerdown');
-            arenaBuilding.on('pointerdown', () => this.walkToArena(arenaBuilding.x));
+            arenaBuilding.on('pointerdown', () => this.walkToArena(this.buildingEntranceX('arena-building', arenaBuilding.x)));
         }
     }
 
@@ -787,6 +791,14 @@ export class TownScene extends Phaser.Scene {
             const building = this.sceneBuilder.get<Phaser.GameObjects.Image>(config.buildingId);
             const label = this.sceneBuilder.get<Phaser.GameObjects.GameObject>(config.labelId);
             const isRevealed = tp.revealedBuildings.includes(config.buildingId);
+            const distant = this.sceneBuilder.get<Phaser.GameObjects.Image>(config.buildingId + 'Distant');
+            if (distant) {
+                const height = this.sceneBuilder.getElementDef(config.buildingId + 'Distant')?.data?.sourceCanvasHeight as number;
+                if (height) distant.setScale(height / distant.height);
+                distant.removeInteractive().removeAllListeners();
+                distant.setVisible(!isRevealed || newlyRevealed.includes(config.buildingId));
+            }
+
 
             if (!isRevealed) {
                 // Not revealed: hide building + label
@@ -847,7 +859,7 @@ export class TownScene extends Phaser.Scene {
 
         // Forest exit guide (arrow is on right side at x=1220)
         if (tp.revealedBuildings.includes('forest-exit') && !tp.visitedBuildings.includes('forest-exit')) {
-            this.showZyxAtBuilding('forest-exit', 1140, 559);
+            this.showZyxAtBuilding('forest-exit', 1160, 620);
             this.showNewBadge('forest-exit', 1220, 520);
         }
     }
@@ -870,6 +882,7 @@ export class TownScene extends Phaser.Scene {
             const origScaleY = building.scaleY;
 
             this.time.delayedCall(delay, () => {
+                this.sceneBuilder.get<Phaser.GameObjects.Image>(buildingId + 'Distant')?.setVisible(false);
                 // Make visible at scale 0
                 (building as any).setVisible(true);
                 building.setScale(0);
@@ -924,10 +937,10 @@ export class TownScene extends Phaser.Scene {
 
         if (buildingId === 'arena-building') {
             building.removeAllListeners('pointerdown');
-            building.on('pointerdown', () => this.walkToArena(building.x));
+            building.on('pointerdown', () => this.walkToArena(this.buildingEntranceX(buildingId, building.x)));
         } else if (buildingScenes[buildingId]) {
             building.removeAllListeners('pointerdown');
-            building.on('pointerdown', () => this.walkToBuilding(building.x, buildingScenes[buildingId], buildingId));
+            building.on('pointerdown', () => this.walkToBuilding(this.buildingEntranceX(buildingId, building.x), buildingScenes[buildingId], buildingId));
         }
     }
 
@@ -939,10 +952,11 @@ export class TownScene extends Phaser.Scene {
 
         // Place Zyx at ground level (player Y + 5px) and to the right of building
         // so the player doesn't walk through him when entering
-        const groundY = (this.player?.y ?? 615) + 5;
-        const zyx = this.add.sprite(buildingX + 80, groundY, 'spritesheet-zyx-sheet')
+        const host = this.sceneBuilder.get<Phaser.GameObjects.Container>(buildingId + 'GuideHost');
+        const groundY = host?.y ?? (this.player?.y ?? 615) + 5;
+        const zyx = this.add.sprite(host?.x ?? buildingX + 80, groundY, 'spritesheet-zyx-sheet')
             .setScale(0.3)
-            .setDepth(50)
+            .setDepth(host?.depth ?? 50)
             .play('zyx-idle');
 
         // Gentle floating animation
@@ -964,11 +978,12 @@ export class TownScene extends Phaser.Scene {
     private showNewBadge(buildingId: string, buildingX: number, buildingY: number): void {
         if (this.newBadges.has(buildingId)) return;
 
-        const badge = this.add.container(buildingX + 40, buildingY - 60);
-        badge.setDepth(55);
+        const host = this.sceneBuilder.get<Phaser.GameObjects.Container>(buildingId + 'BadgeHost');
+        const badge = this.add.container(host?.x ?? buildingX + 40, host?.y ?? buildingY - 60);
+        badge.setDepth(host?.depth ?? 55);
 
         const circle = this.add.circle(0, 0, 18, 0xff2222);
-        const text = this.add.text(0, 0, 'NEW', {
+        const text = this.add.text(0, 0, '!', {
             fontSize: '11px',
             fontFamily: 'Arial, sans-serif',
             color: '#ffffff',

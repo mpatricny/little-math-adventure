@@ -1,18 +1,31 @@
-import { test, expect, openSeededGame, waitForScene, activateCoopSession, startDefaultArenaPreview, startBattleFromPreview, winBattleToVictory } from '../arena/helpers/arena-harness';
+import { test, expect, openSeededGame, waitForScene, activateCoopSession } from '../arena/helpers/arena-harness';
 import type { Page } from 'playwright/test';
+import { pressNext, submitAnswer } from './board';
+
+const BOARD = 'BattleScene.mathBoard';
+const EXAM = 'GuildScene.illustratedTrialBoard';
 
 async function ready(page: Page) {
     await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.acceptingAnswer);
 }
 
-async function openBattle(page: Page, renderer = 'webgl', stage = 3, intro = false, sword = false) {
+async function openBattle(page: Page, renderer = 'webgl', stage = 3, intro = false, sword = false, pace = false) {
     await openSeededGame(page);
     if (renderer === 'canvas') { await page.goto('/?renderer=canvas'); await waitForScene(page, 'MenuScene'); }
-    await page.evaluate(async ({ stage, intro, sword }) => {
+    await page.evaluate(async ({ stage, intro, sword, pace }) => {
         const { GameStateManager } = await import('/src/systems/GameStateManager.ts');
         const { createInitialComparisonChapterState } = await import('/src/systems/ComparisonLearningSystem.ts');
         const g = GameStateManager.getInstance(), m = g.getMasteryData();
         m.subAtoms.A2.state = 'fluent';
+        if (pace) {
+            // Five earlier three-second answers: the child's own pace for "A1, find the result",
+            // which a battle reads at its start and measures quick answers against.
+            const { ProblemDatabase } = await import('/src/systems/ProblemDatabase.ts');
+            const p = ProblemDatabase.getInstance().getProblemsForForm('A1', 'result_unknown')[0];
+            m.problemRecords[p.key] = { problemKey: p.key, subAtomId: 'A1', form: 'result_unknown', attempts: Array.from({ length: 5 }, () => ({
+                sequenceIndex: ++m.globalSolveSequence, timestamp: Date.now() + m.globalSolveSequence,
+                correct: true, responseTimeMs: 3000, context: 'battle' as const })) };
+        }
         m.comparisonChapter = createInitialComparisonChapterState('training');
         m.comparisonChapter.currentStageIndex = stage;
         m.comparisonChapter.stages[stage].introSeen = !intro;
@@ -22,7 +35,7 @@ async function openBattle(page: Page, renderer = 'webgl', stage = 3, intro = fal
             g.getPlayer().equippedWeapon = items.find((item:any) => item.type === 'weapon' && item.mathProblemType).id;
         }
         (window as any).__LITTLE_MATH_GAME__.scene.keys.MenuScene.scene.start('BattleScene', { fromArena: true, arenaLevel: 1, wave: 0 });
-    }, { stage, intro, sword });
+    }, { stage, intro, sword, pace });
     await waitForScene(page, 'BattleScene');
     await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.battleState.phase === 'player_turn');
     await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.onAttackClicked());
@@ -31,83 +44,9 @@ async function openBattle(page: Page, renderer = 'webgl', stage = 3, intro = fal
 async function screenshot(page: Page, name: string) { await page.screenshot({ path: `artifacts/comparison-game/${name}.png` }); }
 
 for (const renderer of ['canvas', 'webgl']) {
-    test(`whole parchment survives shield, comparison and subsequent arena battles — ${renderer}`, async ({ page }) => {
-        await page.setViewportSize({ width: renderer === 'canvas' ? 1024 : 1280, height: 800 });
-        await openSeededGame(page, false, {}, {}, { equippedShield: 'shield_reinforced' });
-        if (renderer === 'canvas') { await page.goto('/?renderer=canvas'); await waitForScene(page, 'MenuScene'); }
-        await startDefaultArenaPreview(page);
-
-        for (let wave = 0; wave < 3; wave++) {
-            await startBattleFromPreview(page);
-            await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.onAttackClicked());
-            await ready(page);
-            const parchment = await page.evaluate(() => {
-                const game = (window as any).__LITTLE_MATH_GAME__, battle = game.scene.keys.BattleScene;
-                const board = battle.mathBoard.getContainer().getByName('board');
-                const texture = game.textures.get('ui-math-board'), base = texture.get('__BASE');
-                return { wave: battle.arenaWave, sequential: battle.mathBoard.sequential, visible: board.visible,
-                    whole: board.frame === base, defaultWhole: texture.get() === base,
-                    source: [base.width, base.height], displayedSource: [board.frame.width, board.frame.height] };
-            });
-            await screenshot(page, `${renderer}-parchment-arena-${wave + 1}`);
-            expect(parchment.wave).toBe(wave);
-            expect(parchment.sequential).toBe(false);
-            expect(parchment.visible).toBe(true);
-            expect.soft(parchment.whole, 'A new battle must use the complete parchment, not a cached corner').toBe(true);
-            expect.soft(parchment.defaultWhole, 'Adding named slices must preserve the shared default frame').toBe(true);
-            expect.soft(parchment.displayedSource).toEqual(parchment.source);
-
-            if (wave === 1) {
-                await page.evaluate(async () => {
-                    const { createInitialComparisonChapterState, generateComparisonTrainingProblems } = await import('/src/systems/ComparisonLearningSystem.ts');
-                    const board = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard;
-                    board.show(generateComparisonTrainingProblems(createInitialComparisonChapterState('training'), 1));
-                });
-            } else {
-                await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.startBlockPhase(1));
-            }
-            await ready(page);
-            const slices = await page.evaluate(() => {
-                const game = (window as any).__LITTLE_MATH_GAME__, texture = game.textures.get('ui-math-board');
-                const base = texture.get('__BASE');
-                const parts = game.scene.keys.BattleScene.mathBoard.sequentialView.root.list
-                    .filter((part: any) => part.texture === texture);
-                return { defaultWhole: texture.get() === base, count: parts.length,
-                    valid: parts.every((part: any) => part.frame.cutWidth > 0 && part.frame.cutHeight > 0
-                        && part.frame.cutX >= 0 && part.frame.cutY >= 0
-                        && part.frame.cutX + part.frame.cutWidth <= base.width
-                        && part.frame.cutY + part.frame.cutHeight <= base.height),
-                    lastCorner: [parts[8].frame.cutX + parts[8].frame.cutWidth, parts[8].frame.cutY + parts[8].frame.cutHeight],
-                    source: [base.width, base.height], frameCount: texture.frameTotal };
-            });
-            await screenshot(page, `${renderer}-parchment-${wave === 1 ? 'comparison' : 'shield'}-${wave + 1}`);
-            expect.soft(slices.defaultWhole).toBe(true);
-            expect(slices.count).toBe(9);
-            expect(slices.valid).toBe(true);
-            expect(slices.lastCorner).toEqual(slices.source);
-            expect(slices.frameCount).toBe(10);
-
-            if (wave !== 1) {
-                await page.evaluate(() => {
-                    const board = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard;
-                    board.submitChoice(board.problems[0].choices.indexOf(board.problems[0].answer));
-                });
-                await page.waitForFunction(() => !(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.isBlockPhase);
-            }
-            // Exercise shutdown and recreation through the real victory / arena flow;
-            // the texture cache survives all three battles without a page reload.
-            if (wave < 2) {
-                await winBattleToVictory(page);
-                await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene.remoteContinueReady);
-                await page.keyboard.press('Space');
-                await waitForScene(page, 'ArenaScene');
-            }
-        }
-    });
-}
-
-for (const renderer of ['canvas', 'webgl']) {
     test(`four illustrated stages and control states — ${renderer}`, async ({ page }) => {
+        // An introduction and four stages, each with a wrong answer played out on its pictures.
+        test.setTimeout(240_000);
         await page.setViewportSize({ width: renderer === 'canvas' ? 1024 : 1280, height: 800 });
         await openBattle(page, renderer, 0, true);
         // An introduction cannot publish active answers or earn a scored attempt.
@@ -119,7 +58,8 @@ for (const renderer of ['canvas', 'webgl']) {
         await screenshot(page, `${renderer}-intro-empty`);
         await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.sequentialView.comparison?.relation.list.some((c:any) => c.name === 'filledComparisonRelation'));
         await screenshot(page, `${renderer}-intro-mouth`);
-        await ready(page);
+        // The introduction plays three examples (less, greater, equal) before the first real question opens.
+        await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.acceptingAnswer, undefined, { timeout: 60_000 });
         expect(await page.evaluate(async () => {
             const { GameStateManager } = await import('/src/systems/GameStateManager.ts');
             return GameStateManager.getInstance().getMasteryData().comparisonChapter.stages[0].introVersionSeen;
@@ -136,15 +76,21 @@ for (const renderer of ['canvas', 'webgl']) {
             const geometry = await page.evaluate(() => {
                 const b = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard, v = b.sequentialView;
                 const rect = (o:any) => { const r=o.getBounds(); return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom}; };
-                const texts:any[]=[]; const visit=(o:any)=>{ if(o.type==='Text')texts.push(o); if(o.list)o.list.forEach(visit); }; visit(v.root);
-                return { left: rect(v.comparison.left), right: rect(v.comparison.right), buttons: v.buttons.map(rect), slot: v.comparison.relation.list.map((c:any)=>c.name),
+                // A control's touch target is its sized root, centred on its world position.
+                const target = (o:any) => { const m=o.getWorldTransformMatrix(); return {x:m.tx-o.width/2,y:m.ty-o.height/2,w:o.width,h:o.height,right:m.tx+o.width/2,bottom:m.ty+o.height/2}; };
+                const texts:any[]=[]; const visit=(o:any)=>{ if(o.type==='Text')texts.push(o); if(o.list)o.list.forEach(visit); }; visit(v.question);
+                const sheet = rect(v.parchment);
+                return { left: rect(v.comparison.left), right: rect(v.comparison.right), buttons: v.buttons.map((button:any)=>target(button.root)), slot: v.comparison.relation.list.map((c:any)=>c.name),
                     leftItems:v.comparison.left.list.filter((c:any)=>c.type==='Image').length,
                     resolutions:texts.every(t=>t.style.resolution===t.frame.source.resolution),
-                    overflow:texts.filter(t=>t.visible).some(t=>{const r=t.getBounds();return r.x<315||r.right>970||r.y<38||r.bottom>308;}) };
+                    overflow:texts.filter(t=>t.visible).some(t=>{const r=t.getBounds();return r.x<sheet.x||r.right>sheet.right||r.y<sheet.y||r.bottom>sheet.bottom;}) };
             });
             expect(geometry.resolutions).toBe(true); expect(geometry.overflow).toBe(false);
             expect(geometry.slot).toEqual(['emptyComparisonSlot']);
-            expect(geometry.right.right).toBeLessThan(geometry.buttons[0].x);
+            // The two pictures and the answer buttons keep clear of one another.
+            const apart = (a:any, b:any) => a.right <= b.x || b.right <= a.x || a.bottom <= b.y || b.bottom <= a.y;
+            expect(geometry.buttons.every((button:any) => apart(geometry.left, button) && apart(geometry.right, button))).toBe(true);
+            expect(apart(geometry.left, geometry.right)).toBe(true);
             expect(geometry.buttons.every((r:any)=>r.w>=44&&r.h>=44)).toBe(true);
             if (stage === 0) expect(Math.max(geometry.left.w, geometry.right.w) / Math.min(geometry.left.w, geometry.right.w)).toBeGreaterThanOrEqual(1.9);
             if (stage === 2) expect(geometry.leftItems).toBe(1);
@@ -152,20 +98,24 @@ for (const renderer of ['canvas', 'webgl']) {
             const screen = await page.locator('canvas').boundingBox();
             const target = geometry.buttons[0];
             const x=screen!.x+(target.x+target.w/2)*screen!.width/1280,y=screen!.y+(target.y+target.h/2)*screen!.height/720;
-            await page.mouse.move(x,y); await screenshot(page, `${renderer}-hover-${stage}`);
-            expect(await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.sequentialView.buttons[0].getData('surface').y)).toBe(-2);
+            const lift = () => page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.sequentialView.buttons[0].surface.y);
+            await page.mouse.move(x,y);
+            await expect.poll(lift).toBe(-3);
+            await screenshot(page, `${renderer}-hover-${stage}`);
             await page.mouse.move(0,0);
-            await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.sequentialView.buttons[0].getData('surface').y === 0);
+            await expect.poll(lift).toBe(0);
             // A wrong first answer is one result; duplicate input during correction is ignored.
             await page.evaluate(() => {
-                const b=(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard;
-                b.submitChoice(1); b.submitChoice(0);
+                const b=(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard, p=b.problems[0], right=p.choices.indexOf(p.answer);
+                b.submitChoice((right+1)%3); b.submitChoice(right);
             });
             await screenshot(page, `${renderer}-wrong-${stage}`);
             expect(await page.evaluate(() => {
                 const b=(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard;
                 return [b.results,b.damageDealt,b.getActiveProblemSnapshot()];
             })).toEqual([[false],0,null]);
+            // The correction is played out on the pictures; then the board offers its arrow.
+            await pressNext(page, BOARD);
             await ready(page);
             expect(await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.currentProblemIndex)).toBe(1);
             // Inspect actual pointer activation, locked feedback, equality and the completed batch.
@@ -181,15 +131,19 @@ for (const renderer of ['canvas', 'webgl']) {
                 await page.mouse.down();
                 if (question === 1) await screenshot(page, `${renderer}-pressed-disabled-${stage}`);
                 await page.mouse.up();
-                await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.sequentialView.comparison?.relation.list.some((c:any) => c.name === 'filledComparisonRelation'));
+                // The chosen relation is drawn into the slot between the two pictures.
+                await page.waitForFunction(() => {
+                    const relation = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.sequentialView.comparison?.relation;
+                    return relation?.list.length > 0 && !relation.list.some((c:any) => c.name === 'emptyComparisonSlot');
+                });
                 await screenshot(page, `${renderer}-${question === 1 ? 'equal' : 'correct'}-${stage}`);
                 const gate = await page.evaluate(() => {
                     const board = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard;
-                    return { index: board.currentProblemIndex, snapshot: board.getActiveProblemSnapshot() };
+                    return { index: board.currentProblemIndex, snapshot: board.getActiveProblemSnapshot(), results: board.results.length };
                 });
-                // Capturing a GPU screenshot may outlast the feedback animation.
-                // Input must remain locked for this question, then reopen only for the next.
-                expect(gate.snapshot === null || gate.index === question + 1).toBe(true);
+                // Input stays locked on the answered question until the arrow is pressed.
+                expect(gate).toEqual({ index: question, snapshot: null, results: question + 1 });
+                await pressNext(page, BOARD);
                 await page.waitForFunction(question => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.currentProblemIndex === question + 1, question);
             }
             expect(await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.results)).toEqual([false, true, true]);
@@ -217,6 +171,7 @@ test('actual attack, sword batch and persisted hint progression', async ({page})
             const p=b.problems[b.currentProblemIndex], correct=p.choices.indexOf(p.answer);
             b.activeTimeMs=30000; b.submitChoice(i===1?(correct+1)%3:correct);
         }, i);
+        await pressNext(page, BOARD);
         if(i<input.length-1) await page.waitForFunction(i=>(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.currentProblemIndex===i+1,i);
     }
     await page.waitForFunction(() => (window as any).__comparisonCompletions?.length===1);
@@ -290,24 +245,37 @@ for (const renderer of ['canvas','webgl']) {
         });
         expect(await page.evaluate(()=>['comparison-apple','comparison-crocodile','comparison-equal','comparison-greater'].every(key=>(window as any).__LITTLE_MATH_GAME__.textures.exists(key)))).toBe(true);
         for(let i=0;i<8;i++){
-            await page.waitForFunction(i=>{const g=(window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene;return g.trialState.currentProblemIndex===i&&g.trialState.phase==='problem'},i);
+            await page.waitForFunction(i=>{const g=(window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene;return g.trialState.currentProblemIndex===i&&g.trialState.phase==='problem'&&g.illustratedTrialBoard.acceptingAnswer},i);
             const state=await page.evaluate(()=>{
-                const g=(window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene;
-                return {slot:g.comparisonProblemVisual.relation.list.map((c:any)=>c.name),meta:g.currentTrialProblem.comparisonMeta,signs:g.answerButtons.map((b:any)=>{const glyph=b.root.getData('comparisonGlyph');return {w:glyph.displayWidth,h:glyph.displayHeight,frameHeight:b.root.height,sameSurface:glyph.parentContainer===b.label.parentContainer}})};
+                const g=(window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene,view=g.illustratedTrialBoard.sequentialView;
+                // Pictures and plain numbers have a view of their own; written expressions share the arithmetic slot.
+                return {slot:(view.comparison?.relation??view.relation).list.map((c:any)=>c.name),meta:g.currentTrialProblem.comparisonMeta,mode:view.state.mode,
+                    reminders:view.hints.some((h:any)=>h.visible),replay:view.demo.root.visible,
+                    // Exam answers are the plain drawn signs on large buttons, never the crocodile pictures.
+                    signs:view.buttons.map((b:any)=>({drawn:b.symbol.type==='Graphics'&&b.symbol.name==='filledComparisonRelation',
+                        frameWidth:b.root.width,frameHeight:b.root.height,sameSurface:b.symbol.parentContainer===b.surface}))};
             });
             expect(state.slot).toEqual(['emptyComparisonSlot']);expect(state.meta.showCrocodile).toBe(false);expect(state.meta.exam).toBe(true);
-            expect(state.signs.every((s:any)=>s.w>50&&s.h<s.frameHeight*0.6&&s.sameSurface)).toBe(true);
+            expect(state).toMatchObject({mode:'exam',reminders:false,replay:false});
+            expect(state.signs).toHaveLength(3);
+            expect(state.signs.every((s:any)=>s.drawn&&s.sameSurface&&s.frameWidth>=150&&s.frameHeight>=88)).toBe(true);
             await screenshot(page,`${renderer}-exam-${state.meta.representation}`);
-            await page.evaluate(i=>{const g=(window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene;const p=g.currentTrialProblem;const correct=p.choices.indexOf(p.answer);g.checkTrialAnswer(i===0?(correct+1)%3:correct)},i);
-            if(i===0){await page.waitForTimeout(2400);await screenshot(page,`${renderer}-exam-feedback`);await page.evaluate(()=>(window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene.closeFeedback());}
+            await submitAnswer(page,EXAM,i===0?'wrong':'right');
+            if(i===0){
+                // The correction is played on the same pictures; the exam waits on its arrow.
+                await page.waitForFunction(()=>(window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene.illustratedTrialBoard.sequentialView.state.pendingNext);
+                await screenshot(page,`${renderer}-exam-feedback`);
+            }
+            await pressNext(page,EXAM);
         }
         await page.waitForFunction(()=>(window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene.trialState.phase==='results');
         const results=await page.evaluate(()=>(window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene.trialState.results);
         expect(results.map((r:any)=>r.wasCorrect)).toEqual([false,true,true,true,true,true,true,true]);
         expect(await page.evaluate(()=>{
             const g=(window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene;
-            return {prose:g.resultEntryTexts.some((entry:any)=>entry.visible)||g.resultsZyxText.visible,cards:g.comparisonResultGrid.list.length/3};
-        })).toEqual({prose:false,cards:8});
+            return {entries:g.resultEntryTexts.some((entry:any)=>entry.visible),exam:g.resultsZyxText.visible&&g.resultsZyxText.text,cards:g.comparisonResultGrid.list.length/3};
+        // Eight picture cards instead of written entries; the only words name the exam.
+        })).toEqual({entries:false,exam:'Porovnávání',cards:8});
         await screenshot(page,`${renderer}-exam-results`);
     });
 }
@@ -349,28 +317,29 @@ test('mobile controller preserves pictures, all three reminders and picture choi
     await expect(page.locator('.remote-comparison-pieces img')).toHaveCount(8);await screenshot(page,'remote-objects');
 });
 
-test('rows and sequential arithmetic return identical batches, interrupted single callback cannot leak',async({page})=>{
+test('an arithmetic batch reports each first answer once, an interrupted single callback cannot leak',async({page})=>{
     await openBattle(page);await ready(page);
-    const outputs=[];
-    for(const presentation of ['rows','sequential']){
-        await page.evaluate(presentation=>{
-            const b=(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard;
-            const problems=[0,1,2].map(i=>({id:'parity_'+i,operand1:i+1,operand2:1,operator:'+',answer:i+2,choices:[i+2,i+3,i+4],showVisualHint:false,hintType:'none',damageMultiplier:i+1}));
-            b.show(problems,{presentation});b.setOnWrongAnswer((_problem:any,done:()=>void)=>done());b.onComplete=(...args:any[])=>{(window as any).__parityResult=args};
-        },presentation);await ready(page);
-        for(let i=0;i<3;i++){
-            await page.evaluate(i=>{const b=(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard;b.submitChoice(i===1?1:0);b.submitChoice(0)},i);
-            if(i<2){await page.waitForFunction(i=>(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.currentProblemIndex===i+1,i);await ready(page);}
-        }
-        await page.waitForFunction(()=>(window as any).__parityResult!==undefined);
-        outputs.push(await page.evaluate(()=>{const out=(window as any).__parityResult;delete (window as any).__parityResult;return [out[0],out[1],out[3]]}));
+    await page.evaluate(()=>{
+        const b=(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard;
+        const problems=[0,1,2].map(i=>({id:'parity_'+i,operand1:i+1,operand2:1,operator:'+',answer:i+2,choices:[i+2,i+3,i+4],showVisualHint:false,hintType:'none',damageMultiplier:i+1}));
+        b.show(problems);b.onComplete=(...args:any[])=>{(window as any).__parityResult=args};
+    });
+    for(let i=0;i<3;i++){
+        await ready(page);
+        // The second problem is answered wrongly; the press that follows every answer is ignored.
+        await page.evaluate(i=>{const b=(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard;b.submitChoice(i===1?1:0);b.submitChoice(0)},i);
+        await pressNext(page,BOARD);
+        if(i<2)await page.waitForFunction(i=>(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.currentProblemIndex===i+1,i);
     }
-    expect(outputs).toEqual([[4,[true,false,true],[false,false,false]],[4,[true,false,true],[false,false,false]]]);
+    await page.waitForFunction(()=>(window as any).__parityResult!==undefined);
+    // Damage of the two right answers (1 + 3), one result per problem, nothing assisted.
+    expect(await page.evaluate(()=>{const out=(window as any).__parityResult;return [out[0],out[1],out[3]]})).toEqual([4,[true,false,true],[false,false,false]]);
     await page.evaluate(()=>{
         const b=(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard,p=b.problems[0];
         b.originalOnComplete=(...args:any[])=>{(window as any).__afterSingle=args};
         b.showSingle(p,()=>{(window as any).__staleSingle=true});b.show([p]);
     });await ready(page);await page.evaluate(()=>(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.submitChoice(0));
+    await pressNext(page,BOARD);
     await page.waitForFunction(()=>(window as any).__afterSingle!==undefined);
     expect(await page.evaluate(()=>(window as any).__staleSingle)).toBeUndefined();
 });
@@ -378,28 +347,27 @@ test('rows and sequential arithmetic return identical batches, interrupted singl
 for (const renderer of ['canvas', 'webgl']) {
     test(`speed feedback and one-question shield use the shared board — ${renderer}`, async ({page}) => {
         await page.setViewportSize({width: renderer === 'canvas' ? 1024 : 1280, height: 800});
-        await openBattle(page, renderer); await ready(page);
+        await openBattle(page, renderer, 3, false, false, true); await ready(page);
         await page.evaluate(() => {
             const b=(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
             const problems=[0,1].map(i=>b.mathEngine.generateProblemFromKey(`A1:${i+1}+1:result_unknown`));
             if(problems.some((p:any)=>!p)) throw new Error('Missing ordinary speed-bonus problem');
-            b.speedChargeBar.reset();
             b.mathBoard.show(problems,{presentation:'sequential'});
             b.mathBoard.onComplete=(damage:number)=>{(window as any).__speedDamage=damage};
         });
-        for(let i=0;i<2;i++) {
-            await ready(page);
-            await page.evaluate(()=>{
-                const b=(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard;
-                b.activeTimeMs=100;b.submitChoice(b.problems[b.currentProblemIndex].choices.indexOf(b.problems[b.currentProblemIndex].answer));
-            });
-            const feedback=await page.evaluate(()=>{
-                const b=(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene, v=b.mathBoard.sequentialView;
-                return {text:v.bonus.text,charges:b.speedChargeBar.getCharges(),bonus:v.bonus.getBounds(),demo:v.demo.getBounds(),source:v.source.getBounds()};
-            });
-            expect(feedback.text).toBe('⚡ +2');expect(feedback.charges).toBe(i===0?2:0);
-            expect(feedback.bonus.x+feedback.bonus.width).toBeLessThan(feedback.demo.x);
-            expect(feedback.source.x+feedback.source.width).toBeLessThan(feedback.bonus.x);
+        // What the strip above the question shows: one socket per answer, and the total once the batch is complete.
+        const strip=()=>page.evaluate(()=>{
+            const v=(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.sequentialView;
+            return {sockets:v.combatStatus.getData('statuses') as string[],total:v.combatStatus.getData('value') as number|null,
+                shown:v.combatStatus.visible as boolean,mode:v.state.mode as string};
+        });
+        // The first answer beats the child's own three-second pace and earns one extra point of damage; the second does not.
+        for(const [i,time] of [100,50000].entries()) {
+            await submitAnswer(page,BOARD,'right',time);
+            expect(await strip()).toEqual(i===0
+                ?{sockets:['quick','empty'],total:null,shown:true,mode:'attack'}
+                :{sockets:['quick','ok'],total:3,shown:true,mode:'attack'});
+            await pressNext(page,BOARD);
             await screenshot(page,`${renderer}-speed-bonus-${i}`);
             if(i===0)await page.waitForFunction(()=>(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.currentProblemIndex===1);
         }
@@ -409,8 +377,6 @@ for (const renderer of ['canvas', 'webgl']) {
         await page.evaluate(async()=>{
             const {GameStateManager}=await import('/src/systems/GameStateManager.ts');
             GameStateManager.getInstance().getPlayer().equippedShield='shield_reinforced';
-            const b=(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
-            b.mathBoard.setOnWrongAnswer((_problem:any,done:()=>void)=>done());
         });
         for(const state of [{name:'quick',time:100,correct:true,block:6},{name:'slow',time:50000,correct:true,block:3},{name:'wrong',time:100,correct:false,block:0}]) {
             await page.evaluate(()=>{
@@ -418,19 +384,22 @@ for (const renderer of ['canvas', 'webgl']) {
                 b.battleState.playerHp=20;b.startBlockPhase(9);
             });await ready(page);
             expect(await page.evaluate(()=>{
-                const b=(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene,v=b.mathBoard.sequentialView;
-                return {count:b.battleState.currentProblems.length,title:v.heading.text,oldBanner:b.blockUI.visible,defense:b.mathBoard.defense,chapter:Boolean(b.battleState.currentProblems[0].comparisonMeta)};
-            })).toEqual({count:1,title:'Braň se',oldBanner:false,defense:{power:3,incomingDamage:9},chapter:true});
+                const b=(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
+                return {count:b.battleState.currentProblems.length,oldBanner:b.blockUI.visible,defense:b.mathBoard.defense,chapter:Boolean(b.battleState.currentProblems[0].comparisonMeta)};
+            })).toEqual({count:1,oldBanner:false,defense:{power:3,incomingDamage:9},chapter:true});
+            expect(await strip()).toMatchObject({sockets:['current'],total:null,shown:true,mode:'defense'});
             expect(await page.evaluate(()=>(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.blockResultText)).toBeNull();
             await screenshot(page,`${renderer}-shield-${state.name}-question`);
-            await page.evaluate(state=>{
-                const board=(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard,p=board.problems[0],correct=p.choices.indexOf(p.answer);
-                board.activeTimeMs=state.time;board.submitChoice(state.correct?correct:(correct+1)%3);board.submitChoice(correct);
-            },state);
+            await submitAnswer(page,BOARD,state.correct?'right':'wrong',state.time);
+            // A second press of the answered question changes nothing.
+            await page.evaluate(()=>(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.submitChoice(0));
             expect(await page.evaluate(()=>{
-                const b=(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
-                return {power:b.mathBoard.sequentialView.power.text,bonus:b.mathBoard.sequentialView.bonus.text,attack:b.mathBoard.damageDealt,charges:b.speedChargeBar.getCharges(),results:b.mathBoard.results};
-            })).toEqual({power:`🛡 ${state.block}`,bonus:state.name==='quick'?'🛡 ×2':'',attack:0,charges:0,results:[state.correct]});
+                const b=(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene,v=b.mathBoard.sequentialView;
+                return {blocked:v.state.blocked,quick:v.state.quickBlock,attack:b.mathBoard.damageDealt,results:b.mathBoard.results};
+            })).toEqual({blocked:state.block,quick:state.name==='quick',attack:0,results:[state.correct]});
+            // The strip shows how much of the blow the shield took.
+            expect(await strip()).toMatchObject({sockets:[state.correct?(state.name==='quick'?'quick':'ok'):'miss'],total:state.block,mode:'defense'});
+            await pressNext(page,BOARD);
             await screenshot(page,`${renderer}-shield-${state.name}-answer`);
             await page.waitForFunction(()=>!(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.isBlockPhase);
             expect(await page.evaluate(()=>(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.battleState.playerHp)).toBe(20-(9-state.block));
@@ -439,9 +408,10 @@ for (const renderer of ['canvas', 'webgl']) {
             const b=(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
             b.mathBoard.show(b.battleState.currentProblems,{presentation:'sequential'});
         });await ready(page);
+        // An ordinary batch after the shield is an attack again, with nothing left over from the defence.
         expect(await page.evaluate(()=>{
             const b=(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard;
-            return [b.defense,b.sequentialView.heading.text,b.sequentialView.bonus.text];
-        })).toEqual([null,'Vyber znaménko','']);
+            return [b.defense,b.sequentialView.state.mode,b.sequentialView.state.blocked,b.sequentialView.state.quickBlock];
+        })).toEqual([null,'attack',0,false]);
     });
 }
