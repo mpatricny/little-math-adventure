@@ -1,7 +1,7 @@
 # pilot-0.1.19 — osobní postup, odměny a aktualizace
 
-Připravené vydání 6. prosince 2026. Potvrzení skutečného nasazení se připojí
-až po ověření produkce. Základ: `pilot-0.1.18`, commit
+Nasazeno a ověřeno 6. prosince 2026 přibližně ve 13:12 CET na
+https://cislokraj.cz/hra/. Základ: `pilot-0.1.18`, commit
 `a96ee199ca16b42baf5d7ead725854303f3c38ea`.
 
 ## Obsah
@@ -54,4 +54,35 @@ Předchozí Cloudflare verze: `db4c18fc-0310-455c-941e-777ca36366d8`
 (produkce před vydáním, zjištěno přes Wrangler). Rollback nemění hráčská
 uložení. Přístup ke GitHubu přes GitHub Access Pilot při ověření vzdáleného
 stavu selhal HTTP 403; žádný nejistý push se neopakuje ani neobchází jiným
-credentialem. Zdrojový commit a tag budou zachované lokálně i s vydaným buildem.
+credentialem. Zdrojový commit a tag jsou zachované lokálně i s vydaným buildem.
+
+## Potvrzení nasazení
+
+- Zdrojový commit: `13090f261740f55067125c2fc16542491125bd91`.
+- Lokální anotovaný tag: `pilot-0.1.19`; GitHub synchronizace zůstává
+  neprovedená kvůli uvedené chybě 403, samotná produkce je nasazená.
+- Cloudflare verze: `edd976d6-c8cd-4c73-a3a5-c8ac98e641da`, nasazení přes
+  `wrangler deploy --strict`, značka `pilot-0.1.19` a commit ve zprávě.
+- Veřejné HTML potvrzuje `X-Cislokraj-Release: pilot-0.1.19`; manifest
+  a service worker potvrzují `Cache-Control: no-store`.
+- Manifest: `687624ceb6087d816bc44013`, 801 herních prostředků;
+  vstupní soubor `/assets/index-Bnk53mc4.js`.
+- SHA-256 veřejného HTML, workeru, manifestu, obou hlavních JS souborů,
+  katalogů, čtyř nových hlasů a související arénové grafiky odpovídají
+  přesně buildu: **17/17**.
+- V izolovaném Chromium byl před vydáním spuštěn skutečný produkční klient
+  0.1.18. Po vydání se update stáhl, další obyčejný reload otevřel 0.1.19
+  bez odregistrace workeru, hard refresh nebo mazání dat. Kontrolní hodnota
+  v localStorage zůstala zachovaná; další reload v offline režimu fungoval.
+- Čistý desktop/WebGL i aktualizovaný tablet/Canvas otevřely MenuScene
+  bez chyb JavaScriptu. Oba snímky byly prohlédnuté, bez nových překryvů
+  nebo deformovaných rámů. Kontroly neměnily skutečné hráčské profily.
+- Podklady jsou v `artifacts/releases/pilot-0.1.19/`: build/deploy log,
+  `production-hashes.json`, oba snímky a celý nasazený build
+  `pilot-0.1.19-dist.tgz` (lokální ignorovaný adresář).
+- SHA-256 archivovaného buildu:
+  `3ace08e942d7d8eebbd7171270a27cacf9cf5a8f77635cae11e23c8798cc26fe`.
+
+Při přechodu z 0.1.18 může první obnovení ještě otevřít původní uloženou
+verzi a zahájit stažení nové. Po stažení stačí znovu běžně obnovit stránku;
+není potřeba hard refresh ani vymazat data prohlížeče.

@@ -3,7 +3,9 @@
 Základ: `pilot-0.1.18` (`a96ee199ca16b42baf5d7ead725854303f3c38ea`).
 Implementace proběhla po zadání autora v agentech Sol 6.2 xhigh; následující
 kontrola zahrnuje nezávislé čtení změn a prohlížení skutečných snímků hlavním
-agentem. Změny jsou lokální, tento dokument nepotvrzuje nasazení na web.
+agentem. Následné nasazení na web bylo ověřeno 6. prosince 2026;
+viz [pilot-0.1.19](releases/pilot-0.1.19.md) s commitem, Cloudflare verzí
+a skutečným průchodem aktualizace z produkční 0.1.18.
 
 ## Schválení vzhledu
 
@@ -126,7 +128,8 @@ odděleně chybějící rychlost/přesnost, žádná měření, správného vlas
 odměny a její obnovu po chybě zápisu. Aktualizovaná výhra používá stejné
 limity. Nový produkční build prošel do
 `/private/tmp/lma-training-accuracy-build-20261205`. Změny této iterace
-nevyžadují databázovou migraci. Žádné nasazení tímto není potvrzené.
+nevyžadují databázovou migraci. Samostatný záznam následného nasazení
+je v [release protokolu](releases/pilot-0.1.19.md).
 
 Celkový `tsc --noEmit` nad projektem stále hlásí dřívější chyby. Změněné
 komponenty připravenosti, výhry, katakomb a perly nemají v konečném výpisu
