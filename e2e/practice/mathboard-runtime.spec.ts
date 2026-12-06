@@ -6,7 +6,7 @@ const errors=new WeakMap<Page,string[]>();
 test.afterEach(({page})=>expect(errors.get(page)??[]).toEqual([]));
 async function start(page:Page,renderer:string){
  errors.set(page,[]);page.on('pageerror',error=>errors.get(page)!.push(error.stack??error.message));
- await mkdir(out,{recursive:true});await openSeededGame(page,false,{}, {},{equippedWeapon:'sword_wooden',seenGuides:['shop.intro.v1','shop.sword.v1','shop.shield.v1']});
+ await mkdir(out,{recursive:true});await openSeededGame(page,false,{}, {},{equippedWeapon:'sword_wooden',equippedShield:'shield_wooden',seenGuides:['shop.intro.v1','shop.sword.v1','shop.shield.v1']});
  if(renderer==='canvas'){await page.goto('/?renderer=canvas');await waitForScene(page,'MenuScene');}
  expect(await page.evaluate(()=>(window as any).__LITTLE_MATH_GAME__.renderer.type)).toBe(renderer==='canvas'?1:2);
  await page.evaluate(async()=>{
@@ -119,18 +119,52 @@ for(const renderer of ['webgl','canvas']){
   await page.evaluate(()=>{const c=(window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene;c.onTimeout();(window as any).__board.submitChoice(0);});
   expect(await page.evaluate(()=>{const c=(window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene;return[c.correctCount,c.wrongCount,(window as any).__board.acceptingAnswer];})).toEqual([1,1,false]);
  });
- test(`shop retains one rune per correct answer and adds a fresh problem after failure — ${renderer}`,async({page})=>{
+ for(const kind of ['sword','shield'] as const) test(`shop ${kind} uses current board and retains runes after failure — ${renderer}`,async({page})=>{
   await start(page,renderer);await page.setViewportSize({width:1024,height:768});
   await page.evaluate(()=>(window as any).__LITTLE_MATH_GAME__.scene.keys.MenuScene.scene.start('ShopScene'));
   await waitForScene(page,'ShopScene');
-  await page.evaluate(()=>{const s=(window as any).__LITTLE_MATH_GAME__.scene.keys.ShopScene;s.preparationOverlay.open('sword');(window as any).__board=s.preparationOverlay.mathBoard;});
-  await page.waitForFunction(()=>(window as any).__board.acceptingAnswer);await screenshot(page,`${renderer}-prep-ready`);await choose(page,false);await next(page);
+  await page.evaluate(kind=>{const s=(window as any).__LITTLE_MATH_GAME__.scene.keys.ShopScene;s.preparationOverlay.open(kind);(window as any).__board=s.preparationOverlay.mathBoard;},kind);
+  const capture=async(state:string)=>{
+   for(const [device,width,height] of [['desktop',1280,720],['tablet',1024,768]] as const){
+    await page.setViewportSize({width,height});await screenshot(page,`${renderer}-prep-${kind}-${state}-${device}`);
+   }
+  };
+  await page.waitForFunction(()=>(window as any).__board.acceptingAnswer);
+  expect(await page.evaluate(()=>{
+   const v=(window as any).__board.sequentialView;
+   return {oldHeader:[v.source.visible,v.counter.visible,v.increment.visible],visible:v.examProgress.visible,total:v.examProgress.getData('total')};
+  })).toEqual({oldHeader:[false,false,false],visible:true,total:3});
+  await capture('ready');
+  const point=await page.evaluate(()=>(window as any).__board.sequentialView.buttons[0].root.getWorldTransformMatrix().transformPoint(0,0));
+  const bounds=(await page.locator('#game-container canvas').boundingBox())!;
+  const x=bounds.x+point.x/1280*bounds.width,y=bounds.y+point.y/720*bounds.height;
+  await page.mouse.move(x,y);await screenshot(page,`${renderer}-prep-${kind}-hover-tablet`);
+  await page.mouse.down();await screenshot(page,`${renderer}-prep-${kind}-pressed-tablet`);
+  await page.mouse.move(1,1);await page.mouse.up();await screenshot(page,`${renderer}-prep-${kind}-pointer-out-tablet`);
+  expect(await page.evaluate(()=>(window as any).__board.results.length)).toBe(0);
+  await choose(page,false,true);
+  await page.waitForFunction(()=>(window as any).__board.sequentialView.state.pendingNext);
+  await capture('wrong');await next(page);
   await page.waitForFunction(()=>(window as any).__LITTLE_MATH_GAME__.scene.keys.ShopScene.preparationOverlay.attemptsCompleted===1);
   expect(await page.evaluate(()=>{const s=(window as any).__LITTLE_MATH_GAME__.scene.keys.ShopScene.preparationOverlay;return[s.earnedCharges,s.plannedAttempts];})).toEqual([0,4]);
-  for(let i=0;i<3;i++){await choose(page);await next(page);}
+  await page.waitForFunction(()=>(window as any).__board.acceptingAnswer);
+  expect(await page.evaluate(()=>{
+   const p=(window as any).__board.sequentialView.examProgress;return[p.getData('index'),p.getData('total'),p.getData('results')];
+  })).toEqual([1,4,[false]]);
+  const wrongCount=kind==='shield'?2:1;
+  if(wrongCount===2){
+   await choose(page,false,true);await next(page);await page.waitForFunction(()=>(window as any).__board.acceptingAnswer);
+   expect(await page.evaluate(()=>(window as any).__board.sequentialView.examProgress.getData('total'))).toBe(5);
+   await capture('five-steps');
+  }
+  for(let i=0;i<3;i++){
+   await choose(page,true,true);
+   if(i===0){await page.waitForFunction(()=>(window as any).__board.sequentialView.state.pendingNext);await capture('correct');}
+   await next(page);
+  }
   await page.waitForFunction(()=>(window as any).__LITTLE_MATH_GAME__.scene.keys.ShopScene.preparationOverlay.root.getData('phase')==='complete');
-  expect(await page.evaluate(()=>{const s=(window as any).__LITTLE_MATH_GAME__.scene.keys.ShopScene.preparationOverlay;return[s.earnedCharges,s.attemptsCompleted];})).toEqual([3,4]);
-  await screenshot(page,`${renderer}-prep-complete`);
+  expect(await page.evaluate(()=>{const s=(window as any).__LITTLE_MATH_GAME__.scene.keys.ShopScene.preparationOverlay;return[s.earnedCharges,s.attemptsCompleted];})).toEqual([3,3+wrongCount]);
+  await capture('complete');
   const done=await page.evaluate(()=>{
    const s=(window as any).__LITTLE_MATH_GAME__.scene.keys.ShopScene.preparationOverlay;
    return s.doneButton.root.getWorldTransformMatrix().transformPoint(0,0);
@@ -142,7 +176,7 @@ for(const renderer of ['webgl','canvas']){
    const {PreparationSystem}=await import('/src/systems/PreparationSystem.ts');
    const state=PreparationSystem.getState(s.gameState.getPlayer());
    return [s.preparationOverlay.root.getData('phase'),state.kind,state.charges];
-  })).toEqual(['closed','sword',3]);
+  })).toEqual(['closed',kind,3]);
  });
 }
 

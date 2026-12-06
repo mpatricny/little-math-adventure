@@ -23,6 +23,7 @@ function fakeAssets() {
       if (pathname === '/assets/game.js') return new Response('game');
       if (pathname === '/offline-sw.js') return new Response('worker', { headers: { 'Content-Type': 'text/javascript' } });
       if (pathname === '/offline-manifest.json') return Response.json({ revision: 'built' });
+      if (pathname === '/release-source.json') return Response.json({ commit: 'source' });
       return new Response('missing', { status: 404 });
     },
   };
@@ -114,7 +115,7 @@ describe('Cloudflare pilot routing', () => {
 
   it('serves the stable service worker URL and release manifest without stale caching', async () => {
     const assets = fakeAssets();
-    for (const resource of ['/offline-sw.js', '/offline-manifest.json']) {
+    for (const resource of ['/offline-sw.js', '/offline-manifest.json', '/release-source.json']) {
       const response = await handleRequest(new Request('https://cislokraj.cz' + resource), {
         ASSETS: assets, APP_RELEASE: 'test',
       });
@@ -122,7 +123,7 @@ describe('Cloudflare pilot routing', () => {
       assert.equal(response.headers.get('cache-control'), 'no-store');
       assert.equal(response.headers.get('x-cislokraj-release'), 'test');
     }
-    assert.deepEqual(assets.paths, ['/offline-sw.js', '/offline-manifest.json']);
+    assert.deepEqual(assets.paths, ['/offline-sw.js', '/offline-manifest.json', '/release-source.json']);
   });
 
   it('proxies auth and versioned API requests without caching them', async () => {

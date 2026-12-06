@@ -4,6 +4,12 @@ Nasazeno a ověřeno 6. prosince 2026 přibližně ve 13:12 CET na
 https://cislokraj.cz/hra/. Základ: `pilot-0.1.18`, commit
 `a96ee199ca16b42baf5d7ead725854303f3c38ea`.
 
+**Následná oprava autora, 6. 12. 2026:** přímé lokální nasazení tohoto vydání
+neodpovídá požadovanému procesu a není vzorem pro další releasy. Další vydání
+musí projít přes GitHub s ověřeným commitem a neměnným tagem. Autor výslovně
+nařídil současnou produkci teď neměnit; náprava historie a vydávacího postupu
+patří až k příštímu autorizovanému pushi/vydání.
+
 ## Obsah
 
 - Jednotná stálá barva, číslo a jméno profilu na hlavních herních obrazovkách;
@@ -56,11 +62,20 @@ uložení. Přístup ke GitHubu přes GitHub Access Pilot při ověření vzdál
 stavu selhal HTTP 403; žádný nejistý push se neopakuje ani neobchází jiným
 credentialem. Zdrojový commit a tag jsou zachované lokálně i s vydaným buildem.
 
+Následná diagnostika Pilota 6. 12. 2026 určila příčinu 403 v jeho lokální
+proxy: odmítala gzip kompresi čtecího požadavku `git-upload-pack`. Po opravě
+byl v tomto checkoutu ověřen úspěšný fetch, job
+`c5ea01a073374a7cba28cb210555f56c`, `completed`, exit code 0. Push neproběhl.
+Odeslání zdrojů a další vydání čekají na příští autorizovaný push podle
+pokynu autora. Git transport Pilota nadále nepovoluje přímý push na `main`
+ani publikaci tagů; úspěšný fetch toto omezení nemění.
+
 ## Potvrzení nasazení
 
 - Zdrojový commit: `13090f261740f55067125c2fc16542491125bd91`.
 - Lokální anotovaný tag: `pilot-0.1.19`; GitHub synchronizace zůstává
-  neprovedená kvůli uvedené chybě 403, samotná produkce je nasazená.
+  neprovedená. Původní fetch 403 je opravený, odeslání je odložené na příští
+  autorizovaný push; samotná produkce je nasazená a nemění se.
 - Cloudflare verze: `edd976d6-c8cd-4c73-a3a5-c8ac98e641da`, nasazení přes
   `wrangler deploy --strict`, značka `pilot-0.1.19` a commit ve zprávě.
 - Veřejné HTML potvrzuje `X-Cislokraj-Release: pilot-0.1.19`; manifest

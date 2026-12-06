@@ -1,0 +1,30 @@
+# pilot-0.1.20 — vstup do katakomb a příprava výbavy
+
+Stav: připraveno k vydání přes GitHub; nasazení se potvrzuje samostatně.
+
+- Otevřené dveře katakomb již nevracejí hráče do cechu kvůli neúplné sadě
+  otázek. Generátor doplní celou sadu z povolených forem daného modulu.
+- Ověřen modul D3 s obrázkem `11 + 3 − 2` za oba hráče v co-op, připsání
+  útoku lišce pouze vítězi a zachování výsledku po obnovení stránky.
+- Ostření meče a nabíjení štítu přebírají současný kompaktní MathBoard,
+  včetně kroků, chybných odpovědí a skutečně uložených run.
+- Vydávací workflow testuje kritické průchody, vytváří neměnný tag a archiv
+  s commitem a SHA-256. Cloudflare smí převzít pouze tento ověřený archiv.
+- Zachovaná historie a všechny změny 0.1.19. Tato verze nemění API,
+  databázové schéma ani skutečné profily během ověřování.
+
+Podrobné funkční a vizuální ověření:
+[TABLET_FOLLOWUP_FIXES_2026_12_06.md](../TABLET_FOLLOWUP_FIXES_2026_12_06.md).
+Načítání a spotřeba paměti mají samostatný
+[audit stabilizace](../TABLET_STABILITY_AUDIT_2026_12_06.md); toto vydání
+zatím není potvrzením dlouhodobé stability fyzického Android tabletu.
+
+Zdroje vydání a kontrolní součet jsou v přiloženém `release-receipt.json`.
+Nasazený balíček publikuje `/release-source.json` pro kontrolu shody.
+
+Před odesláním 6. 12. 2026 prošlo 293 cílených kontrol logiky, balení,
+aktualizací a směrování a 24 prohlížečových scénářů: 18 tréninkových,
+4 přípravy výbavy a 2 spuštění hotového balíčku s běžným refreshem.
+Pilotní balíček obsahuje 814 souborů a prošel kontrolou limitů hostingu.
+Po doplnění veřejného záznamu zdroje znovu prošlo všech 9 testů Workeru.
+GitHub stejná release ověření zopakuje před zveřejněním archivu.

@@ -118,7 +118,8 @@ export class MathBoardView implements MathBoardPresentation {
   private enable(b:Button,on:boolean){b.enabled=on;b.pressed=false;this.scene.tweens.killTweensOf(b.surface);b.surface.setPosition(0,0);
     if(!b.selected)b.highlight.clear();if(on)b.root.setInteractive({useHandCursor:true});else b.root.disableInteractive();}
   private isCombat(){return ['attack','sword','pet','defense','practice','coop'].includes(this.mode);}
-  private compact(){return this.isCombat()||this.mode==='exam';}
+  private isPreparation(){return this.mode==='prep-sword'||this.mode==='prep-shield';}
+  private compact(){return this.isCombat()||this.mode==='exam'||this.isPreparation();}
   private sourceKind(){return this.defense?'shield':modes.find(m=>m.id===this.mode)!.icon;}
   private readyIncrement(){this.increment.removeAll(true);const value=this.isCombat()?this.defense?.power??this.problem.damageMultiplier??1:1;
     this.increment.add(text(this.scene,this.mode.startsWith('prep')?13:0,0,`+${value}`,61,'#c8b586'));
@@ -183,7 +184,7 @@ export class MathBoardView implements MathBoardPresentation {
     const compact=this.compact();
     this.source.setVisible(!compact);this.counter.setVisible(!compact);this.increment.setVisible(!compact);this.incoming.setVisible(!compact);
     this.parchmentPatch.setTexture(STATUS_TEXTURES[this.mode==='exam'?'exam-parchment-patch':'parchment-patch']).setVisible(compact);this.combatStatus.setVisible(this.isCombat());
-    this.examProgress.setVisible(this.mode==='exam');this.progress.setVisible(!compact);
+    this.examProgress.setVisible(this.mode==='exam'||this.isPreparation());this.progress.setVisible(!compact);
     this.demo.root.setVisible(Boolean(meta&&!meta.exam));this.setNext(false,'next');this.timer.clear();
     this.question.setAlpha(0);this.motion.tween({targets:this.question,alpha:1,duration:180});
   }
@@ -201,7 +202,7 @@ export class MathBoardView implements MathBoardPresentation {
         results,index,damage,defense:this.defense});
       return;
     }
-    if(this.mode==='exam'){this.drawExamProgress();return;}
+    if(this.mode==='exam'||this.isPreparation()){this.drawExamProgress();return;}
     if(!results.length){this.lastDamage=0;change(this.counter,'0');}
     else if(results.length===index){change(this.counter,String(results.filter(Boolean).length));}
     const pageSize=6,start=Math.floor(Math.min(index,total-1)/pageSize)*pageSize;

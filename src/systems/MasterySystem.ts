@@ -1623,22 +1623,21 @@ export class MasterySystem {
     }
 
     private generateBalancedProblemKeys(subAtomId: SubAtomId, count: number, forms: ProblemForm[]): string[] {
-        const allowedForms = forms.filter(form => this.isFormAllowed(subAtomId, form));
-        if (allowedForms.length === 0 || count <= 0) return [];
-
+        // Some modules have no questions for a permitted form, or fewer than
+        // its nominal share. Deal from the remaining real pools instead of
+        // returning an incomplete trial that immediately sends the child back.
+        const pools = forms.filter(form => this.isFormAllowed(subAtomId, form)).map(form =>
+            this.shuffle(this.problemDb.getProblemsForForm(subAtomId, form)
+                .filter(problem => this.isProblemAllowed(problem) && !this.hasZero(problem))));
         const problems: string[] = [];
-        for (let formIndex = 0; formIndex < allowedForms.length; formIndex++) {
-            const formCount = Math.floor(count / allowedForms.length)
-                + (formIndex < count % allowedForms.length ? 1 : 0);
-            problems.push(...this.pickRandomProblems(subAtomId, allowedForms[formIndex], formCount));
+        while (problems.length < count && pools.some(pool => pool.length > 0)) {
+            for (const pool of pools) {
+                if (problems.length >= count) break;
+                const problem = pool.pop();
+                if (problem) problems.push(problem.key);
+            }
         }
         return this.shuffle(problems);
-    }
-
-    private pickRandomProblems(subAtomId: SubAtomId, form: ProblemForm, count: number): string[] {
-        const available = this.problemDb.getProblemsForForm(subAtomId, form)
-            .filter(problem => this.isProblemAllowed(problem) && !this.hasZero(problem));
-        return this.shuffle(available).slice(0, count).map(problem => problem.key);
     }
 
     private isFormAllowed(subAtomId: SubAtomId, form: ProblemForm): boolean {

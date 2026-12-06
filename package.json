@@ -43,7 +43,7 @@
     "infra:db:down": "docker compose -f compose.dev.yaml down",
     "cloudflare:check": "npm run build:pilot && node infra/cloudflare/check-assets.mjs",
     "cloudflare:dry-run": "npm run cloudflare:check && wrangler deploy --dry-run",
-    "cloudflare:deploy": "npm run cloudflare:check && wrangler deploy",
+    "cloudflare:deploy": "npm run release:deploy",
     "test:e2e:puzzles": "playwright test --config e2e/puzzles/playwright.config.ts",
     "test:e2e:arena": "playwright test --config e2e/arena/playwright.config.ts",
     "test:e2e:preparation": "playwright test --config e2e/preparation/playwright.config.ts",
@@ -52,7 +52,12 @@
     "test:e2e:shop": "playwright test --config e2e/shop/playwright.config.ts",
     "test:e2e:silverpond": "playwright test --config e2e/silverpond/playwright.config.ts",
     "test:e2e:recovery": "playwright test --config e2e/recovery/playwright.config.ts",
-    "test:e2e:release-training": "playwright test --config e2e/release-training/playwright.config.ts"
+    "test:e2e:release-training": "playwright test --config e2e/release-training/playwright.config.ts",
+    "test:e2e:release-preparation": "playwright test --config e2e/release-training/preparation.playwright.config.ts",
+    "test:release:unit": "node --test scripts/__tests__/release-pipeline.test.mjs scripts/__tests__/pilot-content.test.mjs scripts/__tests__/scene-assets.test.mjs scripts/__tests__/offline-build.test.mjs scripts/__tests__/offline-worker.test.mjs infra/cloudflare/worker.test.mjs && vitest run --exclude 'artifacts/**' src/systems/__tests__/CatacombEntryGeneration.test.ts src/systems/__tests__/CatacombProgress.test.ts src/systems/__tests__/CatacombBatch.test.ts src/systems/__tests__/CatacombPetProgress.test.ts src/systems/__tests__/CoopCasualMode.test.ts src/systems/__tests__/PreparationSystem.test.ts src/systems/__tests__/MasteryThresholds.test.ts",
+    "release:download": "node scripts/release/cloudflare.mjs download",
+    "release:deploy": "node scripts/release/cloudflare.mjs deploy",
+    "test:e2e:release-build": "playwright test --config e2e/release-training/build.playwright.config.ts"
   },
   "dependencies": {
     "phaser": "^3.87.0",

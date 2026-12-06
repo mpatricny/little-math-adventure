@@ -59,11 +59,37 @@ Postupné načítání zbývajících herních textur je další samostatný kro
 
 ## Stabilní vydání
 
-Vývoj pokračuje na `main`. Pro vydání vybereme otestovaný commit, označíme jej
-tagem a z něj sestavíme `dist/pilot`. Hosting musí publikovat tuto podsložku,
-nikoli celé `dist` nebo `public`. Další práce na `main` vydanou hru nezmění, dokud
-vědomě nevydáme další verzi. Pro lokální práci na starším vydání lze později
-přidat Git worktree; samostatný fork a dvojí ruční údržba nejsou potřeba.
+**Závazná oprava autora z 6. 12. 2026: produkční vydání vždy přes GitHub.**
+Otestovaný commit a jeho neměnný verzovací tag musí být nejprve uložené a
+ověřené na GitHubu. Teprve z této konkrétní verze sestaví vydávací pipeline
+nebo hosting napojený na GitHub `dist/pilot` a nasadí jej. Lokální commit,
+lokální tag ani zastaralý odkaz `origin/main` tuto podmínku nesplňují.
+
+Při chybě GitHubu se vydání zastaví. Přímé `wrangler deploy` z vývojového
+checkoutu není náhradní postup. Pokud není cesta přes GitHub nakonfigurovaná
+nebo ověřená, musí se nejprve zprovoznit; samotný lokální build není nasazení.
+Přístup používá GitHub Access Pilot; chráněná větev se aktualizuje povolenou
+větví a PR podle jeho pravidel.
+
+Od 0.1.20 je připravené konkrétní workflow a předání testovaného archivu
+Cloudflare: [GITHUB_RELEASE_PIPELINE.md](GITHUB_RELEASE_PIPELINE.md).
+Pilot 0.9.1 dovoluje pro `mpatricny/*` i přímý push na `main`, se schválením
+konkrétního zápisu. Publikaci tagu provádí až úspěšný GitHub workflow.
+
+Současný Git transport Pilota neumí publikovat tagy. Úspěšný fetch tagů ani
+push pracovní větve tedy nestačí. Před příštím vydáním musí být připravená
+podporovaná a autorizovaná operace na GitHubu nebo vydávací workflow, které
+neměnný tag vytvoří; následně se ověří jeho cílový commit. Dokud taková cesta
+není k dispozici, vydání čeká. Omezení se neobchází jiným credentialem.
+
+Hosting publikuje `dist/pilot`, nikoli celé `dist` nebo `public`. Pro každé
+vydání se evidují GitHub commit a tag, verze aplikace, build a identifikátor
+nasazení. Existující tagy se nepřesouvají. Další vývoj na `main` vydanou hru
+nezmění, dokud vědomě nevydáme další verzi.
+
+Současná produkční `pilot-0.1.19` zůstává na výslovný pokyn autora beze změny.
+Historie a řádné vydávání se srovnají při příštím autorizovaném pushi/vydání,
+bez nynějšího opakovaného deploye nebo rollbacku.
 
 Aktualizace názvosloví 24. 9. 2026: karta, manifest a menu používají
 **Číslokraj: Tajemství krystalů**. Menu skládá název a podtitul z lokalizovaného

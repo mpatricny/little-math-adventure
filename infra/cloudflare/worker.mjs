@@ -88,7 +88,7 @@ export async function handleRequest(request, env, fetcher = fetch) {
   if (url.pathname === '/hra/') {
     return gameDocument(request, env);
   }
-  if (url.pathname === '/offline-sw.js' || url.pathname === '/offline-manifest.json') {
+  if (url.pathname === '/offline-sw.js' || url.pathname === '/offline-manifest.json' || url.pathname === '/release-source.json') {
     const response = withDocumentHeaders(await env.ASSETS.fetch(request), env.APP_RELEASE);
     response.headers.set('Cache-Control', 'no-store');
     return response;

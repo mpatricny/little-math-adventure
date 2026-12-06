@@ -50,7 +50,13 @@ Landing nesmí načíst Phaser ani celé herní assety. Herní zákaz scrollová
 
 ## Jak jednoduše vydávat a provozovat
 
-`main → dev`; ručně vybraný otestovaný commit/tag → `prod`. Pro stabilní lokální kopii lze použít další Git worktree. Není potřeba fork, třetí stagingové prostředí ani rozsáhlá reorganizace projektu.
+`main → dev`; otestovaný commit a neměnný tag ověřené na GitHubu → vydávací
+pipeline/hosting napojený na GitHub → `prod`. **Od pokynu autora 6. 12. 2026
+není dovoleno obejít GitHub přímým lokálním deployem.** Chyba GitHubu vydání
+zastaví. Podrobný závazný postup a ponechání současné produkce beze změny jsou
+v [BUILD_VARIANTS.md — Stabilní vydání](BUILD_VARIANTS.md#stabilní-vydání).
+Pro stabilní lokální kopii lze použít další Git worktree; ten sám neopravňuje
+k produkčnímu nasazení.
 
 Dev a prod mají oddělenou DB a přístupové údaje. Nejlevnější začátek je místní dev API + dev PostgreSQL a prod na Railway. Pokud chceme sdílet rozpracovanou verzi, stejný dev nasadíme na `dev.cislokraj.cz` s vlastní DB. Dvě stále běžící cloudová prostředí spotřebovávají více RAM/CPU než jedno.
 
