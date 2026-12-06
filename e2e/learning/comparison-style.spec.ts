@@ -1,7 +1,7 @@
 import { test, expect, openSeededGame, waitForScene } from '../arena/helpers/arena-harness';
 import type { Page } from 'playwright/test';
 import { answerPoint, boardReady, pressNext, submitAnswer } from './board';
-import { solve, waitForQuestion } from '../catacombs/helpers/observatory';
+import { seedModuleEvidence, solve, waitForQuestion } from '../catacombs/helpers/observatory';
 
 const BOARD = 'BattleScene.mathBoard';
 
@@ -121,6 +121,11 @@ for (const renderer of ['canvas', 'webgl']) {
         })).toEqual(['12 + 8','19 − 7','emptyComparisonSlot','exam',false]);
         expect(await page.evaluate(()=>{const g=(window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene;return g.trialOverlay.visible&&!g.resultsOverlay.visible;})).toBe(true);
         await shot(page,`${renderer}-guild`);
+        await page.evaluate(async () => {
+            const { GameStateManager } = await import('/src/systems/GameStateManager.ts');
+            GameStateManager.getInstance().getMasteryData().subAtoms.E4.state = 'secure';
+        });
+        await seedModuleEvidence(page, 'E4');
         await page.evaluate(()=>{
             const g=(window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene;g.trialTimer?.remove();
             g.scene.start('CatacombTrialScene',{examType:'fluency_challenge',subAtomId:'E4'});

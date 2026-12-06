@@ -3,10 +3,12 @@ import type { MathProblem, MathStats, PlayerState, ProblemForm, SubAtomId } from
 import { MasteryMigration } from '../MasteryMigration';
 import { ProblemDatabase } from '../ProblemDatabase';
 import { admitFoxSpeedTrial, catacombProgress, completeFoxSpeedTrial, FOX_SPEED_LEVELS, foxSpeedTarget, learningStage, type FoxSpeedStage } from '../CatacombProgress';
-import { getFoxJourney } from '../FoxAbilitySystem';
+import { awardFoxRune, getFoxJourney } from '../FoxAbilitySystem';
+import { catacombDefinitionWeight } from '../CatacombTiming';
+import { getThresholdsForSubAtom } from '../MasteryThresholds';
 import { getCatacombReadiness } from '../PracticeProgress';
 
-function fixture(time = 1800, count = FOX_SPEED_LEVELS.evidence.window) {
+function fixture(time = 1800, count = FOX_SPEED_LEVELS.evidence.recentAttempts) {
     const data = MasteryMigration.migrateFromLevel(1, { problemStats: {} } as MathStats);
     data.subAtoms.A1.state = 'mastery'; data.problemRecords = {};
     const db = ProblemDatabase.getInstance();
@@ -39,15 +41,15 @@ function playTrial({ data, player }: ReturnType<typeof fixture>, stage: FoxSpeed
     return completeFoxSpeedTrial(data, player, 'A1', stage, answers(1800, problems), id, Date.now(), admission);
 }
 describe('the complete catacomb speed journey', () => {
-    it('ranks the fuller history closer at the same speed and reserves 100 for completed or ready trials', () => {
+    it('uses the same speed and accuracy rules for short and full histories', () => {
         const snapshots = [0, 5, 30, 40].map(count => {
             const { data, player } = fixture(1800, count);
             return catacombProgress(data, player, 'A1');
         });
         const grandmasters = snapshots.map(stages => stages.find(s => s.stage === 'grandmaster')!);
         expect(grandmasters.map(s => s.speedMs)).toEqual([null, 1800, 1800, 1800]);
-        expect(grandmasters.map(s => s.readinessPercent)).toEqual([0, 12, 75, 100]);
-        expect(grandmasters.map(s => s.ready)).toEqual([false, false, false, true]);
+        expect(grandmasters.map(s => s.readinessPercent)).toEqual([0, 100, 100, 100]);
+        expect(grandmasters.map(s => s.ready)).toEqual([false, true, true, true]);
         expect(snapshots[3].find(s => s.stage === 'legend')).toMatchObject({ ready: false, readinessPercent: 99 });
         expect(snapshots[0].filter(s => s.completed).map(s => s.readinessPercent)).toEqual([100, 100]);
     });
@@ -73,17 +75,20 @@ describe('the complete catacomb speed journey', () => {
         expect(getFoxJourney(saved)).toMatchObject({ points: 2, availablePoints: 0, powers: { shield: 0, heal: 0, strike: 0 } });
         expect(learningStage('mastery', player, 'A1')).toBe('legend');
         expect(player.catacombFoxBonus).toBe(7);
+        for (const record of Object.values(data.problemRecords)) {
+            for (const attempt of record.attempts) attempt.correct = false;
+        }
+        expect(catacombProgress(data, saved, 'A1').map(s => [s.completed, s.ready])).toEqual(Array(4).fill([true, false]));
+        expect(getFoxJourney(saved).points).toBe(2);
     });
-    it('rejects guessed speed, assisted, synthetic, sparse and one-day evidence', () => {
-        for (const kind of ['synthetic', 'assisted', 'single-day', 'slow', 'few', 'uncertain']) {
+    it('rejects guessed speed, assisted, synthetic and slow evidence', () => {
+        for (const kind of ['synthetic', 'assisted', 'slow', 'uncertain']) {
             const { data, player } = fixture(kind === 'slow' ? 9000 : 1800);
             Object.values(data.problemRecords).forEach(record => record.attempts.forEach(a => {
                 if (kind === 'synthetic') a.synthetic = true;
                 if (kind === 'assisted') a.assisted = true;
-                if (kind === 'single-day') a.timestamp = Date.UTC(2026, 10, 19, 12);
                 if (kind === 'uncertain') a.observation = { answeredAt: a.timestamp, responseTimeMs: a.responseTimeMs, clockQuality: 'uncertain' } as any;
             }));
-            if (kind === 'few') delete data.problemRecords[Object.keys(data.problemRecords)[0]];
             expect(catacombProgress(data, player, 'A1')[2].ready, kind).toBe(false);
         }
     });
@@ -91,7 +96,8 @@ describe('the complete catacomb speed journey', () => {
         const { data, player } = fixture();
         const admission = admitFoxSpeedTrial(data, player, 'A1', 'grandmaster', 'bad', deck);
         expect(admission).toBeTruthy();
-        for (const input of [answers().slice(1), answers(5000), answers().map((a, i) => ({ ...a, correct: i >= 2 })), answers(0)])
+        for (const input of [answers().slice(1), answers(admission!.budgetMs / deck.length + 1),
+            answers().map((a, i) => ({ ...a, correct: i >= 2 })), answers(0)])
             expect(completeFoxSpeedTrial(data, player, 'A1', 'grandmaster', input, 'bad', Date.now(), admission)).toBe(false);
         expect(getFoxJourney(player).points).toBe(0);
         data.subAtoms.A1.state = 'training';
@@ -101,11 +107,11 @@ describe('the complete catacomb speed journey', () => {
         const { data, player } = fixture();
         const admission = admitFoxSpeedTrial(data, player, 'A1', 'grandmaster', 'whole-batch', deck)!;
         // Three sums, three missing numbers and both comparison forms weigh 11.5 units plus 11.5/8 spare.
-        expect(admission.rules).toEqual({ total: 8, required: 7, paceMs: 3000, budgetMs: 38813 });
+        expect(admission.rules).toEqual({ total: 8, required: 7, paceMs: 3800, budgetMs: 49163 });
         const input = answers(2800);
         input[0].correct = false;
         input[6].responseTimeMs = 10400;
-        input[7].responseTimeMs = 11612;
+        input[7].responseTimeMs = admission.budgetMs - 1 - input.slice(0, -1).reduce((total, a) => total + a.responseTimeMs, 0);
         expect(input.filter(a => a.responseTimeMs <= admission.targetMs)).toHaveLength(6);
         const atDeadline = input.map((a, i) => i === 7 ? { ...a, responseTimeMs: a.responseTimeMs + 1 } : a);
         expect(completeFoxSpeedTrial(data, player, 'A1', 'grandmaster', atDeadline, 'whole-batch', Date.now(), admission)).toBe(false);
@@ -131,13 +137,71 @@ describe('the complete catacomb speed journey', () => {
         expect(completeFoxSpeedTrial(data, player, 'A1', 'grandmaster', results, 'ordered', Date.now(), admission)).toBe(true);
     });
     it('uses module-specific thresholds and keeps owners independent', () => {
-        expect(foxSpeedTarget('A1', 'grandmaster')).toBe(3000);
-        expect(foxSpeedTarget('E4', 'legend')).toBe(2600);
+        expect(foxSpeedTarget('A1', 'grandmaster')).toBe(3800);
+        expect(foxSpeedTarget('A1', 'legend')).toBe(2800);
+        expect(foxSpeedTarget('E4', 'legend')).toBe(3640);
+        expect(getThresholdsForSubAtom('A1').lightningHitRT).toBe(3000);
         const a = fixture(), b = fixture();
         expect(playTrial(a, 'grandmaster', 'a')).toBe(true);
         expect(getFoxJourney(b.player).points).toBe(0);
     });
-    it('keeps a previously entered trial open across retries and reloads without awarding a rune', () => {
+
+    it('shares the weighted pace with the trial, with countable evidence for every upper-tier gate', () => {
+        const { data, player } = fixture(3800);
+        for (const record of Object.values(data.problemRecords)) {
+            const weight = catacombDefinitionWeight(ProblemDatabase.getInstance().getProblemByKey(record.problemKey)!);
+            for (const attempt of record.attempts) attempt.responseTimeMs *= weight;
+        }
+        const [grandmaster, legend] = catacombProgress(data, player, 'A1').slice(2);
+        expect(grandmaster).toMatchObject({ ready: true, speedMs: 3800, targetMs: 3800, readiness: { missing: [] } });
+        expect(grandmaster.readiness.requirements.map(gate => [gate.id, gate.value, gate.target])).toEqual([
+            ['previous-stage', 1, 1], ['speed', 3800, 3800], ['accuracy', 1, .88],
+        ]);
+        expect(legend.readiness.accuracy.target).toBe(.9);
+        expect(legend.readiness.missing).toEqual(['previous-stage', 'speed']);
+        const admission = admitFoxSpeedTrial(data, player, 'A1', 'grandmaster', 'weighted', deck);
+        expect(admission?.rules.paceMs).toBe(3800);
+        expect(getFoxJourney(player).points).toBe(0);
+    });
+
+    it.each([
+        { stage: 'grandmaster', limit: .88, total: 25, correct: 22, pace: 3800 },
+        { stage: 'legend', limit: .9, total: 20, correct: 18, pace: 2800 },
+    ] as const)('admits $stage exactly at its own accuracy limit and rejects one additional miss',
+        ({ stage, limit, total, correct, pace }) => {
+            const { data, player } = fixture(pace, total);
+            if (stage === 'legend') expect(awardFoxRune(player, 'A1', 1, { evidenceId: 'earlier', earnedAt: 1 })).toBe(true);
+            const problems = stage === 'legend' ? [...deck, ...questions('result_unknown', 5).slice(3)] : deck;
+            const attempts = Object.values(data.problemRecords).flatMap(record => {
+                const weight = catacombDefinitionWeight(ProblemDatabase.getInstance().getProblemByKey(record.problemKey)!);
+                for (const attempt of record.attempts) {
+                    attempt.responseTimeMs *= weight;
+                    attempt.correct = attempt.sequenceIndex <= correct;
+                }
+                return record.attempts;
+            });
+            const readiness = () => catacombProgress(data, player, 'A1').find(item => item.stage === stage)!.readiness;
+            expect(readiness()).toMatchObject({ ready: true, speed: { value: pace, target: pace, met: true },
+                accuracy: { value: limit, target: limit, count: { actual: correct, total, required: correct } } });
+            expect(admitFoxSpeedTrial(data, player, 'A1', stage, 'at-limit', problems)?.rules.paceMs).toBe(pace);
+            attempts.find(attempt => attempt.sequenceIndex === correct)!.correct = false;
+            expect(readiness()).toMatchObject({ ready: false, missing: ['accuracy'],
+                accuracy: { value: (correct - 1) / total, target: limit, met: false } });
+            expect(admitFoxSpeedTrial(data, player, 'A1', stage, 'below-limit', problems)).toBeNull();
+        });
+
+    it('counts wrong uncertain-clock answers against accuracy without treating them as speed evidence', () => {
+        const { data, player } = fixture(1800, 43);
+        for (const attempt of Object.values(data.problemRecords).flatMap(record => record.attempts)) {
+            if (attempt.sequenceIndex <= 37) continue;
+            attempt.correct = false;
+            attempt.observation = { answeredAt: attempt.timestamp, responseTimeMs: 0, clockQuality: 'uncertain' } as any;
+        }
+        const grandmaster = catacombProgress(data, player, 'A1')[2];
+        expect(grandmaster.readiness).toMatchObject({ ready: false, missing: ['accuracy'],
+            speed: { value: 1800, met: true }, accuracy: { count: { actual: 34, total: 40, required: 36 } } });
+    });
+    it('keeps the active trial admitted and checks current pace on a new entry', () => {
         const { data, player } = fixture();
         const admission = admitFoxSpeedTrial(data, player, 'A1', 'grandmaster', 'window', deck);
         expect(admission?.firstEntry).toBe(true);
@@ -146,25 +210,18 @@ describe('the complete catacomb speed journey', () => {
         expect(catacombProgress(reloaded, player, 'A1').slice(2).map(s => s.ready)).toEqual([true, false]);
         expect(admitFoxSpeedTrial(reloaded, player, 'A1', 'grandmaster', 'retry', deck)?.firstEntry).toBe(false);
         expect(getFoxJourney(player).points).toBe(0);
+        Object.values(reloaded.problemRecords as typeof data.problemRecords).forEach(r => r.attempts.forEach(a => { a.responseTimeMs = 9000; }));
+        expect(catacombProgress(reloaded, player, 'A1')[2].readiness.missing).toEqual(['speed']);
+        expect(admitFoxSpeedTrial(reloaded, player, 'A1', 'grandmaster', 'slow', deck)).toBeNull();
         reloaded.selectedStartBand = 'B';
         expect(catacombProgress(reloaded, player, 'A1')[2].ready).toBe(false);
         expect(completeFoxSpeedTrial(data, {}, 'A1', 'grandmaster', answers(), 'window', Date.now(), admission)).toBe(false);
         expect(completeFoxSpeedTrial(data, player, 'A1', 'grandmaster', answers(), 'window', Date.now(), admission)).toBe(true);
     });
 
-    it('recovers a legacy entry from a qualifying window before a failed trial, without guessing from exam rows alone', () => {
-        for (const practiceMs of [1800, 6000]) {
-            const { data, player } = fixture(practiceMs);
-            const records = Object.values(data.problemRecords);
-            for (let i = 0; i < 16; i++) {
-                records[i % records.length].attempts.push({ correct: true, responseTimeMs: 8000,
-                    timestamp: Date.UTC(2026, 10, 21, 12, i), context: 'mastery_challenge', sequenceIndex: i + 41 });
-            }
-            const stages = catacombProgress(data, player, 'A1');
-            expect(stages[2]).toMatchObject({ ready: practiceMs === 1800, speedMs: 8000 });
-            expect(stages[3].ready).toBe(false);
-            expect(data.openedCatacombSpeed).toBeUndefined();
-            expect(getFoxJourney(player).points).toBe(0);
-        }
+    it('allows one fast repeated fact on one day after the previous stage', () => {
+        const { data, player } = fixture(1800, 1);
+        expect(catacombProgress(data, player, 'A1')[2]).toMatchObject({ ready: true, readiness: { missing: [] } });
+        expect(catacombProgress(data, player, 'A1')[3].readiness.missing).toEqual(['previous-stage']);
     });
 });

@@ -3,6 +3,34 @@ import type { BandId, PracticeTargetId } from '../../../src/types';
 import type { CatacombChallenge } from '../../../src/systems/PracticeProgress';
 import { openSeededGame, waitForScene } from '../../arena/helpers/arena-harness';
 
+export async function seedModuleEvidence(page: Page, target: PracticeTargetId,
+    examType: CatacombChallenge = 'fluency_challenge'): Promise<void> {
+    await page.evaluate(async ({ target, examType }) => {
+        const { GameStateManager } = await import('/src/systems/GameStateManager.ts');
+        const data = GameStateManager.getInstance().getMasteryData();
+        const responseTimeMs = 3100;
+        const attempt = () => ({ timestamp: Date.now(), sequenceIndex: ++data.globalSolveSequence, context: 'battle' as const,
+            responseTimeMs, correct: true });
+        if (target === 'comparison_symbols') {
+            const { createInitialComparisonChapterState } = await import('/src/systems/ComparisonLearningSystem.ts');
+            // Hydration reopens a completed introductory chapter with no actual attempts.
+            const chapter = createInitialComparisonChapterState('complete');
+            chapter.attempts = Array.from({ length: 20 }, () => ({
+                ...attempt(), stage: 'number_symbol', representation: 'number', relation: 'less', selectedRelation: 'less',
+                leftValue: 2, rightValue: 3, operand1: 2, operand2: 3, operator: '', activeTimeMs: responseTimeMs,
+                assisted: false, exam: false, diagnosticMode: false,
+            }));
+            if (examType === 'mastery_challenge') chapter.fluencyChallengeResult = 'pass';
+            data.comparisonChapter = chapter;
+        } else {
+            const key = target + ':fixture:result_unknown';
+            data.problemRecords[key] = { subAtomId: target, problemKey: key, form: 'result_unknown',
+                attempts: Array.from({ length: 20 }, attempt) };
+        }
+        GameStateManager.getInstance().save();
+    }, { target, examType });
+}
+
 export async function openModule(page: Page, renderer = 'webgl', target: PracticeTargetId = 'A1',
     examType: CatacombChallenge = 'fluency_challenge') {
     await openSeededGame(page);
@@ -15,20 +43,20 @@ export async function openModule(page: Page, renderer = 'webgl', target: Practic
         const state = GameStateManager.getInstance();
         state.loadSlot(0);
         const data = state.getMasteryData()!;
-        if (target !== 'A1') {
+        if (target !== 'A1' && target !== 'comparison_symbols') {
             const { createInitialComparisonChapterState } = await import('/src/systems/ComparisonLearningSystem.ts');
             data.comparisonChapter = createInitialComparisonChapterState('complete');
-            if (target !== 'comparison_symbols') {
-                const band = target[0] as BandId;
-                data.selectedStartBand = band;
-                data.bands[band].state = 'training';
-            }
+            const band = target[0] as BandId;
+            data.selectedStartBand = band;
+            data.bands[band].state = 'training';
         }
         if (target !== 'comparison_symbols') {
             data.subAtoms[target].state = examType === 'mastery_challenge' ? 'fluent' : 'secure';
             data.subAtoms[target].examBestMedal = 'gold';
         }
-        state.save();
+    }, { target, examType });
+    await seedModuleEvidence(page, target, examType);
+    await page.evaluate(({ target, examType }) => {
         (window as any).__LITTLE_MATH_GAME__.scene.keys.MenuScene.scene.start('CatacombTrialScene',
             { examType, subAtomId: target });
     }, { target, examType });

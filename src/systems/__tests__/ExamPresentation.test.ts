@@ -2,8 +2,22 @@ import { describe, expect, it } from 'vitest';
 import { ALL_BANDS, ALL_SUB_ATOM_NUMBERS, EXAM_CONFIGS, type ExamType, type SubAtomId } from '../../types';
 import { getExamPresentation, getPracticeOperation } from '../../ui/ExamPresentation';
 import { ProblemDatabase } from '../ProblemDatabase';
+import { catacombTimeForProblem } from '../CatacombTiming';
 
 describe('child-facing exam identity', () => {
+    it('uses the pictured problem for both personal pace and its time goal', () => {
+        const standard = getExamPresentation('A1').clockExample!;
+        const three = getExamPresentation('B3').clockExample!;
+        expect([catacombTimeForProblem(3100, standard), catacombTimeForProblem(5000, standard)]).toEqual([3100, 5000]);
+        expect([catacombTimeForProblem(3100, three), catacombTimeForProblem(5500, three)]).toEqual([6200, 11000]);
+        expect(getExamPresentation('comparison_symbols').clockExample).toBeNull();
+        for (const target of ['F1', 'G2', 'H3'] as const) {
+            const presentation = getExamPresentation(target);
+            const example = presentation.clockExample!;
+            expect(ProblemDatabase.getInstance().getProblemByKey(example.key)).toEqual(example);
+            expect(presentation.preview).toContain(String(example.operand1));
+        }
+    });
     it('uses arithmetic pictograms that match the whole module, including the advanced curriculum', () => {
         expect(getPracticeOperation('A1')).toBe('add');
         expect(getPracticeOperation('E2')).toBe('subtract');

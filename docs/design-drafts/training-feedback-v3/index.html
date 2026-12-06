@@ -1,0 +1,37 @@
+<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rychlost a přesnost · Číslokraj</title>
+<style>
+@font-face { font-family:Gelasio; src:url('/public/assets/ui/mathboard-v4/Gelasio.ttf'); font-weight:700 }
+* { box-sizing:border-box } body { margin:0; background:#0b1521; color:#fff0bd; font-family:Gelasio,Georgia,serif }
+.screen { position:relative; width:min(100vw,1672px); aspect-ratio:1672/941; margin:auto; container-type:inline-size }
+.art { width:100%; height:100%; display:block }
+.label { position:absolute; transform:translate(-50%,-50%); white-space:nowrap; text-align:center; font-weight:700; font-size:calc(var(--size,28) * 100cqw / 1672); text-shadow:0 2px 2px #071522 }
+.cyan { color:#71fff2 }.purple{color:#f4a1ff}.dim{color:#bed1dc}.good{color:#b4f1cc}.pending{color:#ffd27b}.ink{color:#053447;text-shadow:none}
+.notice { margin:14px auto; max-width:1100px; font:16px/1.5 system-ui,sans-serif; color:#d5e0e8 }
+.accuracy { position:absolute; height:2.9%; border:2px solid #aeb9c4; border-radius:999px; background:#071b2c; padding:2px; box-shadow:0 0 0 3px #071b2c }
+.accuracy::before { content:''; display:block; height:100%; width:95.6522%; border-radius:999px; background:linear-gradient(#ffe69a,#ffb600) }
+</style>
+<div class="notice">Návrh V3 podle připomínek: pouze rychlost a přesnost. Ukázková data: 3,1 s při cíli 5 s, přesnost 88 % při cíli 92 %. Údaj není diagnóza skutečného uloženého profilu. Hlas: „Rychlost už máš. Teď zkus počítat přesněji.“ Jména a hodnoty jsou samostatná runtime vrstva.</div>
+<main class="screen" id="victory"><img class="art" src="victory-imagegen.png" alt="Osobní výhra, měďák, rychlost a přesnost"><div class="accuracy" style="left:41.5%;top:73.15%;width:19.5%"></div></main>
+<div class="notice">Stejné dvě hodnoty v katakombách. Počet příkladů a různé formy nejsou podmínky. Při splnění obou hodnot se místo zbývajícího kroku zobrazí připravená zkouška.</div>
+<section class="screen" id="catacomb"><img class="art" src="catacomb-imagegen.png" alt="Katakomby se dvěma ukazateli"><div class="accuracy" style="left:44.1%;top:74.05%;width:18.5%"></div></section>
+<script>
+const add = (id, labels) => {for(const[x,y,text,size,cls='']of labels){const e=document.createElement('span');e.className='label '+cls;e.textContent=text;e.style.cssText=`left:${x/1672*100}%;top:${y/941*100}%;--size:${size}`;document.querySelector(id).append(e)}};
+add('#victory',[
+[836,158,'Výhra!',54],[430,369,'Kitten',27,'cyan'],[580,369,'Lili',27,'purple'],[938,300,'+28',64],
+[845,421,'Rychleji',30],[680,440,'Dřív',19,'dim'],[1000,440,'Teď',19,'cyan'],
+[680,510,'5,6 s',30,'dim'],[1000,510,'3,1 s',30,'cyan'],[1214,478,'−2,5 s',32,'good'],
+[836,551,'Mistrovství',31],[449,736,'2 + 3',29],[855,603,'3,1 s / 5 s',24,'good'],
+[855,674,'88 % → 92 %',24,'pending'],[860,737,'Chybí 4 %',20,'pending'],[1256,739,'Zkouška',23],
+[806,840,'Dál',42],
+]);
+add('#catacomb',[
+[860,86,'Katakomby',43],[240,130,'Kitten',24,'cyan'],[440,130,'Lili',24,'purple'],[1380,80,'Moje liška',25],
+[383,260,'2 + 3',30],[380,394,'4 + 3',30],[380,542,'8 − 3',30],[382,684,'6 + 2 − 1',24],[296,848,'1 / 3',28],
+[1020,218,'Sčítání do 5',33],[980,333,'2 + 3',48],
+[708,529,'Plynulost',22],[889,529,'Mistrovství',21],[1076,529,'Velmistr',22],[1266,529,'Legenda',22],
+[720,568,'7 s',24],[901,568,'5 s',24],[1086,568,'3,8 s',24],[1275,568,'2,8 s',24],
+[890,650,'3,1 s / 5 s',23,'ink'],[890,682,'88 % → 92 %',23,'pending'],[890,739,'Chybí 4 %',19,'pending'],
+[1260,739,'Zkouška',22],[795,841,'Trénovat',33],[1334,841,'Vstoupit',33,'dim'],
+]);
+</script></html>

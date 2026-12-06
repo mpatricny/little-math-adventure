@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { VictoryData } from '../../scenes/VictoryScene';
 import type { MathStats, PlayerState, ProblemForm } from '../../types';
-import { arenaAnnouncement, mathoriaProgressAdvice, rewardSummary, rewardVoice, victoryReceipt } from '../MathoriaFeedback';
+import { arenaAnnouncement, mathoriaProgressAdvice, practiceGoalVoice, rewardSummary, rewardVoice, victoryReceipt } from '../MathoriaFeedback';
+import { accuracyRequirement, speedRequirement } from '../CatacombRequirements';
 import { guildCatacombEntrance } from '../GuildOffers';
 import { MasteryMigration } from '../MasteryMigration';
 import { ProblemDatabase } from '../ProblemDatabase';
@@ -58,13 +59,31 @@ describe('Mathoria result truthfulness', () => {
         }
     });
     it('separates current A/B receipts and presents legacy shared amounts once', () => {
-        const data = receiptData(); data.coopMode = true; data.goldRewardA = 2; data.goldRewardB = 10;
+        const data: VictoryData = { ...receiptData(), coopMode: true, goldRewardA: 2, goldRewardB: 10, ownerSlots: [6, 2] };
         data.practiceRewardA = measured; data.practiceRewardB = { ...measured, mana: 0 };
         data.personalLoot = [{ ...data }, { crystalDrops: [], crystalLabels: [], crystalOverflow: true, arenaMana: 1 }];
-        expect(victoryReceipt(data, 0)).toMatchObject({ coins: 2, mana: 4, shared: false });
-        expect(victoryReceipt(data, 1)).toMatchObject({ coins: 10, mana: 1, crystals: [], overflow: true });
+        expect(victoryReceipt(data, 0)).toMatchObject({ coins: 2, mana: 4, shared: false, ownerSlot: 6 });
+        expect(victoryReceipt(data, 1)).toMatchObject({ coins: 10, mana: 1, crystals: [], overflow: true, ownerSlot: 2 });
         delete data.personalLoot;
         expect(victoryReceipt(data, 0)).toMatchObject({ coins: 12, mana: 4, shared: true });
+        delete data.goldRewardA;
+        delete data.goldRewardB;
+        expect(victoryReceipt(data, 0)).toMatchObject({ coins: data.goldReward, shared: true });
+        expect(victoryReceipt(data, 0).ownerSlot).toBeUndefined();
+    });
+    it('speaks only the measured missing skill or an actually available trial', () => {
+        const fast = speedRequirement(3100, 5000);
+        const slow = speedRequirement(6300, 5000);
+        const accurate = accuracyRequirement(17, 20, .85);
+        const inaccurate = accuracyRequirement(12, 20, .85);
+        const goal = { completed: false, prerequisiteMet: true, ready: false, speed: slow, accuracy: accurate };
+        expect(practiceGoalVoice(goal)).toBe('vo.practice.goal.speed');
+        expect(practiceGoalVoice({ ...goal, speed: fast, accuracy: inaccurate })).toBe('vo.practice.goal.accuracy');
+        expect(practiceGoalVoice({ ...goal, accuracy: inaccurate })).toBe('vo.practice.goal.both');
+        expect(practiceGoalVoice({ ...goal, speed: fast, ready: true })).toBe('vo.practice.goal.ready');
+        expect(practiceGoalVoice({ ...goal, prerequisiteMet: false })).toBeUndefined();
+        expect(practiceGoalVoice({ ...goal, completed: true })).toBeUndefined();
+        expect(practiceGoalVoice({ ...goal, speed: speedRequirement(null, 5000) })).toBeUndefined();
     });
     it('uses actual door readiness, rescue ownership, lesson and rune prerequisites', () => {
         const a = profile(40, 'secure');
@@ -77,15 +96,19 @@ describe('Mathoria result truthfulness', () => {
         rune.player.unlockedPets = ['catacomb_creature_A']; rune.player.catacombFoxBonus = 1;
         expect(mathoriaProgressAdvice(rune, measured, [], false)?.kind).toBe('fox');
     });
-    it('requires measured shared improvement and all near-door prerequisites', () => {
-        const a = profile(34), before = JSON.stringify(a);
-        expect(mathoriaProgressAdvice(a, measured, [], false)?.kind).toBe('near');
+    it('keeps advice focused on practice when speed is already met but another requirement remains', () => {
+        const a = profile(34);
+        for (const record of Object.values(a.stats.masteryData.problemRecords)) {
+            for (const attempt of record.attempts) if (attempt.sequenceIndex > 29) attempt.correct = false;
+        }
+        const before = JSON.stringify(a);
+        expect(mathoriaProgressAdvice(a, measured, [], false)?.kind).toBe('practice');
         expect(JSON.stringify(a)).toBe(before);
         a.stats.masteryData.selectedStartBand = 'B';
-        expect(mathoriaProgressAdvice(a, measured, [], false)?.kind).toBe('faster');
+        expect(mathoriaProgressAdvice(a, measured, [], false)?.kind).toBe('practice');
         a.stats.masteryData.selectedStartBand = 'A';
         a.stats.masteryData.subAtoms.A1.state = 'training';
-        expect(mathoriaProgressAdvice(a, measured, [], false)?.kind).toBe('faster');
+        expect(mathoriaProgressAdvice(a, measured, [], false)?.kind).toBe('practice');
         expect(mathoriaProgressAdvice(a, { ...measured, improved: false }, [], false)?.kind).toBe('practice');
         expect(mathoriaProgressAdvice(a, { ...measured, improved: undefined, independentAnswers: 0 }, [], false)).toBeUndefined();
         expect(mathoriaProgressAdvice(a, undefined, [], false)).toBeUndefined();

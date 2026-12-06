@@ -1,20 +1,24 @@
-import { rewardSummary } from '../systems/MathoriaFeedback';
-import { highlightRewardIcons } from './MathoriaResultCues';
 import Phaser from 'phaser';
 import type { VictoryData } from '../scenes/VictoryScene';
-import { CoopSessionManager } from '../systems/CoopSessionManager';
-import { GameStateManager } from '../systems/GameStateManager';
-import type { PracticeSpeedSnapshot, PracticeVictoryResult } from '../systems/PersonalBattleBonuses';
+import { CATACOMB_STAGE_LABELS } from '../systems/CatacombProgress';
+import { catacombTimeForProblem } from '../systems/CatacombTiming';
+import { rewardSummary, victoryReceipt } from '../systems/MathoriaFeedback';
+import type { PracticeVictoryResult } from '../systems/PersonalBattleBonuses';
+import { identityColorCss, playerIdentity, playerPortrait, type PlayerIdentity } from '../systems/PlayerIdentity';
+import { SaveSystem } from '../systems/SaveSystem';
 import type { SceneBuilder } from '../systems/SceneBuilder';
+import { actorPortraitKey } from '../loading/actor-portraits';
+import { COPPER_COIN_FRAME, COPPER_COIN_TEXTURE } from './CoinArt';
 import { drawComparisonSymbol } from './ComparisonProblemView';
 import { getExamPresentation } from './ExamPresentation';
-import { PracticeChoiceControl, type PracticeChoiceRegion as Box } from './PracticeChoiceControl';
-import { actorPortraitKey } from '../loading/actor-portraits';
+import { highlightRewardIcons } from './MathoriaResultCues';
+import { practiceCheck, PracticeChoiceControl, type PracticeChoiceRegion as Box } from './PracticeChoiceControl';
+import { formatPracticeAccuracy, formatPracticeAccuracyGap, formatPracticeTime, practiceTimeLabels } from './PracticeReadinessDisplay';
 import { victoryArrow, victoryHost } from './VictoryFrame';
 
 type Group = Phaser.GameObjects.Container;
 type Journey = NonNullable<PracticeVictoryResult['journey']>;
-type LootIcon = { key: string; frame?: number; value?: string; caption: string };
+type LootIcon = { key: string; frame?: number; value?: string; caption: string; credited?: boolean; name?: string };
 
 type TrainingVictory = PracticeVictoryResult & { journey: Journey };
 export function isPracticeVictory(reward?: PracticeVictoryResult): reward is TrainingVictory {
@@ -22,41 +26,46 @@ export function isPracticeVictory(reward?: PracticeVictoryResult): reward is Tra
 }
 
 const cream = '#fff0bd';
-const seconds = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 1 });
-function time(ms: number | null | undefined): string {
-    return ms == null ? '—' : seconds.format(ms / 1000) + ' s';
-}
-function progress(snapshot?: PracticeSpeedSnapshot): number {
-    return snapshot?.milestoneMs ? Math.min(1, snapshot.targetMs / snapshot.milestoneMs) : 0;
+const beforeInk = '#bed1dc';
+const afterInk = '#71fff2';
+const goodInk = '#b4f1cc';
+const pendingInk = '#ffd27b';
+
+function identityRing(scene: Phaser.Scene, color: number): string {
+    const key = 'practice-victory-owner-ring-' + color.toString(16);
+    if (scene.textures.exists(key)) return key;
+    const texture = scene.textures.createCanvas(key, 184, 184)!;
+    const context = texture.context;
+    context.beginPath();
+    context.arc(92, 92, 85, 0, Math.PI * 2);
+    context.lineWidth = 9;
+    context.strokeStyle = identityColorCss(color);
+    context.stroke();
+    texture.refresh();
+    return key;
 }
 
 export class PracticeVictoryView {
-    private readonly divider: Phaser.GameObjects.Rectangle;
     private readonly content: Group;
-    private readonly portraits: PracticeChoiceControl[] = [];
+    private readonly receipt: ReturnType<typeof victoryReceipt>;
+    private readonly module: ReturnType<typeof getExamPresentation>;
     private readonly reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     constructor(private scene: Phaser.Scene, private builder: SceneBuilder, private data: VictoryData,
         private ownerIndex: number, private reward: TrainingVictory, private selectOwner: (index: number) => void) {
-        const divider = this.host('Divider');
-        this.divider = scene.add.rectangle(divider.x, divider.y, divider.width, divider.height, 0xbb9658, .48).setDepth(divider.depth);
+        this.receipt = victoryReceipt(data, ownerIndex);
+        this.module = getExamPresentation(reward.journey.targetId);
         const body = this.host('Body');
         this.content = scene.add.container(body.x, body.y).setName('practiceVictoryResult').setDepth(body.depth);
-        this.makePortrait(0);
-        if (data.coopMode) this.makePortrait(1);
-        this.drawResult(ownerIndex);
+        this.drawResult();
     }
 
-    destroy(): void {
-        this.portraits.forEach(portrait => portrait.root.destroy());
-        this.divider.destroy();
-        this.content.destroy();
-    }
+    destroy(): void { this.content.destroy(); }
 
     remoteSummary(): string {
-        const reward = this.reward;
-        return rewardSummary(this.data, this.ownerIndex, false) + '   ⏱ ' + time(reward.journey.before?.medianMs)
-            + ' → ' + time(reward.journey.after.medianMs);
+        const { before, after } = this.personalTimes();
+        const pace = before === null ? formatPracticeTime(after) : formatPracticeTime(before) + ' → ' + formatPracticeTime(after);
+        return rewardSummary(this.data, this.ownerIndex) + '   ⏱ ' + pace;
     }
 
     highlightRewards(): void { highlightRewardIcons(this.scene, this.content); }
@@ -84,61 +93,105 @@ export class PracticeVictoryView {
 
     private clock(parent: Group, b: Box & { depth?: number }): void {
         const r = Math.min(b.width, b.height) * .38;
-        parent.add(this.scene.add.graphics().setDepth(b.depth ?? 0).setPosition(b.x, b.y).lineStyle(Math.max(2, r * .15), 0xf5ce79)
-            .strokeCircle(0, r * .1, r).lineBetween(0, -r, 0, -r * 1.28).lineBetween(-r * .38, -r * 1.28, r * .38, -r * 1.28)
+        parent.add(this.scene.add.graphics().setDepth(b.depth ?? 0).setPosition(b.x, b.y).lineStyle(Math.max(2, r * .17), 0xf5ce79)
+            .strokeCircle(0, r * .1, r).lineBetween(0, -r, 0, -r * 1.28).lineBetween(-r * .34, -r * 1.28, r * .34, -r * 1.28)
             .lineBetween(0, -r * .52, 0, r * .1).lineBetween(0, r * .1, r * .46, r * .34));
+    }
+
+    private target(parent: Group, b: Box): void {
+        const radius = Math.min(b.width, b.height) * .42;
+        const disk = this.scene.add.graphics().setPosition(b.x - radius * .12, b.y + radius * .1);
+        disk.fillStyle(0x482126).fillCircle(0, 2, radius + 1)
+            .fillStyle(0xde493b).fillCircle(0, 0, radius)
+            .fillStyle(0xffedcc).fillCircle(0, 0, radius * .76)
+            .fillStyle(0xd84035).fillCircle(0, 0, radius * .6)
+            .fillStyle(0xffedcc).fillCircle(0, 0, radius * .39)
+            .fillStyle(0xf05439).fillCircle(0, 0, radius * .24)
+            .lineStyle(Math.max(2, radius * .19), 0x642725).lineBetween(0, 0, radius * 1.03, -radius * .94)
+            .lineStyle(Math.max(1.5, radius * .11), 0xf86541).lineBetween(0, -1, radius * 1.05, -radius);
+        disk.fillStyle(0xd94331).fillTriangle(radius * 1.26, -radius * 1.13,
+            radius * .68, -radius * .91, radius * 1.02, -radius * .58);
+        parent.add(disk);
+    }
+
+    private ownerIdentity(index: number): PlayerIdentity {
+        const resolved = this.data.players?.[index];
+        if (resolved) return resolved;
+        const slot = this.data.ownerSlots?.[index];
+        const player = slot == null ? null : SaveSystem.readSnapshot(slot)?.player;
+        if (player) return SaveSystem.getProfileIdentity(player, slot ?? null);
+        return playerIdentity({
+            name: (index ? this.data.playerBName : this.data.playerAName) ?? '',
+            characterType: (index ? this.data.playerBCharacterType : this.data.playerACharacterType) ?? 'girl_knight',
+        }, index);
     }
 
     private makePortrait(index: number): void {
         const host = this.host(index ? 'PortraitB' : 'PortraitA');
-        const type = index ? this.data.playerBCharacterType : this.data.playerACharacterType ?? GameStateManager.getInstance().getPlayer().characterType;
-        const control = new PracticeChoiceControl(this.scene, host, 'practiceVictoryOwner' + index, 'catacomb-painted-ring',
+        const { name, characterType, color } = this.ownerIdentity(index);
+        const selected = this.ownerIndex === index;
+        const control = new PracticeChoiceControl(this.scene, host, 'practiceVictoryOwner' + index, identityRing(this.scene, color),
             '', null, () => this.selectOwner(index), false, 1);
-        this.art(control.surface, type === 'boy_knight' ? 'town-hud-hero-portrait' : 'town-hud-heroine-portrait', host.regions.picture);
-        const mark = this.scene.add.graphics().setName('selectedOwner').lineStyle(3, 0xffdb83)
-            .strokeCircle(0, 0, host.height * .45);
-        control.surface.add(mark);
-        const b = host.regions.badge;
-        control.surface.add(this.scene.add.circle(b.x, b.y, b.width / 2, 0x12324a).setStrokeStyle(2, 0xffdb83));
-        this.label(control.surface, 'practiceOwnerNumber' + index, String(index + 1), b, 20);
+        control.root.setData({ ownerColor: color, ownerName: name });
+        this.art(control.surface, playerPortrait(characterType), host.regions.picture);
+        const caption = this.label(control.surface, 'practiceOwnerName' + index, name, host.regions.name, 22, identityColorCss(color), true);
+        if (caption.width > host.regions.name.width) {
+            const characters = Array.from(name);
+            do {
+                characters.pop();
+                caption.setText(characters.join('') + '…');
+            } while (characters.length && caption.width > host.regions.name.width);
+        }
+        if (selected && this.data.coopMode) {
+            const mark = host.regions.check;
+            control.surface.add(practiceCheck(this.scene, mark.x, mark.y, mark.width, 0xe9f9ff).setName('selectedOwner'));
+        }
         control.setEnabled(!!this.data.coopMode);
-        this.portraits.push(control);
+        control.root.setData('selected', selected);
+        this.content.add(control.root);
     }
 
-    private drawResult(index: number): void {
-        this.portraits.forEach((p, i) => {
-            p.setSelected(i === index);
-            (p.surface.getByName('selectedOwner') as Phaser.GameObjects.Graphics).setVisible(i === index);
-        });
+    private drawResult(): void {
         const { journey } = this.reward;
-        this.content.setData({ owner: index, targetId: journey.targetId });
-        const h = this.host('Coins');
-        const coins = this.scene.add.container(h.x, h.y).setDepth(h.depth);
-        this.content.add(coins);
-        this.art(coins, 'shop-coins-sheet', h.regions.icon, 1).setData('rewardKind', 'coins');
-        const gold = (index ? this.data.goldRewardB : this.data.goldRewardA) ?? this.data.goldReward;
-        this.label(coins, 'victoryCoin' + index, '+' + gold, h.regions.value, 44);
+        this.content.setData({ owner: this.ownerIndex, targetId: journey.targetId });
+        this.makePortrait(0);
+        if (this.data.coopMode) this.makePortrait(1);
+        const divider = this.host('Divider');
+        this.content.add(this.scene.add.rectangle(divider.x, divider.y, divider.width, divider.height, 0xe8b350, .9).setDepth(divider.depth));
+        if (this.receipt.coins > 0) {
+            const h = this.host('Coins');
+            const coins = this.scene.add.container(h.x, h.y).setDepth(h.depth);
+            this.content.add(coins);
+            this.art(coins, COPPER_COIN_TEXTURE, h.regions.icon, COPPER_COIN_FRAME).setData('rewardKind', 'coins');
+            this.label(coins, 'victoryCoin' + this.ownerIndex, '+' + this.receipt.coins, h.regions.value, 50);
+        }
         const loot = this.scene.add.container().setName('practiceVictoryLoot').setDepth(this.host('Loot1').depth);
         this.content.add(loot);
-        this.showLoot(loot, index, 0);
-        this.showSpeed(journey, this.reward, index);
-        this.content.add(this.showJourney(journey, index).root);
+        this.showLoot(loot, 0);
+        this.showSpeed();
+        this.content.add(this.showJourney(journey).root);
         this.content.sort('depth');
     }
 
-    private showLoot(row: Group, index: number, page: number): void {
+    private showLoot(row: Group, page: number): void {
         row.removeAll(true);
         row.setData('page', page);
-        const loot = this.data.personalLoot?.[index] ?? this.data;
+        const loot = this.receipt.loot;
         const captions: Record<string, string> = {
             'První dokončené kolo': 'První kolo', 'Za bezchybný souboj!': 'Bez chyby', 'Za první porážku': 'První výhra',
-            'Za dokončení arény': 'Za arénu', 'Speciální krystal': 'Vzácný krystal',
+            'Za dokončení arény': 'Za arénu', 'Speciální krystal': 'Vzácný',
         };
-        const items: LootIcon[] = (loot.crystalDrops ?? []).map((c, i) => ({
+        const items: LootIcon[] = [];
+        if (this.reward.mana > 0) {
+            const owner = this.data.coopMode ? this.ownerIndex ? 'B' : 'A' : 'Solo';
+            items.push({ key: 'mana-icon', value: '+' + this.reward.mana, caption: 'Za tempo',
+                name: 'victoryMana' + owner + 'ValueHost', credited: true });
+        }
+        if (loot.arenaMana) items.push({ key: 'mana-icon', value: '+' + loot.arenaMana, caption: 'Za arénu', credited: true });
+        items.push(...(loot.crystalDrops ?? []).map((c, i) => ({
             key: 'gemstone-icons', frame: c.tier === 'fragment' ? 3 : c.tier === 'prism' ? 5 : 1,
-            value: String(c.value), caption: captions[loot.crystalLabels?.[i]] ?? 'Krystal',
-        }));
-        if (loot.arenaMana) items.push({ key: 'mana-icon', value: '+' + loot.arenaMana, caption: 'Za arénu' });
+            value: String(c.value), caption: captions[loot.crystalLabels?.[i]] ?? 'Krystal', credited: true,
+        })));
         if (loot.unlockedPet) items.push({ key: actorPortraitKey(this.scene, loot.unlockedPet.spriteKey), caption: 'Nový přítel' });
         if (loot.crystalOverflow) items.push({ key: 'gemstone-icons', frame: 1, value: '↓', caption: 'Na zemi' });
         if (this.data.arenaCompleted && this.data.nextCityArenaLevel !== undefined) {
@@ -150,59 +203,64 @@ export class PracticeVictoryView {
             const group = this.scene.add.container(h.x, h.y).setDepth(h.depth);
             row.add(group);
             this.art(group, item.key, item.value ? r.icon : { ...r.icon, x: 0 }, item.frame)
-                .setData('rewardKind', item.value && item.value !== '↓' ? item.key : undefined);
-            if (item.value) this.label(group, 'practiceLootValue' + i, item.value, r.value, 26);
+                .setData('rewardKind', item.credited ? item.key : undefined);
+            if (item.value) this.label(group, item.name ?? 'practiceLootValue' + i, item.value, r.value, 26);
             this.label(group, 'practiceLootCaption' + i, item.caption, r.caption, 17, '#e8d6ac', true);
         });
         if (items.length > perPage) {
             const h = this.host('MoreLoot');
             const more = new PracticeChoiceControl(this.scene, h, 'practiceVictoryMoreLoot', 'enamel-control-socket', '', null,
-                () => this.showLoot(row, index, (page + 1) % Math.ceil(items.length / perPage)));
+                () => this.showLoot(row, (page + 1) % Math.ceil(items.length / perPage)));
             this.art(more.surface, 'enamel-continue-normal', h.regions.icon);
             row.add(more.root);
         }
         row.sort('depth');
     }
 
-    private showSpeed(journey: Journey, reward: PracticeVictoryResult, index: number): void {
-        const before = journey.before?.medianMs ?? null, after = journey.after.medianMs;
-        const max = Math.max(before ?? 0, after ?? 0, journey.after.targetMs);
+    private exampleTime(ms: number | null): number | null {
+        return this.module.clockExample ? catacombTimeForProblem(ms, this.module.clockExample) : ms;
+    }
+
+    private personalTimes() {
+        const { before, after } = this.reward.journey;
+        return { before: this.exampleTime(before?.clock === 'normalized' ? before.medianMs : null),
+            after: this.exampleTime(after.medianMs) };
+    }
+
+    private showSpeed(): void {
+        const { before, after } = this.personalTimes();
+        const comparable = before !== null && after !== null;
+        const max = Math.max(before ?? 0, after ?? 0, 1);
+        const tenths = comparable ? Math.round(after / 100) - Math.round(before / 100) : 0;
         this.clock(this.content, this.host('Clock'));
-        this.label(this.content, 'practiceSpeedTitle', 'Rychlost', this.host('SpeedTitle'), 29, cream, true);
-        if (before !== null && after !== null) {
-            const tenths = Math.round(after / 100) - Math.round(before / 100);
+        this.label(this.content, 'practiceSpeedTitle', tenths < 0 ? 'Rychleji' : 'Rychlost', this.host('SpeedTitle'), 24, cream, true);
+        if (comparable) {
+            victoryArrow(this.scene, this.content, this.host('SpeedArrow'));
             const sign = tenths < 0 ? '−' : tenths > 0 ? '+' : '';
-            this.label(this.content, 'practiceTimeChange', sign + time(Math.abs(tenths) * 100), this.host('TimeChange'),
-                25, tenths < 0 ? '#aff2c7' : '#ccd9e1');
+            this.label(this.content, 'practiceTimeChange', sign + formatPracticeTime(Math.abs(tenths) * 100), this.host('TimeChange'),
+                26, tenths < 0 ? goodInk : beforeInk);
         }
         for (const [id, value] of [['Before', before], ['After', after]] as const) {
+            if (id === 'Before' && !comparable) continue;
             const h = this.host(id), row = this.scene.add.container(h.x, h.y).setDepth(h.depth);
+            const color = id === 'Before' ? beforeInk : afterInk;
             this.content.add(row);
-            this.label(row, 'practice' + id + 'Label', id === 'Before' ? 'Dřív' : 'Teď', h.regions.label, 21, '#c4d7e1', true);
-            this.label(row, 'practice' + id + 'Time', time(value), h.regions.time, 27);
-            this.bar(row, h.regions.track, (id === 'Before' ? value ?? 0 : before ?? 0) / max,
-                (value ?? 0) / max, id === 'Before' ? 0x7597ad : 0xe4ae49);
-        }
-        const m = this.host('Mana'), owner = this.data.coopMode ? index ? 'B' : 'A' : 'Solo';
-        const mana = this.scene.add.container(m.x, m.y).setDepth(m.depth);
-        this.content.add(mana);
-        this.art(mana, 'mana-icon', m.regions.icon).setAlpha(reward.mana ? 1 : .52).setData('rewardKind', reward.mana ? 'mana' : undefined);
-        this.label(mana, 'victoryMana' + owner + 'ValueHost', reward.mana ? '+' + reward.mana : '0', m.regions.value, 39, '#aeeaff');
-        this.label(mana, 'practiceManaTitle', 'Bonus tempa', m.regions.heading, 19, '#c3e4eb', true);
-        if (reward.mana && reward.improvement !== null) {
-            this.label(mana, 'practiceBonusTimeSaved', '−' + Math.round(reward.improvement * 100) + ' %', m.regions.personalChange, 22, '#aeeaff');
+            this.label(row, 'practice' + id + 'Label', id === 'Before' ? 'Dřív' : 'Teď', h.regions.label, 16, color, true);
+            this.label(row, 'practice' + id + 'Time', formatPracticeTime(value), h.regions.time, 24, color);
+            if (comparable) this.bar(row, h.regions.track, (value ?? 0) / max, id === 'Before' ? 0x9db7c7 : 0x0ae7d5,
+                id === 'After' ? before / max : undefined);
         }
     }
 
-    private bar(parent: Group, b: Box, from: number, to: number, color: number): void {
+    private bar(parent: Group, b: Box, to: number, color: number, from = to): void {
         const track = this.scene.add.graphics().setPosition(b.x - b.width / 2, b.y - b.height / 2);
         const draw = (fraction: number) => {
-            const width = (b.width - 4) * fraction;
+            const width = (b.width - 6) * fraction;
             track.clear().fillStyle(0x071b2c).fillRoundedRect(0, 0, b.width, b.height, b.height / 2)
-                .lineStyle(1.5, 0x698091).strokeRoundedRect(0, 0, b.width, b.height, b.height / 2);
+                .lineStyle(1.6, 0xb4c3ce).strokeRoundedRect(0, 0, b.width, b.height, b.height / 2);
             if (width > 1) {
-                track.fillStyle(color).fillRoundedRect(2, 2, width, b.height - 4, Math.min(width, b.height - 4) / 2);
-                track.fillStyle(0xffffff, .19).fillRoundedRect(3, 3, Math.max(0, width - 2), (b.height - 5) / 3, 2);
+                track.fillStyle(color).fillRoundedRect(3, 3, width, b.height - 6, Math.min(width, b.height - 6) / 2);
+                track.fillStyle(0xffffff, .19).fillRoundedRect(4, 4, Math.max(0, width - 2), (b.height - 6) / 3, 2);
             }
         };
         parent.add(track);
@@ -214,45 +272,69 @@ export class PracticeVictoryView {
         }
     }
 
-    private showJourney(journey: Journey, index: number): PracticeChoiceControl {
-        this.label(this.content, 'practiceJourneyTitle', 'Cesta k lišce', this.host('JourneyTitle'), 28, cream, true);
+    private check(parent: Group, name: string, b: Box): void {
+        const radius = Math.min(b.width, b.height) * .46;
+        parent.add([this.scene.add.circle(b.x, b.y, radius, 0x079820).setStrokeStyle(2, 0x9af786).setName(name),
+            practiceCheck(this.scene, b.x, b.y, radius * 1.45, 0xf5fff2)]);
+    }
+
+    private example(parent: Group, targetId: Journey['targetId'], r: Record<string, Box>): void {
+        if (targetId === 'comparison_symbols') {
+            [0, 1, 2].forEach((sign, i) => parent.add(drawComparisonSymbol(this.scene, sign, r.example.width / 3, 0xffe8aa)
+                .setPosition(r.example.x + (i - 1) * r.example.width / 3, r.example.y)));
+            return;
+        }
+        const definition = this.module.clockExample;
+        const picture = definition?.form === 'result_unknown' && !definition.operator2;
+        if (picture) {
+            this.art(parent, 'catacomb-painted-operation-apple', r.exampleLeft);
+            this.art(parent, 'catacomb-painted-operation-apple', r.exampleRight);
+            this.label(parent, 'practiceModuleOperation', definition.operator === '-' ? '−' : '+', r.exampleOperator, 31);
+        }
+        this.label(parent, 'practiceModuleExample', this.module.compact.split(/\s{2,}/)[0], picture ? r.exampleText : r.example,
+            picture ? 23 : 30);
+    }
+
+    private showJourney(journey: Journey): PracticeChoiceControl {
+        const milestone = journey.after.milestone;
+        const title = milestone ? CATACOMB_STAGE_LABELS[milestone.stage] : 'Zkouška';
+        this.label(this.content, 'practiceJourneyTitle', journey.after.door === 'complete' ? title + ' ✓' : title,
+            this.host('JourneyTitle'), 25, cream, true);
         const h = this.host('Journey'), r = h.regions;
         const card = new PracticeChoiceControl(this.scene, h, 'practiceVictoryJourney', 'practice-victory-rail', '', null, () => {
-            const coop = CoopSessionManager.getInstance();
-            const ownerSlot = this.data.coopMode ? index ? coop.getPlayerBSlotIndex() : coop.getPlayerASlotIndex()
-                : GameStateManager.getInstance().getActiveSlotIndex() ?? -1;
+            const { ownerSlot, identity } = this.receipt;
+            if (ownerSlot === undefined || ownerSlot === null || ownerSlot < 0) return;
+            if (identity?.profileId && SaveSystem.readSnapshot(ownerSlot)?.player.gameplayProfileId !== identity.profileId) return;
             this.scene.scene.launch('CatacombOverviewScene', { targetId: journey.targetId, ownerSlot });
             this.scene.scene.sleep();
         });
-        const surface = card.surface, module = getExamPresentation(journey.targetId);
-        if (journey.targetId === 'comparison_symbols') {
-            [0, 1, 2].forEach((sign, i) => surface.add(drawComparisonSymbol(this.scene, sign, r.example.width / 3, 0xffe8aa)
-                .setPosition(r.example.x + (i - 1) * r.example.width / 3, r.example.y)));
-        } else {
-            this.label(surface, 'practiceModuleExample', module.compact.split(/\s{2,}/)[0], r.example, 38);
+        const { surface } = card;
+        const readiness = milestone?.readiness;
+        this.example(surface, journey.targetId, r);
+        for (const divider of [r.divider, r.foxDivider]) {
+            surface.add(this.scene.add.rectangle(divider.x, divider.y, divider.width, divider.height, 0xc89e57, .9));
         }
-        const divider = r.divider;
-        surface.add(this.scene.add.rectangle(divider.x, divider.y, divider.width, divider.height, 0xc89e57, .65));
-        this.label(surface, 'practiceModuleTitle', module.title, r.title, 24, cream, true);
-        this.bar(surface, r.track, progress(journey.before), progress(journey.after), 0x59bbda);
+        const speed = this.exampleTime(readiness?.speed.value ?? journey.after.milestoneMs);
+        const speedTarget = this.exampleTime(readiness?.speed.target ?? journey.after.targetMs) ?? journey.after.targetMs;
+        const pace = practiceTimeLabels(speed, speedTarget);
+        const accuracy = readiness?.accuracy;
         this.clock(surface, r.clock);
-        this.label(surface, 'practiceJourneyTime', time(journey.after.milestoneMs), r.currentTime, 22);
-        this.label(surface, 'practiceJourneyGoal', time(journey.after.targetMs), r.goalTime, 21);
-        const open = journey.after.door !== 'locked';
-        const lock = this.art(surface, open ? 'catacomb-progress-journey-lock-open' : 'catacomb-progress-journey-lock-closed', r.gate);
-        const light = this.art(surface, open ? 'practice-victory-lock-open-active' : 'practice-victory-lock-closed-active', r.gate).setAlpha(0);
-        card.root.on('pointerover', () => light.setAlpha(.85)).on('pointerout', () => light.setAlpha(0))
-            .on('pointerupoutside', () => light.setAlpha(0)).on('pointerup', () => light.setAlpha(0));
-        if (!this.reduced && open && journey.before?.door === 'locked') {
-            const closed = this.art(surface, 'catacomb-progress-journey-lock-closed', r.gate);
-            lock.setAlpha(0);
-            const reveal = this.scene.tweens.add({ targets: closed, alpha: 0, delay: 620, duration: 220,
-                onStart: () => lock.setAlpha(1) });
-            closed.once('destroy', () => reveal.remove());
+        this.bar(surface, r.speedTrack, readiness?.speed.progress ?? 0, 0x0ae7d5);
+        this.label(surface, 'practiceJourneyTime', pace.current + ' / ' + pace.target, r.speedLabel, 19, readiness?.speed.met ? goodInk : cream);
+        if (readiness?.speed.met) this.check(surface, 'practiceSpeedMet', r.speedCheck);
+        this.target(surface, r.target);
+        this.bar(surface, r.accuracyTrack, accuracy?.progress ?? 0, accuracy?.met ? 0x0ae7d5 : 0xffbd30);
+        const level = accuracy ? formatPracticeAccuracy(accuracy.value) + ' → ' + formatPracticeAccuracy(accuracy.target) : '—';
+        this.label(surface, 'practiceJourneyAccuracy', level, r.accuracyLabel, 19, accuracy?.met ? goodInk : pendingInk);
+        if (accuracy?.met) this.check(surface, 'practiceAccuracyMet', r.accuracyCheck);
+        if (accuracy?.value != null && !accuracy.met && journey.after.door !== 'complete') {
+            const gap = formatPracticeAccuracyGap(accuracy.value, accuracy.target);
+            this.label(surface, 'practiceAccuracyGap', 'Chybí ' + gap, r.accuracyGap, 16, pendingInk, true);
         }
-        victoryArrow(this.scene, surface, r.arrow);
         this.art(surface, 'practice-victory-fox', r.fox);
-        if (journey.after.door === 'complete') this.label(surface, 'practiceJourneyComplete', '✓', r.gate, 40);
+        this.label(surface, 'practiceJourneyExam', 'Zkouška', r.exam, 19, cream, true);
+        victoryArrow(this.scene, surface, r.arrow);
+        card.setEnabled(this.receipt.ownerSlot != null && this.receipt.ownerSlot >= 0);
         card.root.setData({ door: journey.after.door, targetId: journey.targetId });
         return card;
     }

@@ -3,6 +3,7 @@ import { RemoteInputService } from './RemoteInputService';
 import { CONTROLLER_STYLES } from './controllerStyles';
 import { comparisonObjectScale } from '../ui/ComparisonPresentation';
 import { RemoteAction, RemoteAnswerChoice, RemoteCommand, RemoteControllerState, RemoteEnemyTarget, RemoteComparisonPrompt } from './types';
+import { identityColorCss } from '../systems/PlayerIdentity';
 
 const service = RemoteInputService.getInstance();
 const COMMAND_TIMEOUT_MS = 1800;
@@ -106,7 +107,13 @@ function renderState(root: HTMLElement, state: RemoteControllerState): void {
     root.dataset.pending = 'false';
     root.dataset.screen = state.screen;
 
-    const children: HTMLElement[] = [createHeader(state.title, state.subtitle)];
+    const owner = state.owner;
+    const prefix = owner && `${owner.name}  `;
+    const detail = prefix && state.subtitle?.startsWith(prefix) ? state.subtitle.slice(prefix.length) : state.subtitle;
+    const header = owner ? createHeader(`${owner.number} · ${owner.name}`, [state.title, detail].filter(Boolean).join(' · '))
+        : createHeader(state.title, detail);
+    if (owner) header.style.borderLeftColor = identityColorCss(owner.color);
+    const children: HTMLElement[] = [header];
 
     if (state.screen === 'home' || state.screen === 'feedback') {
         children.push(createActionGrid(root, state.actions));

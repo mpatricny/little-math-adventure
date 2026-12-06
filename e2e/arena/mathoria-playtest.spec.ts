@@ -163,7 +163,11 @@ test('cold personal receipts: pending celebration, rapid owner changes and stale
         const audio = (await import('/src/audio/AudioDirector.ts')).gameAudio();
         (window as any).__mathoriaSpeech = [];
         audio.setVolume('voice', 1);
-        audio.speak = async (id: string) => { (window as any).__mathoriaSpeech.push(id); await new Promise(done => setTimeout(done, 50)); };
+        audio.speak = async (id, _owner, _once, onStart) => {
+            onStart?.();
+            (window as any).__mathoriaSpeech.push(id);
+            await new Promise(done => setTimeout(done, 50));
+        };
         audio.afterEffects = () => new Promise(done => { (window as any).__releaseMathoriaCelebration = done; });
     });
     const data = { returnScene: 'TownScene', returnData: {}, goldReward: 7, goldRewardA: 2, goldRewardB: 5,
@@ -188,8 +192,14 @@ test('cold personal receipts: pending celebration, rapid owner changes and stale
     const a = await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene.result.remoteSummary());
     expect(a).toContain('+2 měďáky'); expect(a).toContain('⚡ +4'); expect(a).toContain('💎 2');
     await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowLeft');
+    expect(await page.evaluate(() => (window as any).__mathoriaSpeech)).toEqual([]);
     await page.evaluate(() => (window as any).__releaseMathoriaCelebration());
-    await expect.poll(() => page.evaluate(() => (window as any).__mathoriaSpeech)).toEqual(['vo.mathoria.reward.coins', 'vo.mathoria.progress.rescue']);
+    const aSpeech = ['vo.mathoria.reward.coins-mana-crystals', 'vo.mathoria.progress.near'];
+    await expect.poll(() => page.evaluate(() => (window as any).__mathoriaSpeech)).toEqual(aSpeech);
+    await page.keyboard.press('ArrowRight');
+    const both = [...aSpeech, 'vo.mathoria.reward.coins', 'vo.mathoria.progress.rescue'];
+    await expect.poll(() => page.evaluate(() => (window as any).__mathoriaSpeech)).toEqual(both);
     const gap = await page.evaluate(() => {
         const cue = (window as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene.children.getByName('mathoriaProgressCue');
         const [fox, caption] = cue.list;
@@ -201,7 +211,7 @@ test('cold personal receipts: pending celebration, rapid owner changes and stale
     expect(b).toBe('②  +5 měďáků   💎 ↓');
     await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowRight');
     await page.waitForTimeout(180);
-    expect(await page.evaluate(() => (window as any).__mathoriaSpeech)).toHaveLength(2);
+    expect(await page.evaluate(() => (window as any).__mathoriaSpeech)).toEqual(both);
     const amountsAfter = await page.evaluate(async () => {
         const { GameStateManager } = await import('/src/systems/GameStateManager.ts');
         const { CoopSessionManager } = await import('/src/systems/CoopSessionManager.ts');
@@ -210,8 +220,176 @@ test('cold personal receipts: pending celebration, rapid owner changes and stale
         coop.activatePlayerA(); const a = values(); coop.activatePlayerB(); const b = values(); coop.activatePlayerA(); return [a, b];
     });
     expect(amountsAfter).toEqual(amountsBefore);
-    await start(page, 'TownScene'); await page.waitForTimeout(150);
-    expect(await page.evaluate(() => (window as any).__mathoriaSpeech)).toHaveLength(2);
+    await page.evaluate(async () => {
+        const { CoopSessionManager } = await import('/src/systems/CoopSessionManager.ts');
+        CoopSessionManager.getInstance().startSession(1, 0);
+    });
+    await page.keyboard.press('ArrowLeft');
+    const journey = await page.evaluate(() => {
+        const v = (window as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene;
+        const host = v.children.getByName('practiceVictoryResult').getByName('practiceVictoryJourney');
+        const transform = host.getWorldTransformMatrix();
+        return { x: transform.tx, y: transform.ty };
+    });
+    await tap(page, journey.x, journey.y);
+    await waitForScene(page, 'CatacombOverviewScene');
+    expect(await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombOverviewScene.entry.ownerSlot)).toBe(0);
+    expect(await page.evaluate(() => (window as any).__mathoriaSpeech)).toEqual(both);
+});
+
+test('forest victories speak only credited rewards after the fanfare', async ({ page }) => {
+    await boot(page, 'canvas');
+    await page.evaluate(async () => {
+        const audio = (await import('/src/audio/AudioDirector.ts')).gameAudio();
+        audio.setVolume('voice', 1);
+        (window as any).__forestRewardSpeech = [];
+        audio.speak = async (id: string) => { (window as any).__forestRewardSpeech.push(id); };
+        audio.afterEffects = () => new Promise(done => { (window as any).__releaseForestRewardFanfare = done; });
+    });
+    const speech = () => page.evaluate(() => (window as any).__forestRewardSpeech);
+    const finishFanfare = () => page.evaluate(() => (window as any).__releaseForestRewardFanfare());
+    await start(page, 'VictoryScene', { returnScene: 'ForestRoomScene', returnData: {}, goldReward: 3,
+        crystalDrops: [], crystalLabels: [], crystalOverflow: true, isFirstDefeat: false, isPerfectDefeat: true,
+        wasPerfectBefore: true, practiceReward: { mana: 1, measuredAnswers: 6, independentAnswers: 6, improved: true,
+            targetId: 'A1', accuracy: 1, improvement: .2, journey: { targetId: 'A1',
+                before: { medianMs: 5000, milestoneMs: 5000, targetMs: 3000, door: 'locked' },
+                after: { medianMs: 3100, milestoneMs: 3100, targetMs: 3000, door: 'locked' } } } });
+    expect(await speech()).toEqual([]);
+    await finishFanfare();
+    await expect.poll(speech).toEqual(['vo.mathoria.reward.coins-mana']);
+    const coin = await page.evaluate(() => {
+        const v = (window as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene;
+        return v.children.getByName('practiceVictoryResult').list
+            .flatMap((node: any) => node.list ?? [])
+            .filter((node: any) => node.texture?.key === 'shop-coins-sheet' && node.name !== 'mathoriaRewardLight')
+            .map((node: any) => [node.frame.name, node.frame.cutY]);
+    });
+    expect(coin).toEqual([[1, 241]]);
+    await hideWords(page);
+    await page.screenshot({ path: `${out}/forest-practice-copper-prereader.png` });
+    await start(page, 'ForestCrystalRewardScene', { testMode: true, battleRewards: { coins: 3, mana: 0, crystals: [] } });
+    expect(await speech()).toHaveLength(1);
+    await finishFanfare();
+    await expect.poll(speech).toEqual(['vo.mathoria.reward.coins-mana', 'vo.mathoria.reward.coins']);
+});
+
+test('forest practice reads the missing accuracy using a real local recording', async ({ page }) => {
+    await boot(page, 'canvas');
+    await page.mouse.click(15, 15);
+    const audio = async () => page.evaluate(async () => (await import('/src/audio/AudioDirector.ts')).gameAudio().snapshot());
+    await expect.poll(async () => (await audio()).unlocked).toBe(true);
+    await page.evaluate(async () => (await import('/src/audio/AudioDirector.ts')).gameAudio().setVolume('voice', 1));
+    const readiness = { completed: false, prerequisiteMet: true, ready: false,
+        speed: { value: 3100, target: 5000, progress: 1, met: true },
+        accuracy: { value: .65, target: .85, progress: .65 / .85, met: false } };
+    await start(page, 'VictoryScene', { returnScene: 'ForestRoomScene', returnData: {}, goldReward: 0,
+        crystalDrops: [], crystalLabels: [], crystalOverflow: false, isFirstDefeat: false, isPerfectDefeat: true,
+        wasPerfectBefore: true, practiceReward: { mana: 0, measuredAnswers: 6, independentAnswers: 6, improved: false,
+            targetId: 'A1', accuracy: .65, improvement: null, journey: { targetId: 'A1',
+                after: { medianMs: 3100, milestoneMs: 3100, targetMs: 5000, door: 'locked', milestone: { readiness } } } } });
+    await expect.poll(async () => (await audio()).events.filter(event => event.type === 'voice'
+        && event.id.startsWith('vo.practice.goal.')).map(event => event.id)).toEqual(['vo.practice.goal.accuracy']);
+});
+
+for (const renderer of ['webgl', 'canvas']) test(`same-avatar identities follow saved profiles through reversed co-op roles (${renderer})`, async ({ page }) => {
+    const hero = { characterType: 'girl_knight', activePet: 'pet_catacomb_A', ownedPets: ['pet_catacomb_A'],
+        unlockedPets: ['catacomb_creature_A'], seenGuides: ['arena.free.v1', 'shop.intro.v1'] };
+    await openSeededGame(page, true, {}, {}, { ...hero, name: 'Ada', profileAppearanceIndex: 0 },
+        { ...hero, name: 'Eli', profileAppearanceIndex: 7 });
+    if (renderer === 'canvas') {
+        await page.setViewportSize({ width: 1024, height: 768 });
+        await page.evaluate(() => sessionStorage.setItem('lma-e2e-preserve-saves', 'true'));
+        await page.goto('/?renderer=canvas');
+        await waitForScene(page, 'MenuScene');
+    }
+    const capture = (name: string) => page.screenshot({ path: `${out}/profile-identity-${renderer}-${name}.png` });
+    await page.evaluate(async () => {
+        const audio = (await import('/src/audio/AudioDirector.ts')).gameAudio();
+        audio.setVolume('voice', 0); audio.setVolume('music', 0); audio.setVolume('effects', 0);
+    });
+    const ada = [1, 0x39eee5], eli = [8, 0xc3b7aa];
+    const identities = (scene: string, names: string[]) => page.evaluate(({ scene, names }) => {
+        const s = (window as any).__LITTLE_MATH_GAME__.scene.keys[scene];
+        const find = (o: any, name: string): any => o.name === name ? o : o.list?.map((child: any) => find(child, name)).find(Boolean);
+        return names.map(name => {
+            const node = s.children.list.map((o: any) => find(o, name)).find(Boolean);
+            return [node?.getData('ownerNumber'), node?.getData('ownerColor')];
+        });
+    }, { scene, names });
+
+    await start(page, 'MenuNewScene', { selectedSlotIndex: 1 });
+    expect(await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.MenuNewScene.profiles.length)).toBe(2);
+    expect(await identities('MenuNewScene', ['playerCard:0', 'playerCard:1'])).toEqual([ada, eli]);
+    await capture('hub');
+    const learning = await page.evaluate(() => {
+        const hub = (window as any).__LITTLE_MATH_GAME__.scene.keys.MenuNewScene;
+        hub.showMap();
+        const map = hub.masteryMapOverlay;
+        const color = () => map.selector.list.find((node: any) => node.getData('ownerColor'))?.getData('ownerColor');
+        const first = color();
+        map.selectProfile(0);
+        return [first, color()];
+    });
+    expect(learning).toEqual([eli[1], ada[1]]);
+    await capture('learning');
+    await start(page, 'CoopSetupScene', { firstPlayerSlot: 1, selectedSlotIndex: 1 });
+    await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.CoopSetupScene.select(0));
+    expect(await identities('CoopSetupScene', ['playerCard:1', 'playerCard:0'])).toEqual([eli, ada]);
+    await capture('coop-setup');
+    await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.CoopSetupScene.onStartClicked());
+    await waitForScene(page, 'TownScene');
+    expect(await identities('TownScene', ['townHudOwner:0', 'townHudOwner:1'])).toEqual([eli, ada]);
+    const coOpCard = await page.evaluate(() => {
+        const root = (window as any).__LITTLE_MATH_GAME__.scene.keys.TownScene.children.getByName('townHudOwner:1');
+        return { x: root.x, y: root.y };
+    });
+    await tap(page, coOpCard.x, coOpCard.y);
+    expect(await identities('TownScene', ['characterBookOwner:0', 'characterBookOwner:1'])).toEqual([eli, ada]);
+    await page.waitForFunction(() => {
+        const book = (window as any).__LITTLE_MATH_GAME__.scene.keys.TownScene.children.getByName('characterBookOverlay');
+        return book.visible && book.alpha > .99;
+    });
+    await capture('book');
+
+    await start(page, 'ShopScene');
+    expect(await identities('ShopScene', ['coopSwitch'])).toEqual([eli]);
+    await capture('shop');
+    await start(page, 'ManaCollectionScene');
+    const manaNames = await page.evaluate(() => {
+        const s = (window as any).__LITTLE_MATH_GAME__.scene.keys.ManaCollectionScene;
+        s.startGame();
+        return [s.laneA.config.identity.number, s.laneB.config.identity.number];
+    });
+    expect(manaNames).toEqual([eli[0], ada[0]]);
+    await capture('mana');
+
+    await start(page, 'ArenaScene');
+    expect(await identities('ArenaScene', ['arena-player-a-status', 'arena-player-b-status'])).toEqual([eli, ada]);
+    await capture('arena');
+    await startBattleFromPreview(page);
+    expect(await identities('BattleScene', ['battlePlayerStatusHostA', 'battlePlayerStatusHostB',
+        'battleActionOwner', 'battleFoxOwnerA', 'battleFoxOwnerB'])).toEqual([eli, ada, eli, eli, ada]);
+    await capture('battle');
+    const remoteOwner = await page.evaluate(() => {
+        const b = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
+        b.remoteInput.getRoom = () => 'fixture-room';
+        b.setPhase('player_b_turn');
+        return b.remoteInput.getCurrentState().owner;
+    });
+    expect(remoteOwner).toEqual({ name: 'Ada', number: ada[0], color: ada[1], characterType: 'girl_knight' });
+    expect(await identities('BattleScene', ['battleActionOwner'])).toEqual([ada]);
+    await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.setPhase('player_b_math'));
+    await expect.poll(() => page.evaluate(() => {
+        const b = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
+        return b.mathBoard.sequentialView?.owner.list.filter((node: any) => node.name === 'mathBoardOwner')
+            .map((node: any) => [node.getData('ownerNumber'), node.getData('ownerColor'), node.getData('selected')]);
+    })).toEqual([[...eli, false], [...ada, true]]);
+    await page.waitForFunction(() => {
+        const b = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
+        return b.mathBoard.getContainer().visible && b.mathBoard.getContainer().alpha > .99;
+    });
+    await hideWords(page);
+    await capture('board-prereader');
 });
 
 test('arena selection debounces to the displayed roster, respects guide completion and pause', async ({ page }) => {

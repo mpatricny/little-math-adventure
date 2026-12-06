@@ -128,14 +128,17 @@ export class AudioDirector {
         return new Promise(resolve => { this.startSound(id, buffer, owner, false, resolve); });
     }
     /** New speech replaces current/pending speech, including when pages are skipped quickly. */
-    async speak(id: string, owner: object, onceKey?: string): Promise<void> {
+    async speak(id: string, owner: object, onceKey?: string, onStart?: () => void): Promise<void> {
         if (!assets[id] || !this.context || !this.settings.voice || this.paused || (onceKey && this.spoken.has(onceKey))) return;
         this.stopVoice();
         const token = this.voiceGeneration, generation = this.ownerGenerations.get(owner) ?? 0;
         const buffer = await this.buffer(id);
         if (!buffer || this.destroyed || token !== this.voiceGeneration || generation !== (this.ownerGenerations.get(owner) ?? 0) || !this.settings.voice || this.paused) return;
         if (onceKey) this.spoken.add(onceKey);
-        return new Promise(resolve => { this.startSound(id, buffer, owner, false, resolve); });
+        return new Promise(resolve => {
+            this.startSound(id, buffer, owner, false, resolve);
+            onStart?.();
+        });
     }
     stopVoice(): void {
         this.voiceGeneration++;

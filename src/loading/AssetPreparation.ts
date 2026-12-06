@@ -9,7 +9,7 @@ import { townBuildings, townForScene } from './town-scenes';
 type PreparedScene = Phaser.Scene & { sceneAssets?: {
     getSceneTextureKeys(key: string): Set<string>;
     getScenesTextureKeys(keys: string[]): Record<string, string[]>;
-} };
+}; canReloadForUpdate?(): boolean };
 const REGIONAL_TEXTURE_BYTES = 192 * 1024 * 1024;
 
 const instances = new WeakMap<Phaser.Game, AssetPreparation>();
@@ -70,8 +70,8 @@ class AssetPreparation {
         document.removeEventListener('pointerdown', this.gesture, true);
         document.removeEventListener('keydown', this.gesture, true);
         this.forecast();
-        this.downloads.start();
-        void this.offline.start();
+        if (!this.controlled) this.downloads.start();
+        this.offline.allowInstallation();
         this.scheduleDecode();
     };
     private readonly visibility = () => {
@@ -92,7 +92,11 @@ class AssetPreparation {
             game.registry.set('assetDownloadStatus', status);
             window.dispatchEvent(new CustomEvent('cislokraj-download-progress', { detail: status }));
             this.scheduleDecode();
-        }, () => { this.controlled = true; this.downloads.stop(); });
+        }, () => { this.controlled = true; this.downloads.stop(); }, () => {
+            const menu = this.scene as PreparedScene | undefined;
+            return this.currentKey === 'MenuScene' && menu?.sys.isActive() === true
+                && this.game.scene.getScenes(true).length === 1 && menu.canReloadForUpdate?.() === true;
+        });
         document.addEventListener('pointerdown', this.gesture, true);
         document.addEventListener('keydown', this.gesture, true);
         document.addEventListener('visibilitychange', this.visibility);
@@ -100,6 +104,7 @@ class AssetPreparation {
         game.renderer?.on(Phaser.Renderer.Events.LOSE_WEBGL, this.contextLost);
         game.renderer?.on(Phaser.Renderer.Events.RESTORE_WEBGL, this.contextRestored);
         game.events.once(Phaser.Core.Events.DESTROY, this.destroy, this);
+        void this.offline.start();
     }
 
     entering(key: string, homeTown = this.homeTown): void {
@@ -130,6 +135,7 @@ class AssetPreparation {
             if (url) { this.downloaded.add(url); this.downloads.completed.add(url); }
         }
         this.forecast(); this.scheduleDecode();
+        this.offline.safePoint();
         if (this.started && !this.controlled && !document.hidden) this.downloads.start();
     }
     private sceneKeys(key: string): string[] {

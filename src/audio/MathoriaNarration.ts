@@ -11,7 +11,8 @@ export class MathoriaNarration {
         this.audio.cancel(this.owner);
     }
 
-    async play(ids: readonly string[], before?: () => Promise<void>, onCue?: (id: string) => void): Promise<void> {
+    async play(ids: readonly string[], before?: () => Promise<void>, onCue?: (id: string) => void,
+        onStarted?: () => void): Promise<void> {
         this.cancel();
         const generation = this.generation;
         const voiceWasOn = this.audio.settings.voice > 0;
@@ -21,7 +22,7 @@ export class MathoriaNarration {
             if (generation !== this.generation) return;
             onCue?.(id);
             if (!voiceWasOn || !this.audio.settings.voice || muteRevision !== this.audio.voiceMuteRevision) return;
-            await this.audio.speak(id, this.owner);
+            await this.audio.speak(id, this.owner, undefined, onStarted);
         }
     }
 }

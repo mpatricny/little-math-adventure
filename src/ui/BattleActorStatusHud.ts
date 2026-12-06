@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { SpeedChargeBar } from './SpeedChargeBar';
-import { DOCK_OWNER_COLORS, dockBadge, dockText, setDockName, type DockHost } from './BattleDockArt';
+import type { VisiblePlayerIdentity } from '../systems/PlayerIdentity';
+import { dockBadge, dockIdentityShade, dockText, setDockName, type DockHost } from './BattleDockArt';
 import { battleBodyBounds, captureBattleBody } from './BattleActorGeometry';
 
 export type BattleActorStatusKind = 'player' | 'enemy';
@@ -25,8 +26,7 @@ export interface BattleActorStatusHudOptions {
     frameHeight?: number;
     trackWidth?: number;
     trackHeight?: number;
-    ownerIndex?: 1 | 2;
-    identity?: { name: string; label: DockHost; number: DockHost };
+    identity?: { owner: VisiblePlayerIdentity; label: DockHost; number: DockHost };
     anchorToBody?: boolean;
 }
 
@@ -72,7 +72,7 @@ export class BattleActorStatusHud {
         this.frameHeight = options.frameHeight ?? (options.kind === 'player' ? 34 : 28);
         this.trackWidth = options.trackWidth ?? (options.kind === 'player' ? 115 : 86);
         this.trackHeight = options.trackHeight ?? (options.kind === 'player' ? 9 : 7);
-        this.color = options.color;
+        this.color = options.identity?.owner.color ?? options.color;
 
         this.root = scene.add.container(options.x, options.y)
             .setDepth(options.depth)
@@ -97,12 +97,12 @@ export class BattleActorStatusHud {
         this.identity = options.identity ? scene.add.container(0, 0).setName('battleActorIdentity').setVisible(false) : null;
         if (this.identity) this.root.add(this.identity);
         this.root.add([this.background, this.fill, frame, this.selection, this.value]);
-        if (options.identity && options.ownerIndex) {
-            const color = DOCK_OWNER_COLORS[options.ownerIndex === 2 ? 'B' : 'A'];
+        if (options.identity) {
+            const { name, color, number: ownerNumber } = options.identity.owner;
             const h = options.identity.label;
             const x = h.x - options.x, y = h.y - options.y;
-            const label = dockText(scene, options.identity.name, { x, y, width: h.width, height: h.height }, 18, 'battleActorOwnerName');
-            setDockName(label, options.identity.name);
+            const label = dockText(scene, name, { x, y, width: h.width, height: h.height }, 18, 'battleActorOwnerName');
+            setDockName(label, name);
             const rise = Math.max(0, (label.height - 24) / 2);
             label.setY(y - rise);
             const plate = scene.add.graphics().fillStyle(0x061b2d, .86).lineStyle(1, color, .85);
@@ -110,17 +110,18 @@ export class BattleActorStatusHud {
             // One backing connects the name row to the existing gold HP frame.
             plate.fillRoundedRect(-this.frameWidth / 2 + 3, top, this.frameWidth - 6, -top + 8, 9)
                 .strokeRoundedRect(-this.frameWidth / 2 + 3, top, this.frameWidth - 6, -top + 8, 9);
-            const number = dockBadge(scene, options.identity.number.width, options.ownerIndex === 2 ? 0x50255b : 0x124b50);
-            number.text.setText(String(options.ownerIndex));
+            const number = dockBadge(scene, options.identity.number.width, dockIdentityShade(color));
+            number.plate.setStrokeStyle(2, color);
+            number.text.setText(String(ownerNumber));
             number.root.setPosition(options.identity.number.x - options.x, options.identity.number.y - options.y - rise).setName('battleActorOwnerNumber');
             this.identity!.add([plate, label, number.root]);
-            this.root.setData({ ownerName: options.identity.name, ownerNumber: options.ownerIndex });
+            this.root.setData({ ownerName: name, ownerNumber, ownerColor: color });
         }
 
         this.speedChargeBar = options.showSpeed
             ? new SpeedChargeBar(scene, 0, 25, {
                 showEmptySlots: true,
-                filledTint: options.speedTint,
+                filledTint: options.identity?.owner.color ?? options.speedTint,
             })
             : null;
         if (this.speedChargeBar) this.root.add(this.speedChargeBar.getContainer());

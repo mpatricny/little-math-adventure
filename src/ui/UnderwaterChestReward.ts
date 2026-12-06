@@ -1,10 +1,12 @@
 import Phaser from 'phaser';
 import { sfx } from '../audio/AudioDirector';
 import { SceneBuilder } from '../systems/SceneBuilder';
+import { identityColorCss, type VisiblePlayerIdentity } from '../systems/PlayerIdentity';
 import { fitWaterText, waterArtwork } from './UnderwaterTheme';
 import { waterHost } from './UnderwaterUI';
+import { COPPER_COIN_FRAME, COPPER_COIN_TEXTURE } from './CoinArt';
 
-export type UnderwaterChestLoot = { coins: number; mana: number; players?: string[] };
+export type UnderwaterChestLoot = { coins: number; mana: number; players?: string[]; recipients?: readonly VisiblePlayerIdentity[] };
 
 /** A visible receipt, never a second grant. Show after the lock has closed. */
 export class UnderwaterChestReward {
@@ -22,9 +24,11 @@ export class UnderwaterChestReward {
                 .setOrigin(0.5).setName(id).setDepth(host.depth);
             fitWaterText(text, host, size); root.add(text);
         };
-        label('chestRewardTitleHost', loot.players?.length ? `POKLAD · ${loot.players.join(' + ')}` : 'POKLAD', 23, '#f4e8c3');
+        const recipients = loot.recipients ?? [];
+        const title = recipients.length ? `POKLAD · ${recipients.map(player => player.number).join(' + ')}` : 'POKLAD';
+        label('chestRewardTitleHost', title, 23, recipients.length === 1 ? identityColorCss(recipients[0].color) : '#f4e8c3');
         const coin = waterHost(builder, 'chestRewardCoinIconHost');
-        const coinImage = scene.add.image(coin.x, coin.y, 'shop-coins-sheet', 1).setData('waterArtwork', true);
+        const coinImage = scene.add.image(coin.x, coin.y, COPPER_COIN_TEXTURE, COPPER_COIN_FRAME).setData('waterArtwork', true);
         coinImage.setScale(Math.min(coin.width / coinImage.width, coin.height / coinImage.height));
         root.add(coinImage);
         root.add(waterArtwork(scene, 'mana-icon', waterHost(builder, 'chestRewardManaIconHost')));

@@ -5,30 +5,49 @@ import { CATACOMB_FOX_ENEMY, CATACOMB_FOX_PET } from './CatacombPetProgress';
 import { guildBoardExam, guildCatacombEntrance, type GuildOffer } from './GuildOffers';
 import type { LearningProfileSnapshot } from './LearningProfileView';
 import type { MasterySystem } from './MasterySystem';
-import { getCatacombReadiness, getOpenPracticeTargets } from './PracticeProgress';
+import { getOpenPracticeTargets } from './PracticeProgress';
+import type { CatacombEntryReadiness } from './CatacombRequirements';
 
 export type MathoriaProgressKind = 'practice' | 'faster' | 'near' | 'exam' | 'rescue' | 'fox' | 'rune';
 export interface MathoriaProgressAdvice { kind: MathoriaProgressKind; targetId?: string }
 
 /** Already credited amounts, never a new economy calculation. */
 export function victoryReceipt(data: VictoryData, owner: number, shared = !!data.coopMode && !data.personalLoot) {
-    const loot = data.personalLoot?.[owner] ?? data;
-    const coinA = data.goldRewardA ?? data.goldReward, coinB = data.goldRewardB ?? data.goldReward;
+    const loot = data.coopMode && !shared ? data.personalLoot?.[owner] ?? data : data;
+    const coins = !data.coopMode ? data.goldReward : shared
+        ? data.goldRewardA !== undefined && data.goldRewardB !== undefined ? data.goldRewardA + data.goldRewardB : data.goldReward
+        : (owner ? data.goldRewardB : data.goldRewardA) ?? 0;
     const practice = data.coopMode ? [data.practiceRewardA, data.practiceRewardB] : [data.practiceReward];
-    const mana = (loot.arenaMana ?? 0) + (shared ? practice : [practice[owner]])
+    const arenaMana = shared && data.personalLoot
+        ? data.personalLoot.reduce((sum, item) => sum + (item.arenaMana ?? 0), 0) : loot.arenaMana ?? 0;
+    const mana = arenaMana + (shared ? practice : [practice[owner]])
         .reduce((sum, reward) => sum + (reward?.mana ?? 0), 0);
-    return { loot, shared, coins: shared ? coinA + coinB : owner ? coinB : coinA, mana,
+    return { loot, shared, coins, mana, identity: shared ? undefined : data.players?.[owner],
+        ownerSlot: shared ? undefined : data.ownerSlots?.[owner],
         crystals: loot.crystalDrops ?? [], overflow: !!loot.crystalOverflow };
 }
 
-export function rewardVoice(receipt: ReturnType<typeof victoryReceipt>): string | undefined {
+export type CreditedRewards = Pick<ReturnType<typeof victoryReceipt>, 'coins' | 'mana' | 'crystals'>;
+
+export function rewardVoice(receipt: CreditedRewards): string | undefined {
     const kinds = [receipt.coins > 0 && 'coins', receipt.mana > 0 && 'mana', receipt.crystals.length > 0 && 'crystals'].filter(Boolean);
     return kinds.length ? `vo.mathoria.reward.${kinds.join('-')}` : undefined;
 }
 
+/** Use the saved trial admission and measurements, independent of the region or battle bonus. */
+export function practiceGoalVoice(goal?: Pick<CatacombEntryReadiness, 'completed' | 'prerequisiteMet' | 'ready' | 'speed' | 'accuracy'>): string | undefined {
+    if (!goal || goal.completed || !goal.prerequisiteMet) return undefined;
+    if (goal.ready) return 'vo.practice.goal.ready';
+    if (goal.speed.value === null || goal.accuracy.value === null) return undefined;
+    if (!goal.speed.met && !goal.accuracy.met) return 'vo.practice.goal.both';
+    if (!goal.speed.met) return 'vo.practice.goal.speed';
+    if (!goal.accuracy.met) return 'vo.practice.goal.accuracy';
+    return undefined;
+}
+
 export function rewardSummary(data: VictoryData, owner: number, shared?: boolean): string {
     const receipt = victoryReceipt(data, owner, shared);
-    const prefix = receipt.shared ? '①②  ' : data.coopMode ? owner ? '②  ' : '①  ' : '';
+    const prefix = receipt.shared ? 'Spolu  ' : receipt.identity ? `${receipt.identity.name}  ` : data.coopMode ? owner ? '②  ' : '①  ' : '';
     return prefix + ['+' + receipt.coins + ' ' + (receipt.coins === 1 ? 'měďák' : receipt.coins >= 2 && receipt.coins <= 4 ? 'měďáky' : 'měďáků'), ...(receipt.mana ? ['⚡ +' + receipt.mana] : []),
         ...receipt.crystals.map(c => '💎 ' + c.value), ...(receipt.overflow ? ['💎 ↓'] : [])].join('   ');
 }
@@ -63,9 +82,8 @@ export function mathoriaProgressAdvice(profile: LearningProfileSnapshot,
         const target = reward.targetId;
         const next = target && nextCatacombStage(catacombProgress(profile.stats.masteryData, profile.player, target));
         const accessible = !!target && getOpenPracticeTargets(profile.stats.masteryData).includes(target);
-        const prerequisites = next && target && (next.stage === 'fluency_challenge' || next.stage === 'mastery_challenge'
-            ? getCatacombReadiness(profile.stats.masteryData, target, next.stage).prerequisiteMet : next.lock === 'practice');
-        return { kind: accessible && prerequisites && next && !next.ready && !next.completed
+        if (next && !next.ready && !next.completed && next.readiness.speed.met) return { kind: 'practice', targetId: target };
+        return { kind: accessible && next && next.readiness.prerequisiteMet && !next.ready && !next.completed
             && next.readinessPercent >= 80 ? 'near' : 'faster', targetId: target };
     }
     if (reward && (reward.independentAnswers ?? 0) > 0) return { kind: 'practice', targetId: reward.targetId };

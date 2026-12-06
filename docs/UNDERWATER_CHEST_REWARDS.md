@@ -21,7 +21,7 @@ Před testy ověřeno, že není potřeba databázová migrace; save schéma zů
 
 ## Požehnání versus mezifázové léčení
 
-Požehnání získané řešením světelné hádanky (`grotto-light`) při každém vstupu do boss souboje nabije jednu osobní ochranu. Jen ve druhé fázi, s mechanikou `tidal_wave`, zesiluje každý druhý útok na daného obránce bonus +3. Jeho první silná vlna tento bonus díky požehnání nedostane; běžná síla útoku zůstává. Vyhodnocení je před obranou/blokováním. A/B mají samostatné počítadlo i ochranu. Účinek tedy není trvalé snížení všech útoků ani úplná nezranitelnost.
+Požehnání získané řešením světelné hádanky (`grotto-light`) při každém vstupu do boss souboje nabije jednu osobní ochranu. Ve druhé fázi zesiluje mechanika `tidal_wave` každý druhý útok na daného obránce. Požehnání odstraní bonus první takové vlny a základní síla útoku zůstane. Sílu i redukci určuje katalog soubojů. Vyhodnocení je před obranou a hráči A/B mají samostatné počítadlo i ochranu.
 
 Automatických +20 % maximálního zdraví mezi první/druhou a druhou/třetí fází platí nezávisle na požehnání. Současný popisek „Síla perel“ může tuto jinou mechaniku zaměňovat s požehnáním; v této změně se její pravidla ani text neupravovaly.
 

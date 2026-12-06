@@ -6,7 +6,7 @@
   "workers_dev": true,
   "preview_urls": true,
   "vars": {
-    "APP_RELEASE": "pilot-0.1.18",
+    "APP_RELEASE": "pilot-0.1.19",
     "API_ORIGIN": "https://api.cislokraj.cz"
   },
   "assets": {
@@ -16,6 +16,8 @@
       "/",
       "/hra",
       "/hra/*",
+      "/offline-sw.js",
+      "/offline-manifest.json",
       "/admin",
       "/admin.html",
       "/admin/*",

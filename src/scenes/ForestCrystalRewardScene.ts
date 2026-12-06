@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
-import { voice } from '../audio/AudioDirector';
+import { gameAudio, voice } from '../audio/AudioDirector';
+import { MathoriaNarration } from '../audio/MathoriaNarration';
+import { rewardVoice, type CreditedRewards } from '../systems/MathoriaFeedback';
 import { SceneBuilder } from '../systems/SceneBuilder';
 import { GameStateManager } from '../systems/GameStateManager';
 import { StorySystem } from '../systems/StorySystem';
@@ -11,6 +13,7 @@ import { CoopSessionManager } from '../systems/CoopSessionManager';
 type ForestCrystalRewardData = {
     testMode?: boolean;
     goldReward?: number;
+    battleRewards?: CreditedRewards;
 };
 
 type SceneHost = {
@@ -23,6 +26,8 @@ export class ForestCrystalRewardScene extends Phaser.Scene {
     private sceneBuilder!: SceneBuilder;
     private testMode = false;
     private goldReward = 0;
+    private battleRewards?: CreditedRewards;
+    private cancelRewardAudio?: () => void;
     private crystal!: Phaser.GameObjects.Image;
     private aura!: Phaser.GameObjects.Container;
     private rewardUi: Phaser.GameObjects.GameObject[] = [];
@@ -36,7 +41,8 @@ export class ForestCrystalRewardScene extends Phaser.Scene {
     init(data: ForestCrystalRewardData = {}): void {
         CoopSessionManager.getInstance().activatePlayerA();
         this.testMode = data.testMode === true;
-        this.goldReward = data.goldReward ?? 0;
+        this.goldReward = data.battleRewards?.coins ?? data.goldReward ?? 0;
+        this.battleRewards = data.battleRewards;
         this.hasClaimed = false;
         this.rewardUi = [];
     }
@@ -55,6 +61,33 @@ export class ForestCrystalRewardScene extends Phaser.Scene {
         }
 
         this.createRewardPresentation();
+        this.celebrate();
+    }
+
+    private celebrate(): void {
+        const audio = gameAudio();
+        const narration = new MathoriaNarration(audio);
+        let canceled = false;
+        const cancel = () => {
+            canceled = true;
+            narration.cancel();
+            audio.cancel(audio);
+            audio.cancel(this);
+        };
+        this.cancelRewardAudio = cancel;
+        this.events.on('pause', cancel).on('sleep', cancel);
+        this.events.once('shutdown', () => {
+            cancel();
+            this.events.off('pause', cancel).off('sleep', cancel);
+            this.cancelRewardAudio = undefined;
+        });
+        const rewardId = this.battleRewards && rewardVoice(this.battleRewards);
+        const celebration = async () => {
+            await audio.afterEffects(['reward.victory']);
+            if (!canceled && this.sys.isActive()) await audio.effect('reward.milestone', this);
+        };
+        if (rewardId) void narration.play([rewardId], celebration);
+        else void celebration();
     }
 
     private getHost(id: string, fallback: SceneHost): SceneHost {
@@ -272,6 +305,7 @@ export class ForestCrystalRewardScene extends Phaser.Scene {
     private claimCrystal(): void {
         if (this.hasClaimed) return;
         this.hasClaimed = true;
+        this.cancelRewardAudio?.();
         this.claimButton.setEnabled(false);
         this.tweens.killTweensOf(this.crystal);
 

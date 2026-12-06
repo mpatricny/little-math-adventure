@@ -56,6 +56,34 @@ Hra nadále poslouchá na `*:8001`, Scene Editor na `*:5173`; oba původní proc
 
 Dodatečný běh obou optických testů prošel i s explicitními snímky hover/stisk/pointer-out potvrzení, nápovědy, zavření a zrcadla (`finale-*-light-*-hover/pressed/out.png`). Zkontrolovány zejména aktivní potvrzení, stisk zavření a opuštění zrcadla v Canvas; geometrie zůstává stabilní, texty a ovladače jsou uvnitř rámu.
 
+### Dokončení Požehnání perly
+
+Poslední správně otočené zrcadlo spojí paprsek přes obě malé perly s cílem.
+Cílová perla se rozsvítí, řešení se uloží s požehnáním a smaltová šipka vrátí
+hráče do jeskyně. Světlo přejde z perly do štítu a štít ukáže zastavení
+prémie jedné silné vlny. Perla, štít, vlna a fajfka zůstanou viditelné
+i při omezeném pohybu, kdy se ukážou rovnou. Základní síla útoku se nemění.
+Během skládání paprsek reaguje na každý tah. Průběžná
+natočení se nepočítají jako chybná odevzdání a výsledek staršího prvního
+pokusu se zachová. Opakování hotové hádanky ukáže rozsvícenou trasu.
+
+Po reloadu se obnoví nepotvrzený výsledek. Starší správně sestavená uložená
+trasa dokončí chybějící krok. Potvrzený výsledek se znovu neotevírá a každá
+postava dostane požehnání jednou. Ve hře dvou hráčů se výsledek obnoví
+u vlastníka hádanky a požehnání zůstane oběma. Poté lze pokračovat
+stávajícím východem do kanálu.
+
+Výsledek se ukáže až po přečtení uloženého požehnání a dokončené hádanky.
+Při zamítnutém zápisu zůstane složená trasa, křížek a šipka pro opakování.
+Ve hře dvou hráčů lze dokončit částečný zápis bez zopakování už připsaného
+požehnání.
+
+Regresní snímky jsou v `artifacts/puzzles/light-flow-desktop-webgl-*.png`
+a `artifacts/puzzles/light-flow-tablet-canvas-*.png`. Ve stavech
+`*-prereader.png` jsou skryté slovní popisky a zvuk je vypnutý. Akci ukazuje
+rozsvícená trasa, symbol získané ochrany a šipka. Statický ekvivalent je
+na snímku `light-blessing-tablet-canvas-reduced-motion.png`.
+
 ### Ověření interakcí a odhalování (8. září, navazující úprava)
 
 - Poslední jednotkový běh: **295 / 41 souborů prošlo**, včetně uložení/exportu/importu prezentačních příznaků, placení nápověd, minimálního HP a geometrie. Poslední build prošel; zůstávají upozornění na velikost chunku a smíšený statický/dynamický import MasterySystem.

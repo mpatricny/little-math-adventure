@@ -1,3 +1,5 @@
+import type { VisiblePlayerIdentity } from '../../systems/PlayerIdentity';
+
 export const modes = [
     {id:'attack',label:'Útok',icon:'fist',title:'Tvůj útok'},
     {id:'sword',label:'Meč',icon:'sword',title:'Síla meče'},
@@ -16,6 +18,7 @@ export interface MathBoardContext {
     mode?: Mode;
     practice?: boolean;
     portraits?: string[];
+    owners?: readonly VisiblePlayerIdentity[];
     activePlayer?: number;
     progress?: { index:number; total:number; results:boolean[] };
 }

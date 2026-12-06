@@ -4,14 +4,17 @@ import type { FoxAbilityId } from '../types/foxAbilities';
 import { SceneBuilder } from '../systems/SceneBuilder';
 import { readLearningProfiles, LEARNING_STATE_MARKS, type LearningProfileSnapshot } from '../systems/LearningProfileView';
 import { catacombProgress, CATACOMB_STAGE_LABELS, learningStage, nextCatacombStage, type CatacombStage, type CatacombStageProgress } from '../systems/CatacombProgress';
-import { catacombBatchGoal } from '../systems/CatacombBatch';
+import { catacombTimeForProblem } from '../systems/CatacombTiming';
 import { getOpenPracticeTargets, getPracticeTargetState, preferredPracticeTarget } from '../systems/PracticeProgress';
 import { PracticeSystem, type PracticePlayer } from '../systems/PracticeSystem';
 import { FOX_ABILITY_CONFIG, getFoxJourney, allocateFoxAbilityPoint } from '../systems/FoxAbilitySystem';
 import { getFoxLessonProgress, FOX_LESSON_CORRECT, FOX_LESSON_QUESTIONS, FOX_LESSON_NAMES } from '../systems/FoxLessons';
 import { CoopSessionManager } from '../systems/CoopSessionManager';
 import { GameStateManager } from '../systems/GameStateManager';
-import { voice } from '../audio/AudioDirector';
+import { SaveSystem } from '../systems/SaveSystem';
+import { identityColorCss, playerPortrait } from '../systems/PlayerIdentity';
+import { practiceGoalVoice } from '../systems/MathoriaFeedback';
+import { MathoriaNarration } from '../audio/MathoriaNarration';
 import { CatacombTrialOwner } from '../systems/CatacombTrialOwner';
 import { CATACOMB_FOX_PET, getPetAttackPower } from '../systems/CatacombPetProgress';
 import { getExamPresentation, getPracticeOperation } from './ExamPresentation';
@@ -21,9 +24,9 @@ import { paintedText, paintedArt, craftedButton, paintedActor, PAINTED, CRAFTED,
 import { PracticeChoiceControl, type PracticeChoiceRegion } from './PracticeChoiceControl';
 import type { CatacombRewardView } from './CatacombTrialUI';
 import { retainObservatoryAssets, warmObservatory } from './observatory/assets.js';
+import { formatPracticeAccuracy, formatPracticeTime, practiceTimeLabels } from './PracticeReadinessDisplay';
 export { FOX_PORTRAITS, FOX_REWARD_ICONS } from './CatacombPaintedUi';
 
-const sec = (ms: number | null) => ms === null ? '—' : `${(ms / 1000).toFixed(1).replace('.', ',')} s`;
 const ABILITY_NAMES = { shield: 'Štít', heal: 'Léčení', strike: 'Zásah' };
 const LEFT = {
     card: 'catacomb-left-module', focus: 'catacomb-left-module-focus', pin: 'catacomb-left-pin',
@@ -74,6 +77,8 @@ export class CatacombProgressOverlay {
     private previewObjects: Phaser.GameObjects.GameObject[] = [];
     private targetOrder: PracticeTargetId[] = [];
     private progressCache = new Map<PracticeTargetId, CatacombStageProgress[]>();
+    private narratedGoal?: string;
+    private narration = new MathoriaNarration();
 
     constructor(private scene: Phaser.Scene, private onClose?: () => void) {
         this.builder = new SceneBuilder(scene); this.builder.buildScene('CatacombProgressOverlay');
@@ -114,6 +119,8 @@ export class CatacombProgressOverlay {
         this.root.setVisible(true); this.render();
     }
     hide(): void {
+        this.narration.cancel();
+        this.narratedGoal = undefined;
         this.releaseArt?.(); this.releaseArt = undefined;
         this.clearPreview();
         this.root.setVisible(false);
@@ -155,6 +162,10 @@ export class CatacombProgressOverlay {
     }
     private targets(): PracticeTargetId[] { return this.targetOrder; }
     private get moduleRows(): string[] { return this.availableLesson ? MODULE_ROWS : MODULE_ROWS_WITHOUT_LESSON; }
+    private shownTime(ms: number | null, target = this.target): number | null {
+        const example = getExamPresentation(target).clockExample;
+        return example ? catacombTimeForProblem(ms, example) : ms;
+    }
     private pageForTarget(target: PracticeTargetId): number {
         return Math.max(0, Math.floor(this.targets().indexOf(target) / this.moduleRows.length));
     }
@@ -183,6 +194,7 @@ export class CatacombProgressOverlay {
     }
     private render(): void {
         this.clearPreview(); this.content.removeAll(true);
+        if (this.journey || this.lesson) { this.narration.cancel(); this.narratedGoal = undefined; }
         if (!this.journey) this.reward = undefined;
         this.backdrop = this.art(this.content, this.journey ? PAINTED.foxRoom : PAINTED.room, this.h('panel')).setName('catacombBackdrop');
         this.renderHeader();
@@ -241,11 +253,17 @@ export class CatacombProgressOverlay {
             if (journey) { this.journey = true; this.render(); }
         }, active ? PAINTED.ring : 'catacomb-header-silver-ring', active);
         const diameter = host.height * .90;
+        const identity = SaveSystem.getProfileIdentity(profile.player, profile.slotIndex);
         this.art(button.surface, profile.player.characterType?.startsWith('boy') ? 'catacomb-header-hero' : 'catacomb-header-heroine',
             this.local(host, 0, 0, diameter, diameter));
+        button.surface.add(this.scene.add.circle(0, 0, diameter / 2, 0x071d34, 0)
+            .setStrokeStyle(3, identity.color).setName('catacombOwnerColor'));
         const badgeY = this.journey ? host.height * .33 : host.height * .49;
         const badge = this.local(host, 0, badgeY, 24, 24);
-        this.art(button.surface, index === 0 ? 'catacomb-header-sun' : 'catacomb-header-crystal', badge);
+        button.surface.add(this.scene.add.circle(0, badgeY, badge.width / 2, 0x09213b)
+            .setStrokeStyle(2, identity.color));
+        this.txt(button.surface, String(identity.number), badge, 15, false, identityColorCss(identity.color));
+        button.root.setData('identity', { number: identity.number, color: identity.color, name: identity.name });
         const name = this.h(prefix + 'Name' + (index + 1));
         const label = this.headerLine(button.surface, profile.player.name || 'Hrdina', { ...name, x: name.x - host.x, y: name.y - host.y }, 17);
         label.setStroke('#101526', 2);
@@ -347,7 +365,7 @@ export class CatacombProgressOverlay {
             this.leftExample(r.surface, id, area('example'), id.endsWith('4') ? 21 : 26);
             this.txt(r.surface, getExamPresentation(id).title, area(close ? 'nearTitle' : 'title'), 16);
             this.marks(r.surface, id, area('marks'), 5);
-            this.txt(r.surface, sec(p.speedMs), area('time'), 16, false, '#b7f7ed');
+            this.txt(r.surface, formatPracticeTime(this.shownTime(p.speedMs, id)), area('time'), 16, false, '#b7f7ed');
             if (p.ready) this.art(r.surface, PAINTED.door, area('door'));
             else if (close) this.txt(r.surface, 'Na dosah', area('near'), 14, true, '#ffe397');
             if (this.pinned === id) this.art(r.surface, 'catacomb-header-pin', area('pin')).setName('pinnedModuleMarker');
@@ -461,7 +479,7 @@ export class CatacombProgressOverlay {
             const h = { ...axis, x: x(p.targetMs), y: axis.y + 26, width: 76, height: 61 };
             const b = craftedButton(this.scene, this.content, h, `catacombStage:${p.stage}`, () => {
                 this.selectedStage = p.stage; this.render();
-                if (p.lock === 'exam') voice(this.scene, 'vo.catacomb.exam-first');
+                if (p.lock === 'exam') void this.narration.play(['vo.catacomb.exam-first']);
             }, p.completed ? 'catacomb-detail-stage-cleared' : p.ready ? 'catacomb-detail-stage-ready' : 'catacomb-detail-stage-locked',
             p.stage === selected);
             if (p.stage === selected) {
@@ -469,35 +487,36 @@ export class CatacombProgressOverlay {
                 b.surface.addAt(halo, 0);
             }
             this.txt(this.content, CATACOMB_STAGE_LABELS[p.stage], { ...h, y: h.y + 30, width: 109, height: 21 }, 15);
-            this.txt(this.content, sec(p.targetMs), { ...h, y: axis.y - 22 }, 20, false);
+            this.txt(this.content, practiceTimeLabels(null, this.shownTime(p.targetMs)!).target,
+                { ...h, y: axis.y - 22 }, 20, false);
             this.content.add(this.scene.add.rectangle(h.x, axis.y, 3, 19, 0xffedb0)); b.root.setData('progress', p);
         });
         const mark = this.h('axisCurrent'), hint = this.h('axisHint');
         let hintX = hint.x;
         if (current.speedMs !== null) {
+            const identity = SaveSystem.getProfileIdentity(this.profile.player, this.profile.slotIndex);
             const position = x(current.speedMs);
             const badgeX = Phaser.Math.Clamp(position, start + mark.width / 2, end - mark.width / 2);
             this.content.add(this.scene.add.graphics().fillStyle(0x0d3a47, 1)
                 .fillRoundedRect(badgeX - mark.width / 2, mark.y - mark.height / 2, mark.width, mark.height, 19)
-                .lineStyle(2, 0x7eebde).strokeRoundedRect(badgeX - mark.width / 2, mark.y - mark.height / 2, mark.width, mark.height, 19));
-            this.art(this.content, this.profile.player.characterType.startsWith('boy') ? 'town-hud-hero-portrait' : 'town-hud-heroine-portrait',
+                .lineStyle(2, identity.color).strokeRoundedRect(badgeX - mark.width / 2, mark.y - mark.height / 2, mark.width, mark.height, 19));
+            this.art(this.content, playerPortrait(identity.characterType),
                 { ...mark, x: badgeX - 38, width: 28, height: 30 });
-            this.txt(this.content, `${current.speedMs > max ? '› ' : ''}${sec(current.speedMs)}`, { ...mark, x: badgeX + 14, width: 87 }, 19, false, '#cbfff1');
+            const clock = practiceTimeLabels(this.shownTime(current.speedMs), this.shownTime(current.targetMs)!);
+            this.txt(this.content, `${current.speedMs > max ? '› ' : ''}${clock.current}`, { ...mark, x: badgeX + 14, width: 87 }, 19, false, '#cbfff1');
             if (badgeX - mark.width / 2 < hintX + hint.width / 2 + 12) hintX = end - hint.width / 2;
-            this.content.add(this.scene.add.graphics().lineStyle(2, 0x81f4ed).strokePoints([
+            this.content.add(this.scene.add.graphics().lineStyle(2, identity.color).strokePoints([
                 { x: badgeX, y: mark.y + mark.height / 2 }, { x: position, y: mark.y + mark.height / 2 }, { x: position, y: axis.y - 9 }
             ]));
         }
-        this.txt(this.content, '←', { ...hint, x: hintX - 41, width: 26 }, 20, false, '#b8eee4');
-        this.txt(this.content, 'Rychleji', { ...hint, x: hintX + 10, width: 78 }, 17, true, '#b8eee4');
-        const requirements = this.h('requirements');
-        const goal = catacombBatchGoal(selected);
-        const reason = current.completed ? '✓' : current.ready ? `✓ ${goal.required}/${goal.total}`
-            : current.lock === 'exam' ? '📖 → ★ ★' : current.lock === 'previous' ? '★ → ★' : '◷  →  ✓';
-        this.txt(this.content, reason, !current.ready && !current.completed ? this.h('lockedRequirementSymbol') : requirements, 17, false, current.ready ? '#b8fff0' : '#ffdd95');
-        if (!current.ready && !current.completed) {
-            this.txt(this.content, current.lock === 'exam' ? 'Nejdřív zkouška' : current.lock === 'previous' ? 'Předchozí stupeň' : 'Ještě trénink', this.h('lockedRequirementLabel'), 16);
+        if (!current.completed && !current.readiness.speed.met) {
+            this.txt(this.content, '←', { ...hint, x: hintX - 41, width: 26 }, 20, false, '#b8eee4');
+            this.txt(this.content, 'Rychleji', { ...hint, x: hintX + 10, width: 78 }, 17, true, '#b8eee4');
         }
+        if (!current.completed && (current.lock === 'exam' || current.lock === 'previous')) {
+            this.txt(this.content, current.lock === 'exam' ? '📖 → ★ ★' : '★ → ★', this.h('lockedRequirementSymbol'), 17, false, '#ffdd95');
+            this.txt(this.content, current.lock === 'exam' ? 'Nejdřív zkouška' : 'Předchozí stupeň', this.h('lockedRequirementLabel'), 16);
+        } else this.renderAccuracy(current);
         this.art(this.content, 'catacomb-detail-laurels', this.h('rewardLaurels'));
         paintedActor(this.scene, this.content, this.h('rewardFox'), 'fox', this.profile.player.characterType,
             getFoxJourney(this.profile.player).form, true);
@@ -521,6 +540,37 @@ export class CatacombProgressOverlay {
         this.art(train.surface, 'catacomb-painted-operation-apple', this.local(trainHost, -87, -2, 49, 54));
         this.txt(train.surface, pinned ? '✓ Pro trénink' : 'Procvičovat', this.local(trainHost, 27, -1, 178, 39), 24);
         this.enterButton(current.ready, current.completed, () => this.startModuleTrial(this.target, current));
+        const cue = practiceGoalVoice(current.readiness);
+        const narration = `${this.profile.slotIndex}:${this.target}:${selected}:${cue ?? ''}`;
+        if (narration !== this.narratedGoal) {
+            this.narratedGoal = narration;
+            void this.narration.play(cue ? [cue] : []);
+        }
+    }
+    /** The approved small addition occupies the original requirement hint only. */
+    private renderAccuracy(current: CatacombStageProgress): void {
+        const host = this.h('requirements');
+        const regions = this.builder.getElementDef('requirements')!.data!.regions as Record<string, PracticeChoiceRegion>;
+        const area = (key: string) => ({ ...regions[key], depth: host.depth });
+        const accuracy = current.readiness.accuracy;
+        const group = this.scene.add.container(host.x, host.y).setDepth(host.depth).setName('catacombAccuracy')
+            .setSize(host.width, host.height).setData({ stage: current.stage, completed: current.completed,
+                value: accuracy.value, target: accuracy.target, met: accuracy.met, progress: accuracy.progress });
+        this.content.add(group);
+        const icon = area('icon'), radius = Math.min(icon.width, icon.height) / 2 - 1;
+        group.add(this.scene.add.graphics().setPosition(icon.x, icon.y).setName('catacombAccuracyTarget')
+            .fillStyle(0x082b42).fillCircle(0, 0, radius)
+            .lineStyle(2, 0xffc653).strokeCircle(0, 0, radius)
+            .lineStyle(2, 0x4fe9ee).strokeCircle(0, 0, radius * .7)
+            .strokeCircle(0, 0, radius * .31).fillStyle(0xffe6a1).fillCircle(0, 0, 1.5));
+        this.txt(group, formatPracticeAccuracy(accuracy.value) + ' → ' + formatPracticeAccuracy(accuracy.target),
+            area('label'), 20, false, accuracy.met ? '#b8fff0' : '#ffdf9a').setName('catacombAccuracyLabel');
+        const track = area('track'), fill = accuracy.met ? 0x25e5d7 : 0xffbd30;
+        const bar = this.scene.add.graphics().setName('catacombAccuracyTrack').setPosition(track.x, track.y)
+            .fillStyle(0x57432b).fillRoundedRect(-track.width / 2, -track.height / 2, track.width, track.height, track.height / 2);
+        if (accuracy.progress > 0) bar.fillStyle(fill).fillRoundedRect(-track.width / 2, -track.height / 2,
+            track.width * accuracy.progress, track.height, Math.min(track.height / 2, track.width * accuracy.progress / 2));
+        group.add(bar.setData({ progress: accuracy.progress, met: accuracy.met }));
     }
     private startModuleTrial(target: PracticeTargetId, progress: CatacombStageProgress): void {
         if (!this.editable || !progress.ready) return;
@@ -694,6 +744,7 @@ export class CatacombProgressOverlay {
     }
     destroy(): void {
         if (this.destroyed) return; this.destroyed = true; this.clearPreview();
+        this.narration.cancel();
         this.releaseArt?.(); this.releaseArt = undefined;
         this.scene.events.off('shutdown', this.destroy, this); this.root.destroy();
         destroyLearningLayout(this.scene, this.builder, 'CatacombProgressOverlay');

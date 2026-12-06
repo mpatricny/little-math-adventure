@@ -127,31 +127,57 @@ describe('practice choice and readiness', () => {
         expect(getPracticeOverview(data, 20).introductionAvailable).toBe(false);
     });
 
-    it('does not promise an unlock for speed alone, or display absent timing as zero seconds', () => {
+    it('requires measured speed and accuracy without requiring a number of examples or forms', () => {
         const data = fresh(); data.subAtoms.A1.state = 'fluent';
-        expect(getCatacombReadiness(data, 'A1', 'mastery_challenge')).toMatchObject({ ready: false, speed: { value: null, progress: 0, met: false } });
-        evidence(data, 'A1', 5, 1000);
-        expect(getCatacombReadiness(data, 'A1', 'mastery_challenge')).toMatchObject({ ready: false, speed: { met: true }, solves: { met: false } });
-        evidence(data, 'A1', 45, 1000, ['result_unknown']);
-        data.problemRecords['A1:fixture:missing_part'].attempts = [];
-        expect(getCatacombReadiness(data, 'A1', 'mastery_challenge')).toMatchObject({ ready: false, forms: { value: 1, met: false } });
+        const readiness = () => getCatacombReadiness(data, 'A1', 'mastery_challenge');
+        expect(readiness()).toMatchObject({ ready: false, speed: { value: null, progress: 0, met: false } });
+        evidence(data, 'A1', 1, 1000, ['result_unknown']);
+        expect(readiness()).toMatchObject({ ready: true, speed: { met: true }, accuracy: { met: true }, missing: [] });
     });
 
-    it('uses the real skill threshold, recent accuracy, form coverage and current learning stage', () => {
+    it('uses the real skill threshold, recent accuracy and current learning stage', () => {
         const data = fresh(); data.subAtoms.A1.state = 'fluent'; evidence(data, 'A1', 50, 5000);
         expect(getCatacombReadiness(data, 'A1', 'mastery_challenge')).toMatchObject({ ready: true, percentage: 100, speed: { target: 5000 } });
         data.subAtoms.A1.state = 'training';
         expect(getCatacombReadiness(data, 'A1', 'mastery_challenge')).toMatchObject({ ready: false, prerequisiteMet: false });
         data.bands.E.state = 'training'; data.subAtoms.E4.state = 'fluent'; evidence(data, 'E4', 50, 6000);
         expect(getCatacombReadiness(data, 'E4', 'mastery_challenge')).toMatchObject({ ready: true, speed: { target: 6500 } });
-        for (const record of Object.values(data.problemRecords).filter(r => r.subAtomId === 'E4')) record.attempts.at(-1)!.correct = false;
-        expect(getCatacombReadiness(data, 'E4', 'mastery_challenge')).toMatchObject({ ready: false, accuracy: { value: 0.9, met: false } });
+        for (const record of Object.values(data.problemRecords).filter(r => r.subAtomId === 'E4')) {
+            for (const attempt of record.attempts.slice(-2)) attempt.correct = false;
+        }
+        expect(getCatacombReadiness(data, 'E4', 'mastery_challenge')).toMatchObject({ ready: false, accuracy: { value: 0.8, target: 0.85, met: false } });
+    });
+
+    it('reports the precise mastery blockers when 3.1 seconds already satisfies 5 seconds', () => {
+        const data = fresh();
+        data.subAtoms.A1.state = 'fluent';
+        const readiness = () => getCatacombReadiness(data, 'A1', 'mastery_challenge');
+        evidence(data, 'A1', 42, 3100, ['result_unknown']);
+        expect(readiness()).toMatchObject({
+            ready: true, speed: { value: 3100, target: 5000, met: true },
+            accuracy: { target: 0.85, count: { actual: 20, total: 20, required: 17 } }, missing: [],
+        });
+        evidence(data, 'A1', 8, 4650, ['missing_part']);
+        expect(readiness()).toMatchObject({
+            ready: true, speed: { value: 3100, target: 5000, met: true }, missing: [],
+        });
+        expect(data.subAtoms.A1.state).toBe('fluent');
+        expect(data.subAtoms.A1.masteryChallengeResult).toBeNull();
+        data.subAtoms.A1.state = 'secure';
+        expect(readiness()).toMatchObject({ ready: false, missing: ['previous-stage'] });
+        data.subAtoms.A1.state = 'fluent';
+        const recentSums = data.problemRecords['A1:fixture:result_unknown'].attempts.slice(-4);
+        for (const attempt of recentSums.slice(1)) attempt.correct = false;
+        expect(readiness()).toMatchObject({ ready: true, accuracy: { value: 0.85, target: 0.85, met: true } });
+        recentSums[0].correct = false;
+        expect(readiness()).toMatchObject({ ready: false, missing: ['accuracy'],
+            speed: { value: 3100, met: true }, accuracy: { count: { actual: 16, total: 20, required: 17 } } });
     });
 
     it('ignores invalid, paused and underwater timing without erasing correct answers', () => {
-        for (const time of [0, -1, NaN, Infinity, 30000]) {
+        for (const time of [0, -1, NaN, Infinity, 31000]) {
             const data = fresh(); data.subAtoms.A1.state = 'fluent'; evidence(data, 'A1', 50, time);
-            expect(getCatacombReadiness(data, 'A1', 'mastery_challenge')).toMatchObject({ ready: false, speed: { value: null }, solves: { value: 50 } });
+            expect(getCatacombReadiness(data, 'A1', 'mastery_challenge')).toMatchObject({ ready: false, speed: { value: null }, accuracy: { value: 1 } });
         }
         const data = fresh(); data.subAtoms.A1.state = 'fluent'; evidence(data, 'A1', 50, 1000);
         Object.values(data.problemRecords).forEach(record => record.attempts.forEach(a => a.context = 'underwater_bell'));

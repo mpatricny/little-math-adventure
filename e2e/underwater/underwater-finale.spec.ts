@@ -149,7 +149,7 @@ for (const canvas of [false, true]) test(`grotto optical puzzle and vivid exits,
         const m = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.lightPuzzle.mirrors[0];
         return { x: m.x, y: m.y };
     });
-    for (const [name, x, y] of [['run', 640, 552], ['hint', 980, 525], ['close', 1060, 165], ['mirror', mirror.x, mirror.y]] as const) {
+    for (const [name, x, y] of [['hint', 980, 525], ['close', 1060, 165], ['mirror', mirror.x, mirror.y]] as const) {
         await page.mouse.move(box.x + box.width * x / 1280, box.y + box.height * y / 720);
         await page.waitForTimeout(200); await audit(page);
         await page.screenshot({ path: `${prefix}-light-${name}-hover.png` });
@@ -159,7 +159,7 @@ for (const canvas of [false, true]) test(`grotto optical puzzle and vivid exits,
         await page.waitForTimeout(200); await audit(page);
         await page.screenshot({ path: `${prefix}-light-${name}-out.png` });
     }
-    await tap(page, 640, 552); await audit(page); await page.screenshot({ path: `${prefix}-light-wrong.png` });
+    await audit(page); await page.screenshot({ path: `${prefix}-light-unfinished.png` });
     const steps = await page.evaluate(async () => {
         const { lightSolutions } = await import('/src/systems/UnderwaterLightPuzzle.ts');
         const s=(globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene,p=s.lightPuzzle,c=s.activePuzzle.payload;
@@ -168,6 +168,8 @@ for (const canvas of [false, true]) test(`grotto optical puzzle and vivid exits,
             count:(allowed.indexOf(value)-allowed.indexOf(p.turns[i])+allowed.length)%allowed.length}));
     });
     for (const step of steps) for(let i=0;i<step.count;i++)await tap(page,step.x,step.y);
-    await tap(page, 640, 552); await audit(page); await page.screenshot({ path: `${prefix}-light-solved.png` });
+    await audit(page); await page.screenshot({ path: `${prefix}-light-solved.png` });
     expect(await page.evaluate(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.progress().restoredMechanisms)).toContain('grotto-light');
+    await tap(page, 640, 552);
+    await page.waitForFunction(() => !(globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.ui.modal);
 });

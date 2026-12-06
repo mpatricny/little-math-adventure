@@ -3755,6 +3755,110 @@
       "status": "generated_not_listened",
       "integrated": true,
       "sha256": "c59172ce47025128582a7ced180f072c80263d89e2dcdba4d5159745044cc96f"
+    },
+    {
+      "id": "vo.practice.goal.speed",
+      "kind": "voice",
+      "phase": "practice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Ke zkoušce zkus počítat rychleji.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "Výsledek tréninku: splněná přesnost, chybí rychlost.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.practice.goal.speed.mp3",
+      "request": {
+        "text": "Ke zkoušce zkus počítat rychleji.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-05T10:36:05.896715+00:00",
+      "reported_credit_cost": "13",
+      "bytes": 35987,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "216a7ca09b7148a01068eeef0cd2a0b03846012c90841b1c0b72ea1e4970dd1c"
+    },
+    {
+      "id": "vo.practice.goal.ready",
+      "kind": "voice",
+      "phase": "practice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Můžeš zkusit zkoušku v katakombách!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "Výsledek tréninku: zkouška v katakombách je skutečně přístupná.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.practice.goal.ready.mp3",
+      "request": {
+        "text": "Můžeš zkusit zkoušku v katakombách!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-05T10:36:14.572670+00:00",
+      "reported_credit_cost": "14",
+      "bytes": 36823,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "3e2bfffd5415288123671afa6f582cb2a568aacbe2d258f83118d1d9a725db80"
+    },
+    {
+      "id": "vo.practice.goal.accuracy",
+      "kind": "voice",
+      "phase": "practice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Už počítáš dost rychle. Zkus ještě méně chyb.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "Výsledek tréninku: splněná rychlost, chybí přesnost.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.practice.goal.accuracy.mp3",
+      "request": {
+        "text": "Už počítáš dost rychle. Zkus ještě méně chyb.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-05T10:48:41.294969+00:00",
+      "reported_credit_cost": "18",
+      "bytes": 51034,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "fc096dfb377288c9d05050e4e8276664a84f1511c7b46e852b6a4a0a31358e7c"
+    },
+    {
+      "id": "vo.practice.goal.both",
+      "kind": "voice",
+      "phase": "practice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Zkus počítat rychleji a s méně chybami.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "Výsledek tréninku: chybí rychlost i přesnost.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.practice.goal.both.mp3",
+      "request": {
+        "text": "Zkus počítat rychleji a s méně chybami.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-05T10:48:43.863151+00:00",
+      "reported_credit_cost": "16",
+      "bytes": 38913,
+      "status": "generated_not_listened",
+      "integrated": true,
+      "sha256": "ab23d87076506f3f851de12840b2a916aa57239ce54dd4da5831788978f8d8c1"
     }
   ],
   "in_flight": null

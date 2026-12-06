@@ -1,3 +1,5 @@
+import tuning from '../data/fox-speed-levels.json';
+import type { PracticeTargetId } from '../types';
 import { ADVANCED_NODES, isAdvancedNode } from './AdvancedCurriculum';
 
 /**
@@ -25,5 +27,16 @@ export function getThresholdsForSubAtom(subAtomId?: string) {
         swiftHitRT: mastery,                        // 1.0×
         lightningHitRT: Math.round(mastery * 0.6),  // 0.6×
         fluentRT: Math.round(mastery * 1.4),        // 1.4×
+    };
+}
+
+/** Trial pace in milliseconds per ordinary task. Combat keeps its separate hit thresholds. */
+export function getCatacombPaceTargets(target: PracticeTargetId) {
+    const { masteryRT, fluentRT } = getThresholdsForSubAtom(target === 'comparison_symbols' ? 'A3' : target);
+    return {
+        fluency_challenge: fluentRT,
+        mastery_challenge: masteryRT,
+        grandmaster: Math.round(masteryRT * tuning.grandmaster.ratio),
+        legend: Math.round(masteryRT * tuning.legend.ratio),
     };
 }

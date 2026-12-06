@@ -6,7 +6,7 @@ import { installOfflineWorker } from '../src/loading/offline-worker.mjs';
 
 const sha = value => createHash('sha256').update(value).digest('hex');
 
-export function createOfflineManifest(outputDir, plan, bundleFiles) {
+export function createOfflineManifest(outputDir, plan, bundleFiles, legacyManifest) {
     const normalize = url => {
         if (!/^\/(?:assets\/|index\.html$|manifest\.json$|sdk\/mesa-sdk\.js$)/.test(url) || /[?#]/.test(url)
             || decodeURIComponent(url).split('/').includes('..')) throw new Error(`Unsafe offline resource ${url}`);
@@ -24,7 +24,7 @@ export function createOfflineManifest(outputDir, plan, bundleFiles) {
         const bytes = readFileSync(path.join(outputDir, decoded.slice(1)));
         return { url, bytes: bytes.length, sha256: sha(bytes) };
     });
-    return { version: 1, revision: sha(JSON.stringify({ resources, worker: installOfflineWorker.toString() })).slice(0, 24), entry, shell, resources };
+    return { version: 1, revision: sha(JSON.stringify({ resources, worker: installOfflineWorker.toString(), legacyManifest })).slice(0, 24), entry, shell, resources };
 }
 
 export function offlineBuildPlugin(root, dataDir) {
@@ -42,9 +42,11 @@ export function offlineBuildPlugin(root, dataDir) {
         },
         closeBundle: { order: 'post', sequential: true, async handler() {
             const plan = await collectAssetDownloads(root, dataDir);
-            const manifest = createOfflineManifest(outputDir, plan, bundleFiles);
+            // The last shipped pre-routing worker never cached its manifest.
+            const legacyManifest = JSON.parse(readFileSync(path.join(root, 'src/loading/offline-legacy-pilot-0.1.18.json'), 'utf8'));
+            const manifest = createOfflineManifest(outputDir, plan, bundleFiles, legacyManifest);
             writeFileSync(path.join(outputDir, 'offline-manifest.json'), JSON.stringify(manifest));
-            writeFileSync(path.join(outputDir, 'offline-sw.js'), `/* Generated, version-pinned game assets. */\n(${installOfflineWorker.toString()})(self, ${JSON.stringify(manifest)});\n`);
+            writeFileSync(path.join(outputDir, 'offline-sw.js'), `/* Generated, version-pinned game assets. */\n(${installOfflineWorker.toString()})(self, ${JSON.stringify(manifest)}, ${JSON.stringify(legacyManifest)});\n`);
         } },
     };
 }

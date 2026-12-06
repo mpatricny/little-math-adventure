@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MasteryData, MathProblem, ProblemForm } from '../../types';
 import { CatacombBatch, CatacombFrameClock, catacombBatchGoal, catacombProblemWeight, getCatacombBatchRules } from '../CatacombBatch';
+import { catacombEvidenceTimeMs, catacombTimeForProblem } from '../CatacombTiming';
 import { recordCatacombTrial } from '../CatacombTrialHistory';
 import type { LearningHistoryAttempt } from '../LearningHistory';
 import { ProblemDatabase } from '../ProblemDatabase';
@@ -114,10 +115,20 @@ describe('one planetary transit per catacomb trial', () => {
         const deck = [sum, sum, missing, missing, comparison, comparison, expressionsCompared, expressionsCompared];
         for (const responseTimeMs of [1574, 1748, 3500]) {
             const data = history(Array.from({ length: 20 }, () => ({ subAtomId: 'E1', responseTimeMs })));
-            // 13 normal-question units, plus 13/8 for the reserve, at the map's 3.6 seconds.
+            // 13 ordinary-question units, plus 13/8 for the reserve, at the map's 4.56-second base pace.
             expect(getCatacombBatchRules(data, 'E1', 'grandmaster', deck))
-                .toEqual({ total: 8, required: 7, paceMs: 3600, budgetMs: 52650 });
+                .toEqual({ total: 8, required: 7, paceMs: 4560, budgetMs: 66690 });
         }
+    });
+
+    it('can express the same pace as the duration for the particular example rendered by a view', () => {
+        expect([sum, missing, three, comparison, expressionsCompared].map(problem => catacombTimeForProblem(3100, problem)))
+            .toEqual([3100, 4650, 6200, 4650, 7750]);
+        const definition = ProblemDatabase.getInstance().getProblemsForForm('A3', 'result_unknown')[0];
+        const responseTimeMs = catacombTimeForProblem(3100, definition)!;
+        expect(responseTimeMs).toBe(6200);
+        expect(catacombEvidenceTimeMs({ source: 'mastery', problemKey: definition.key, responseTimeMs })).toBe(3100);
+        expect(catacombTimeForProblem(null, definition)).toBeNull();
     });
 
     it('normalizes the child’s historical time before weighting the new set', () => {

@@ -2,6 +2,7 @@ import type { SaveSlotData } from '../types';
 import { SaveSystem, type SaveChange } from './SaveSystem';
 import { devSaveRollbackReasons } from './devSaveProgress.mjs';
 import { collectLearningAttempts, learningAttemptKey } from './LearningHistory';
+import { assignProfileAppearances, isProfileAppearanceIndex } from './PlayerIdentity';
 
 const endpoint = '/__dev-saves/api';
 const prefix = 'littleMathAdventure_slot_';
@@ -75,14 +76,20 @@ export async function fetchDevCatalog(fetcher: typeof fetch = fetch): Promise<De
     return validateCatalog(await response.json());
 }
 
-function acknowledge(catalog: DevSaveCatalog, entries: Entry[]): void {
+function saveWithoutAppearance(save: SaveSlotData): string {
+    const { profileAppearanceIndex, ...player } = save.player;
+    return JSON.stringify({ ...save, player });
+}
+
+function acknowledge(catalog: DevSaveCatalog, entries: Entry[], localAppearance = false): void {
     const next = state();
     if (next.serverId && next.serverId !== catalog.serverId) next.profiles = {};
     next.serverId = catalog.serverId;
     for (const entry of entries) {
         const id = entry.save.player.gameplayProfileId!;
         const remote = catalog.records.find(record => record.profileId === id);
-        if (!remote || JSON.stringify(remote.save) !== JSON.stringify(entry.save)) throw new Error('Neověřená záloha');
+        const serialize = localAppearance ? saveWithoutAppearance : JSON.stringify;
+        if (!remote || serialize(remote.save) !== serialize(entry.save)) throw new Error('Neověřená záloha');
         next.profiles[id] = { revision: remote.revision, fingerprint: fingerprint(entry.save) };
         next.deleted = next.deleted.filter(deleted => deleted !== id);
     }
@@ -121,7 +128,9 @@ export async function restoreDevSaves(records: DevSaveRecord[], serverId: string
         throw new Error('Neplatné přiřazení profilů');
     }
     const assigned = new Set<number>();
-    const assignments = records.map(remote => {
+    const localAppearances = new Map(local.map(({ sourceSlot, save }) => [sourceSlot,
+        SaveSystem.getProfileIdentity(save.player, sourceSlot).number - 1]));
+    const plans = records.map(remote => {
         const matching = local.filter(entry => entry.save.player.gameplayProfileId === remote.profileId);
         if (matching.length > 1) throw new Error('Duplicitní profil');
         if (matching[0] && devSaveRollbackReasons(matching[0].save, remote.save).length) throw new Error('Starší uložená hra');
@@ -158,8 +167,14 @@ export async function restoreDevSaves(records: DevSaveRecord[], serverId: string
         if (assigned.has(target)) throw new Error('Duplicitní pozice');
         assigned.add(target);
         reserved.add(target);
-        return { sourceSlot: target, save: remote.save };
+        const preferred = isProfileAppearanceIndex(remote.save.player.profileAppearanceIndex)
+            ? remote.save.player.profileAppearanceIndex : remote.sourceSlot;
+        return { sourceSlot: target, save: remote.save, preferred, localAppearance: localAppearances.get(target) };
     });
+    const incoming = assignProfileAppearances(plans.filter(entry => entry.localAppearance === undefined).map(entry => entry.preferred),
+        new Set(localAppearances.values()));
+    const assignments = plans.map(({ sourceSlot, save, localAppearance }) => ({ sourceSlot, save: { ...save,
+        player: { ...save.player, profileAppearanceIndex: localAppearance ?? incoming.shift() } } }));
     if (local.length) {
         const archived = await request(fetcher, 'archive', local.map(entry => ({ ...entry, baseRevision: 0 })));
         if (!archived.ok) throw new Error('Záloha selhala');
@@ -168,7 +183,7 @@ export async function restoreDevSaves(records: DevSaveRecord[], serverId: string
         || localStorage.getItem(stateKey) !== oldState) throw new Error('Hra se změnila');
     try {
         for (const entry of assignments) localStorage.setItem(prefix + entry.sourceSlot, JSON.stringify(entry.save));
-        acknowledge({ version: 1, serverId, records }, assignments);
+        acknowledge({ version: 1, serverId, records }, assignments, true);
         const restoredState = state();
         for (const replacement of replacements) {
             delete restoredState.profiles[replacement.replacedProfileId];
@@ -215,8 +230,8 @@ export class DevSaveSync {
                 if (matches.length > 1) { this.blocked.add(remote.profileId); return false; }
                 const entry = matches[0];
                 if (!entry) return !previous.deleted.includes(remote.profileId);
-                if (JSON.stringify(entry.save) === JSON.stringify(remote.save)) {
-                    acknowledge(catalog, [entry]); return false;
+                if (saveWithoutAppearance(entry.save) === saveWithoutAppearance(remote.save)) {
+                    acknowledge(catalog, [entry], true); return false;
                 }
                 const known = previous.profiles[remote.profileId];
                 // Only a known, unchanged local copy can be replaced automatically.

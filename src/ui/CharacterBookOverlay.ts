@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
+import { identityColorCss, type VisiblePlayerIdentity } from '../systems/PlayerIdentity';
 import {
     PreparationChargeIndicator,
     PreparationKind,
 } from './PreparationChargeIndicator';
 
 export type CharacterBookPlayerView = {
-    name: string;
+    identity: VisiblePlayerIdentity;
     level: number;
     hp: number;
     maxHp: number;
@@ -91,6 +92,8 @@ type PlayerTab = {
     portraitCanvas: Phaser.Textures.CanvasTexture;
     portrait: Phaser.GameObjects.Image;
     selection: Phaser.GameObjects.Graphics;
+    plate: Phaser.GameObjects.Arc;
+    label: Phaser.GameObjects.Text;
 };
 
 const BOOK_TEXTURE = 'character-book-frame';
@@ -190,7 +193,7 @@ export class CharacterBookOverlay {
         this.hpBarPosition = hpBar;
         this.root = scene.add.container(bookHost.x, bookHost.y)
             .setDepth(bookHost.depth)
-            .setVisible(false);
+            .setVisible(false).setName('characterBookOverlay');
 
         const backdrop = scene.add.rectangle(
             640 - bookHost.x,
@@ -561,7 +564,7 @@ export class CharacterBookOverlay {
             65 / this.shieldImage.frame.realHeight
         ));
 
-        this.nameText.setText(view.name);
+        this.nameText.setText(view.identity.name).setColor(identityColorCss(view.identity.color));
         this.levelText.setText(`LEVEL ${view.level}`);
         this.hpText.setText(`${view.hp} / ${view.maxHp}`);
         this.swordValueText.setText(
@@ -742,7 +745,7 @@ export class CharacterBookOverlay {
     ): PlayerTab {
         const root = this.scene.add.container(position.x, position.y)
             .setDepth(position.depth)
-            .setSize(88, 88);
+            .setSize(88, 88).setName(`characterBookOwner:${playerIndex}`);
         const tabBack = this.scene.add.circle(0, 0, 47, 0x4a2b1d, 0.98)
             .setStrokeStyle(5, 0x9f6f3b, 1);
         const innerBack = this.scene.add.circle(0, 0, 34, 0x24201f, 1);
@@ -755,9 +758,9 @@ export class CharacterBookOverlay {
         const portrait = this.scene.add.image(0, 0, portraitCanvas.key)
             .setDisplaySize(72, 72);
         const selection = this.scene.add.graphics().setAlpha(0);
-        selection.lineStyle(4, 0xbfffff, 1);
+        selection.lineStyle(4, 0xffde8d, 1);
         selection.strokeCircle(0, 0, 43);
-        const label = this.scene.add.text(43, 27, playerIndex === 0 ? 'A' : 'B', {
+        const label = this.scene.add.text(43, 27, '', {
             resolution: 2,
             fontFamily: 'Georgia, serif',
             fontSize: '15px',
@@ -779,13 +782,17 @@ export class CharacterBookOverlay {
                 this.render();
             });
         this.root.add(root);
-        return { root, portraitCanvas, portrait, selection };
+        return { root, portraitCanvas, portrait, selection, plate: tabBack, label };
     }
 
     private refreshTabs(): void {
         if (!this.views) return;
         this.tabs.forEach((tab, index) => {
+            const { identity } = this.views![index];
             tab.root.setVisible(this.coopMode);
+            tab.root.setData({ ownerNumber: identity.number, ownerColor: identity.color, selected: index === this.activePlayer });
+            tab.plate.setStrokeStyle(5, identity.color);
+            tab.label.setText(String(identity.number)).setColor(identityColorCss(identity.color));
             this.renderCircularPortrait(
                 tab.portraitCanvas,
                 this.views![index].portraitTexture,

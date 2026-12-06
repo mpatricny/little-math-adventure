@@ -51,7 +51,8 @@
     "test:e2e:audio": "playwright test --config e2e/audio/playwright.config.ts",
     "test:e2e:shop": "playwright test --config e2e/shop/playwright.config.ts",
     "test:e2e:silverpond": "playwright test --config e2e/silverpond/playwright.config.ts",
-    "test:e2e:recovery": "playwright test --config e2e/recovery/playwright.config.ts"
+    "test:e2e:recovery": "playwright test --config e2e/recovery/playwright.config.ts",
+    "test:e2e:release-training": "playwright test --config e2e/release-training/playwright.config.ts"
   },
   "dependencies": {
     "phaser": "^3.87.0",

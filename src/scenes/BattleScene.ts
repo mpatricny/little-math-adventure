@@ -1,4 +1,4 @@
-import { mathoriaProgressAdvice } from '../systems/MathoriaFeedback';
+import { mathoriaProgressAdvice, victoryReceipt } from '../systems/MathoriaFeedback';
 import { readLearningProfiles } from '../systems/LearningProfileView';
 import { guildCatacombEntrance } from '../systems/GuildOffers';
 import { sfx, voice, gameAudio } from '../audio/AudioDirector';
@@ -21,6 +21,7 @@ import { MathBoard, MathBoardRemoteSnapshot } from '../ui/MathBoard';
 import { MasterySystem } from '../systems/MasterySystem';
 import { GameStateManager } from '../systems/GameStateManager';
 import { SaveSystem } from '../systems/SaveSystem';
+import { identityColorCss, visiblePlayerIdentity } from '../systems/PlayerIdentity';
 import { ProgressionSystem, createInitialTownProgress } from '../systems/ProgressionSystem';
 import { CrystalSystem } from '../systems/CrystalSystem';
 import { awardArenaRewardMana } from '../systems/ArenaRewardSystem';
@@ -34,7 +35,7 @@ import { SpeedChargeBar } from '../ui/SpeedChargeBar';
 import { BattleActorStatusHud } from '../ui/BattleActorStatusHud';
 import { BattleFoxEffects } from '../ui/BattleFoxEffects';
 import { BattleActionDock, BattleHudPoint } from '../ui/BattleActionDock';
-import { BattleDockControl, dockImage, DOCK_OWNER_COLORS, type DockHost } from '../ui/BattleDockArt';
+import { BattleDockControl, dockImage, type DockHost } from '../ui/BattleDockArt';
 import { BattlePreparationHud } from '../ui/BattlePreparationHud';
 import { TurnManager, BattleSceneCallbacks } from '../battle/TurnManager';
 import { CoopSessionManager } from '../systems/CoopSessionManager';
@@ -711,10 +712,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         this.mathEngine = new MathEngine(this.registry);
 
         // One shared board owns each complete attack batch; pets can still use showSingle.
-        const mathBoardPortraits = this.isCoopMode
-            ? [this.coopSession!.getPlayerASlotIndex(),this.coopSession!.getPlayerBSlotIndex()].map(slot =>
-                SaveSystem.load(slot)?.player.characterType === 'boy_knight' ? 'town-hud-hero-portrait' : 'town-hud-heroine-portrait')
-            : undefined;
+        const mathBoardOwners = this.isCoopMode ? [this.battleIdentity('A'), this.battleIdentity('B')] : undefined;
         this.mathBoard = new MathBoard(this, this.onMathComplete.bind(this),
             (scene, onDemo) => {
                 const view = createMathBoardView(scene, onDemo, () => ({
@@ -723,7 +721,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                         ? this.coopSession.getPlayerBMasteryData() : this.coopSession?.getPlayerAMasteryData()
                     : this.gameState.getMasteryData())?.practice?.mode === 'practice',
                 // Actual saved portraits, including two children with the same character.
-                portraits: mathBoardPortraits,
+                owners: mathBoardOwners,
                 activePlayer: this.isCoopMode && this.coopSession?.getActivePlayer() === 'B' ? 2 : 1,
                 }));
                 const offset = this.sceneBuilder.getElementDef('battleMathBoardOffsetHost')!;
@@ -828,14 +826,10 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
     private openPracticeChoice(): void {
         if (this.mockMode) { this.beginConfirmedBattle(); return; }
         const owners: PracticePlayer[] = this.isCoopMode ? ['A', 'B'] : ['active'];
-        const players: PracticeChoicePlayer[] = owners.flatMap((owner, index) => {
+        const players: PracticeChoicePlayer[] = owners.flatMap(owner => {
             const overview = PracticeSystem.getOverview(owner);
             if (!overview) return [];
-            const character = this.isCoopMode
-                ? SaveSystem.load(owner === 'B' ? this.coopSession!.getPlayerBSlotIndex() : this.coopSession!.getPlayerASlotIndex())?.player.characterType
-                : this.gameState.getPlayer().characterType;
-            return [{ owner, overview, number: index + 1,
-                portrait: character === 'boy_knight' ? 'town-hud-hero-portrait' : 'town-hud-heroine-portrait' }];
+            return [{ owner, overview, identity: this.battleIdentity(owner === 'B' ? 'B' : 'A') }];
         });
         // Young starting profiles meet the two paths at their existing milestone.
         if (!players.some(p => p.overview.introductionSeen || p.overview.introductionAvailable)) {
@@ -949,9 +943,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
 
         const ownerId = hostId.endsWith('B') ? 'B' : 'A';
         const identity = kind === 'player' ? {
-            name: (this.isCoopMode
-                ? SaveSystem.load(ownerId === 'B' ? this.coopSession!.getPlayerBSlotIndex() : this.coopSession!.getPlayerASlotIndex())?.player.name
-                : this.gameState.getPlayer().name) || 'Hrdina',
+            owner: this.battleIdentity(ownerId),
             label: this.consumeHudPoint(`battlePlayerNameHost${ownerId}`, this.sceneBuilder.getElementDef(`battlePlayerNameHost${ownerId}`)! as BattleHudPoint) as DockHost,
             number: this.consumeHudPoint(`battlePlayerNumberHost${ownerId}`, this.sceneBuilder.getElementDef(`battlePlayerNumberHost${ownerId}`)! as BattleHudPoint) as DockHost,
         } : undefined;
@@ -975,7 +967,6 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
             trackWidth: kind === 'player' ? 115 : 86,
             trackHeight: kind === 'player' ? 9 : 7,
             name: hostId,
-            ownerIndex: kind === 'player' ? ownerId === 'B' ? 2 : 1 : undefined,
             identity,
             anchorToBody: true,
         });
@@ -1053,22 +1044,19 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         const player = this.gameState.getPlayer();
         const petPortrait = petDef ? `${petDef.spriteKey}-portrait` : null;
         const hasPetPortrait = Boolean(petPortrait && this.textures.exists(petPortrait));
-        const ownerColor = DOCK_OWNER_COLORS[activeB ? 'B' : 'A'];
+        const identity = this.activeBattleIdentity();
         const actorActing = phase.startsWith('player_') || phase.startsWith('pet_');
-        this.heroHpBar?.setSelected(visible && !activeB && actorActing, ownerColor);
-        this.heroBHpBar?.setSelected(visible && Boolean(activeB) && actorActing, ownerColor);
+        this.heroHpBar?.setSelected(visible && !activeB && actorActing, identity.color);
+        this.heroBHpBar?.setSelected(visible && Boolean(activeB) && actorActing, identity.color);
 
         this.battleActionDock.render({
             visible,
             attackEnabled: (isPlayerTurn || isPetTurn) && !this.pauseMenu?.isPaused() && !this.foxBusy && !this.foxTargetOwner,
             actorKind: isPetAction ? 'pet' : 'hero',
             owner: activeB ? 'B' : 'A',
-            ownerName: player.name || 'Hrdina',
+            identity,
             attackPower: player.attack,
             fox: this.foxPanelState(visible),
-            ownerPortrait: player.characterType === 'boy_knight'
-                ? 'town-hud-hero-portrait' : 'town-hud-heroine-portrait',
-            coop: this.isCoopMode,
             potionEnabled: isPlayerTurn && !this.mockMode && player.potions > 0 && !this.pauseMenu?.isPaused()
                 && !this.foxBusy && !this.foxTargetOwner && (activeB ? this.battleState.playerBHp ?? 0 : this.battleState.playerHp) < player.maxHp,
             potionCount: this.mockMode ? 0 : player.potions,
@@ -1079,11 +1067,24 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         });
     }
 
-    private foxPlayer(owner: FoxOwnerId): PlayerState | null {
-        const slot = this.isCoopMode ? owner === 'B' ? this.coopSession!.getPlayerBSlotIndex() : this.coopSession!.getPlayerASlotIndex()
+    private battlePlayerSlot(owner: FoxOwnerId): number | null {
+        return this.isCoopMode ? owner === 'B' ? this.coopSession!.getPlayerBSlotIndex() : this.coopSession!.getPlayerASlotIndex()
             : owner === 'A' ? this.gameState.getActiveSlotIndex() : null;
+    }
+
+    private battleIdentity(owner: FoxOwnerId) {
+        const player = this.foxPlayer(owner) ?? this.gameState.getPlayer();
+        return visiblePlayerIdentity(SaveSystem.getProfileIdentity(player, this.battlePlayerSlot(owner)));
+    }
+
+    private activeBattleIdentity() {
+        return this.battleIdentity(this.isCoopMode ? this.coopSession!.getActivePlayer() : 'A');
+    }
+
+    private foxPlayer(owner: FoxOwnerId): PlayerState | null {
+        const slot = this.battlePlayerSlot(owner);
         if (slot === null) return null;
-        return this.gameState.getActiveSlotIndex() === slot ? this.gameState.getPlayer() : SaveSystem.load(slot)?.player ?? null;
+        return this.gameState.getActiveSlotIndex() === slot ? this.gameState.getPlayer() : SaveSystem.readSnapshot(slot)?.player ?? null;
     }
 
     private syncFoxShields(): void {
@@ -1371,6 +1372,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         cancel.normalIcon.setVisible(false); cancel.activeIcon.setVisible(false);
         cancel.surface.add(this.add.graphics().lineStyle(5, 0xffe8a5).lineBetween(-13, -13, 13, 13).lineBetween(-13, 13, 13, -13));
         cancel.setEnabled(true); root.add(cancel.root);
+        const color = this.battleIdentity(owner).color;
         this.battleState.enemies.forEach((enemy, index) => {
             if (enemy.hp <= 0) return;
             const hud = this.enemyHpBars[index];
@@ -1378,8 +1380,8 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                 .setInteractive({ useHandCursor: true });
             const frame = dockImage(this, 'battle-dock-round-v3', { x: 0, y: 0, width: 80, height: 80 });
             const symbol = dockImage(this, 'battle-dock-strike-active-v3', { x: 0, y: 0, width: 56, height: 56 });
-            const outline = this.add.graphics().lineStyle(3, DOCK_OWNER_COLORS[owner], 1).strokeCircle(0, 0, 39)
-                .fillStyle(DOCK_OWNER_COLORS[owner]).fillTriangle(-8, 43, 8, 43, 0, 53);
+            const outline = this.add.graphics().lineStyle(3, color, 1).strokeCircle(0, 0, 39)
+                .fillStyle(color).fillTriangle(-8, 43, 8, 43, 0, 53);
             target.add([frame, symbol, outline]); root.add(target);
             target.on('pointerdown', () => target.setData('pressed', true));
             target.on('pointerout', () => target.setData('pressed', false));
@@ -1448,8 +1450,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
             const abilities = this.foxSession?.readOwner(id) ?? Object.fromEntries(FOX_ABILITY_IDS.map(ability => [ability,
                 { unlocked: power[ability] > 0, power: power[ability], used: false,
                     disabledReason: power[ability] > 0 ? 'busy' : 'locked' }])) as Record<FoxAbilityId, FoxAbilityState>;
-            owners.push({ id, name: p.name || 'Hrdina',
-                portrait: p.characterType === 'boy_knight' ? 'town-hud-hero-portrait' : 'town-hud-heroine-portrait',
+            owners.push({ id, identity: this.battleIdentity(id),
                 foxPortrait: (id === 'B' ? this.equippedPetBDef : this.equippedPetDef)?.spriteKey === 'companion-fox-01-idle-sheet'
                     ? 'battle-dock-fox-01-head-v3' : 'companion-fox-01-idle-sheet-portrait', abilities });
         }
@@ -1757,7 +1758,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
 
         // Show active highlight on pet
         if (activePet.container) {
-            this.showActiveHighlight(activePet.container.x, activePet.container.y + 30, 'green');
+            this.showActiveHighlight(activePet.container.x, activePet.container.y + 30);
         }
 
         // Generate pet's single problem from mastery pool
@@ -2199,13 +2200,13 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
     /**
      * Show active character highlight (pulsing ellipse on ground)
      */
-    private showActiveHighlight(x: number, y: number, color: 'green' | 'red'): void {
+    private showActiveHighlight(x: number, y: number): void {
         this.hideActiveHighlight();
 
         this.activeHighlight = this.add.graphics();
         this.activeHighlight.setDepth(-2); // Behind characters
 
-        const fillColor = color === 'green' ? 0x44aa44 : 0xaa4444;
+        const fillColor = this.activeBattleIdentity().color;
 
         // Draw ellipse
         this.activeHighlight.fillStyle(fillColor, 0.3);
@@ -2596,7 +2597,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         this.gameState.save();
         this.checkpointFoxCombat();
         this.renderBattleActionDock();
-        this.publishRemoteBattleTurnState(isPlayerB ? 'Tah hráče 2' : 'Tvůj tah', 'Lektvar použit.');
+        this.publishRemoteBattleTurnState('Tvůj tah', 'Lektvar použit.');
 
         // Visual feedback
         const targetContainer = isPlayerB ? this.heroBContainer! : this.heroContainer;
@@ -2652,7 +2653,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                 return;
             }
         }
-        this.showActiveHighlight(this.heroContainer.x, this.heroContainer.y + 30, 'green');
+        this.showActiveHighlight(this.heroContainer.x, this.heroContainer.y + 30);
 
         // Retarget indicator to next alive enemy (fixes stuck indicator on dead enemy)
         this.getCurrentEnemyIndex();
@@ -2671,7 +2672,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         if (this.isCoopMode) {
             const p = this.gameState.getPlayer();
             console.log(`[MATH-DEBUG] Player A math: name=${p.name}, level=${p.level}, registryLevel=${this.registry.get('playerLevel')}`);
-            this.showCoopTurnLabel(p.name || 'Hráč 1', '#44cc44');
+            this.showCoopTurnLabel();
         }
         this.showAttackProblems();
     }
@@ -2703,7 +2704,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         }
 
         this.targetIndicator.setVisible(false);
-        this.showActiveHighlight(this.petContainer.x, this.petContainer.y + 30, 'green');
+        this.showActiveHighlight(this.petContainer.x, this.petContainer.y + 30);
         this.petTargetIndex = this.battleState.enemies.findIndex(e => e.hp > 0);
         this.updatePetTargetIndicator();
         this.publishRemoteBattleTurnState('Tah mazlíčka', 'Vyber cíl a spusť útok mazlíčka.');
@@ -2732,13 +2733,13 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
 
         // Highlight Player B's hero
         if (this.heroBContainer) {
-            this.showActiveHighlight(this.heroBContainer.x, this.heroBContainer.y + 30, 'green');
+            this.showActiveHighlight(this.heroBContainer.x, this.heroBContainer.y + 30);
         }
 
         // Retarget indicator to next alive enemy (fixes stuck indicator on dead enemy)
         this.getCurrentEnemyIndex();
         this.updateTargetIndicator();
-        this.publishRemoteBattleTurnState('Tah hráče 2', 'Vyber cíl a spusť útok.');
+        this.publishRemoteBattleTurnState('Tvůj tah', 'Vyber cíl a spusť útok.');
     }
 
     onEnterPlayerBMath(): void {
@@ -2746,19 +2747,19 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         this.registry.set('playerLevel', this.gameState.getPlayer().level);
         this.mathEngine.reloadStats();
         this.mathEngine.initializeLevelPool();
-        this.showCoopTurnLabel(this.gameState.getPlayer().name || 'Hráč 2', '#4488cc');
+        this.showCoopTurnLabel();
         this.showAttackProblems();
     }
 
     onEnterPlayerBAttack(): void {
         this.hideCoopTurnLabel();
-        this.publishRemoteWaitingState('Útok hráče 2', 'Sleduj TV obrazovku.');
+        this.publishRemoteWaitingState('Útok', 'Sleduj TV obrazovku.');
         this.playHeroBAttack();
     }
 
     onEnterPlayerBMiss(): void {
         this.hideCoopTurnLabel();
-        this.publishRemoteWaitingState('Hráč 2 minul', 'Sleduj TV obrazovku.');
+        this.publishRemoteWaitingState('Vedle', 'Sleduj TV obrazovku.');
         this.playHeroBMiss();
     }
 
@@ -2773,10 +2774,10 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         }
 
         this.targetIndicator.setVisible(false);
-        this.showActiveHighlight(this.petBContainer.x, this.petBContainer.y + 30, 'green');
+        this.showActiveHighlight(this.petBContainer.x, this.petBContainer.y + 30);
         this.petTargetIndex = this.battleState.enemies.findIndex(e => e.hp > 0);
         this.updatePetTargetIndicator();
-        this.publishRemoteBattleTurnState('Tah mazlíčka hráče 2', 'Vyber cíl a spusť útok.');
+        this.publishRemoteBattleTurnState('Tah mazlíčka', 'Vyber cíl a spusť útok.');
     }
 
     onEnterPetBMath(): void {
@@ -2826,9 +2827,9 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         gameAudio().stopVoice();
         // The 2.48 s victory tail continues across the existing 2 s scene transition.
         sfx(gameAudio(), 'reward.victory');
-        if (!this.usesMathoriaFeedback()) this.time.delayedCall(600, () => voice(this, 'vo.common.complete', true));
+        if (this.mockMode) this.time.delayedCall(600, () => voice(this, 'vo.common.complete', true));
         this.hideActiveHighlight();
-        this.publishRemoteWaitingState('Vítězství', 'Sleduj TV obrazovku.');
+        this.publishRemoteWaitingState('Vítězství', 'Sleduj TV obrazovku.', false);
         this.onVictory();
         this.foxSession?.close();
     }
@@ -2837,7 +2838,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         gameAudio().stopVoice();
         sfx(this, 'combat.retreat');
         this.hideActiveHighlight();
-        this.publishRemoteWaitingState('Porážka', 'Sleduj TV obrazovku.');
+        this.publishRemoteWaitingState('Porážka', 'Sleduj TV obrazovku.', false);
         this.onDefeat();
         this.foxSession?.close();
     }
@@ -2934,6 +2935,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
 
         this.remoteInput.publishState({
             screen: 'battleTurn',
+            owner: this.activeBattleIdentity(),
             title,
             subtitle,
             enemies,
@@ -2951,8 +2953,8 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
 
         this.remoteInput.publishState({
             screen: 'math',
+            owner: this.activeBattleIdentity(),
             title: this.mathBoardContext === 'block' ? 'Blokuj útok' : 'Vyber odpověď',
-            subtitle: this.isCoopMode ? this.gameState.getPlayer().name : undefined,
             problem: snapshot.problem,
             choices: snapshot.choices,
             comparison: snapshot.comparison,
@@ -2963,6 +2965,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         if (!this.isRemoteSessionActive()) return;
         this.remoteInput.publishState({
             screen: 'feedback',
+            owner: this.activeBattleIdentity(),
             title,
             subtitle,
             actions: [
@@ -2975,10 +2978,11 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         });
     }
 
-    private publishRemoteWaitingState(title: string, subtitle?: string): void {
+    private publishRemoteWaitingState(title: string, subtitle?: string, showOwner = true): void {
         if (!this.isRemoteSessionActive()) return;
         this.remoteInput.publishState({
             screen: 'waiting',
+            owner: showOwner ? this.activeBattleIdentity() : undefined,
             title,
             subtitle,
         });
@@ -2988,11 +2992,12 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
      * Show a floating label above the math board indicating whose turn it is.
      * Positioned at (640, 120) — above the math board container at (640, 200).
      */
-    private showCoopTurnLabel(name: string, color: string): void {
+    private showCoopTurnLabel(): void {
         this.hideCoopTurnLabel();
+        const { name, color } = this.activeBattleIdentity();
         this.coopTurnLabel = this.add.text(640, 80, `⚔ ${name}`, {
-            fontSize: '24px', fontFamily: 'Arial, sans-serif',
-            color, fontStyle: 'bold',
+            resolution: 2, fontSize: '24px', fontFamily: 'Arial, sans-serif',
+            color: identityColorCss(color), fontStyle: 'bold',
             stroke: '#000000', strokeThickness: 4,
             shadow: { offsetX: 1, offsetY: 1, color: '#000000', blur: 3, fill: true },
         }).setOrigin(0.5).setDepth(1000);
@@ -5085,10 +5090,12 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
     private finishForestCrystalVictory(rewards: Omit<VictoryData, 'returnScene' | 'returnData'>): boolean {
         if (this.storyVictory !== 'forest-crystal') return false;
         const story = { testMode: false, goldReward: rewards.goldReward };
+        const victory = { ...rewards, returnScene: 'ForestCrystalRewardScene', returnData: story };
         if (rewards.practiceReward?.journey || rewards.practiceRewardA?.journey || rewards.practiceRewardB?.journey) {
-            this.scene.start('VictoryScene', { ...rewards, returnScene: 'ForestCrystalRewardScene', returnData: story });
+            this.scene.start('VictoryScene', victory);
         } else {
-            this.scene.start('ForestCrystalRewardScene', story);
+            const { coins, mana, crystals } = victoryReceipt(victory, 0, !!rewards.coopMode);
+            this.scene.start('ForestCrystalRewardScene', { ...story, battleRewards: { coins, mana, crystals } });
         }
         return true;
     }
@@ -5308,12 +5315,15 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         this.completeForestGuardianJourney();
         // Save game
         this.gameState.save();
+        const ownerSlot = this.gameState.getActiveSlotIndex();
 
         const rewards = {
             goldReward: ProgressionSystem.getTotalCoinValue(player.coins) - coinsBefore,
             arenaMana: ManaSystem.getMana(player) - manaBeforeArena,
             practiceReward: this.practiceVictoryResult('A', practiceReward),
             ...this.victoryEncounter(), playerACharacterType: player.characterType,
+            players: [SaveSystem.getProfileIdentity(player, ownerSlot)] as const,
+            ownerSlots: [ownerSlot] as const,
             completedWaves: this.completedVictoryWaves(player), firstArenaCompletion: isFirstArenaCompletion,
             isFirstDefeat, isPerfectDefeat, wasPerfectBefore, unlockedPet: unlockedPetData,
             enemySpriteKey: primaryEnemy.spriteKey, enemyAnimPrefix: primaryEnemy.animPrefix,
@@ -5575,68 +5585,78 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         coop.activatePlayerA();
 
         this.completeForestGuardianJourney();
+        // Freeze both credited receipts before the fanfare leaves this scene active.
+        const victoryData = this.coopVictoryReceipt(rewardsA, rewardsB, primaryEnemy, isPerfect);
         this.time.delayedCall(2000, () => {
-            // Build combined VictoryScene data
-            const arenaCompleted = this.fromArena && this.isArenaCompletionWave();
-            const playerA = this.gameState.getPlayer();
-            coop.activatePlayerB();
-            const playerB = this.gameState.getPlayer();
-            coop.activatePlayerA();
-            const playerAName = playerA.name, playerBName = playerB.name;
-            const nextArenaWave = this.fromArena && !arenaCompleted
-                ? this.getNextArenaWaveForCurrentChoice(this.getArenaProgressPlayers())
-                : null;
-            if (this.fromArena && !arenaCompleted && nextArenaWave === null) {
-                this.finishArenaRunWithoutCompletion();
-            }
-
-            const victoryData: VictoryData = {
-                practiceRewardA: this.practiceVictoryResult('A', rewardsA.practiceReward),
-                practiceRewardB: this.practiceVictoryResult('B', rewardsB.practiceReward),
-                ...this.victoryEncounter(), personalLoot: [rewardsA, rewardsB],
-                playerACharacterType: playerA.characterType,
-                playerBCharacterType: playerB.characterType,
-                returnScene: arenaCompleted || (this.fromArena && nextArenaWave === null)
-                    ? this.arenaExitScene
-                    : this.returnScene,
-                returnData: arenaCompleted || (this.fromArena && nextArenaWave === null) ? {} : (this.fromArena ? {
-                    arenaLevel: this.arenaLevel,
-                    wave: nextArenaWave,
-                    encounterId: this.getEncounterIdForWave(nextArenaWave!),
-                    arenaChoiceId: this.arenaChoiceId,
-                    fromBattle: true,
-                } : { battleWon: true, ...this.returnData }),
-                goldReward: totalCoins,
-                isFirstDefeat: false,
-                isPerfectDefeat: isPerfect,
-                wasPerfectBefore: false,
-                unlockedPet: rewardsA.unlockedPet || rewardsB.unlockedPet,
-                enemySpriteKey: primaryEnemy.spriteKey,
-                enemyAnimPrefix: primaryEnemy.animPrefix,
-                crystalDrops: [...rewardsA.crystalDrops, ...rewardsB.crystalDrops],
-                crystalLabels: [...rewardsA.crystalLabels, ...rewardsB.crystalLabels],
-                crystalOverflow: rewardsA.crystalOverflow || rewardsB.crystalOverflow,
-                // Co-op specific
-                coopMode: true,
-                playerAName,
-                playerBName,
-                goldRewardA: rewardsA.goldReward,
-                goldRewardB: rewardsB.goldReward,
-            };
-
-            // Handle arena completion / next wave routing
-            if (arenaCompleted) {
-                victoryData.arenaCompleted = true;
-                victoryData.arenaLevel = this.arenaLevel;
-                victoryData.cityArenaLevel = this.arenaDefinition?.cityArenaLevel;
-                victoryData.nextArenaLevel = this.getNextArenaLevel();
-                victoryData.nextCityArenaLevel = this.getNextCityArenaLevel();
-                victoryData.returnScene = this.arenaExitScene;
-                victoryData.returnData = {};
-            }
-
             if (!this.finishForestCrystalVictory(victoryData)) this.scene.start('VictoryScene', victoryData);
         });
+    }
+
+    private coopVictoryReceipt(rewardsA: VictoryLoot & { goldReward: number; practiceReward?: PracticeImprovementReward },
+        rewardsB: typeof rewardsA, primaryEnemy: EnemyDefinition, isPerfect: boolean): VictoryData {
+        const coop = this.coopSession!;
+        const arenaCompleted = this.fromArena && this.isArenaCompletionWave();
+        const playerA = this.gameState.getPlayer();
+        coop.activatePlayerB();
+        const playerB = this.gameState.getPlayer();
+        coop.activatePlayerA();
+        const playerAName = playerA.name, playerBName = playerB.name;
+        const nextArenaWave = this.fromArena && !arenaCompleted
+            ? this.getNextArenaWaveForCurrentChoice(this.getArenaProgressPlayers())
+            : null;
+        if (this.fromArena && !arenaCompleted && nextArenaWave === null) {
+            this.finishArenaRunWithoutCompletion();
+        }
+
+        const victoryData: VictoryData = {
+            practiceRewardA: this.practiceVictoryResult('A', rewardsA.practiceReward),
+            practiceRewardB: this.practiceVictoryResult('B', rewardsB.practiceReward),
+            ...this.victoryEncounter(), personalLoot: [rewardsA, rewardsB],
+            players: [SaveSystem.getProfileIdentity(playerA, coop.getPlayerASlotIndex()),
+                SaveSystem.getProfileIdentity(playerB, coop.getPlayerBSlotIndex())],
+            ownerSlots: [coop.getPlayerASlotIndex(), coop.getPlayerBSlotIndex()],
+            playerACharacterType: playerA.characterType,
+            playerBCharacterType: playerB.characterType,
+            returnScene: arenaCompleted || (this.fromArena && nextArenaWave === null)
+                ? this.arenaExitScene
+                : this.returnScene,
+            returnData: arenaCompleted || (this.fromArena && nextArenaWave === null) ? {} : (this.fromArena ? {
+                arenaLevel: this.arenaLevel,
+                wave: nextArenaWave,
+                encounterId: this.getEncounterIdForWave(nextArenaWave!),
+                arenaChoiceId: this.arenaChoiceId,
+                fromBattle: true,
+            } : { battleWon: true, ...this.returnData }),
+            goldReward: rewardsA.goldReward + rewardsB.goldReward,
+            isFirstDefeat: false,
+            isPerfectDefeat: isPerfect,
+            wasPerfectBefore: false,
+            unlockedPet: rewardsA.unlockedPet || rewardsB.unlockedPet,
+            enemySpriteKey: primaryEnemy.spriteKey,
+            enemyAnimPrefix: primaryEnemy.animPrefix,
+            crystalDrops: [...rewardsA.crystalDrops, ...rewardsB.crystalDrops],
+            crystalLabels: [...rewardsA.crystalLabels, ...rewardsB.crystalLabels],
+            crystalOverflow: rewardsA.crystalOverflow || rewardsB.crystalOverflow,
+            // Co-op specific
+            coopMode: true,
+            playerAName,
+            playerBName,
+            goldRewardA: rewardsA.goldReward,
+            goldRewardB: rewardsB.goldReward,
+        };
+
+        // Handle arena completion / next wave routing
+        if (arenaCompleted) {
+            victoryData.arenaCompleted = true;
+            victoryData.arenaLevel = this.arenaLevel;
+            victoryData.cityArenaLevel = this.arenaDefinition?.cityArenaLevel;
+            victoryData.nextArenaLevel = this.getNextArenaLevel();
+            victoryData.nextCityArenaLevel = this.getNextCityArenaLevel();
+            victoryData.returnScene = this.arenaExitScene;
+            victoryData.returnData = {};
+        }
+
+        return victoryData;
     }
 
     private usesMathoriaFeedback(): boolean {

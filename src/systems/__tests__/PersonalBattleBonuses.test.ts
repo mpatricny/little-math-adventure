@@ -234,4 +234,39 @@ describe('personal battle bonuses', () => {
         expect(result.journey?.before).toBeUndefined();
         expect(result.journey?.after.medianMs).toBe(6400);
     });
+
+    it('copies each owner’s before and after door evidence, and treats a legacy raw clock as unknown', () => {
+        const a = fresh(true), b = fresh(true);
+        a.subAtoms.A1.state = b.subAtoms.A1.state = 'fluent';
+        history(a, Array(42).fill(3100));
+        history(b, Array(42).fill(6200));
+        const recentA = a.problemRecords['A1:2+2:result_unknown'].attempts;
+        for (const attempt of recentA.slice(23, 27)) attempt.correct = false;
+        const battleA = new PersonalBattleBonuses(a), battleB = new PersonalBattleBonuses(b);
+        const checkpointA = JSON.parse(JSON.stringify(battleA.exportCheckpoint()));
+        history(a, Array(8).fill(4650), 'A1', 'missing_part');
+        history(b, Array(8).fill(9300), 'A1', 'missing_part');
+        const resumedA = new PersonalBattleBonuses(a, {}, 'resume');
+        expect(resumedA.restoreCheckpoint(checkpointA)).toBe(true);
+        checkpointA.practiceBefore.milestone.readiness.missing.push('speed');
+
+        const resultA = resumedA.victoryResult(resumedA.summary(true), a, {});
+        const resultB = battleB.victoryResult(battleB.summary(true), b, {});
+        expect(resultA.journey).toMatchObject({
+            before: { medianMs: 3100, milestone: { readiness: { missing: ['accuracy'],
+                accuracy: { value: .8, target: .85, met: false } } } },
+            after: { medianMs: 3100, door: 'open', milestone: { readiness: { missing: [],
+                accuracy: { value: 1, target: .85, met: true } } } },
+        });
+        expect(resultB.journey).toMatchObject({
+            before: { medianMs: 6200, milestone: { readiness: { missing: ['speed'] } } },
+            after: { medianMs: 6200, door: 'locked', milestone: { readiness: { missing: ['speed'] } } },
+        });
+        history(a, Array(20).fill(8000));
+        expect(resultA.journey?.after.milestone.readiness.missing).toEqual([]);
+        const legacy = battleA.exportCheckpoint();
+        legacy.practiceBefore = { medianMs: 3100, milestoneMs: 3100, door: 'locked', targetMs: 5000 };
+        expect(resumedA.restoreCheckpoint(legacy)).toBe(true);
+        expect(resumedA.victoryResult(resumedA.summary(true), a, {}).journey?.before).toBeUndefined();
+    });
 });

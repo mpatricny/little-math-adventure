@@ -1,5 +1,9 @@
 # ElevenLabs — stav přípravy
 
+## Trénink, 5. prosince 2026
+
+Will namluvil čtyři české repliky pro chybějící rychlost, správnost, obojí a přístupnou zkoušku. Hra je vybírá podle potvrzeného výsledku právě zobrazeného hráče. Dvě upravené repliky mluví o menším počtu chyb. Všechny verze využily 98 zahrnutých kreditů. Čtyři používané repliky mají 9,89 s a byly dekódovány na místní PCM WAV. Poslechové schválení české výslovnosti zůstává otevřené. [Technické měření](practice-voice-checks.json)
+
 ## Mathoria, 27. listopadu 2026
 
 Will namluvil 29 českých replik pro čísla kol, soupeře, odměny a osobní pokrok. ElevenLabs vykázal 302 kreditů ze schváleného limitu 1 508. Hra přehrává soubory WAV přímo ze svého balíku.

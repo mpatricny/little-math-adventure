@@ -1052,6 +1052,38 @@
       "duration": 2.6006349206349206,
       "text": "V katakombách můžeš získat runu pro lišku.",
       "voice": "Zyx"
+    },
+    "vo.practice.goal.speed": {
+      "url": "/assets/audio/voice/cs/vo.practice.goal.speed.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.182675736961451,
+      "text": "Ke zkoušce zkus počítat rychleji.",
+      "voice": "Zyx"
+    },
+    "vo.practice.goal.accuracy": {
+      "url": "/assets/audio/voice/cs/vo.practice.goal.accuracy.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 3.111473922902494,
+      "text": "Už počítáš dost rychle. Zkus ještě méně chyb.",
+      "voice": "Zyx"
+    },
+    "vo.practice.goal.both": {
+      "url": "/assets/audio/voice/cs/vo.practice.goal.both.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.36843537414966,
+      "text": "Zkus počítat rychleji a s méně chybami.",
+      "voice": "Zyx"
+    },
+    "vo.practice.goal.ready": {
+      "url": "/assets/audio/voice/cs/vo.practice.goal.ready.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.2291156462585033,
+      "text": "Můžeš zkusit zkoušku v katakombách!",
+      "voice": "Zyx"
     }
   },
   "music": {

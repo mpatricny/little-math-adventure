@@ -95,9 +95,9 @@ export async function startFamilySaves(atMenu: () => boolean): Promise<() => voi
         const record = await response.json();
         if (!SaveSystem.isValidSaveData(record.save) || record.save.player.gameplayProfileId !== profile.id ||
             !Number.isSafeInteger(record.revision) || record.revision < profile.revision) throw new Error('Invalid family save');
-        const hash = await digest(JSON.stringify(record.save));
-        SaveSystem.restoreFamilySnapshot(slot,record.save);
-        mark(profile.id,record.revision,hash);
+        const restored = SaveSystem.restoreFamilySnapshot(slot, record.save, profile.slot);
+        // A locally assigned appearance becomes part of the next gameplay save.
+        mark(profile.id, record.revision, await digest(JSON.stringify(restored)));
         return false;
     }
 

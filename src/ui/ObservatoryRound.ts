@@ -10,6 +10,8 @@ import { ObservatoryMathView } from './ObservatoryMathView';
 
 interface RoundCallbacks {
     onAnswer: (answer: MathBoardFirstAnswer) => void;
+    /** Confirm and persist the outcome before any victory feedback is allowed. */
+    onResolve?: (batch: CatacombBatch) => boolean;
     onFinish: (batch: CatacombBatch) => void;
     onExit: () => void;
     telemetryContext?: string;
@@ -27,6 +29,7 @@ export class ObservatoryRound {
     private paused = false;
     private closed = false;
     private finishing = false;
+    private resolved?: boolean;
     private motion: Promise<unknown> = Promise.resolve();
 
     constructor(private scene: Phaser.Scene, builder: SceneBuilder, rules: CatacombBatchRules,
@@ -83,6 +86,7 @@ export class ObservatoryRound {
         const index = this.batch.answers.length - 1;
         this.callbacks.onAnswer(answer);
         if (this.closed) return;
+        if (this.batch.finished) this.resolve();
         this.motion = this.batch.answers[index].correct ? this.art.light(index) : Promise.resolve();
     }
 
@@ -107,8 +111,8 @@ export class ObservatoryRound {
         this.board.dispose();
         this.controls.setVisible(false);
         this.art.setSky(this.batch.timeFraction);
-        const passed = this.batch.passed;
-        for (const index of this.batch.giftedStars) {
+        const passed = this.resolve();
+        for (const index of passed ? this.batch.giftedStars : []) {
             await this.art.light(index, true);
             if (this.closed) return;
         }
@@ -117,6 +121,10 @@ export class ObservatoryRound {
         this.scene.time.delayedCall(650, () => {
             if (!this.closed) this.callbacks.onFinish(this.batch);
         });
+    }
+
+    private resolve(): boolean {
+        return this.resolved ??= this.callbacks.onResolve?.(this.batch) ?? this.batch.passed;
     }
 
     private drawPause(): void {

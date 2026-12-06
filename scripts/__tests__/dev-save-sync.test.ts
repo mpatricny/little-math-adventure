@@ -43,6 +43,10 @@ beforeEach(async () => {
 });
 afterEach(async () => { vi.restoreAllMocks(); await rm(directory, { recursive: true, force: true }); });
 
+function withAppearance(saved: SaveSlotData, profileAppearanceIndex: number): SaveSlotData {
+    return { ...saved, player: { ...saved.player, profileAppearanceIndex } };
+}
+
 describe('development saves across origins', () => {
     it('persists answers immediately and backs up the latest answer without scanning slots on each tap', async () => {
         put(save());
@@ -68,11 +72,11 @@ describe('development saves across origins', () => {
     it('restores a new address, uploads more play, then updates the unchanged old address without duplicate heroes', async () => {
         const home = localStorage; put(save()); await new DevSaveSync(fetcher).initialize();
         storage(); await new DevSaveSync(fetcher).initialize();
-        expect(readDevSaves()).toHaveLength(1); expect(SaveSystem.load(0)).toEqual(save());
+        expect(readDevSaves()).toHaveLength(1); expect(SaveSystem.load(0)).toEqual(withAppearance(save(), 0));
         const cottage = new DevSaveSync(fetcher); await cottage.initialize(); put(save('profile-ada', 80)); await cottage.flush();
         Object.defineProperty(globalThis, 'localStorage', { value: home, configurable: true });
         await new DevSaveSync(fetcher).initialize();
-        expect(readDevSaves()).toHaveLength(1); expect(SaveSystem.load(0)).toEqual(save('profile-ada', 80));
+        expect(readDevSaves()).toHaveLength(1); expect(SaveSystem.load(0)).toEqual(withAppearance(save('profile-ada', 80), 0));
     });
 
     it('does not replace divergent offline progress and archives the rejected branch', async () => {
@@ -100,7 +104,7 @@ describe('development saves across origins', () => {
         put(save('profile-ada', 42)); await new DevSaveSync(fetcher).initialize();
         expect(SaveSystem.load(0)).toEqual(save('profile-ada', 42));
         const catalog = await fetchDevCatalog(fetcher); await restoreDevSaves(catalog.records, catalog.serverId, fetcher);
-        expect(SaveSystem.load(0)).toEqual(save('profile-ada', 80)); expect(readDevSaves()).toHaveLength(1);
+        expect(SaveSystem.load(0)).toEqual(withAppearance(save('profile-ada', 80), 0)); expect(readDevSaves()).toHaveLength(1);
         const files = await readdir(path.join(directory, 'history'));
         const archived = await Promise.all(files.filter(file => file.startsWith('browser-')).map(async file =>
             JSON.parse(gunzipSync(await readFile(path.join(directory, 'history', file))).toString())));
@@ -112,8 +116,8 @@ describe('development saves across origins', () => {
         const captured = await captureDevSaves(readDevSaves(), await fetchDevCatalog(fetcher), fetcher);
         storage(); put(save('profile-ada', 30), 3); put(save('profile-local', 20), 1);
         const slots = await restoreDevSaves(captured.records, captured.serverId, fetcher);
-        expect(slots).toEqual([3, 6]); expect(SaveSystem.load(3)).toEqual(save('profile-ada', 80));
-        expect(SaveSystem.load(1)).toEqual(save('profile-local', 20)); expect(SaveSystem.load(6)).toEqual(save('profile-eli', 90));
+        expect(slots).toEqual([3, 6]); expect(SaveSystem.load(3)).toEqual(withAppearance(save('profile-ada', 80), 3));
+        expect(SaveSystem.load(1)).toEqual(save('profile-local', 20)); expect(SaveSystem.load(6)).toEqual(withAppearance(save('profile-eli', 90), 6));
     });
 
     it('rolls back all replaced slots when browser storage fails halfway through a restore', async () => {
@@ -141,7 +145,7 @@ describe('development saves across origins', () => {
             const latest = await fetchDevCatalog(fetcher); await restoreDevSaves(latest.records, latest.serverId, fetcher);
             SaveSystem.save(0, save('profile-ada', 43).player, save('profile-ada', 43).mathStats);
             await staleGame.flush();
-            expect(SaveSystem.load(0)).toEqual(save('profile-ada', 80));
+            expect(SaveSystem.load(0)).toEqual(withAppearance(save('profile-ada', 80), 0));
             expect((await store.catalog()).records[0].save).toEqual(save('profile-ada', 80));
         } finally { unguard(); }
     });
@@ -171,7 +175,7 @@ describe('development saves across origins', () => {
         put(recovered); const catalog = await captureDevSaves(readDevSaves(), await fetchDevCatalog(fetcher), fetcher);
         storage(); const old = save('profile-ada', 80); old.timestamp = Date.now(); put(old);
         await restoreDevSaves(catalog.records, catalog.serverId, fetcher);
-        expect(SaveSystem.load(0)).toEqual(recovered);
+        expect(SaveSystem.load(0)).toEqual(withAppearance(recovered, 0));
     });
 
     it('explicitly replaces two verified legacy identities in full slots, archives originals and keeps other heroes', async () => {
@@ -185,7 +189,7 @@ describe('development saves across origins', () => {
         await expect(restoreDevSaves(catalog.records, catalog.serverId, fetcher, true)).rejects.toThrow('Není volné místo');
         expect(await restoreDevSaves(catalog.records, catalog.serverId, fetcher, true, replacements)).toEqual([1, 6]);
         expect(readDevSaves()).toHaveLength(8);
-        expect(SaveSystem.load(1)).toEqual(catalog.records[0].save); expect(SaveSystem.load(6)).toEqual(catalog.records[1].save);
+        expect(SaveSystem.load(1)).toEqual(withAppearance(catalog.records[0].save, 1)); expect(SaveSystem.load(6)).toEqual(withAppearance(catalog.records[1].save, 6));
         expect(SaveSystem.load(2)).toEqual(save('unrelated-2'));
         expect(localStorage.getItem('littleMathAdventure_activeSlot')).toBe('6');
         const sync = JSON.parse(localStorage.getItem('littleMathAdventure_devSync_v1')!);
@@ -235,9 +239,9 @@ describe('development saves across origins', () => {
         catalog = await store.catalog();
         await store.commit([{ sourceSlot: 3, baseRevision: 0, save: save('extra-archived-hero', 20) }], 'other-device', catalog.serverId);
         await new DevSaveSync(fetcher).initialize();
-        expect(SaveSystem.load(0)).toEqual(save('known-hero', 80));
+        expect(SaveSystem.load(0)).toEqual(withAppearance(save('known-hero', 80), 0));
         expect(readDevSaves()).toHaveLength(8); expect(SaveSystem.load(3)).toEqual(save('local-hero-3'));
         storage(); await new DevSaveSync(fetcher).initialize();
-        expect(readDevSaves()).toHaveLength(8); expect(SaveSystem.load(0)).toEqual(save('known-hero', 80));
+        expect(readDevSaves()).toHaveLength(8); expect(SaveSystem.load(0)).toEqual(withAppearance(save('known-hero', 80), 0));
     });
 });

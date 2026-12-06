@@ -8,6 +8,8 @@ import type { VictoryDestination } from '../loading/victory-destination';
 import { captureBattleBody } from './BattleActorGeometry';
 import { PracticeChoiceControl, practiceLabel, type PracticeChoiceRegion as Box } from './PracticeChoiceControl';
 import { isWaterVictory, victoryArrow, victoryHost } from './VictoryFrame';
+import { COPPER_COIN_FRAME, COPPER_COIN_TEXTURE } from './CoinArt';
+import { playerIdentity, playerPortrait } from '../systems/PlayerIdentity';
 
 type Group = Phaser.GameObjects.Container;
 type Region = Box & { depth?: number };
@@ -35,7 +37,7 @@ export class BattleVictoryView {
         const body = victoryHost(builder, 'practiceVictoryBody');
         this.content = scene.add.container(body.x, body.y).setDepth(body.depth).setName('battleVictoryResult').setData('owner', owner);
         this.drawCreature();
-        this.label(this.shared ? 'Spolu' : 'Odměna', this.host('RewardTitle'), 36).setName('victoryRewardTitle');
+        this.label(this.shared ? 'Spolu' : receipt.identity?.name ?? 'Odměna', this.host('RewardTitle'), 36).setName('victoryRewardTitle');
         this.rule(this.host('RewardRule'), .5);
         this.drawOwners(selectOwner);
         const rewards = this.host('Rewards');
@@ -55,8 +57,14 @@ export class BattleVictoryView {
     private host(id: string) { return victoryHost(this.builder, 'battleVictory' + id); }
 
     private portrait(index: number): string {
-        const type = index ? this.data.playerBCharacterType : this.data.playerACharacterType;
-        return type === 'boy_knight' ? 'town-hud-hero-portrait' : 'town-hud-heroine-portrait';
+        return playerPortrait(this.ownerIdentity(index).characterType);
+    }
+
+    private ownerIdentity(index: number) {
+        return this.data.players?.[index] ?? playerIdentity({
+            characterType: (index ? this.data.playerBCharacterType : this.data.playerACharacterType) ?? 'girl_knight',
+            name: (index ? this.data.playerBName : this.data.playerAName) ?? 'Hrdina',
+        }, index);
     }
 
     private group(region: Region): Group {
@@ -142,10 +150,13 @@ export class BattleVictoryView {
     private drawOwners(selectOwner: (index: number) => void): void {
         const coop = this.data.coopMode;
         for (let i = 0; i < (coop ? 2 : 1); i++) {
+            const identity = this.ownerIdentity(i);
             const host = this.host(coop && i === 0 ? 'OwnerA' : 'OwnerB');
             const portrait = new PracticeChoiceControl(this.scene, host, 'practiceVictoryOwner' + i, ring, '', null,
                 () => selectOwner(i), false, 1);
             const hero = this.art(this.portrait(i), host.regions.picture, portrait.surface);
+            portrait.root.setData({ ownerNumber: identity.number, ownerColor: identity.color });
+            portrait.surface.add(this.scene.add.graphics().lineStyle(2, identity.color).strokeCircle(0, 0, host.height * .41));
             if (coop) {
                 const selected = !this.shared && i === this.owner;
                 portrait.setSelected(selected);
@@ -154,10 +165,10 @@ export class BattleVictoryView {
                         .fillStyle(0xffdb7c).fillTriangle(-7, host.height * .43, 7, host.height * .43, 0, host.height * .52));
                 } else if (!this.shared) hero.setAlpha(.68);
                 const badge = host.regions.badge;
-                portrait.surface.add(this.scene.add.circle(badge.x, badge.y, badge.width / 2, 0x142938).setStrokeStyle(2, 0xd2ab60));
-                this.label(String(i + 1), badge, 18, portrait.surface, gold, false);
+                portrait.surface.add(this.scene.add.circle(badge.x, badge.y, badge.width / 2, 0x142938).setStrokeStyle(2, identity.color));
+                this.label(String(identity.number), badge, 18, portrait.surface, gold, false);
             }
-            portrait.setEnabled(!!coop && (!this.shared || !!this.data.practiceRewardA?.journey || !!this.data.practiceRewardB?.journey));
+            portrait.setEnabled(!!coop && !this.shared);
             this.content.add(portrait.root);
         }
     }
@@ -166,7 +177,7 @@ export class BattleVictoryView {
         group.removeAll(true);
         const h = this.host('Rewards'), r = h.regions;
         const prizes: Prize[] = [];
-        if (this.coins > 0) prizes.push({ key: 'shop-coins-sheet', frame: 1, value: '+' + this.coins, color: gold });
+        if (this.coins > 0) prizes.push({ key: COPPER_COIN_TEXTURE, frame: COPPER_COIN_FRAME, value: '+' + this.coins, color: gold });
         if (this.mana) prizes.push({ key: 'mana-icon', value: '+' + this.mana, color: '#a9edff' });
         for (const crystal of this.loot.crystalDrops ?? []) {
             prizes.push({ key: 'gemstone-icons', frame: crystal.tier === 'prism' ? 5 : crystal.tier === 'fragment' ? 3 : 1,

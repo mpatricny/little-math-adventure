@@ -1,3 +1,5 @@
+import type { VisiblePlayerIdentity } from '../systems/PlayerIdentity';
+
 export type AnswerChoiceIndex = 0 | 1 | 2 | 3;
 
 export type RemoteRole = 'host' | 'controller';
@@ -48,7 +50,7 @@ export interface RemoteEnemyTarget {
     selected: boolean;
 }
 
-export type RemoteControllerState =
+export type RemoteControllerState = (
     | {
         screen: 'pairing';
         title: string;
@@ -92,7 +94,8 @@ export type RemoteControllerState =
         screen: 'disconnected';
         title: string;
         subtitle?: string;
-    };
+    }
+) & { owner?: VisiblePlayerIdentity };
 
 export interface RemotePeerStatus {
     hostConnected: boolean;

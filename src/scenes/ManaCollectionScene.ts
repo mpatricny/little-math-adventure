@@ -5,6 +5,7 @@ import { ManaSystem } from '../systems/ManaSystem';
 import { SceneBuilder } from '../systems/SceneBuilder';
 import { CoopSessionManager } from '../systems/CoopSessionManager';
 import { SaveSystem } from '../systems/SaveSystem';
+import { identityColorCss, visiblePlayerIdentity } from '../systems/PlayerIdentity';
 import { MasteryMigration } from '../systems/MasteryMigration';
 import { ManaPlayerLane, PlayerLaneConfig } from '../ui/ManaPlayerLane';
 import { manaForCorrectAnswers } from '../systems/ManaCollectionRewards';
@@ -193,6 +194,7 @@ export class ManaCollectionScene extends Phaser.Scene {
             buttonX: PROBLEM_X,
             buttonY: 683,
             playerLabel: player.name || 'Dobrodruh',
+            identity: this.laneIdentity('solo'),
             playerIdentifier: 'A',
             fontScale: 1.0,
         };
@@ -247,7 +249,7 @@ export class ManaCollectionScene extends Phaser.Scene {
 
         this.laneA = new ManaPlayerLane(
             this,
-            this.laneConfig({ ...LANE_A_CONFIG, playerLabel: saveA?.player.name || 'Dobrodruh' }, 'A'),
+            this.laneConfig({ ...LANE_A_CONFIG, identity: this.laneIdentity('A') }, 'A'),
             mathEngineA,
             this.gameState,
             poolA,
@@ -260,7 +262,7 @@ export class ManaCollectionScene extends Phaser.Scene {
         );
         this.laneB = new ManaPlayerLane(
             this,
-            this.laneConfig({ ...LANE_B_CONFIG, playerLabel: saveB?.player.name || 'Dobrodruh' }, 'B'),
+            this.laneConfig({ ...LANE_B_CONFIG, identity: this.laneIdentity('B') }, 'B'),
             mathEngineB,
             this.gameState,
             poolB,
@@ -327,8 +329,12 @@ export class ManaCollectionScene extends Phaser.Scene {
         this.popupText(this.introOverlay, 'manaIntroObjectiveHost', 'Zastav u výsledku', 24, '#b6f5ff');
         this.showIntroDemo();
         if (this.isCoopMode) {
-            this.popupText(this.introOverlay, 'manaIntroPlayerAHost', `${this.coopSaveA?.player.name || 'Dobrodruh'} · X`, 23);
-            this.popupText(this.introOverlay, 'manaIntroPlayerBHost', `${this.coopSaveB?.player.name || 'Dobrodruh'} · M`, 23);
+            for (const [id, key] of [['A', 'X'], ['B', 'M']] as const) {
+                const identity = this.laneIdentity(id);
+                const label = identity ? `${identity.number} · ${identity.name}` : 'Dobrodruh';
+                this.popupText(this.introOverlay, `manaIntroPlayer${id}Host`, `${label} · ${key}`, 23,
+                    identity && identityColorCss(identity.color));
+            }
         } else {
             this.popupText(this.introOverlay, 'manaIntroLivesHost', Array(MAX_LIVES).fill('♥').join('  '), 30, '#ef7777');
         }
@@ -450,10 +456,10 @@ export class ManaCollectionScene extends Phaser.Scene {
         this.gameOverOverlay = this.popupRoot('manaResultsPopupHost', 'manaResultsOverlay');
         this.popupText(this.gameOverOverlay, 'manaResultsTitleHost', 'Nasbíráno', 30, '#f7d57b');
         if (this.isCoopMode && resultsB) {
-            this.createResultCard('A', this.coopSaveA?.player.name || 'Dobrodruh', resultsA.correctCount, earnedManaA);
-            this.createResultCard('B', this.coopSaveB?.player.name || 'Dobrodruh', resultsB.correctCount, sharedManaReward);
+            this.createResultCard('A', resultsA.correctCount, earnedManaA);
+            this.createResultCard('B', resultsB.correctCount, sharedManaReward);
         } else {
-            this.createResultCard('solo', this.gameState.getPlayer().name || 'Dobrodruh', resultsA.correctCount, earnedManaA);
+            this.createResultCard('solo', resultsA.correctCount, earnedManaA);
         }
         const button = this.createPopupButton(this.popupHost('manaResultsContinueHost'), 'POKRAČOVAT', 0x5ee6ef, true, () => {
             if (this.isCoopMode) this.syncActiveCoopPlayerState();
@@ -463,14 +469,16 @@ export class ManaCollectionScene extends Phaser.Scene {
         this.gameOverOverlay.add(button.root);
     }
 
-    private createResultCard(id: string, name: string, correct: number, mana: number): void {
+    private createResultCard(id: 'A' | 'B' | 'solo', correct: number, mana: number): void {
         const root = this.gameOverOverlay;
+        const identity = this.laneIdentity(id);
         const card = this.popupHost(`manaResult${id}CardHost`);
         const background = this.add.graphics().setDepth(card.depth).fillStyle(0x15303d, 0.66)
             .fillRoundedRect(card.x - card.width / 2, card.y - card.height / 2, card.width, card.height, 18)
             .lineStyle(1, 0x809580, 0.65).strokeRoundedRect(card.x - card.width / 2, card.y - card.height / 2, card.width, card.height, 18);
         root.add(background);
-        this.popupText(root, `manaResult${id}NameHost`, name, 30, '#f7d57b');
+        this.popupText(root, `manaResult${id}NameHost`, identity ? `${identity.number} · ${identity.name}` : 'Dobrodruh', 30,
+            identity ? identityColorCss(identity.color) : '#f7d57b');
         const check = this.popupHost(`manaResult${id}CorrectIconHost`);
         const radius = Math.min(check.width, check.height) / 2;
         const mark = this.add.graphics().setPosition(check.x, check.y).setDepth(check.depth)
@@ -582,6 +590,14 @@ export class ManaCollectionScene extends Phaser.Scene {
             return null;
         }
         return SaveSystem.load(slotIndex);
+    }
+
+    private laneIdentity(lane: 'A' | 'B' | 'solo') {
+        const coop = CoopSessionManager.getInstance();
+        const slot = lane === 'solo' ? this.gameState.getActiveSlotIndex()
+            : lane === 'A' ? coop.getPlayerASlotIndex() : coop.getPlayerBSlotIndex();
+        const player = lane === 'solo' ? this.gameState.getPlayer() : (lane === 'A' ? this.coopSaveA : this.coopSaveB)?.player;
+        return player && visiblePlayerIdentity(SaveSystem.getProfileIdentity(player, slot));
     }
 
     private syncActiveCoopPlayerState(): void {

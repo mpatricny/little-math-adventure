@@ -9,17 +9,20 @@ function harness(options = {}) {
     const resources = Object.entries(files).map(([url, body]) => ({url,bytes:Buffer.byteLength(body),sha256:createHash('sha256').update(body).digest('hex')}));
     const manifest={revision:options.revision??'test-v1',entry:'/assets/a.png',shell:['/index.html'],resources};
     const caches = options.caches ?? new Map(), events = new Map(), requests = [], messages = [];
+    const address = value => typeof value === 'string' ? value : value.url;
     let quota = false, active = 0, maxActive = 0, skip = 0, online = true;
     const api = {
         async open(name) {
             if(!caches.has(name))caches.set(name,new Map());const cache=caches.get(name);
             return {keys:async()=>[...cache.keys()].map(url=>new Request(url)),
-                match:async url=>cache.get(typeof url==='string'?url:url.url)?.clone(),
-                put:async(url,response)=>{if(quota)throw new DOMException('full','QuotaExceededError');cache.set(url,response.clone())}};
+                match:async url=>cache.get(address(url))?.clone(),
+                put:async(url,response)=>{if(quota)throw new DOMException('full','QuotaExceededError');cache.set(url,response.clone())},
+                delete:async url=>cache.delete(address(url))};
         },keys:async()=>[...caches.keys()],delete:async name=>caches.delete(name),
+        match:async(url,{cacheName})=>caches.get(cacheName)?.get(address(url))?.clone(),
     };
     const scope={location:new URL('https://game.test/offline-sw.js'),registration:{scope:'https://game.test/hra/'},caches:api,crypto:webcrypto,
-        clients:{claim:async()=>{},matchAll:async()=>[{postMessage:value=>messages.push(value)}]},
+        clients:{claim:async()=>{},matchAll:async()=>[{postMessage:value=>messages.push(value)}, ...(options.clients ?? [])]},
         skipWaiting(){skip++},addEventListener:(name,listener)=>events.set(name,listener),
         fetch:async(url,init)=>{
             requests.push({url,init});active++;maxActive=Math.max(maxActive,active);
@@ -138,23 +141,50 @@ test('quota failure degrades honestly; cached/saved player data and unrelated ca
     h.quota=true;await h.message();assert.equal(h.messages.at(-1).ready,false);assert.equal(h.messages.at(-1).storageError,true);
     assert.ok(h.caches.has('unrelated-cache'));
 });
-test('an update is fully cached before install completes; unchanged files are reused and current clients keep their version',async()=>{
-    const old=harness();await old.emit('install');await old.message();
-    const update=harness({caches:old.caches,revision:'test-v2',files:{...old.files,'/assets/c.json':'{"ok":false}'}});
+test('an update activates only after the full download and routes old clients to their own files',async()=>{
+    const old=harness();await old.emit('install');await old.emit('activate');await old.message();
+    const previousClient = { id: 'legacy', url: 'https://game.test/hra/', postMessage() {} };
+    const update=harness({caches:old.caches,revision:'test-v2',files:{...old.files,'/assets/c.json':'{"ok":false}'},clients:[previousClient]});
     await update.emit('install');
-    assert.equal(update.caches.get(cachePrefix+'test-v2').size,4);
+    assert.equal(await update.caches.get(cachePrefix+'test-v2').get('https://game.test/assets/c.json').clone().text(),'{"ok":false}');
     assert.deepEqual(update.requests.map(r=>new URL(r.url).pathname),['/assets/c.json']);
-    assert.ok(update.caches.has(cachePrefix+'test-v1'));assert.equal(update.skip,0);
+    assert.ok(update.caches.has(cachePrefix+'test-v1'));assert.equal(update.skip,1);
     const original=await old.emit('fetch',{request:new Request('https://game.test/assets/c.json')});assert.equal(await original.text(),'{"ok":true}');
     update.online=false;await update.emit('activate');
-    assert.equal(update.caches.has(cachePrefix+'test-v1'),false);
-    const fresh=await update.emit('fetch',{request:new Request('https://game.test/assets/c.json')});assert.equal(await fresh.text(),'{"ok":false}');
+    const navigate={method:'GET',url:'https://game.test/hra/?renderer=canvas',mode:'navigate',headers:new Headers()};
+    await update.emit('fetch',{request:navigate,resultingClientId:'new'});
+    const request=new Request('https://game.test/assets/c.json');
+    for (const [clientId, expected] of [['legacy', '{"ok":true}'], ['new', '{"ok":false}']]) {
+        const response=await update.emit('fetch',{request,clientId});assert.equal(await response.text(),expected);
+    }
+    let status;
+    await update.emit('message',{source:previousClient,data:{type:'ASSET_STATUS',revision:'test-v1'},ports:[{postMessage:value=>status=value}]});
+    assert.equal(status.revision,'test-v1');
+    assert.equal(status.availableRevision,'test-v2');
+    // Pinned versions remain recoverable after the worker process is stopped.
+    const restarted=harness({caches:update.caches,revision:'test-v2',files:update.files});
+    restarted.online=false;
+    const manifestRequest=new Request('https://game.test/offline-manifest.json');
+    assert.equal((await (await restarted.emit('fetch',{request:manifestRequest,clientId:'legacy'})).json()).revision,'test-v1');
+    assert.equal((await (await restarted.emit('fetch',{request:manifestRequest,clientId:'new'})).json()).revision,'test-v2');
 });
 test('an interrupted update removes only its incomplete cache and retains the offline-ready release',async()=>{
     const old=harness();await old.emit('install');await old.message();
     const update=harness({caches:old.caches,revision:'test-v2',files:{...old.files,'/assets/c.json':'{"ok":false}'}});update.online=false;
     await assert.rejects(update.emit('install'));
-    assert.equal(update.caches.has(cachePrefix+'test-v2'),false);assert.equal(update.caches.get(cachePrefix+'test-v1').size,4);
+    assert.equal(update.skip,0);
+    assert.equal(update.caches.has(cachePrefix+'test-v2'),false);
+    assert.equal(await update.caches.get(cachePrefix+'test-v1').get('https://game.test/assets/c.json').text(),'{"ok":true}');
+});
+test('a failed rollback does not delete the target version cached by a live older tab',async()=>{
+    const old=harness();await old.emit('install');await old.emit('activate');
+    const update=harness({caches:old.caches,revision:'test-v2',files:{...old.files,'/assets/c.json':'{"ok":false}'}});
+    await update.emit('install');await update.emit('activate');
+    const rollback=harness({caches:old.caches});rollback.online=false;
+    await assert.rejects(rollback.emit('install'));
+    assert.equal(rollback.skip,0);
+    assert.ok(rollback.caches.has(cachePrefix+'test-v1'));
+    assert.ok(rollback.caches.has(cachePrefix+'test-v2'));
 });
 test('cache inventory detects eviction; foreign or wrong-version messages cannot trigger downloads',async()=>{
     const h=harness();await h.emit('message',{source:{url:'https://other.test'},data:{type:'ASSET_PRIORITIZE',revision:'test-v1'}});

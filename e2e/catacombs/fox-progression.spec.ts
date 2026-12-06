@@ -1,6 +1,6 @@
 import { test, expect, openSeededGame, waitForScene, activateCoopSession } from '../arena/helpers/arena-harness';
 import { clickGamePoint, nextBattleControl } from '../helpers/battle-controls';
-import { solve, tapNamed, waitForQuestion } from './helpers/observatory';
+import { seedModuleEvidence, solve, tapNamed, waitForQuestion } from './helpers/observatory';
 import type { Page } from 'playwright/test';
 
 const foxOwner = { unlockedPets: ['catacomb_creature_A'], ownedPets: ['pet_catacomb_A'], activePet: 'pet_catacomb_A' };
@@ -93,6 +93,7 @@ for (const renderer of ['canvas', 'webgl']) test(`fox gains +1 on repeated fluen
         Object.assign(state.getMasteryData()!.subAtoms.A1, { state: 'secure', examBestMedal: 'gold' });
         state.save();
     });
+    await seedModuleEvidence(page, 'A1');
     for (const [index, exam] of ['fluency_challenge', 'mastery_challenge'].entries()) {
         await startTrial(page, exam);
         const total = await passTrial(page);
@@ -119,7 +120,7 @@ for (const renderer of ['canvas', 'webgl']) test(`fox gains +1 on repeated fluen
             s.finish(s.round.batch, s.round.questions); s.finish(s.round.batch, s.round.questions);
         });
         expect(await page.evaluate(() => JSON.parse(localStorage.getItem('littleMathAdventure_slot_0')!).player.catacombFoxBonus)).toBe(5 + index);
-        await tapNamed(page, 'catacombPrimary');
+        await tapNamed(page, index === 1 ? 'catacombSecondary' : 'catacombPrimary');
         await waitForScene(page, 'GuildScene');
     }
 

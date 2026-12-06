@@ -41,6 +41,7 @@ async function overviewState(page: Page) {
         const controls: Record<string, { enabled: boolean; ready: boolean }> = {};
         const labels: string[] = [];
         const gateArt: string[] = [];
+        let accuracy: { value: number | null; target: number; met: boolean; stage: string } | null = null;
         const visit = (o: any) => {
             if (!o.visible || o.alpha === 0) return;
             if (o.texture?.key?.startsWith('catacomb-painted-speed-panel-')) gateArt.push(o.texture.key);
@@ -48,11 +49,14 @@ async function overviewState(page: Page) {
                 enabled: o.getData('enabled'), ready: o.getData('ready'),
             };
             if (o.type === 'Text' && o.alpha > 0) labels.push(o.text);
+            if (o.name === 'catacombAccuracy') {
+                accuracy = { value: o.getData('value'), target: o.getData('target'), met: o.getData('met'), stage: o.getData('stage') };
+            }
             o.list?.forEach(visit);
         };
         visit(root);
         return { visible: root.visible, lesson: root.getData('lesson'), slot: root.getData('slot'),
-            pinned: root.getData('pinned'), target: root.getData('target'), controls, labels, gateArt };
+            pinned: root.getData('pinned'), target: root.getData('target'), controls, labels, gateArt, accuracy };
     });
 }
 
@@ -114,8 +118,10 @@ for (const renderer of ['webgl', 'canvas']) test(`real door, map, new trial and 
     })).toMatchObject({ mode: 'progress', lastTargetId: 'A2', pinnedTargetId: 'A2' });
     await click(page, 'catacombModule:A1'); await click(page, 'catacombStage:grandmaster');
     expect(await overviewState(page)).toMatchObject({ target: 'A1', pinned: 'A2',
+        accuracy: { value: 1, target: .88, met: true, stage: 'grandmaster' },
         gateArt: ['catacomb-painted-speed-panel-open-v3'], controls: { catacombEnter: { enabled: true, ready: true } } });
-    expect((await overviewState(page)).labels).toContain('✓ 7/8');
+    const { labels } = await overviewState(page);
+    expect(labels).not.toContain('✓ 7/8');
     await click(page, 'catacombEnter'); await waitForScene(page, 'CatacombTrialScene');
     await waitForQuestion(page);
     await assertUiTextures(page);
@@ -136,7 +142,7 @@ for (const renderer of ['webgl', 'canvas']) test(`real door, map, new trial and 
         const { getFoxJourney } = await import('/src/systems/FoxAbilitySystem.ts');
         return getFoxJourney(JSON.parse(localStorage.getItem('littleMathAdventure_slot_0')!).player);
     })).toMatchObject({ points: 1, availablePoints: 0, tiers: { A1: 1 }, powers: { shield: 0, heal: 0, strike: 0 } });
-    await click(page, 'catacombPrimary'); await waitForScene(page, 'GuildScene');
+    await click(page, 'catacombSecondary'); await waitForScene(page, 'GuildScene');
     await expect.poll(() => foxPanel(page)).toMatchObject({ slot: 0, labels: { foxRewardPoints: '+1', foxAttackPower: '10' }, choices: [] });
     await click(page, 'catacombProgressClose');
     await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene.masteryMapOverlay.showNode('A1'));
@@ -169,13 +175,12 @@ for (const renderer of ['webgl', 'canvas']) test(`real door, map, new trial and 
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('littleMathAdventure_slot_0')!).player.catacombFoxJourney)).toEqual(saved.catacombFoxJourney);
 });
 
-test('an open Grandmaster retry uses the last ten solves and freezes its slower pace on entry', async ({ page }) => {
+test('Grandmaster uses the last ten solves and freezes the current pace on entry', async ({ page }) => {
     await openSeededGame(page);
     await seedEvidence(page);
     await page.evaluate(async () => {
         const { GameStateManager } = await import('/src/systems/GameStateManager.ts');
         const data = GameStateManager.getInstance().getMasteryData()!;
-        data.openedCatacombSpeed = { A1: 1 };
         const result = Object.values(data.problemRecords).find(r => r.form === 'result_unknown')!;
         const end = Date.now();
         [35000, ...Array(9).fill(5000), 10000].forEach((responseTimeMs, i) => result.attempts.push({

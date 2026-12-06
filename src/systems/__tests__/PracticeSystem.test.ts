@@ -3,6 +3,7 @@ import type { MasteryData } from '../../types';
 import { createInitialComparisonChapterState } from '../ComparisonLearningSystem';
 import { getCatacombReadiness } from '../PracticeProgress';
 import { awardFoxRune } from '../FoxAbilitySystem';
+import { catacombTimeForProblem } from '../CatacombTiming';
 
 vi.mock('phaser', () => ({ default: {
     Math: { Between: (min: number) => min }, Utils: { String: { UUID: () => crypto.randomUUID() } },
@@ -185,21 +186,27 @@ describe('practice runtime and save integration', () => {
         expect(JSON.stringify(game.getPlayer())).toBe(player);
     });
 
-    it('shares exact runtime eligibility with the UI and counts every practice answer once', () => {
+    it('opens the mastery door from a short accurate and fast practice without awarding the trial', () => {
         prepare(); const mastery = MasterySystem.getInstance(), math = engine(), data = GameStateManager.getInstance().getMasteryData();
         PracticeSystem.setMode('practice', 'A1');
-        for (let batch = 0; batch < 10; batch++) {
+        function recordPracticeBatch() {
             for (const problem of mastery.drawPracticeBattleProblems(5, key => math.generateProblemFromKey(key))!) {
-                mastery.recordSolve(problem.masteryKey!, true, 4000, 'battle');
+                mastery.recordSolve(problem.masteryKey!, true, catacombTimeForProblem(3100, problem)!, 'battle');
             }
         }
-        expect(data.subAtoms.A1.successfulSolves).toBe(50);
-        expect(data.subAtoms.B1.successfulSolves).toBe(0);
-        expect(mastery.checkFluencyEligibility('A1')).toBe(true);
-        expect(mastery.checkFluencyEligibility('A1')).toBe(getCatacombReadiness(data, 'A1', 'fluency_challenge').ready);
         data.subAtoms.A1.state = 'fluent';
-        expect(mastery.checkMasteryChallengeEligibility('A1')).toBe(true);
-        expect(PracticeSystem.getOverview()?.targets.find(t => t.targetId === 'A1')?.readiness.ready).toBe(true);
+        const available = () => mastery.getAvailableExams().some(exam => exam.targetId === 'A1' && exam.type === 'mastery_challenge');
+        const readiness = () => PracticeSystem.getOverview()?.targets.find(t => t.targetId === 'A1')?.readiness;
+        expect(available()).toBe(false);
+        expect(readiness()).toMatchObject({ missing: ['speed', 'accuracy'] });
+        recordPracticeBatch();
+        expect(data.subAtoms.A1.successfulSolves).toBe(5);
+        expect(data.subAtoms.B1.successfulSolves).toBe(0);
+        expect(available()).toBe(true);
+        expect(readiness()).toMatchObject({ ready: true, speed: { value: 3100, target: 5000 }, missing: [] });
+        expect(mastery.checkMasteryChallengeEligibility('A1')).toBe(getCatacombReadiness(data, 'A1', 'mastery_challenge').ready);
+        expect(data.subAtoms.A1).toMatchObject({ state: 'fluent', masteryChallengeResult: null });
+        expect(GameStateManager.getInstance().getPlayer().catacombFoxJourney).toBeUndefined();
     });
 
     it('preserves chapter demonstrations and later offers independent comparison practice without rerunning an exam', () => {

@@ -99,9 +99,10 @@ for (const renderer of ['webgl', 'canvas']) test(`personal +1 and saved practice
     const rewards = await page.evaluate(() => {
         const game = (window as any).__LITTLE_MATH_GAME__;
         const victory = game.scene.keys.VictoryScene;
+        const loot = victory.children.getByName('practiceVictoryResult').getByName('practiceVictoryLoot');
         return { a: victory.victoryData.practiceRewardA, b: victory.victoryData.practiceRewardB,
-            mana: (victory.children.getByName('practiceVictoryResult').getAll().find((group: any) =>
-                group.getByName?.('victoryManaAValueHost'))?.getByName('victoryManaAValueHost'))?.text,
+            mana: loot.list.flatMap((group: any) => group.list ?? [])
+                .find((node: any) => node.name === 'victoryManaAValueHost')?.text,
             violations: victory.auditLayout(),
             saved: [0, 1].map(slot => JSON.parse(localStorage.getItem(`littleMathAdventure_slot_${slot}`)!).player),
         };

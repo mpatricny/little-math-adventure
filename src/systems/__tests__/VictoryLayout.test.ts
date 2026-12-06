@@ -6,6 +6,7 @@ import practiceView from '../../ui/PracticeVictoryView.ts?raw';
 import battleView from '../../ui/BattleVictoryView.ts?raw';
 import victoryFrame from '../../ui/VictoryFrame.ts?raw';
 import theme from '../../ui/UnderwaterTheme.ts?raw';
+import { formatPracticeAccuracy, formatPracticeAccuracyGap, practiceTimeLabels } from '../../ui/PracticeReadinessDisplay';
 
 const elements = data.scenes.VictoryScene.elements;
 const box = (id: string) => elements.find(e => e.id === id)!;
@@ -22,7 +23,7 @@ describe('authored victory layout', () => {
             expect(host.y + host.height / 2, host.id).toBeLessThanOrEqual(frame.y + frame.height / 2 - safe.bottom);
         }
         for (const row of [
-            ['mathoriaProgressHost', 'practiceVictoryTitle', 'practiceVictoryMana'],
+            ['mathoriaProgressHost', 'practiceVictoryTitle'],
             ['mathoriaProgressHost', 'battleVictoryRewardTitle', 'battleVictoryOwnerA', 'battleVictoryOwnerB'],
             ['battleVictoryCreature', 'battleVictoryRewards'],
             ['battleVictoryRewardTitle', 'battleVictoryOwnerA', 'battleVictoryOwnerB'],
@@ -49,7 +50,8 @@ describe('authored victory layout', () => {
         }
         for (const row of [
             ['PortraitA', 'PortraitB', 'Coins', 'Loot1', 'Loot2', 'MoreLoot'],
-            ['SpeedTitle', 'TimeChange', 'Before', 'After', 'Mana', 'JourneyTitle', 'Journey', 'Continue'],
+            ['Clock', 'Before', 'SpeedArrow', 'After', 'TimeChange'],
+            ['JourneyTitle', 'Journey', 'Continue'],
         ]) {
             row.forEach((id, i) => row.slice(i + 1).forEach(other => {
                 expect(overlaps(box('practiceVictory' + id), box('practiceVictory' + other)), id + ' / ' + other).toBe(false);
@@ -64,6 +66,14 @@ describe('authored victory layout', () => {
             expect(region.y - region.height / 2, name).toBeGreaterThanOrEqual(-rail.height / 2 + inset.top);
             expect(region.y + region.height / 2, name).toBeLessThanOrEqual(rail.height / 2 - inset.bottom);
         }
+    });
+    it('never rounds insufficient pace or accuracy into a passing displayed value', () => {
+        expect(practiceTimeLabels(4941, 4940)).toEqual({ current: '4,95 s', target: '4,94 s' });
+        expect(practiceTimeLabels(8779, 8778)).toEqual({ current: '8,79 s', target: '8,78 s' });
+        expect(practiceTimeLabels(3100, 5000)).toEqual({ current: '3,1 s', target: '5 s' });
+        expect(formatPracticeAccuracy(18 / 19)).toBe('94,7 %');
+        expect(formatPracticeAccuracyGap(.88, .92)).toBe('4 %');
+        expect(formatPracticeAccuracyGap(.94975, .95)).toBe('0,1 %');
     });
     it('preserves complete artwork and uses constructor text resolution', () => {
         expect(source + theme + practiceView + victoryFrame + battleView).not.toMatch(/setDisplaySize\(|setResolution\(/);

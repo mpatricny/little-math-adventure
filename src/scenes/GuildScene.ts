@@ -26,6 +26,8 @@ import { MathBoard } from '../ui/MathBoard';
 import { createMathBoardView } from '../ui/mathboard/MathBoardView';
 import { PracticeSystem } from '../systems/PracticeSystem';
 import { PracticeChoiceOverlay } from '../ui/PracticeChoiceOverlay';
+import { SaveSystem } from '../systems/SaveSystem';
+import { visiblePlayerIdentity } from '../systems/PlayerIdentity';
 import { practiceArt } from '../ui/PracticeChoiceControl';
 import { acknowledgeGuildOffers, guildBoardExam } from '../systems/GuildNotices';
 
@@ -224,9 +226,8 @@ export class GuildScene extends Phaser.Scene {
             if (!prefs) return;
             this.practiceChoice = new PracticeChoiceOverlay(this, {
                 location: 'guild',
-                players: [{ owner: 'active', number: 1, overview: prefs,
-                    portrait: this.gameState.getPlayer().characterType?.startsWith('boy')
-                        ? 'town-hud-hero-portrait' : 'town-hud-heroine-portrait' }],
+                players: [{ owner: 'active', overview: prefs, identity: visiblePlayerIdentity(SaveSystem.getProfileIdentity(
+                    this.gameState.getPlayer(), this.gameState.getActiveSlotIndex())) }],
                 onConfirm: ([choice]) => {
                     const saved = PracticeSystem.setMode(choice.mode, undefined, 'active', 'guild');
                     if (saved) cue.setVisible(false);

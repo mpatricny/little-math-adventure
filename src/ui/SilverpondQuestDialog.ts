@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { SceneBuilder } from '../systems/SceneBuilder';
 import { StorySystem } from '../systems/StorySystem';
 import { GameStateManager } from '../systems/GameStateManager';
+import { SaveSystem } from '../systems/SaveSystem';
+import { playerPortrait } from '../systems/PlayerIdentity';
 import { getSilverpondQuestStage, hasUnseenSilverpondQuest, type SilverpondQuestStage } from '../systems/SilverpondQuestProgress';
 import { gameAudio } from '../audio/AudioDirector';
 import { GuideConfirmButton, blockGuidePointer } from './GuideConfirmButton';
@@ -172,9 +174,13 @@ export class SilverpondQuestDialog {
         } else {
             const scale = art('silverpond-water-breathing-scale', 'silverpondQuestLeftHost');
             art('enamel-continue-normal', 'silverpondQuestArrowHost');
-            const heroTexture = GameStateManager.getInstance().getPlayer().characterType?.startsWith('boy_')
-                ? 'town-hud-hero-portrait' : 'town-hud-heroine-portrait';
-            art(heroTexture, 'silverpondQuestRightHost');
+            const state = GameStateManager.getInstance();
+            const identity = SaveSystem.getProfileIdentity(state.getPlayer(), state.getActiveSlotIndex());
+            const hero = art(playerPortrait(identity.characterType), 'silverpondQuestRightHost');
+            const host = this.host('silverpondQuestRightHost');
+            hero.setData({ ownerColor: identity.color, ownerNumber: identity.number });
+            this.symbolRoot.add(this.scene.add.circle(host.x, host.y, Math.min(host.width, host.height) * .46)
+                .setDepth(host.depth).setFillStyle(0, 0).setStrokeStyle(3, identity.color));
             for (const id of ['silverpondQuestBubble1Host', 'silverpondQuestBubble2Host', 'silverpondQuestBubble3Host']) {
                 const b = this.host(id);
                 const bubble = this.scene.add.ellipse(b.x, b.y, b.width, b.height, 0x8defff, 0.15).setStrokeStyle(2, 0xc3fbff).setDepth(b.depth);

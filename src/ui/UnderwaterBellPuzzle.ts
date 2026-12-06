@@ -1,6 +1,7 @@
 import { sfx, voice } from '../audio/AudioDirector';
 import { bindPuzzleViewState } from './PuzzleViewState';
 import Phaser from 'phaser';
+import type { VisiblePlayerIdentity } from '../systems/PlayerIdentity';
 import { SceneBuilder } from '../systems/SceneBuilder';
 import { evaluatePearlFlow, type PearlFlowChallenge } from '../systems/UnderwaterBellProblems';
 import { UnderwaterUI, waterHost } from './UnderwaterUI';
@@ -33,7 +34,7 @@ export class UnderwaterBellPuzzle {
         challenge: PearlFlowChallenge; notes: number; total: number;
         onAnswer: (correct: boolean, evidence: { assisted: boolean; firstSubmission: boolean }) => void;
         onNext: () => void; onClose: () => void;
-        solver?: { texture: string; id: 'A' | 'B' };
+        solver?: { texture: string; id: 'A' | 'B'; identity: VisiblePlayerIdentity };
     }) {
         this.challenge = options.challenge;
         const observed=observeFlow(scene,'bell',`${options.challenge.start} → ? → ${options.challenge.target}`,options.challenge.cards,
@@ -58,11 +59,14 @@ export class UnderwaterBellPuzzle {
         ui.button(this.builder, 'iconCloseHost', '×', options.onClose, true, 30);
         ui.hint(this.builder, 'iconFlowHintHost', () => { this.showHint(); observed.assist(); }, () => this.phase === 'building' && this.hintLevel < 2);
         if (options.solver) {
+            const { id, identity } = options.solver;
             const host = waterHost(this.builder, 'puzzleSolverHost');
             const hero = scene.add.sprite(host.x, host.y, options.solver.texture, 0).setDepth(host.depth).setName('activePuzzleSolver');
             hero.setScale(Math.min(host.width / hero.width, host.height / hero.height));
-            hero.setData('waterArtwork', true).setData('solverId', options.solver.id);
-            this.root.add(hero);
+            hero.setData({ waterArtwork: true, solverId: id, ownerNumber: identity.number, ownerColor: identity.color });
+            const marker = scene.add.circle(host.x, host.y, Math.min(host.width, host.height) * .46)
+                .setDepth(host.depth).setFillStyle(0, 0).setStrokeStyle(3, identity.color);
+            this.root.add([marker, hero]);
         }
         const start = waterHost(this.builder, 'flowStartHost');
         const bellHost = waterHost(this.builder, 'bellInstrumentHost');

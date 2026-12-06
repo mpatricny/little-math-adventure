@@ -160,7 +160,7 @@ for(const renderer of ['canvas','webgl']) test(`earned comparison exam and both 
         // The first pass rescues the fox at her catalogue strength; the second one trains her.
         expect(await page.evaluate(()=>{const p=JSON.parse(localStorage.getItem('littleMathAdventure_slot_0')!).player;
             return [p.unlockedPets.includes('catacomb_creature_A'),p.catacombFoxBonus??0];})).toEqual([true,index]);
-        await tapNamed(page,'catacombPrimary');await waitForScene(page,'GuildScene');
+        await tapNamed(page,index===0?'catacombPrimary':'catacombSecondary');await waitForScene(page,'GuildScene');
         // She is shown with what she earned; close her panel before going back to the doorway.
         await expect.poll(()=>foxPanel(page).then(panel=>panel?.target)).toBe('comparison_symbols');
         await tapNamed(page,'catacombProgressClose');

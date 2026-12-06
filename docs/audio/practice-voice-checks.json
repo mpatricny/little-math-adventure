@@ -1,0 +1,37 @@
+{
+  "method": "Offline Web Audio decode; peak normalized to at most 0.7",
+  "assets": [
+    {
+      "id": "vo.practice.goal.speed",
+      "duration": 2.182675736961451,
+      "peak": 0.760894775390625,
+      "gain": 0.9199695183090683,
+      "rms": 0.07628003035362715,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.practice.goal.ready",
+      "duration": 2.2291156462585033,
+      "peak": 0.650543212890625,
+      "gain": 1,
+      "rms": 0.07786395545776023,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.practice.goal.accuracy",
+      "duration": 3.111473922902494,
+      "peak": 0.5592041015625,
+      "gain": 1,
+      "rms": 0.06019087941809663,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.practice.goal.both",
+      "duration": 2.36843537414966,
+      "peak": 0.5172582268714905,
+      "gain": 1,
+      "rms": 0.06089392176638729,
+      "pronunciationReview": "pending"
+    }
+  ]
+}

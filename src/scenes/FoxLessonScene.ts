@@ -42,12 +42,11 @@ export class FoxLessonScene extends Phaser.Scene {
     private demoSystem?: FoxAbilitySystem;
     private heroHp = 3;
     private enemyHp = 3;
-    private demoUsed = false;
     private beforePower = 0;
     constructor() { super({ key: 'FoxLessonScene' }); }
     init(args: Init): void {
         this.args = args; this.admission = null; this.answers = []; this.queue = []; this.round = undefined;
-        this.phase = 'ask'; this.demoUsed = false; this.demoSystem = undefined;
+        this.phase = 'ask'; this.demoSystem = undefined;
     }
     create(): void {
         this.owner = new CatacombTrialOwner(this.args.ownerSlot);
@@ -71,6 +70,7 @@ export class FoxLessonScene extends Phaser.Scene {
                     if (!this.owner.isCurrent()) { this.leave(); return; }
                     this.answers.push({ problemKey: this.key(answer.problem), correct: answer.correct, assisted: answer.assisted });
                 },
+                onResolve: batch => this.owner.isCurrent() && batch.passed && passedFoxLessonQuestions(this.answers),
                 onFinish: batch => {
                     if (!this.owner.isCurrent()) { this.leave(); return; }
                     if (batch.passed && passedFoxLessonQuestions(this.answers)) {
@@ -196,6 +196,11 @@ export class FoxLessonScene extends Phaser.Scene {
         const result = this.demoSystem.useAbility('A', this.args.ability, { phase: 'player_turn', paused: false,
             owners: { A: { hp: this.heroHp, maxHp: 3, foxEquipped: true } }, targets: [{ id: 'slime', hp: this.enemyHp, defense: 0 }] }, 'slime');
         if (!result.ok) return;
+        const admission = this.admission;
+        if (!admission || !this.owner.commitReward(() => completeFoxLesson(admission, this.answers, true))) {
+            this.leave();
+            return;
+        }
         this.phase = 'effect'; this.drawDemo();
         const ability = this.args.ability;
         if (ability === 'shield') this.effects.syncShield('A', this.hero, result.effect.after);
@@ -241,8 +246,7 @@ export class FoxLessonScene extends Phaser.Scene {
             } });
     }
     private finishDemo(): void {
-        this.demoUsed = true;
-        if (!this.admission || !this.owner.isCurrent() || !completeFoxLesson(this.admission, this.answers, this.demoUsed)) { this.leave(); return; }
-        this.owner.save(); this.phase = 'victory'; this.drawDemo();
+        if (!this.owner.isCurrent()) { this.leave(); return; }
+        this.phase = 'victory'; this.drawDemo();
     }
 }

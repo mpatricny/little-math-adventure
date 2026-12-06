@@ -25,12 +25,12 @@ async function waterSelection(page:Page,field:string,wrong=false){
         if(field==='routingPuzzle')return{kind:'cycles',current:p.selected.map(Number),target:c.solution.map((v:boolean,i:number)=>Number(wrong&&i===0?!v:v)),lengths:[2,2,2],prefix:'routingSwitch'};
         if(field==='reversePuzzle')return{kind:'one',index:wrong?(c.answerIndex+1)%c.cards.length:c.answerIndex};
         if(field==='lightPuzzle'){
-            const {lightSolutions,traceUnderwaterLight}=await import('/src/systems/UnderwaterLightPuzzle.ts');
+            const {lightSolutions}=await import('/src/systems/UnderwaterLightPuzzle.ts');
             const allowed=c.allowedTurns??[0,1,2,3],solution=lightSolutions(c).find((s:number[])=>s.every(v=>allowed.includes(v)));
-            let target=solution;
-            if(wrong)for(let i=0;i<solution.length;i++){
-                const changed=[...solution];changed[i]=allowed[(allowed.indexOf(changed[i])+1)%allowed.length];
-                if(!traceUnderwaterLight(changed,c).solved){target=changed;break;}
+            const target=wrong?[...p.turns]:solution;
+            if(wrong){
+                const index=target.findIndex((value:number,i:number)=>value!==solution[i]);
+                if(index>=0)target[index]=solution[index]; // A newly drawn board needs at least two rotations.
             }
             return{kind:'cycles',current:p.turns.map((v:number)=>allowed.indexOf(v)),target:target.map((v:number)=>allowed.indexOf(v)),lengths:[0,1,2,3].map(()=>allowed.length),prefix:'lightMirror'};
         }
@@ -46,7 +46,7 @@ async function waterSelection(page:Page,field:string,wrong=false){
         for(let n=0;n<steps;n++)await waterTap(page,field,`${config.prefix}${i}Host`);
     }
 }
-const waterRun:Record<string,string>={bellPuzzle:'bellInstrumentHost',currentPuzzle:'iconCurrentRunHost',pumpPuzzle:'iconPumpRunHost',reversePuzzle:'iconReverseRunHost',routingPuzzle:'iconRoutingRunHost',lightPuzzle:'lightRunHost',wordChest:'iconUnlockHost'};
+const waterRun:Record<string,string>={bellPuzzle:'bellInstrumentHost',currentPuzzle:'iconCurrentRunHost',pumpPuzzle:'iconPumpRunHost',reversePuzzle:'iconReverseRunHost',routingPuzzle:'iconRoutingRunHost',wordChest:'iconUnlockHost'};
 
 
 async function startScene(page: Page, key: string, data: Record<string,unknown> = {}) {
@@ -191,14 +191,14 @@ for(const setup of [
         expect(await page.evaluate(()=>JSON.stringify((globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.activePuzzle.payload))).toBe(allocated);
         expect(await page.evaluate(()=>JSON.stringify((globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.activePuzzle.state))).toBe(saved);
         await snap(page,prefix,`${field}-restored`);
-        await waterTap(page,field,waterRun[field]);
+        if(field!=='lightPuzzle')await waterTap(page,field,waterRun[field]);
         await page.waitForTimeout(field==='routingPuzzle'?2000:350);
-        expect(await page.evaluate(()=> (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.activePuzzle.firstCorrect)).toBe(false);
+        expect(await page.evaluate(()=> (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.activePuzzle.firstCorrect)).toBe(field==='lightPuzzle'?undefined:false);
         await snap(page,prefix,`${field}-wrong`);
         await page.waitForFunction(field=>{const p=(globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene[field];return p&&!p.phase||p?.phase==='building';},field);
         await waterSelection(page,field);
         await snap(page,prefix,`${field}-selected`);
-        await waterTap(page,field,waterRun[field]);
+        if(field!=='lightPuzzle')await waterTap(page,field,waterRun[field]);
         expect(await page.evaluate(()=> (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.activePuzzle.completed)).toBe(true);
         await page.waitForTimeout(field==='routingPuzzle'?2000:350);
         await snap(page,prefix,`${field}-correct`);

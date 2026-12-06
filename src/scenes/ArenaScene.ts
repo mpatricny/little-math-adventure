@@ -27,6 +27,8 @@ import { ManaSystem } from '../systems/ManaSystem';
 import { PreparationSystem } from '../systems/PreparationSystem';
 import { resolveEnemyBattlePresentation } from '../systems/EnemyPresentationSystem';
 import { ArenaPlayerStatusPod } from '../ui/ArenaPlayerStatusPod';
+import { visiblePlayerIdentity } from '../systems/PlayerIdentity';
+import { SaveSystem } from '../systems/SaveSystem';
 import { TownResourceHud } from '../ui/TownResourceHud';
 import { MedievalActionButton } from '../ui/MedievalActionButton';
 
@@ -787,11 +789,15 @@ export class ArenaScene extends Phaser.Scene {
         pointerSide: 'left' | 'right',
     ): ArenaPlayerStatusPod {
         const preparation = PreparationSystem.getState(player);
+        const coop = CoopSessionManager.getInstance();
+        const slot = this.isCoopPreview() ? playerLabel === 'A' ? coop.getPlayerASlotIndex() : coop.getPlayerBSlotIndex()
+            : this.gameState.getActiveSlotIndex();
         return new ArenaPlayerStatusPod(this, {
             ...host,
             width: host.width ?? 178,
             height: host.height ?? 78,
             playerLabel,
+            identity: visiblePlayerIdentity(SaveSystem.getProfileIdentity(player, slot)),
             pointerSide,
             hp: player.hp,
             maxHp: player.maxHp,

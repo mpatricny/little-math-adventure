@@ -1,5 +1,6 @@
 import { sfx } from '../audio/AudioDirector';
 import Phaser from 'phaser';
+import { identityColorCss, type VisiblePlayerIdentity } from '../systems/PlayerIdentity';
 import { MathEngine } from '../systems/MathEngine';
 import { GameStateManager } from '../systems/GameStateManager';
 import { CoopSessionManager } from '../systems/CoopSessionManager';
@@ -47,6 +48,7 @@ export interface PlayerLaneConfig {
     buttonX: number;
     buttonY: number;
     playerLabel: string;
+    identity?: VisiblePlayerIdentity;
     playerIdentifier: 'A' | 'B';
     rewardMode?: 'individual' | 'shared';
     resolveKey?: string;
@@ -216,11 +218,12 @@ export class ManaPlayerLane {
     private createHeader(): void {
         const { titleX, titleY, heartsX, heartsY, manaX, manaY } = this.config;
 
-        const title = this.scene.add.text(titleX, titleY, this.config.playerLabel, {
+        const identity = this.config.identity;
+        const title = this.scene.add.text(titleX, titleY, identity ? `${identity.number} · ${identity.name}` : this.config.playerLabel, {
             resolution: 2,
             fontSize: `${Math.round(26 * this.fontScale)}px`,
             fontFamily: 'Arial, sans-serif',
-            color: '#d4aa44',
+            color: identity ? identityColorCss(identity.color) : '#d4aa44',
             fontStyle: 'bold',
             stroke: '#1a1008',
             strokeThickness: 4,

@@ -4,6 +4,7 @@ export const CATACOMB_FOX_ENEMY = 'catacomb_creature_A';
 export const CATACOMB_FOX_PET = 'pet_catacomb_A';
 
 type FoxProgress = Pick<PlayerState, 'catacombFoxBonus' | 'catacombPetUpgrades'>;
+type FoxOwnership = Pick<PlayerState, 'unlockedPets'> & Partial<Pick<PlayerState, 'ownedPets'>>;
 
 function nonNegativeInteger(value: number): number {
     return Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
@@ -36,11 +37,15 @@ export function awardCatacombFoxUpgrade(player: FoxProgress): number {
     return player.catacombFoxBonus;
 }
 
+export function hasCatacombFox(player: FoxOwnership): boolean {
+    return player.unlockedPets.includes(CATACOMB_FOX_ENEMY) || player.ownedPets?.includes(CATACOMB_FOX_PET) === true;
+}
+
 /** First rescue unlocks the catalog-strength fox; subsequent runs train it, even before binding. */
-export function awardCatacombFoxVictory(player: FoxProgress & Pick<PlayerState, 'unlockedPets'>): { petUnlocked: boolean } {
-    const petUnlocked = !player.unlockedPets.includes(CATACOMB_FOX_ENEMY);
-    if (petUnlocked) player.unlockedPets.push(CATACOMB_FOX_ENEMY);
-    else awardCatacombFoxUpgrade(player);
+export function awardCatacombFoxVictory(player: FoxProgress & FoxOwnership): { petUnlocked: boolean } {
+    const petUnlocked = !hasCatacombFox(player);
+    if (!player.unlockedPets.includes(CATACOMB_FOX_ENEMY)) player.unlockedPets.push(CATACOMB_FOX_ENEMY);
+    if (!petUnlocked) awardCatacombFoxUpgrade(player);
     return { petUnlocked };
 }
 

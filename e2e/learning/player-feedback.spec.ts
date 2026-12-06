@@ -201,7 +201,7 @@ for (const renderer of ['canvas', 'webgl']) {
         expect(await trial(false)).toEqual({ outcome: 'lost', detail: 'Málo hvězd', rescued: true, bonus: 0 });
         await shot(page, `${renderer}-fox-defeat`);
 
-        // The offered retry of the same trial, won this time, trains her once.
+        // Two misses leave accuracy above the entry limit, so the retry is available.
         await tapNamed(page, 'catacombPrimary');
         await freshTrial();
         expect(await trial(true)).toEqual({ outcome: 'won', detail: `Útok ${base} → ${base + 1}`, rescued: true, bonus: 1 });

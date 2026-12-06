@@ -88,6 +88,11 @@ export async function handleRequest(request, env, fetcher = fetch) {
   if (url.pathname === '/hra/') {
     return gameDocument(request, env);
   }
+  if (url.pathname === '/offline-sw.js' || url.pathname === '/offline-manifest.json') {
+    const response = withDocumentHeaders(await env.ASSETS.fetch(request), env.APP_RELEASE);
+    response.headers.set('Cache-Control', 'no-store');
+    return response;
+  }
   if (url.pathname.startsWith('/hra/')) {
     const assetPath = url.pathname.slice('/hra'.length);
     const response = await env.ASSETS.fetch(remapRequest(request, assetPath));

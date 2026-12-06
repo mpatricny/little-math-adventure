@@ -1015,9 +1015,9 @@
           "id": "lightFeedbackHost",
           "asset": "ui.containers.empty",
           "x": 560,
-          "y": 492,
+          "y": 489,
           "width": 650,
-          "height": 32,
+          "height": 46,
           "depth": 805
         },
         {
@@ -4037,24 +4037,36 @@
         {
           "id": "practiceVictoryPortraitA",
           "asset": "ui.containers.empty",
-          "x": 315,
-          "y": 224,
-          "width": 91,
-          "height": 91,
+          "x": 328,
+          "y": 238,
+          "width": 108,
+          "height": 120,
           "depth": 106,
           "data": {
             "regions": {
+              "frame": {
+                "x": 0,
+                "y": -12,
+                "width": 94,
+                "height": 94
+              },
               "picture": {
                 "x": 0,
-                "y": 0,
-                "width": 70,
-                "height": 70
+                "y": -12,
+                "width": 76,
+                "height": 76
               },
-              "badge": {
-                "x": 31,
-                "y": 26,
-                "width": 26,
-                "height": 26
+              "name": {
+                "x": 0,
+                "y": 44,
+                "width": 106,
+                "height": 27
+              },
+              "check": {
+                "x": 32,
+                "y": -47,
+                "width": 30,
+                "height": 30
               }
             }
           }
@@ -4062,24 +4074,36 @@
         {
           "id": "practiceVictoryPortraitB",
           "asset": "ui.containers.empty",
-          "x": 420,
-          "y": 224,
-          "width": 91,
-          "height": 91,
+          "x": 443,
+          "y": 238,
+          "width": 108,
+          "height": 120,
           "depth": 106,
           "data": {
             "regions": {
+              "frame": {
+                "x": 0,
+                "y": -12,
+                "width": 94,
+                "height": 94
+              },
               "picture": {
                 "x": 0,
-                "y": 0,
-                "width": 70,
-                "height": 70
+                "y": -12,
+                "width": 76,
+                "height": 76
               },
-              "badge": {
-                "x": 31,
-                "y": 26,
-                "width": 26,
-                "height": 26
+              "name": {
+                "x": 0,
+                "y": 44,
+                "width": 106,
+                "height": 27
+              },
+              "check": {
+                "x": 32,
+                "y": -47,
+                "width": 30,
+                "height": 30
               }
             }
           }
@@ -4087,24 +4111,24 @@
         {
           "id": "practiceVictoryCoins",
           "asset": "ui.containers.empty",
-          "x": 630,
-          "y": 225,
-          "width": 200,
-          "height": 78,
+          "x": 660,
+          "y": 230,
+          "width": 230,
+          "height": 114,
           "depth": 104,
           "data": {
             "regions": {
               "icon": {
-                "x": -52,
+                "x": -56,
                 "y": 0,
-                "width": 67,
-                "height": 67
+                "width": 114,
+                "height": 114
               },
               "value": {
-                "x": 34,
-                "y": 0,
-                "width": 111,
-                "height": 55
+                "x": 59,
+                "y": -2,
+                "width": 98,
+                "height": 63
               }
             }
           }
@@ -4112,30 +4136,30 @@
         {
           "id": "practiceVictoryLoot1",
           "asset": "ui.containers.empty",
-          "x": 814,
-          "y": 223,
-          "width": 102,
-          "height": 96,
+          "x": 824,
+          "y": 231,
+          "width": 96,
+          "height": 100,
           "depth": 104,
           "data": {
             "regions": {
               "icon": {
                 "x": -12,
                 "y": -13,
-                "width": 48,
-                "height": 49
+                "width": 46,
+                "height": 48
               },
               "value": {
-                "x": 25,
+                "x": 24,
                 "y": -13,
                 "width": 44,
                 "height": 35
               },
               "caption": {
                 "x": 0,
-                "y": 27,
-                "width": 108,
-                "height": 27
+                "y": 29,
+                "width": 95,
+                "height": 24
               }
             }
           }
@@ -4143,30 +4167,30 @@
         {
           "id": "practiceVictoryLoot2",
           "asset": "ui.containers.empty",
-          "x": 923,
-          "y": 223,
-          "width": 102,
-          "height": 96,
+          "x": 926,
+          "y": 231,
+          "width": 96,
+          "height": 100,
           "depth": 104,
           "data": {
             "regions": {
               "icon": {
                 "x": -12,
                 "y": -13,
-                "width": 48,
-                "height": 49
+                "width": 46,
+                "height": 48
               },
               "value": {
-                "x": 25,
+                "x": 24,
                 "y": -13,
                 "width": 44,
                 "height": 35
               },
               "caption": {
                 "x": 0,
-                "y": 27,
-                "width": 108,
-                "height": 27
+                "y": 29,
+                "width": 95,
+                "height": 24
               }
             }
           }
@@ -4175,7 +4199,7 @@
           "id": "practiceVictoryMoreLoot",
           "asset": "ui.containers.empty",
           "x": 1015,
-          "y": 224,
+          "y": 230,
           "width": 74,
           "height": 75,
           "depth": 106,
@@ -4194,7 +4218,7 @@
           "id": "practiceVictoryDivider",
           "asset": "ui.containers.empty",
           "x": 640,
-          "y": 287,
+          "y": 302,
           "width": 797,
           "height": 2,
           "depth": 104
@@ -4202,57 +4226,66 @@
         {
           "id": "practiceVictorySpeedTitle",
           "asset": "ui.containers.empty",
-          "x": 551,
-          "y": 315,
-          "width": 282,
-          "height": 35,
+          "x": 647,
+          "y": 321,
+          "width": 132,
+          "height": 27,
           "depth": 104
         },
         {
           "id": "practiceVictoryTimeChange",
           "asset": "ui.containers.empty",
-          "x": 766,
-          "y": 314,
-          "width": 136,
-          "height": 35,
+          "x": 929,
+          "y": 366,
+          "width": 140,
+          "height": 38,
           "depth": 104
         },
         {
           "id": "practiceVictoryClock",
           "asset": "ui.containers.empty",
-          "x": 300,
-          "y": 384,
-          "width": 47,
+          "x": 364,
+          "y": 361,
+          "width": 55,
           "height": 53,
           "depth": 104
         },
         {
+          "id": "practiceVictorySpeedArrow",
+          "asset": "ui.containers.empty",
+          "depth": 104,
+          "x": 656,
+          "y": 361,
+          "width": 40,
+          "height": 30
+        },
+        {
           "id": "practiceVictoryBefore",
           "asset": "ui.containers.empty",
-          "x": 545,
-          "y": 357,
-          "width": 516,
-          "height": 37,
+          "x": 522,
+          "y": 364,
+          "width": 184,
+          "height": 86,
           "depth": 104,
           "data": {
             "regions": {
               "label": {
-                "x": -181,
-                "y": 0,
-                "width": 76,
-                "height": 35
+                "x": 0,
+                "y": -27,
+                "width": 96,
+                "height": 23
               },
               "track": {
-                "x": 18,
-                "y": 0,
-                "width": 307,
-                "height": 17
+                "x": 0,
+                "y": -2,
+                "width": 184,
+                "height": 20
               },
               "time": {
-                "x": 230,
-                "y": 0,
-                "width": 109,
-                "height": 36
+                "x": 0,
+                "y": 28,
+                "width": 125,
+                "height": 29
               }
             }
           }
@@ -4260,67 +4293,30 @@
         {
           "id": "practiceVictoryAfter",
           "asset": "ui.containers.empty",
-          "x": 545,
-          "y": 404,
-          "width": 516,
-          "height": 37,
+          "x": 765,
+          "y": 364,
+          "width": 152,
+          "height": 86,
           "depth": 104,
           "data": {
             "regions": {
               "label": {
-                "x": -181,
-                "y": 0,
-                "width": 76,
-                "height": 35
+                "x": 0,
+                "y": -27,
+                "width": 96,
+                "height": 23
               },
               "track": {
-                "x": 18,
-                "y": 0,
-                "width": 307,
-                "height": 17
+                "x": 0,
+                "y": -2,
+                "width": 152,
+                "height": 20
               },
               "time": {
-                "x": 230,
-                "y": 0,
-                "width": 109,
-                "height": 36
-              }
-            }
-          }
-        },
-        {
-          "id": "practiceVictoryMana",
-          "asset": "ui.containers.empty",
-          "x": 934,
-          "y": 380,
-          "width": 157,
-          "height": 112,
-          "depth": 104,
-          "data": {
-            "regions": {
-              "icon": {
-                "x": -38,
-                "y": -3,
-                "width": 48,
-                "height": 64
-              },
-              "value": {
-                "x": 34,
-                "y": -3,
-                "width": 76,
-                "height": 55
-              },
-              "heading": {
                 "x": 0,
-                "y": -56,
-                "width": 162,
-                "height": 28
-              },
-              "personalChange": {
-                "x": 0,
-                "y": 46,
-                "width": 164,
-                "height": 32
+                "y": 28,
+                "width": 125,
+                "height": 29
               }
             }
           }
@@ -4329,86 +4325,140 @@
           "id": "practiceVictoryJourneyTitle",
           "asset": "ui.containers.empty",
           "x": 640,
-          "y": 447,
-          "width": 420,
-          "height": 35,
+          "y": 421,
+          "width": 326,
+          "height": 29,
           "depth": 104
         },
         {
           "id": "practiceVictoryJourney",
           "asset": "ui.containers.empty",
           "x": 640,
-          "y": 535,
+          "y": 514,
           "width": 828,
-          "height": 138,
+          "height": 146,
           "depth": 106,
           "data": {
             "safeContentInset": {
               "left": 35,
               "right": 35,
-              "top": 18,
-              "bottom": 18
+              "top": 10,
+              "bottom": 10
             },
             "regions": {
               "example": {
-                "x": -306,
+                "x": -296,
                 "y": 0,
-                "width": 144,
-                "height": 69
+                "width": 151,
+                "height": 87
+              },
+              "exampleLeft": {
+                "x": -341,
+                "y": 0,
+                "width": 66,
+                "height": 71
+              },
+              "exampleOperator": {
+                "x": -294,
+                "y": 0,
+                "width": 25,
+                "height": 40
+              },
+              "exampleRight": {
+                "x": -246,
+                "y": 0,
+                "width": 66,
+                "height": 71
+              },
+              "exampleText": {
+                "x": -296,
+                "y": 45,
+                "width": 151,
+                "height": 24
               },
               "divider": {
-                "x": -226,
-                "y": 0,
+                "x": -193,
+                "y": -1,
                 "width": 2,
-                "height": 76
+                "height": 90
               },
-              "title": {
-                "x": -40,
-                "y": -33,
-                "width": 344,
-                "height": 29
-              },
-              "track": {
-                "x": -40,
-                "y": 1,
-                "width": 344,
-                "height": 16
-              },
-              "currentTime": {
-                "x": -149,
-                "y": 32,
-                "width": 100,
-                "height": 29
-              },
-              "goalTime": {
-                "x": 94,
-                "y": 32,
-                "width": 84,
-                "height": 29
+              "foxDivider": {
+                "x": 203,
+                "y": -1,
+                "width": 2,
+                "height": 90
               },
               "clock": {
-                "x": -209,
-                "y": 32,
-                "width": 17,
+                "x": -145,
+                "y": -29,
+                "width": 46,
+                "height": 43
+              },
+              "speedTrack": {
+                "x": 16,
+                "y": -29,
+                "width": 250,
                 "height": 20
               },
-              "gate": {
-                "x": 198,
-                "y": -2,
-                "width": 82,
-                "height": 96
+              "speedLabel": {
+                "x": 16,
+                "y": -51,
+                "width": 250,
+                "height": 23
+              },
+              "speedCheck": {
+                "x": 168,
+                "y": -29,
+                "width": 34,
+                "height": 34
+              },
+              "target": {
+                "x": -145,
+                "y": 24,
+                "width": 52,
+                "height": 49
+              },
+              "accuracyTrack": {
+                "x": 16,
+                "y": 24,
+                "width": 250,
+                "height": 20
+              },
+              "accuracyLabel": {
+                "x": 16,
+                "y": 1,
+                "width": 250,
+                "height": 24
+              },
+              "accuracyCheck": {
+                "x": 168,
+                "y": 24,
+                "width": 34,
+                "height": 34
+              },
+              "accuracyGap": {
+                "x": 16,
+                "y": 45,
+                "width": 242,
+                "height": 22
               },
               "arrow": {
-                "x": 260,
-                "y": 0,
-                "width": 26,
-                "height": 29
+                "x": 237,
+                "y": -3,
+                "width": 40,
+                "height": 30
               },
               "fox": {
-                "x": 324,
-                "y": 0,
-                "width": 109,
-                "height": 97
+                "x": 320,
+                "y": -3,
+                "width": 118,
+                "height": 88
+              },
+              "exam": {
+                "x": 322,
+                "y": 45,
+                "width": 114,
+                "height": 22
               }
             }
           }
@@ -17704,9 +17754,17 @@
           "x": 916,
           "y": 312,
           "width": 242,
-          "height": 30,
+          "height": 42,
           "depth": 1,
-          "visible": false
+          "visible": false,
+          "data": {
+            "safeContentInset": { "left": 5, "right": 5, "top": 3, "bottom": 3 },
+            "regions": {
+              "icon": { "x": -83, "y": 0, "width": 28, "height": 28 },
+              "label": { "x": 22, "y": -3, "width": 166, "height": 25 },
+              "track": { "x": 22, "y": 15, "width": 146, "height": 6 }
+            }
+          }
         },
         {
           "id": "rewardFrame",

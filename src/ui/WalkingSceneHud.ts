@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { SceneBuilder } from '../systems/SceneBuilder';
 import { GameStateManager } from '../systems/GameStateManager';
+import { SaveSystem } from '../systems/SaveSystem';
+import { playerPortrait, visiblePlayerIdentity } from '../systems/PlayerIdentity';
 import { CoopSessionManager } from '../systems/CoopSessionManager';
 import { ManaSystem } from '../systems/ManaSystem';
 import { PreparationSystem } from '../systems/PreparationSystem';
@@ -137,12 +139,12 @@ export class WalkingSceneHud {
         let playerB: CharacterBookPlayerView;
         if (coopMode) {
             coop.activatePlayerA();
-            playerA = this.createPlayerView(gameState.getPlayer());
+            playerA = this.createPlayerView(gameState.getPlayer(), coop.getPlayerASlotIndex());
             coop.activatePlayerB();
-            playerB = this.createPlayerView(gameState.getPlayer());
+            playerB = this.createPlayerView(gameState.getPlayer(), coop.getPlayerBSlotIndex());
             coop.activatePlayerA();
         } else {
-            playerA = this.createPlayerView(gameState.getPlayer());
+            playerA = this.createPlayerView(gameState.getPlayer(), gameState.getActiveSlotIndex());
             playerB = { ...playerA };
             this.activePlayer = 0;
         }
@@ -151,6 +153,7 @@ export class WalkingSceneHud {
         this.hud.setActivePlayer(this.activePlayer);
         [playerA, playerB].forEach((view, index) => {
             this.hud.setPlayer(index, {
+                identity: view.identity,
                 heroTexture: view.portraitTexture,
                 petTexture: view.petTexture,
                 healthRatio: view.maxHp > 0 ? view.hp / view.maxHp : 0,
@@ -200,7 +203,8 @@ export class WalkingSceneHud {
         this.menuOverlay.destroy();
     }
 
-    private createPlayerView(player: PlayerState): CharacterBookPlayerView {
+    private createPlayerView(player: PlayerState, slot: number | null): CharacterBookPlayerView {
+        const identity = visiblePlayerIdentity(SaveSystem.getProfileIdentity(player, slot));
         const items = (
             this.scene.cache.json.get('items') as ItemDefinition[] | undefined
         ) ?? [];
@@ -224,15 +228,11 @@ export class WalkingSceneHud {
         );
 
         return {
-            name: player.name || (
-                player.characterType === 'boy_knight' ? 'Rytíř' : 'Rytířka'
-            ),
+            identity,
             level: player.level,
             hp: player.hp,
             maxHp: player.maxHp,
-            portraitTexture: player.characterType === 'boy_knight'
-                ? 'town-hud-hero-portrait'
-                : 'town-hud-heroine-portrait',
+            portraitTexture: playerPortrait(identity.characterType),
             swordTexture: sword?.spriteKey,
             swordFrame: sword?.iconFrame ?? null,
             swordBonus: sword?.damageMultiplier ?? 0,

@@ -81,11 +81,15 @@ export class LearningButton {
 }
 
 export function learningPortrait(scene: Phaser.Scene, parent: Phaser.GameObjects.Container, x: number, y: number,
-    characterType: CharacterType | 'girl' | 'boy', size: number): Phaser.GameObjects.Sprite {
+    characterType: CharacterType | 'girl' | 'boy', size: number, identity?: { color: number; number: number }): Phaser.GameObjects.Sprite {
     const portrait = scene.add.sprite(x, y, characterType?.startsWith('boy')
         ? 'town-hud-hero-portrait' : 'town-hud-heroine-portrait');
     portrait.setScale(Math.min(size / portrait.width, size / portrait.height));
     parent.add(portrait);
+    if (identity) {
+        portrait.setData({ ownerColor: identity.color, ownerNumber: identity.number });
+        parent.add(scene.add.circle(x, y, size * .47).setFillStyle(0, 0).setStrokeStyle(3, identity.color));
+    }
     return portrait;
 }
 

@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
+import { identityColorCss, type VisiblePlayerIdentity } from '../systems/PlayerIdentity';
 
 export type TownHudPlayerView = {
+    identity: VisiblePlayerIdentity;
     heroTexture: string;
     petTexture: string | null;
     healthRatio: number;
@@ -81,8 +83,8 @@ export class TownHud {
     setCoopMode(enabled: boolean): void {
         this.coopMode = enabled;
         this.cards[1].root.setVisible(enabled);
-        this.cards[0].playerLabel.setVisible(enabled).setText('A');
-        this.cards[1].playerLabel.setVisible(enabled).setText('B');
+        this.cards[0].playerLabel.setVisible(enabled);
+        this.cards[1].playerLabel.setVisible(enabled);
         if (!enabled) this.activePlayer = 0;
         this.refreshSelection();
     }
@@ -97,6 +99,11 @@ export class TownHud {
     setPlayer(playerIndex: number, view: TownHudPlayerView): void {
         const card = this.cards[playerIndex];
         if (!card) return;
+        const { number, color } = view.identity;
+        card.root.setData({ ownerNumber: number, ownerColor: color });
+        card.playerLabel.setText(String(number)).setColor(identityColorCss(color));
+        card.heroRing.clear().lineStyle(3, color, .95).strokeCircle(HERO_X, HERO_Y, 39).setAlpha(card.hovered ? 1 : .65);
+        card.petRing.clear().lineStyle(3, color, .95).strokeCircle(PET_X, PET_Y, 22);
         this.renderPortrait(card.heroCanvas, view.heroTexture, 'hero');
         this.renderPortrait(card.petCanvas, view.petTexture, 'pet');
         this.drawHealth(card.healthBar, view.healthRatio);
@@ -158,13 +165,13 @@ export class TownHud {
         layout: { x: number; y: number; depth: number }
     ): PlayerCard {
         const root = this.scene.add.container(layout.x, layout.y)
-            .setDepth(layout.depth);
+            .setDepth(layout.depth).setName(`townHudOwner:${playerIndex}`);
         const surface = this.scene.add.container(0, 0);
         const frame = this.scene.add.image(0, 0, PLAYER_PANEL_TEXTURE)
             .setDisplaySize(PANEL_WIDTH, PANEL_HEIGHT);
         const frameGlow = this.scene.add.image(0, 0, PLAYER_PANEL_TEXTURE)
             .setDisplaySize(PANEL_WIDTH, PANEL_HEIGHT)
-            .setTint(ACCENT)
+            .setTint(0xffdf8d)
             .setBlendMode(Phaser.BlendModes.ADD)
             .setAlpha(0);
 
@@ -256,7 +263,7 @@ export class TownHud {
         heroHit.on('pointerout', () => {
             card.hovered = false;
             hint.setAlpha(0);
-            heroRing.setAlpha(0);
+            heroRing.setAlpha(.65);
             this.tweenSurface(surface, 0);
             this.refreshCardGlow(card);
         });
@@ -398,19 +405,15 @@ export class TownHud {
     }
 
     private refreshSelection(): void {
-        this.cards.forEach((card, index) => {
+        this.cards.forEach(card => {
             this.refreshCardGlow(card, card.hovered);
-            card.playerLabel.setColor(
-                this.coopMode && index === this.activePlayer
-                    ? '#bfffff'
-                    : '#f6d58a'
-            );
         });
     }
 
     private refreshCardGlow(card: PlayerCard, hovered = false): void {
         const index = this.cards?.indexOf(card) ?? -1;
         const selected = this.coopMode && index === this.activePlayer;
+        card.root.setData('selected', selected);
         card.frameGlow.setAlpha(hovered ? 0.34 : selected ? 0.14 : 0);
     }
 

@@ -63,6 +63,10 @@ export class GameAccountControl {
 
     private readonly onFocus = () => { if (!this.busy) void this.refresh(); };
 
+    canReloadForUpdate(): boolean {
+        return !this.busy && !this.disposed;
+    }
+
     private render(message = ''): void {
         if (this.disposed) return;
         this.root.dataset.authState = this.busy ? 'loading' : this.session;

@@ -190,7 +190,13 @@ test('cold victory and its pilot forecast include the same copper sprite frame a
     for (const id of Object.keys(audio.assets).filter(id => id.startsWith('vo.mathoria.round.') || id.startsWith('vo.mathoria.foe.'))) {
         assert.ok(spoken.ArenaScene.includes(id), `ArenaScene: ${id}`);
     }
+    for (const id of Object.keys(audio.assets).filter(id => id.startsWith('vo.mathoria.reward.'))) {
+        assert.ok(spoken.ForestCrystalRewardScene.includes(id), `ForestCrystalRewardScene: ${id}`);
+    }
     for (const id of Object.keys(audio.assets).filter(id => id.startsWith('vo.mathoria.reward.') || id.startsWith('vo.mathoria.progress.'))) {
         assert.ok(spoken.VictoryScene.includes(id), `VictoryScene: ${id}`);
+    }
+    for (const kind of ['speed', 'accuracy', 'both', 'ready']) {
+        assert.ok(spoken.VictoryScene.includes('vo.practice.goal.' + kind), `VictoryScene practice goal: ${kind}`);
     }
 });

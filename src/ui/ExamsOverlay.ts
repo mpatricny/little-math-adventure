@@ -161,14 +161,14 @@ export class ExamsOverlay extends OverlayBase {
         yOffset = this.renderChallengeLine(content, '  Plynulost:', sa.state,
             sa.fluencyChallengeResult, fluencyAvailable,
             mastery.checkFluencyEligibility(saId),
-            () => this.getFluencyProgress(saId, sa, mastery), yOffset, 'secure');
+            () => this.getChallengeProgress(saId, 'secure'), yOffset, 'secure');
 
         // --- Mastery challenge ---
         const masteryAvailable = sa.state === 'fluent';
         yOffset = this.renderChallengeLine(content, '  Mistrovství:', sa.state,
             sa.masteryChallengeResult, masteryAvailable,
             mastery.checkMasteryChallengeEligibility(saId),
-            () => this.getMasteryProgress(saId, sa, mastery), yOffset, 'fluent');
+            () => this.getChallengeProgress(saId, 'fluent'), yOffset, 'fluent');
 
         yOffset += 8;
         return yOffset;
@@ -390,48 +390,14 @@ export class ExamsOverlay extends OverlayBase {
         ];
     }
 
-    private getAdvancedChallengeProgress(saId: SubAtomId, stage: 'secure' | 'fluent'): ProgressItem[] {
+    private getChallengeProgress(saId: SubAtomId, stage: 'secure' | 'fluent'): ProgressItem[] {
         const data = GameStateManager.getInstance().getMasteryData();
         const r = getCatacombReadiness(data, saId, stage === 'secure' ? 'fluency_challenge' : 'mastery_challenge');
         return [
-            { label: 'Úlohy:', measure: r.solves, format: String },
             { label: 'Přesnost:', measure: r.accuracy, format: (n: number) => `${Math.round(100 * n)} %` },
             { label: 'Čas:', measure: r.speed, format: (n: number) => `${(n / 1000).toLocaleString('cs')} s` },
-            { label: 'Skupiny:', measure: r.forms, format: String },
         ].map(({ label, measure, format }) => ({ label, current: measure.progress, target: 1,
             valueStr: `${measure.value === null ? '—' : format(measure.value)}/${format(measure.target)}`, met: measure.met, stateColor: stage }));
-    }
-
-    private getFluencyProgress(saId: SubAtomId, sa: any, mastery: MasterySystem): ProgressItem[] {
-        if (isAdvancedNode(saId)) return this.getAdvancedChallengeProgress(saId, 'secure');
-        const solves = sa.successfulSolves;
-        const accuracy = mastery.getLast20Accuracy(saId);
-        const medianRT = mastery.getMedianRT(saId);
-        const rtDisplay = medianRT === Infinity ? '--' : `${(medianRT / 1000).toFixed(1)}s`;
-        const formsCount = mastery.getFormsWithSolves(saId, 4); // approximate — real check uses getFormsWithFormAccuracy
-
-        return [
-            { label: 'Úlohy:', current: solves, target: 30, valueStr: `${solves}/30`, met: solves >= 30, stateColor: 'secure' },
-            { label: 'Přesnost:', current: accuracy * 100, target: 85, valueStr: `${Math.round(accuracy * 100)}%/85%`, met: accuracy >= 0.85, stateColor: 'secure' },
-            { label: 'Median RT:', current: medianRT === Infinity ? 0 : (7000 - medianRT) / 7000 * 100, target: 100, valueStr: `${rtDisplay}/7.0s`, met: medianRT <= 7000, stateColor: 'secure' },
-            { label: 'Formy:', current: formsCount, target: 2, valueStr: `${formsCount}/2`, met: formsCount >= 2, stateColor: 'secure' },
-        ];
-    }
-
-    private getMasteryProgress(saId: SubAtomId, sa: any, mastery: MasterySystem): ProgressItem[] {
-        if (isAdvancedNode(saId)) return this.getAdvancedChallengeProgress(saId, 'fluent');
-        const solves = sa.successfulSolves;
-        const accuracy = mastery.getLast20Accuracy(saId);
-        const medianRT = mastery.getMedianRT(saId);
-        const rtDisplay = medianRT === Infinity ? '--' : `${(medianRT / 1000).toFixed(1)}s`;
-        const formsCount = mastery.getFormsWithSolves(saId, 4);
-
-        return [
-            { label: 'Úlohy:', current: solves, target: 50, valueStr: `${solves}/50`, met: solves >= 50, stateColor: 'fluent' },
-            { label: 'Přesnost:', current: accuracy * 100, target: 92, valueStr: `${Math.round(accuracy * 100)}%/92%`, met: accuracy >= 0.92, stateColor: 'fluent' },
-            { label: 'Median RT:', current: medianRT === Infinity ? 0 : (5000 - medianRT) / 5000 * 100, target: 100, valueStr: `${rtDisplay}/5.0s`, met: medianRT <= 5000, stateColor: 'fluent' },
-            { label: 'Formy:', current: formsCount, target: 2, valueStr: `${formsCount}/2`, met: formsCount >= 2, stateColor: 'fluent' },
-        ];
     }
 
     private stateLabel(state: MasteryState): string {

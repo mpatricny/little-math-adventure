@@ -5,10 +5,12 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { createHash } from 'node:crypto';
+import { createServer as createViteServer, loadConfigFromFile } from 'vite';
 import { installOfflineWorker } from '../src/loading/offline-worker.mjs';
 
 // Isolated built-game origin. API requests never leave this read-only test server.
-const root = path.resolve('dist/pilot');
+const root = path.resolve(process.env.ASSET_QA_BUILD_DIR ?? 'dist/pilot');
+const artifacts = path.resolve(process.env.ASSET_QA_ARTIFACTS ?? 'artifacts/asset-streaming');
 const manifest = JSON.parse(readFileSync(path.join(root, 'offline-manifest.json')));
 const profile = mkdtempSync(path.join(tmpdir(), 'cislokraj-offline-qa-'));
 const requests = [];
@@ -37,6 +39,38 @@ function sendBody(res, value) {
     setTimeout(chunk, 60);
 }
 const mime = {'.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.png':'image/png','.webp':'image/webp','.wav':'audio/wav','.mp3':'audio/mpeg','.ogg':'audio/ogg','.svg':'image/svg+xml','.woff2':'font/woff2','.txt':'text/plain'};
+
+async function createSaveFixture(context) {
+    const { config } = await loadConfigFromFile({ command: 'serve', mode: 'development' });
+    const vite = await createViteServer({
+        ...config, configFile: false,
+        plugins: config.plugins.filter(plugin => ['scene-assets', 'asset-downloads'].includes(plugin.name)),
+        server: { host: '127.0.0.1', port: 0, hmr: false },
+    });
+    try {
+        await vite.listen();
+        const origin = `http://127.0.0.1:${vite.httpServer.address().port}`;
+        const dev = await context.newPage();
+        try {
+            await dev.route(url => url.origin === origin && /^\/(?:api\/|v1\/|__)/.test(url.pathname),
+                route => route.fulfill({ status: 401, contentType: 'application/json', body: '{}' }));
+            await dev.goto(origin, { waitUntil: 'domcontentloaded' });
+            await dev.waitForFunction(() => window.__LITTLE_MATH_GAME__?.scene.isActive('MenuScene'));
+            return await dev.evaluate(async () => {
+                const { GameStateManager } = await import('/src/systems/GameStateManager.ts');
+                const state = GameStateManager.getInstance();
+                const player = state.getPlayer();
+                player.name = 'Offline QA';
+                player.seenGuides = ['arena.free.v1'];
+                player.storyProgress = { ...player.storyProgress, hasCompletedIntro: true };
+                state.setActiveSlotIndex(0);
+                state.save();
+                return localStorage.getItem('littleMathAdventure_slot_0');
+            });
+        } finally { await dev.close(); }
+    } finally { await vite.close(); }
+}
+
 const server = createServer((req,res) => {
     const url = new URL(req.url, 'http://localhost');
     requests.push({path:url.pathname,method:req.method});
@@ -53,7 +87,7 @@ const server = createServer((req,res) => {
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const origin=`http://127.0.0.1:${server.address().port}`;
-mkdirSync('artifacts/asset-streaming',{recursive:true});
+mkdirSync(artifacts,{recursive:true});
 let context;
 try {
     context=await chromium.launchPersistentContext(profile,{headless:true,viewport:{width:1024,height:768},args:['--enable-unsafe-swiftshader']});
@@ -84,19 +118,16 @@ try {
     assert.equal(status.totalFiles,manifest.resources.length);
     assert.ok(requests.some(r=>r.path==='/assets/town/background.webp'));
     assert.equal(await page.locator('canvas').getAttribute('data-scene'),'MenuScene');
-    await page.screenshot({path:'artifacts/asset-streaming/menu-ready-tablet.png'});
+    await page.screenshot({path:path.join(artifacts,'menu-ready-tablet.png')});
     assert.deepEqual(errors,[]);
     console.log(JSON.stringify({stage:'background-ready-in-menu',initialAssets,files:status.totalFiles,bytes:status.totalBytes,elapsedMs:Date.now()-started,throttled,downloadBytesPerSecond:throttled?downloadBytesPerSecond:undefined}));
+    // The first document stays uncontrolled while it starts the download.
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('canvas[data-scene="MenuScene"]').waitFor({timeout:30000});
+    assert.ok(await page.evaluate(()=>navigator.serviceWorker.controller?.scriptURL));
     // Persist a disposable QA fixture from the development build, never a real player's export.
-    const dev=await context.newPage();
-    await dev.route(/^http:\/\/127\.0\.0\.1:8140\/(?:api|v1)\//,r=>r.fulfill({status:401,contentType:'application/json',body:'{}'}));
-    await dev.goto('http://127.0.0.1:8140/',{waitUntil:'domcontentloaded'});
-    await dev.waitForFunction(()=>window.__LITTLE_MATH_GAME__?.scene.isActive('MenuScene'));
-    const fixture=await dev.evaluate(async()=>{
-        const {GameStateManager}=await import('/src/systems/GameStateManager.ts');const state=GameStateManager.getInstance();
-        state.getPlayer().name='Offline QA';state.getPlayer().seenGuides=['arena.free.v1'];
-        state.setActiveSlotIndex(0);state.save();return localStorage.getItem('littleMathAdventure_slot_0');
-    });
+    const fixture = await createSaveFixture(context);
+    assert.ok(fixture, 'the isolated development game must create a save');
     await page.evaluate(save=>{localStorage.setItem('littleMathAdventure_slot_0',save);localStorage.setItem('littleMathAdventure_activeSlot','0')},fixture);
     // Install a changed JSON catalog as a new version while the old game remains open.
     const changedUrl='/assets/data/localization/en.json';
@@ -109,19 +140,22 @@ try {
     overrides.set('/offline-sw.js',`(${installOfflineWorker.toString()})(self,${JSON.stringify(update)});`);
     await page.evaluate(async()=>{
         window.updateQAMarker='still-playing';
+        const dialog=document.createElement('dialog');
+        document.body.append(dialog);dialog.showModal();
+        window.assetQAControllerCount=window.assetQAControllers.length;
         window.assetQARegistration=await navigator.serviceWorker.getRegistration();
         await window.assetQARegistration.update();
     });
-    // Keep this predicate synchronous: this Playwright version treats a Promise itself as truthy.
-    await page.waitForFunction(()=>window.assetQARegistration.waiting?.state === 'installed',null,{timeout:30000});
+    await page.waitForFunction(()=>window.assetQAControllers.length > window.assetQAControllerCount,null,{timeout:30000});
+    await page.waitForFunction(revision=>window.assetQAStatus?.availableRevision===revision,update.revision,{timeout:30000});
     assert.equal(await page.evaluate(()=>window.updateQAMarker),'still-playing');
     assert.equal(await page.locator('canvas').getAttribute('data-scene'),'MenuScene');
     assert.equal(await page.evaluate(async()=> (await (await fetch('/offline-manifest.json')).json()).revision),manifest.revision);
-    const updateInventory=await page.evaluate(async name=>({files:(await (await caches.open(name)).keys()).length,
+    const updateInventory=await page.evaluate(async name=>({files:(await (await caches.open(name)).keys()).filter(request=>!new URL(request.url).pathname.startsWith('/.cislokraj-offline/')).length,
         caches:await caches.keys(),controllers:window.assetQAControllers,controller:navigator.serviceWorker.controller?.state,
         registrations:(await navigator.serviceWorker.getRegistrations()).map(r=>({scope:r.scope,waiting:r.waiting?.state,active:r.active?.state,installing:r.installing?.state}))}), 'cislokraj-game-%2Fhra%2F-'+update.revision);
     assert.equal(updateInventory.files,update.resources.length,JSON.stringify(updateInventory));
-    console.log(JSON.stringify({stage:'complete-update-waits-without-reloading-game',passed:true}));
+    console.log(JSON.stringify({stage:'complete-update-activates-without-reloading-modal',passed:true}));
     await context.close();
     // Reopen the same browser profile with networking disabled, not merely a previously open tab.
     context=await chromium.launchPersistentContext(profile,{headless:true,viewport:{width:1024,height:768},args:['--enable-unsafe-swiftshader']});
@@ -137,17 +171,17 @@ try {
     const tap=async(x,y)=>{const b=await offline.locator('canvas').boundingBox();await offline.mouse.click(b.x+x*b.width/1280,b.y+y*b.height/720)};
     await tap(640,280);
     await offline.locator('canvas[data-scene="MenuNewScene"]').waitFor();
-    await offline.keyboard.press('ArrowLeft');await offline.keyboard.press('Enter');
+    await offline.keyboard.press('Enter');
     await offline.locator('canvas[data-scene="TownScene"]').waitFor({timeout:30000});
-    await offline.screenshot({path:'artifacts/asset-streaming/town-offline-tablet.png'});
-    await tap(108,550);
+    await offline.screenshot({path:path.join(artifacts,'town-offline-tablet.png')});
+    await tap(640,550);
     await offline.locator('canvas[data-scene="ArenaScene"]').waitFor({timeout:30000});
-    await offline.screenshot({path:'artifacts/asset-streaming/arena-offline-tablet.png'});
+    await offline.screenshot({path:path.join(artifacts,'arena-offline-tablet.png')});
     await tap(980,654);
     await offline.locator('canvas[data-scene="BattleScene"]').waitFor({timeout:30000});
-    await offline.screenshot({path:'artifacts/asset-streaming/battle-offline-tablet.png'});
+    await offline.screenshot({path:path.join(artifacts,'battle-offline-tablet.png')});
     await offline.setViewportSize({width:1280,height:720});
-    await offline.screenshot({path:'artifacts/asset-streaming/battle-offline-desktop.png'});
+    await offline.screenshot({path:path.join(artifacts,'battle-offline-desktop.png')});
     assert.equal(requests.filter(r=>r.path.startsWith('/assets/')).length,before,'offline traversal cannot use the network');
     assert.deepEqual(offlineErrors,[]);
     assert.equal(await offline.evaluate(()=>JSON.parse(localStorage.getItem('littleMathAdventure_slot_0')).player.name),'Offline QA');

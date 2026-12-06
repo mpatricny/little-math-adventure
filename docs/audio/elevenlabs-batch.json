@@ -1540,6 +1540,46 @@
       "text": "V katakombách můžeš získat runu pro lišku.",
       "model_id": "eleven_multilingual_v2",
       "trigger": "VictoryScene podle doloženého pokroku právě zobrazeného hráče."
+    },
+    {
+      "id": "vo.practice.goal.speed",
+      "kind": "voice",
+      "phase": "practice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Ke zkoušce zkus počítat rychleji.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "Výsledek tréninku: splněná přesnost, chybí rychlost."
+    },
+    {
+      "id": "vo.practice.goal.accuracy",
+      "kind": "voice",
+      "phase": "practice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Už počítáš dost rychle. Zkus ještě méně chyb.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "Výsledek tréninku: splněná rychlost, chybí přesnost."
+    },
+    {
+      "id": "vo.practice.goal.both",
+      "kind": "voice",
+      "phase": "practice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Zkus počítat rychleji a s méně chybami.",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "Výsledek tréninku: chybí rychlost i přesnost."
+    },
+    {
+      "id": "vo.practice.goal.ready",
+      "kind": "voice",
+      "phase": "practice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Můžeš zkusit zkoušku v katakombách!",
+      "model_id": "eleven_multilingual_v2",
+      "trigger": "Výsledek tréninku: zkouška v katakombách je skutečně přístupná."
     }
   ],
   "casting": {

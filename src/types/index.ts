@@ -107,6 +107,8 @@ export interface PlayerState {
     suspendedForestJourney?: import('../systems/JourneySystem').JourneyState;
     /** Stable analytics identity; a new game gets a new ID even when reusing its slot. */
     gameplayProfileId?: string;
+    /** Saved palette position for the hero's color and number. */
+    profileAppearanceIndex?: number;
     puzzleProgress?: import('./puzzles').PuzzleProgress;
     name: string;
     characterType: CharacterType;

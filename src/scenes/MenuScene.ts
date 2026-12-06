@@ -45,6 +45,7 @@ export class MenuScene extends Phaser.Scene {
     private transferNoticeText!: Phaser.GameObjects.Text;
     private transferNoticeTimer: Phaser.Time.TimerEvent | null = null;
     private saveFileInput: HTMLInputElement | null = null;
+    private account?: GameAccountControl;
     private fullscreen!: TvFullscreenController;
     private unsubscribeFullscreen: (() => void) | null = null;
 
@@ -94,7 +95,7 @@ export class MenuScene extends Phaser.Scene {
         this.sceneBuilder.buildScene('MenuScene');
         this.createTransferNotice();
         this.createFullscreenControl();
-        new GameAccountControl(this, this.getHostLayout('googleAccountHost', {
+        this.account = new GameAccountControl(this, this.getHostLayout('googleAccountHost', {
             x: 1110, y: 170, width: 270, height: 112, depth: 40,
         }));
 
@@ -132,6 +133,10 @@ export class MenuScene extends Phaser.Scene {
         // Setup universal debugger
         this.debugger = new SceneDebugger(this, 'MenuScene');
 
+    }
+
+    canReloadForUpdate(): boolean {
+        return !this.saveFileInput && !this.transferNotice?.visible && this.account?.canReloadForUpdate() === true;
     }
 
     private createDeveloperShortcuts(): void {
@@ -358,6 +363,7 @@ export class MenuScene extends Phaser.Scene {
     private importSaves(): void {
         this.removeSaveFileInput();
         this.saveFileInput = createSaveFileInput(result => this.finishSaveImport(result));
+        this.saveFileInput.addEventListener('cancel', () => this.removeSaveFileInput(), { once: true });
         document.body.appendChild(this.saveFileInput);
         this.saveFileInput.click();
     }

@@ -4,6 +4,7 @@ import { notifyGameplaySave } from '../telemetry/gameplayBridge';
 import { analytics } from '../telemetry/AnalyticsClient';
 import { addPlayTimeDays, preservePlayTime, type PlayTimeDays } from './LocalPlayTime';
 import { checkpointLocalPlayTime } from './LocalPlayTimeBridge';
+import { assignProfileAppearances, availableProfileAppearance, isProfileAppearanceIndex, playerIdentity, type PlayerIdentity } from './PlayerIdentity';
 
 // Storage keys
 let SAVE_DATA_PREFIX = 'littleMathAdventure_slot_';
@@ -42,12 +43,19 @@ export class SaveSystem {
         OLD_SAVE_KEY = prefix + 'saveData';
     }
 
-    static restoreFamilySnapshot(slot: number, save: SaveSlotData): void {
+    static restoreFamilySnapshot(slot: number, save: SaveSlotData, sourceSlot = slot): SaveSlotData {
         if (!this.isSlotIndex(slot) || !this.isValidSaveData(save)) throw new Error('Invalid family snapshot');
-        const existing = localStorage.getItem(SAVE_DATA_PREFIX + slot);
-        if (existing !== null && JSON.parse(existing).player?.gameplayProfileId !== save.player.gameplayProfileId)
+        const key = SAVE_DATA_PREFIX + slot;
+        const rawExisting = localStorage.getItem(key);
+        const existing = rawExisting === null ? null : JSON.parse(rawExisting).player as PlayerState | undefined;
+        if (rawExisting !== null && existing?.gameplayProfileId !== save.player.gameplayProfileId)
             throw new Error('Occupied family slot');
-        localStorage.setItem(SAVE_DATA_PREFIX + slot, JSON.stringify(save));
+        const preferred = isProfileAppearanceIndex(save.player.profileAppearanceIndex) ? save.player.profileAppearanceIndex : sourceSlot;
+        const localAppearance = existing ? this.profileAppearances().get(slot) : undefined;
+        const profileAppearanceIndex = localAppearance ?? availableProfileAppearance(preferred, new Set(this.profileAppearances(slot).values()));
+        const restored = { ...save, player: { ...save.player, profileAppearanceIndex } };
+        localStorage.setItem(key, JSON.stringify(restored));
+        return restored;
     }
     private static changeListeners = new Set<(change: SaveChange) => void>();
     private static writeGuards = new Set<() => boolean>();
@@ -156,6 +164,11 @@ export class SaveSystem {
         checkpointLocalPlayTime();
         player.gameplayProfileId ??= gameplayId();
         const previousPlayer = this.readSnapshot(slotIndex)?.player;
+        if (!isProfileAppearanceIndex(player.profileAppearanceIndex)) {
+            player.profileAppearanceIndex = previousPlayer?.gameplayProfileId === player.gameplayProfileId
+                ? this.profileAppearances().get(slotIndex)
+                : availableProfileAppearance(slotIndex, new Set(this.profileAppearances(slotIndex).values()));
+        }
         preservePlayTime(player, previousPlayer);
         const saveData: SaveSlotData = {
             player,
@@ -283,14 +296,18 @@ export class SaveSystem {
         }
 
         const reservedSlots = new Set<number>();
-        const assignments = parsed.saves.map(entry => {
+        const preferredAppearances = parsed.saves.map(({ sourceSlot, save }) => isProfileAppearanceIndex(save.player.profileAppearanceIndex)
+            ? save.player.profileAppearanceIndex : sourceSlot);
+        const incomingAppearances = assignProfileAppearances(preferredAppearances, new Set(this.profileAppearances().values()));
+        const assignments = parsed.saves.map((entry, index) => {
             const preferredSlotAvailable = !occupiedSlots.has(entry.sourceSlot)
                 && !reservedSlots.has(entry.sourceSlot);
             const targetSlot = preferredSlotAvailable
                 ? entry.sourceSlot
                 : freeSlots.find(slotIndex => !reservedSlots.has(slotIndex))!;
             reservedSlots.add(targetSlot);
-            return { ...entry, targetSlot };
+            return { ...entry, targetSlot, save: { ...entry.save,
+                player: { ...entry.save.player, profileAppearanceIndex: incomingAppearances[index] } } };
         });
 
         const writtenSlots: number[] = [];
@@ -367,6 +384,29 @@ export class SaveSystem {
         } catch {
             return null;
         }
+    }
+
+    /** Inspection resolves legacy colors without writing or activating a profile. */
+    static getProfileIdentity(player: PlayerState, slotIndex: number | null): PlayerIdentity {
+        const fallback = slotIndex === null || !this.isSlotIndex(slotIndex) || isProfileAppearanceIndex(player.profileAppearanceIndex)
+            ? 0 : this.profileAppearances().get(slotIndex) ?? slotIndex;
+        return playerIdentity(player, fallback);
+    }
+
+    private static profileAppearances(exceptSlot?: number): Map<number, number> {
+        const appearances = new Map<number, number>();
+        const unassigned: number[] = [];
+        for (let slot = 0; slot < MAX_SLOTS; slot++) {
+            if (slot === exceptSlot) continue;
+            const saved = this.readSnapshot(slot);
+            if (!saved) continue;
+            const index = saved.player.profileAppearanceIndex;
+            if (isProfileAppearanceIndex(index)) appearances.set(slot, index);
+            else unassigned.push(slot);
+        }
+        const assigned = assignProfileAppearances(unassigned, new Set(appearances.values()));
+        unassigned.forEach((slot, index) => appearances.set(slot, assigned[index]));
+        return appearances;
     }
 
     /**

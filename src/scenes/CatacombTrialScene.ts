@@ -6,11 +6,12 @@ import { generateComparisonExamProblems } from '../systems/ComparisonLearningSys
 import { SceneBuilder } from '../systems/SceneBuilder';
 import { CatacombTrialUI, type CatacombRewardView } from '../ui/CatacombTrialUI';
 import type { FoxRewardArrival } from '../ui/CatacombProgressOverlay';
-import { awardCatacombFoxVictory, getPetAttackPower, CATACOMB_FOX_ENEMY, CATACOMB_FOX_PET } from '../systems/CatacombPetProgress';
-import { admitFoxSpeedTrial, completeFoxSpeedTrial, type FoxSpeedStage, type FoxTrialAdmission } from '../systems/CatacombProgress';
+import { awardCatacombFoxVictory, getPetAttackPower, hasCatacombFox, CATACOMB_FOX_PET } from '../systems/CatacombPetProgress';
+import { admitFoxSpeedTrial, catacombProgress, completeFoxSpeedTrial, type FoxSpeedStage, type FoxTrialAdmission } from '../systems/CatacombProgress';
 import { CatacombBatch, catacombBatchGoal, getCatacombBatchRules } from '../systems/CatacombBatch';
-import { getPracticeTargetState, type CatacombChallenge } from '../systems/PracticeProgress';
+import { getCatacombReadiness, type CatacombChallenge } from '../systems/PracticeProgress';
 import { getFoxJourney } from '../systems/FoxAbilitySystem';
+import { getFoxLessonProgress } from '../systems/FoxLessons';
 import { CatacombTrialOwner } from '../systems/CatacombTrialOwner';
 import { recordCatacombTrial } from '../systems/CatacombTrialHistory';
 import { ObservatoryRound } from '../ui/ObservatoryRound';
@@ -31,6 +32,7 @@ export class CatacombTrialScene extends Phaser.Scene {
     private sceneBuilder!: SceneBuilder;
     private round?: ObservatoryRound;
     private resultShown = false;
+    private reward: CatacombRewardView | null = null;
     private trialEvidenceId = '';
     private admission: FoxTrialAdmission | null = null;
 
@@ -39,6 +41,7 @@ export class CatacombTrialScene extends Phaser.Scene {
     init(data: CatacombInitData): void {
         this.args = data;
         this.resultShown = false;
+        this.reward = null;
         this.trialEvidenceId = Phaser.Utils.String.UUID();
         this.admission = null;
     }
@@ -48,6 +51,7 @@ export class CatacombTrialScene extends Phaser.Scene {
         if (!this.owner.activate()) { this.leave(); return; }
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.round = undefined; this.owner.release(); });
         const { subAtomId, speedStage, examType } = this.args;
+        if (!speedStage && !this.challengeReadiness().ready) { this.leave(); return; }
         const { total } = catacombBatchGoal(speedStage ?? examType);
         const mastery = MasterySystem.getInstance();
         const chapter = subAtomId === 'comparison_symbols' ? mastery.getComparisonChapterState() : undefined;
@@ -65,10 +69,12 @@ export class CatacombTrialScene extends Phaser.Scene {
         this.sceneBuilder = new SceneBuilder(this);
         this.sceneBuilder.buildScene('CatacombTrialScene');
         this.sceneBuilder.get<Phaser.GameObjects.Image>('catacombBattleBackground')?.setVisible(false);
-        const ownsFox = this.owner.player.unlockedPets.includes(CATACOMB_FOX_ENEMY);
+        const ownsFox = hasCatacombFox(this.owner.player);
         this.round = new ObservatoryRound(this, this.sceneBuilder, rules, problems, speedStage ? 'rune' : ownsFox ? 'attack' : 'rescue', {
             telemetryContext: this.args.examType === 'fluency_challenge' ? 'fluency' : 'mastery_challenge',
-            onAnswer: answer => this.recordAnswer(answer), onFinish: batch => this.finish(batch, problems), onExit: () => this.leave(),
+            onAnswer: answer => this.recordAnswer(answer),
+            onResolve: batch => this.resolve(batch, problems),
+            onFinish: batch => this.finish(batch), onExit: () => this.leave(),
         });
     }
 
@@ -94,42 +100,74 @@ export class CatacombTrialScene extends Phaser.Scene {
         if (this.owner.participant) this.owner.save();
     }
 
-    private finish(batch: CatacombBatch, problems: readonly MathProblem[]): void {
+    private challengeReadiness() {
+        return getCatacombReadiness(this.owner.data, this.args.subAtomId, this.args.examType);
+    }
+
+    private canRecordChallengeResult(): boolean {
+        // The admitted round can update the rolling evidence before it finishes.
+        const readiness = this.challengeReadiness();
+        return readiness.prerequisiteMet && !readiness.completed;
+    }
+
+    private resolve(batch: CatacombBatch, problems: readonly MathProblem[]): boolean {
+        if (!this.owner.isCurrent()) return false;
+        const { subAtomId, speedStage, examType } = this.args;
+        const player = this.owner.player;
+        const data = this.owner.data;
+        const applyChallenge = () => {
+            const mastery = MasterySystem.getInstance();
+            return examType === 'fluency_challenge' ? mastery.applyFluencyResult(subAtomId, batch.correctCount)
+                : mastery.applyMasteryResult(subAtomId, batch.correctCount);
+        };
+        if (!batch.passed) {
+            if (speedStage) recordCatacombTrial(data, subAtomId, speedStage, this.trialEvidenceId, problems, batch, false);
+            // A timed-out incomplete set can already have enough correct answers to pass the count-only API.
+            else if (this.canRecordChallengeResult() && batch.correctCount < batch.rules.required) applyChallenge();
+            this.owner.save();
+            return false;
+        }
+        this.reward = this.owner.commitReward<CatacombRewardView | null>(() => {
+            if (speedStage) {
+                const before = getFoxJourney(player).points;
+                const granted = completeFoxSpeedTrial(data, player, subAtomId, speedStage,
+                    batch.answers, this.trialEvidenceId, Date.now(), this.admission);
+                recordCatacombTrial(data, subAtomId, speedStage, this.trialEvidenceId, problems, batch, granted);
+                return granted ? { kind: 'ability', before, after: getFoxJourney(player).points } : null;
+            }
+            if (!this.canRecordChallengeResult()) return null;
+            const fox = (this.cache.json.get('pets') as PetDefinition[]).find(pet => pet.id === CATACOMB_FOX_PET);
+            if (!fox) return null;
+            const before = getPetAttackPower(fox, player);
+            if (!applyChallenge().stateChanged) return null;
+            const { petUnlocked } = awardCatacombFoxVictory(player);
+            return { kind: petUnlocked ? 'rescue' : 'attack', before, after: getPetAttackPower(fox, player) };
+        });
+        return this.reward !== null;
+    }
+
+    private finish(batch: CatacombBatch): void {
         if (this.resultShown) return;
         this.resultShown = true;
         if (!this.owner.isCurrent()) { this.leave(); return; }
-        const { subAtomId, speedStage, examType } = this.args;
-        const player = this.owner.player;
-        const fox = (this.cache.json.get('pets') as PetDefinition[]).find(pet => pet.id === CATACOMB_FOX_PET)!;
-        let passed = batch.passed;
-        let reward: CatacombRewardView;
-        if (speedStage) {
-            const before = getFoxJourney(player).points;
-            passed = passed && completeFoxSpeedTrial(this.owner.data, player, subAtomId, speedStage,
-                batch.answers, this.trialEvidenceId, Date.now(), this.admission);
-            reward = { kind: 'ability', before, after: getFoxJourney(player).points };
-        } else {
-            const before = getPetAttackPower(fox, player);
-            const expectedState = examType === 'fluency_challenge' ? 'secure' : 'fluent';
-            let rescued = false;
-            // Retry/abandon never reverses a previous award. The score APIs accept counts only,
-            // so an incomplete round cannot be passed to them as a qualifying score on timeout.
-            if (getPracticeTargetState(this.owner.data, subAtomId) === expectedState
-                && (passed || batch.correctCount < batch.rules.required)) {
-                const mastery = MasterySystem.getInstance();
-                const result = examType === 'fluency_challenge' ? mastery.applyFluencyResult(subAtomId, batch.correctCount)
-                    : mastery.applyMasteryResult(subAtomId, batch.correctCount);
-                if (passed && result.stateChanged) rescued = awardCatacombFoxVictory(player).petUnlocked;
-            }
-            reward = { kind: rescued ? 'rescue' : 'attack', before,
-                after: getPetAttackPower(fox, player) };
-        }
-        if (speedStage) recordCatacombTrial(this.owner.data, subAtomId, speedStage, this.trialEvidenceId, problems, batch, passed);
-        this.owner.save();
+        const { subAtomId, returnScene, speedStage } = this.args;
+        const reward = this.reward;
+        const lesson = reward && getFoxLessonProgress(this.owner.player, this.owner.data);
+        const next = lesson && lesson.ready && lesson.next && lesson.targetId
+            ? { ability: lesson.next, targetId: lesson.targetId, ownerSlot: this.owner.slot, returnScene }
+            : undefined;
+        const arrival: FoxRewardArrival | undefined = reward ? { slot: this.owner.slot, target: subAtomId, reward } : undefined;
+        const retryAvailable = !reward && (speedStage
+            ? catacombProgress(this.owner.data, this.owner.player, subAtomId).some(stage => stage.stage === speedStage && stage.ready)
+            : this.challengeReadiness().ready);
         const ui = new CatacombTrialUI(this, this.sceneBuilder);
-        if (batch.passed && !passed) this.round?.art.finish(false);
-        const arrival: FoxRewardArrival | undefined = passed ? { slot: this.owner.slot, target: subAtomId, reward } : undefined;
-        ui.showResult(batch, passed ? reward : null, () => this.leave(arrival), () => this.scene.restart({ ...this.args, ownerSlot: this.owner.slot }));
+        ui.showResult(batch, reward, () => this.leave(arrival),
+            () => this.scene.restart({ ...this.args, ownerSlot: this.owner.slot }),
+            {
+                unconfirmed: batch.passed && !reward,
+                retryAvailable,
+                ...(next ? { lesson: { ability: next.ability, start: () => this.scene.start('FoxLessonScene', next) } } : {}),
+            });
     }
 
     private leave(foxReward?: FoxRewardArrival): void { this.scene.start(this.args.returnScene ?? 'GuildScene', { foxReward }); }

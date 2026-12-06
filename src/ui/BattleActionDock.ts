@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { FoxAbilityId, FoxOwnerId } from '../types/foxAbilities';
-import { BattleDockControl, DOCK_OWNER_COLORS, dockBadge, dockHost, dockImage, dockTabTexture, dockText, setDockName, type DockHost } from './BattleDockArt';
+import { PLAYER_IDENTITY_COLORS, playerPortrait, type VisiblePlayerIdentity } from '../systems/PlayerIdentity';
+import { BattleDockControl, dockBadge, dockHost, dockIdentityShade, dockImage, dockTabTexture, dockText, setDockName, type DockHost } from './BattleDockArt';
 import { BattleFoxAbilityPanel, type FoxAbilityPanelLayout, type FoxAbilityPanelState } from './BattleFoxAbilityPanel';
 
 export interface BattleHudPoint { x: number; y: number; depth: number; width?: number; height?: number; rotation?: number }
@@ -12,7 +13,7 @@ export interface BattleActionDockLayout {
 }
 export interface BattleActionDockState {
     visible: boolean; attackEnabled: boolean; actorKind: 'hero' | 'pet'; owner: FoxOwnerId;
-    ownerName: string; ownerPortrait: string; coop: boolean; potionEnabled: boolean; potionCount: number;
+    identity: VisiblePlayerIdentity; potionEnabled: boolean; potionCount: number;
     attackPower: number; petTexture?: string | null; petFrame?: string | number; petId?: string | null; petDamage?: number;
     fox?: FoxAbilityPanelState;
 }
@@ -62,7 +63,7 @@ export class BattleActionDock {
         this.ownerRoot = scene.add.container(layout.owner.x, layout.owner.y).setDepth(layout.owner.depth).setName('battleActionOwner');
         const local = (h: DockHost) => ({ ...h, x: h.x - layout.owner.x, y: h.y - layout.owner.y });
         const nameHost = local(layout.name);
-        this.namePlate = dockImage(scene, dockTabTexture(scene, nameHost.width, nameHost.height, DOCK_OWNER_COLORS.A, true, 'name'), nameHost);
+        this.namePlate = dockImage(scene, dockTabTexture(scene, nameHost.width, nameHost.height, PLAYER_IDENTITY_COLORS[0], true, 'name'), nameHost);
         this.ownerLight = scene.add.graphics();
         this.ownerFrame = dockImage(scene, 'battle-dock-round-v3', local(layout.portraitFrame));
         this.ownerPortrait = dockImage(scene, 'town-hud-heroine-portrait', local(layout.portrait)).setName('battleActionOwnerPortrait');
@@ -79,12 +80,14 @@ export class BattleActionDock {
     get abilityOwner(): FoxOwnerId { return this.abilityPanel.owner; }
     render(state: BattleActionDockState): void {
         const count = state.fox?.owners.length ?? 0;
-        const wide = [state.ownerName, ...(state.fox?.owners.map(o => o.name) ?? [])].some(name => Array.from(name).length > 8);
+        const { name: ownerName, characterType, color, number } = state.identity;
+        const wide = [ownerName, ...(state.fox?.owners.map(o => o.identity.name) ?? [])].some(name => Array.from(name).length > 8);
         this.place(count, wide);
         const pet = state.actorKind === 'pet';
         this.backing.setVisible(state.visible); this.divider.setVisible(state.visible && count > 0);
         this.attackRoot.setVisible(state.visible).setData({ actorKind: state.actorKind, owner: state.owner, petId: pet ? state.petId : null });
-        this.potionRoot.setVisible(state.visible); this.ownerRoot.setVisible(state.visible).setData('owner', state.owner);
+        this.potionRoot.setVisible(state.visible);
+        this.ownerRoot.setVisible(state.visible).setData({ owner: state.owner, ownerColor: color, ownerNumber: number });
         this.attack.setIcon(pet && state.petTexture ? state.petTexture : 'prep-sword-normal-v2',
             pet && state.petTexture ? state.petTexture : 'prep-sword-active-v2', pet ? state.petFrame : undefined);
         this.attack.setEnabled(state.visible && state.attackEnabled && (!pet || Boolean(state.petTexture)));
@@ -93,12 +96,12 @@ export class BattleActionDock {
         this.powerBadge.root.setVisible(state.visible);
         this.powerBadge.text.setText(String(Math.max(0, pet ? state.petDamage ?? 0 : state.attackPower)));
         this.potionBadge.root.setVisible(state.visible); this.potionBadge.text.setText(String(Math.max(0, state.potionCount)));
-        setDockName(this.ownerName, state.ownerName); this.ownerPortrait.setTexture(state.ownerPortrait);
+        setDockName(this.ownerName, ownerName); this.ownerPortrait.setTexture(playerPortrait(characterType));
         this.ownerPortrait.setScale(Math.min(this.layout.portrait.width / this.ownerPortrait.width, this.layout.portrait.height / this.ownerPortrait.height));
-        this.ownerMark.text.setText(state.owner === 'A' ? '1' : '2');
-        this.ownerMark.plate.setFillStyle(state.owner === 'A' ? 0x124b50 : 0x50255b);
+        this.ownerMark.text.setText(String(number));
+        this.ownerMark.plate.setFillStyle(dockIdentityShade(color)).setStrokeStyle(2, color);
         this.ownerLight.clear();
-        const radius = this.layout.portraitFrame.width / 2 + 1, color = DOCK_OWNER_COLORS[state.owner];
+        const radius = this.layout.portraitFrame.width / 2 + 1;
         const portrait = dockHost(this.layout.portraitFrame, wide), owner = dockHost(this.layout.owner, wide);
         for (const [width, alpha] of [[10, .08], [6, .25], [2.5, 1]]) this.ownerLight.lineStyle(width, color, alpha)
             .strokeCircle(portrait.x - owner.x, portrait.y - owner.y, radius);

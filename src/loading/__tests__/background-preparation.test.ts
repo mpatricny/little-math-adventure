@@ -15,7 +15,7 @@ vi.mock('../DownloadQueue', () => ({ DownloadQueue: class {
     prioritize() {}
     wake() {}
 } }));
-vi.mock('../OfflineClient', () => ({ OfflineClient: class { start() {} prioritize() {} destroy() {} } }));
+vi.mock('../OfflineClient', () => ({ OfflineClient: class { start() {} allowInstallation() {} safePoint() {} prioritize() {} destroy() {} } }));
 vi.mock('phaser', () => {
     class ImageFile {
         key: string;

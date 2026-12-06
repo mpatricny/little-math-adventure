@@ -1,13 +1,13 @@
-import { EXAM_CONFIGS, type MasteryData, type MathProblem, type PracticeTargetId, type ProblemDefinition } from '../types';
+import { EXAM_CONFIGS, type MasteryData, type MathProblem, type PracticeTargetId } from '../types';
 import tuning from '../data/fox-speed-levels.json';
 import personalTuning from '../data/personal-bonuses.json';
-import { getAdvancedProblem, isAdvancedNode } from './AdvancedCurriculum';
+import { isAdvancedNode } from './AdvancedCurriculum';
 import type { CatacombChallenge } from './PracticeProgress';
-import { collectLearningAttempts, type LearningHistoryAttempt } from './LearningHistory';
+import { catacombProblemWeight, catacombTimedAttempts } from './CatacombTiming';
 import { FOX_LESSON_CORRECT, FOX_LESSON_QUESTIONS } from './FoxLessons';
-import { getThresholdsForSubAtom } from './MasteryThresholds';
-import { isGenuineThreeOperandProblem } from './ProblemComplexity';
-import { ProblemDatabase } from './ProblemDatabase';
+import { getCatacombPaceTargets } from './MasteryThresholds';
+
+export { catacombDefinitionWeight, catacombProblemWeight } from './CatacombTiming';
 
 export type FoxSpeedStage = 'grandmaster' | 'legend';
 type BatchStage = CatacombChallenge | FoxSpeedStage | 'lesson';
@@ -24,69 +24,21 @@ export interface CatacombBatchAnswer {
     readonly problemKey?: string;
 }
 
-const weights = tuning.trial.timeWeights;
-
-export function catacombProblemWeight(problem: MathProblem): number {
-    if (problem.comparisonMeta) return problem.comparisonMeta.representation === 'expression' ? weights.expressionVsNumber : weights.standard;
-    if (problem.problemType === 'comparison_eq_vs_eq') {
-        return problem.operator3 && problem.operand4 !== undefined ? weights.expressionVsExpression : weights.expressionVsNumber;
-    }
-    if (problem.problemType === 'comparison') return weights.expressionVsNumber;
-    if (isGenuineThreeOperandProblem(problem)) return weights.threeOperands;
-    return problem.problemType === 'missing_operand' ? weights.missingPart : weights.standard;
-}
-
-function formWeight(form: string | undefined, threeOperands = false): number {
-    if (form === 'compare_equation_vs_equation' || form === 'compare_eq_eq') return weights.expressionVsExpression;
-    if (form === 'compare_equation_vs_number' || form === 'compare_eq_num') return weights.expressionVsNumber;
-    if (threeOperands) return weights.threeOperands;
-    return form === 'missing_part' ? weights.missingPart : weights.standard;
-}
-
-export function catacombDefinitionWeight(definition: ProblemDefinition): number {
-    return formWeight(definition.form, !!definition.operator2 && definition.operand3 !== undefined);
-}
-
-function attemptWeight(attempt: LearningHistoryAttempt): number {
-    if (attempt.source === 'comparison') {
-        // LearningHistory stores comparison:<stage>:<left>:<right>. Only its two expression
-        // stages show arithmetic; the size/count/number stages compare a pair directly.
-        return /^comparison[:_]expression_/.test(attempt.problemKey) ? weights.expressionVsNumber : weights.standard;
-    }
-    const definition = ProblemDatabase.getInstance().getProblemByKey(attempt.problemKey);
-    if (definition) return catacombDefinitionWeight(definition);
-    // Historical rows without a catalog match can still carry the original form.
-    return formWeight(attempt.form ?? attempt.problemKey.split(':').pop());
-}
-
 export function catacombBatchGoal(stage: BatchStage): { total: number; required: number } {
     if (stage === 'lesson') return { total: FOX_LESSON_QUESTIONS, required: FOX_LESSON_CORRECT };
     if (stage === 'grandmaster' || stage === 'legend') return { ...tuning[stage].goal };
     return { total: EXAM_CONFIGS[stage].itemCount, required: EXAM_CONFIGS[stage].passThreshold! };
 }
 
-/** Both speed admission and the personal timer use the same module and clock provenance. */
-export function catacombTimedAttempts(data: MasteryData, target: PracticeTargetId, maximumMs: number) {
-    const advanced = isAdvancedNode(target);
-    return collectLearningAttempts(data).filter(a =>
-        (target === 'comparison_symbols' ? a.source === 'comparison' || a.form?.startsWith('compare_') : a.subAtomId === target)
-        && (!advanced || getAdvancedProblem(a.problemKey)?.advanced?.role === 'target')
-        && !a.clockUncertain && a.context !== 'underwater_bell'
-        && a.responseTimeMs > 0 && a.responseTimeMs <= maximumMs);
-}
-
 export function foxSpeedTarget(target: PracticeTargetId, stage: FoxSpeedStage): number {
-    return Math.round(getThresholdsForSubAtom(target === 'comparison_symbols' ? 'A3' : target).masteryRT * tuning[stage].ratio);
+    return getCatacombPaceTargets(target)[stage];
 }
 
 /** Freeze this budget on entry, before trial answers can change the player's recent average. */
 export function getCatacombBatchRules(data: MasteryData, target: PracticeTargetId, stage: BatchStage,
     questions?: readonly MathProblem[]): CatacombBatchRules {
-    const speedStage = stage === 'grandmaster' || stage === 'legend';
     const lesson = stage === 'lesson';
-    const thresholds = getThresholdsForSubAtom(target === 'comparison_symbols' ? 'A3' : target);
-    const targetMs = speedStage ? foxSpeedTarget(target, stage)
-        : lesson || stage === 'fluency_challenge' ? thresholds.fluentRT : thresholds.masteryRT;
+    const targetMs = getCatacombPaceTargets(target)[lesson ? 'fluency_challenge' : stage];
     // Ability lessons have no speed gate of their own and retain the module's fluent-pace floor.
     const sample = catacombTimedAttempts(data, target, personalTuning.maximumReferenceTimeMs)
         .filter(a => {
@@ -98,7 +50,7 @@ export function getCatacombBatchRules(data: MasteryData, target: PracticeTargetI
             return a.form ? a.form === 'result_unknown' : a.problemKey.endsWith(':result_unknown');
         }).slice(-tuning.trial.paceWindow);
     const paceMs = sample.length ? Math.max(targetMs, Math.round(
-        sample.reduce((sum, a) => sum + a.responseTimeMs / attemptWeight(a), 0) / sample.length,
+        sample.reduce((sum, a) => sum + a.normalizedTimeMs, 0) / sample.length,
     )) : targetMs;
     const { total, required } = catacombBatchGoal(stage);
     if (questions && questions.length !== total) throw new RangeError('Incomplete catacomb question set');

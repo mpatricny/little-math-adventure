@@ -1,16 +1,17 @@
 import { sfx } from '../audio/AudioDirector';
 import { acquirePuzzle, puzzleProfile, puzzleProgress, recordPuzzleAnswer } from '../systems/puzzles/PuzzleService';
 import { observePuzzleViewState, stopObservingPuzzleViewState } from '../ui/PuzzleViewState';
-import { isCurrentLightChallenge, underwaterLightChallenge } from '../systems/UnderwaterLightPuzzle';
+import { isCurrentLightChallenge, traceUnderwaterLight, underwaterLightChallenge } from '../systems/UnderwaterLightPuzzle';
 import { underwaterWordCipher } from '../systems/UnderwaterWordCipher';
 import { cipherWord } from '../systems/puzzles/WordPuzzles';
 import type { PuzzleFamily, PuzzleInstance, PuzzleProfile } from '../types/puzzles';
 import Phaser from 'phaser';
 import { createZyxDialogPortrait } from '../ui/ZyxDialogPortrait';
-import type { EnemyDefinition, PlayerState } from '../types';
+import type { EnemyDefinition, MathStats, PlayerState } from '../types';
 import type { UnderwaterRoom } from '../types/underwater';
 import { GameStateManager } from '../systems/GameStateManager';
 import { SaveSystem } from '../systems/SaveSystem';
+import { visiblePlayerIdentity, type VisiblePlayerIdentity } from '../systems/PlayerIdentity';
 import { underwaterHotspotState, type UnderwaterHotspotState, type UnderwaterHotspotTarget } from '../systems/UnderwaterHotspotState';
 import { SceneBuilder } from '../systems/SceneBuilder';
 import { CoopSessionManager } from '../systems/CoopSessionManager';
@@ -24,7 +25,7 @@ import { ProgressionSystem } from '../systems/ProgressionSystem';
 import { ManaSystem } from '../systems/ManaSystem';
 import { createEncounterCatalog } from '../systems/EncounterCatalog';
 import {
-    canEnterUnderwater, canUseUnderwaterExit, claimUnderwaterChest, getUnderwaterProgress,
+    canEnterUnderwater, canRestoreUnderwaterMechanism, canUseUnderwaterExit, claimUnderwaterChest, getUnderwaterProgress,
     recordUnderwaterPuzzleAttempt, UNDERWATER_ROOMS, UNDERWATER_START, visitUnderwaterRoom,
     canOpenUnderwaterChest, restoreUnderwaterMechanism, recordUnderwaterMechanismAttempt,
     completeUnderwaterMechanismStage, getUnderwaterSeals,
@@ -622,15 +623,7 @@ export class UnderwaterRoomScene extends Phaser.Scene {
             ? this.tweens.add({
                 targets: image, angle: 360, duration: 6500, repeat: -1, paused: !restored()
             }) : undefined;
-        const finish = () => {
-            sfx(this, 'water.pump');
-            const first = !restored();
-            const worldPlayer = this.player();
-            this.eachPlayer(player => {
-                if (restoreUnderwaterMechanism(player, this.roomId, worldPlayer)) {
-                    ManaSystem.add(player, mechanism.mana);
-                }
-            });
+        const showRestoration = (first: boolean, celebrate = true) => {
             flow.setVisible(true);
             spin?.resume();
             if (first && mechanism.seal) {
@@ -641,10 +634,69 @@ export class UnderwaterRoomScene extends Phaser.Scene {
             this.refreshExits();
             this.refreshChest?.();
             this.refreshHotspots();
-            this.rest();
+            if (celebrate) this.rest();
             this.hud.refresh();
-            waterRipple(this, host.x, host.y, host.depth);
+            if (celebrate) waterRipple(this, host.x, host.y, host.depth);
         };
+        const finish = () => {
+            sfx(this, 'water.pump');
+            const first = !restored();
+            const worldPlayer = this.player();
+            this.eachPlayer(player => {
+                if (restoreUnderwaterMechanism(player, this.roomId, worldPlayer)) {
+                    ManaSystem.add(player, mechanism.mana);
+                }
+            });
+            showRestoration(first);
+        };
+        const coop = CoopSessionManager.getInstance();
+        const lightKey = `${this.roomId}:${mechanism.id}`;
+        const hasPendingLight = (player: PlayerState | undefined) => {
+            const saved = player?.puzzleProgress?.active[lightKey];
+            const turns = saved?.state?.turns;
+            return saved?.family === 'light' && isCurrentLightChallenge(saved.payload)
+                && Array.isArray(turns) && turns.length === saved.payload.mirrors?.length
+                && (saved.state.lightReceipt || !player?.underwaterProgress?.restoredMechanisms?.includes(mechanism.id))
+                && traceUnderwaterLight(turns, saved.payload).solved;
+        };
+        const pendingLightOwner = (): 'A' | 'B' | undefined => {
+            if (hasPendingLight(this.worldPlayer())) return 'A';
+            const guest = coop.isCoopActive() ? SaveSystem.load(coop.getPlayerBSlotIndex())?.player : undefined;
+            if (hasPendingLight(guest)) return 'B';
+            return undefined;
+        };
+        const openLight = (owner?: 'A' | 'B') => {
+            if (owner === 'B') coop.activatePlayerB();
+            else coop.activatePlayerA();
+            const resume = owner !== undefined;
+            const instance = this.drawPuzzle('light', mechanism.id, underwaterLightChallenge, true, isCurrentLightChallenge, !resume);
+            this.lightPuzzle = new UnderwaterLightPuzzle(this, this.ui, {
+                state: observePuzzleViewState(instance.state),
+                onSolved: assisted => {
+                    if (this.puzzleOwner === 'B') coop.activatePlayerB();
+                    else coop.activatePlayerA();
+                    const firstSolve = !instance.completed;
+                    const needsBlessing = !this.player().underwaterProgress?.restoredMechanisms?.includes(mechanism.id);
+                    const reward = needsBlessing || instance.state.lightReceipt === 'blessing' ? 'blessing' : 'light';
+                    if (!this.commitLightReward(instance, assisted, reward)) return undefined;
+                    if (firstSolve || needsBlessing) sfx(this, 'puzzle.solved');
+                    showRestoration(false, firstSolve || needsBlessing);
+                    return reward;
+                },
+                onClose: () => {
+                    delete instance.state.lightReceipt;
+                    this.closePuzzle();
+                },
+            }, instance.payload);
+        };
+        if (mechanism.kind === 'light') {
+            const owner = pendingLightOwner();
+            if (owner && this.hotspotState({ kind: 'mechanism' }).action === 'puzzle') {
+                // Resume an unacknowledged receipt or a legacy board saved after
+                // its last rotation, before the old extra submit action.
+                this.events.once(Phaser.Scenes.Events.CREATE, () => openLight(owner));
+            }
+        }
         this.mechanismHotspot = this.createHotspot({
             kind: 'mechanism'
         }, mechanism.host, 'mechanismMarkerHost', 'spring', state => {
@@ -659,17 +711,7 @@ export class UnderwaterRoomScene extends Phaser.Scene {
                     return;
                 }
                 if (mechanism.kind === 'light') {
-                    const instance = this.drawPuzzle('light', mechanism.id, underwaterLightChallenge, true, isCurrentLightChallenge);
-                    this.lightPuzzle = new UnderwaterLightPuzzle(this, this.ui, {
-                        state: observePuzzleViewState(instance.state),
-                        onAnswer: (correct, assisted) => {
-                            this.answerPuzzle(correct, assisted);
-                            this.eachPlayer(player => recordUnderwaterMechanismAttempt(player, this.roomId, assisted));
-                            if (correct) {
-                                finish();
-                            }
-                        }, onClose: () => this.closePuzzle(),
-                    }, instance.payload);
+                    openLight(pendingLightOwner());
                     return;
                 }
                 if (mechanism.kind === 'reverse') {
@@ -765,6 +807,7 @@ export class UnderwaterRoomScene extends Phaser.Scene {
         const claim = () => {
             const worldPlayer = this.player();
             const recipients: string[] = [];
+            const identities: VisiblePlayerIdentity[] = [];
             const coop = CoopSessionManager.getInstance();
             this.eachPlayer(player => {
                 const reward = claimUnderwaterChest(player, this.roomId, worldPlayer);
@@ -774,12 +817,14 @@ export class UnderwaterRoomScene extends Phaser.Scene {
                 ProgressionSystem.awardBattleCoin(player, reward.coins);
                 ManaSystem.add(player, reward.mana);
                 recipients.push(coop.getActivePlayer());
+                identities.push(visiblePlayerIdentity(SaveSystem.getProfileIdentity(player, GameStateManager.getInstance().getActiveSlotIndex())));
             });
             // Values come from the same catalog entry that was just paid and saved.
             if (recipients.length) {
                 pendingLoot = {
                     coins: chest.coins, mana: chest.mana,
-                    players: coop.isCoopActive() ? recipients : undefined
+                    players: coop.isCoopActive() ? recipients : undefined,
+                    recipients: coop.isCoopActive() ? identities : undefined,
                 };
             }
             refresh();
@@ -906,7 +951,8 @@ export class UnderwaterRoomScene extends Phaser.Scene {
         this.bellPuzzle = new UnderwaterBellPuzzle(this, this.ui, {
             challenge, notes, total, state: observePuzzleViewState(instance.state),
             solver: coop.isCoopActive() ? { texture: getPlayerSpriteConfig(this.player().characterType).idleTexture,
-                id: coop.getActivePlayer() } : undefined,
+                id: coop.getActivePlayer(), identity: visiblePlayerIdentity(SaveSystem.getProfileIdentity(this.player(),
+                    GameStateManager.getInstance().getActiveSlotIndex())) } : undefined,
             onAnswer: (correct, evidence) => {
                 this.answerPuzzle(correct, evidence.assisted);
                 this.eachPlayer(player => recordUnderwaterPuzzleAttempt(player, correct, evidence.assisted));
@@ -943,10 +989,10 @@ export class UnderwaterRoomScene extends Phaser.Scene {
     }
 
     private drawPuzzle<T>(family: PuzzleFamily, key: string, generate: (profile: PuzzleProfile) => T, shared = true,
-        acceptPayload?: (payload: T) => boolean): PuzzleInstance<T> {
+        acceptPayload?: (payload: T) => boolean, replayCompleted = true): PuzzleInstance<T> {
         this.puzzleOwner = CoopSessionManager.getInstance().getActivePlayer();
         this.activePuzzleKey = `${this.roomId}:${key}`;
-        const instance = acquirePuzzle(puzzleProgress(this.player()).active, this.activePuzzleKey, family, generate, puzzleProfile(family, shared), true, acceptPayload);
+        const instance = acquirePuzzle(puzzleProgress(this.player()).active, this.activePuzzleKey, family, generate, puzzleProfile(family, shared), replayCompleted, acceptPayload);
         this.activePuzzle = instance;
         observePuzzleViewState(instance.state, () => this.savePuzzle());
         this.savePuzzle();
@@ -966,6 +1012,66 @@ export class UnderwaterRoomScene extends Phaser.Scene {
         this.savePuzzle();
         recordPuzzleAnswer(this.activePuzzle, correct, assisted, this.player());
         this.savePuzzle();
+    }
+
+    private commitLightReward(instance: PuzzleInstance, assisted: boolean, receipt: 'blessing' | 'light'): boolean {
+        const state = GameStateManager.getInstance();
+        const player = state.getPlayer();
+        const ownerSlot = state.getActiveSlotIndex();
+        const worldPlayer = this.worldPlayer();
+        const preview = state.isPreviewActive();
+        const { id, mana } = this.room.mechanism!;
+        const coop = CoopSessionManager.getInstance();
+        if (!canRestoreUnderwaterMechanism(worldPlayer, this.roomId)) return false;
+        if (!preview) {
+            const savedOwner = ownerSlot === null ? null : SaveSystem.readSnapshot(ownerSlot);
+            if (!savedOwner || savedOwner.player.gameplayProfileId !== player.gameplayProfileId) return false;
+            const expectedSlot = this.puzzleOwner === 'A' ? coop.getPlayerASlotIndex() : coop.getPlayerBSlotIndex();
+            if (coop.isCoopActive() && ownerSlot !== expectedSlot) return false;
+        }
+
+        const granted = (candidate?: PlayerState) => Boolean(candidate?.underwaterProgress?.restoredMechanisms?.includes(id));
+        const grant = (candidate: PlayerState) => {
+            recordUnderwaterMechanismAttempt(candidate, this.roomId, assisted);
+            if (restoreUnderwaterMechanism(candidate, this.roomId, worldPlayer)) ManaSystem.add(candidate, mana);
+        };
+        const write = (slot: number, draft: PlayerState, mathStats: MathStats) => {
+            SaveSystem.save(slot, draft, mathStats);
+            const stored = SaveSystem.readSnapshot(slot)?.player;
+            return stored?.gameplayProfileId === draft.gameplayProfileId && granted(stored) ? stored : undefined;
+        };
+
+        if (coop.isCoopActive() && !preview) {
+            const otherSlot = this.puzzleOwner === 'A' ? coop.getPlayerBSlotIndex() : coop.getPlayerASlotIndex();
+            const other = SaveSystem.readSnapshot(otherSlot);
+            if (!other) return false;
+            // Write the other blessing before the owner's receipt. A failed
+            // second write can be retried without paying the other player twice.
+            if (!granted(other.player)) {
+                grant(other.player);
+                if (!write(otherSlot, other.player, other.mathStats)) return false;
+            }
+        }
+
+        const draft = structuredClone(player);
+        const completed = structuredClone(instance);
+        // Defer completion telemetry until the local write is confirmed.
+        completed.analyticsId = undefined;
+        recordPuzzleAnswer(completed, true, assisted, draft);
+        completed.analyticsId = instance.analyticsId;
+        completed.state.lightReceipt = receipt;
+        puzzleProgress(draft).active[this.activePuzzleKey] = completed;
+        grant(draft);
+        if (!preview && ownerSlot !== null) {
+            const saved = write(ownerSlot, draft, state.getMathStats())?.puzzleProgress?.active[this.activePuzzleKey];
+            if (!saved?.completed || saved.startedAt !== completed.startedAt
+                || saved.state.lightReceipt !== receipt || saved.firstCorrect !== completed.firstCorrect) return false;
+        }
+        Object.assign(player, draft);
+        recordPuzzleAnswer(instance, true, assisted, null);
+        instance.state.lightReceipt = receipt;
+        puzzleProgress(player).active[this.activePuzzleKey] = instance;
+        return true;
     }
 
     private rest(): void {

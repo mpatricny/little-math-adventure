@@ -29,6 +29,7 @@ import { isAdvancedNode } from '../systems/AdvancedCurriculum';
 import { PREPARATION_CONFIG, PreparationSystem } from '../systems/PreparationSystem';
 import { CoopSessionManager } from '../systems/CoopSessionManager';
 import { getShopEquipment, type ShopCity } from '../systems/ShopCatalog';
+import { COPPER_COIN_FRAME, COPPER_COIN_TEXTURE } from '../ui/CoinArt';
 
 // Coin type definitions
 interface CoinType {
@@ -40,7 +41,7 @@ interface CoinType {
 
 // Frame mapping from coins.png spritesheet: 0=gold, 1=copper, 2=silver; -1=standalone coin-pouch
 const COIN_TYPES: CoinType[] = [
-    { key: 'copper', value: 1, frame: 1, name: 'Měďák' },
+    { key: 'copper', value: 1, frame: COPPER_COIN_FRAME, name: 'Měďák' },
     { key: 'silver', value: 5, frame: 2, name: 'Stříbrňák' },
     { key: 'gold', value: 10, frame: 0, name: 'Zlaťák' },
     { key: 'pouch', value: 100, frame: -1, name: 'Váček' },
@@ -557,7 +558,7 @@ export class ShopScene extends Phaser.Scene {
         frame.fillRoundedRect(centerX - width / 2, startY - height / 2, width, height, 12);
         frame.strokeRoundedRect(centerX - width / 2, startY - height / 2, width, height, 12);
         const coins: { frame: number; texture?: string; text: string; color: string }[] = [
-            { frame: 1, text: '= 1', color: '#cd7f32' },    // copper
+            { frame: COPPER_COIN_FRAME, text: '= 1', color: '#cd7f32' },
             { frame: 2, text: '= 5', color: '#c0c0c0' },    // silver
             { frame: 0, text: '= 10', color: '#ffd700' },    // gold
             { frame: -1, texture: 'coin-pouch', text: '= 100', color: '#e8c693' },  // pouch
@@ -1098,7 +1099,7 @@ export class ShopScene extends Phaser.Scene {
         lines.push({
             text: `  ${item.price} měďáků`,
             color: '#ffaa00',
-            icon: { texture: 'shop-coins-sheet', frame: 1, size: 18 },
+            icon: { texture: COPPER_COIN_TEXTURE, frame: COPPER_COIN_FRAME, size: 18 },
         });
 
         // Line 3+: Stats based on item type
@@ -1185,7 +1186,7 @@ export class ShopScene extends Phaser.Scene {
         const toY = bounds.centerY;
         const dy = toY - fromY;
 
-        const coin = this.add.image(fromX, fromY, 'shop-coins-sheet', 1);
+        const coin = this.add.image(fromX, fromY, COPPER_COIN_TEXTURE, COPPER_COIN_FRAME);
         coin.setDisplaySize(30, 30);
         coin.setDepth(150);
         coin.setAlpha(0);

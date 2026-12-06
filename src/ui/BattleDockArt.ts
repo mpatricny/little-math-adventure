@@ -1,8 +1,12 @@
 import Phaser from 'phaser';
+import { identityColorCss } from '../systems/PlayerIdentity';
 
 export interface DockHost { x: number; y: number; depth: number; width: number; height: number; safeInset?: number;
     regions?: Record<string, Pick<DockHost,'x'|'y'|'width'|'height'>>; wide?: Partial<DockHost> }
-export const DOCK_OWNER_COLORS = { A: 0x39eee5, B: 0xe879ff } as const;
+export function dockIdentityShade(color: number, strength = .28): number {
+    const channel = (shift: number, floor: number) => Math.round(((color >> shift) & 255) * strength + floor);
+    return (channel(16, 5) << 16) | (channel(8, 8) << 8) | channel(0, 14);
+}
 export const dockHost = (host: DockHost, wide: boolean): DockHost => wide ? { ...host, ...host.wide } : host;
 export function dockImage(scene: Phaser.Scene, key: string, host: Pick<DockHost, 'x' | 'y' | 'width' | 'height'>): Phaser.GameObjects.Image {
     const image = scene.add.image(host.x, host.y, key);
@@ -18,22 +22,23 @@ export function dockTabTexture(scene: Phaser.Scene, width: number, height: numbe
     if (scene.textures.exists(key)) return key;
     const tex = scene.textures.createCanvas(key, width * 2, height * 2)!;
     const ctx = tex.getContext(); ctx.scale(2, 2);
-    const purple = color === DOCK_OWNER_COLORS.B, group = kind === 'group';
-    const hex = selected ? '#' + color.toString(16).padStart(6, '0') : purple ? '#7b608e' : '#417d81';
+    const group = kind === 'group';
+    const shade = (strength: number) => identityColorCss(dockIdentityShade(color, strength));
+    const hex = selected ? identityColorCss(color) : shade(.62);
     const inset = group ? 4 : 5, radius = kind === 'name' ? height / 2 - inset : group ? 16 : 12;
     const path = (extra = 0) => { ctx.beginPath(); ctx.roundRect(inset + extra, inset + extra,
         width - (inset + extra) * 2, height - (inset + extra) * 2, Math.max(2, radius - extra)); };
     const fill = ctx.createLinearGradient(0, inset, 0, height - inset);
-    fill.addColorStop(0, selected && !group ? (purple ? '#54226e' : '#14636d') : purple ? '#32273c' : '#163746');
-    fill.addColorStop(.38, purple && !group ? selected ? '#251036' : '#1c1b2e' : '#062335');
-    fill.addColorStop(1, selected && !group ? (purple ? '#51233f' : '#105b58') : purple ? '#2d2035' : '#102a35');
+    fill.addColorStop(0, shade(selected && !group ? .36 : .22));
+    fill.addColorStop(.38, shade(.12));
+    fill.addColorStop(1, shade(selected && !group ? .29 : .17));
     path(); ctx.fillStyle = fill; ctx.fill();
     ctx.strokeStyle = hex;
     if (selected) { ctx.shadowColor = hex; ctx.shadowBlur = group ? 8 : 9; }
     ctx.lineWidth = group ? 2.6 : selected ? 2.4 : 1.6; ctx.stroke(); ctx.shadowBlur = 0;
     const rim = ctx.createLinearGradient(0, 0, 0, height);
-    rim.addColorStop(0, selected ? '#e9ffff' : purple ? '#876c99' : '#66838d');
-    rim.addColorStop(.34, hex); rim.addColorStop(.78, selected ? '#95d7d3' : '#334b55');
+    rim.addColorStop(0, selected ? '#e9ffff' : shade(.66));
+    rim.addColorStop(.34, hex); rim.addColorStop(.78, selected ? shade(.8) : '#334b55');
     rim.addColorStop(1, selected ? '#ffe49b' : '#51626b');
     path(1.5); ctx.strokeStyle = rim; ctx.lineWidth = .9; ctx.stroke();
     // A fine gold inner lip belongs only to the selected fox tab.

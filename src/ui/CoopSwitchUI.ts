@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { CoopSessionManager } from '../systems/CoopSessionManager';
 import { GameStateManager } from '../systems/GameStateManager';
+import { SaveSystem } from '../systems/SaveSystem';
+import { identityColorCss } from '../systems/PlayerIdentity';
 
 /**
  * Reusable co-op player switch UI component.
@@ -11,31 +13,33 @@ import { GameStateManager } from '../systems/GameStateManager';
  */
 export class CoopSwitchUI {
     private container: Phaser.GameObjects.Container;
-    private nameText: Phaser.GameObjects.Text;
-    private scene: Phaser.Scene;
 
     constructor(scene: Phaser.Scene, x: number, y: number) {
-        this.scene = scene;
         const coop = CoopSessionManager.getInstance();
 
         if (!coop.isCoopActive()) {
             // Not in co-op — create invisible placeholder
             this.container = scene.add.container(x, y).setVisible(false);
-            this.nameText = scene.add.text(0, 0, '').setVisible(false);
             return;
         }
 
-        const playerName = GameStateManager.getInstance().getPlayer().name || 'Hráč';
+        const state = GameStateManager.getInstance();
+        const identity = SaveSystem.getProfileIdentity(state.getPlayer(), state.getActiveSlotIndex());
 
         // Background panel
         const bg = scene.add.rectangle(0, 0, 260, 45, 0x16213e, 0.9)
-            .setStrokeStyle(2, 0x4466aa);
+            .setStrokeStyle(2, identity.color);
 
         // Player name
-        this.nameText = scene.add.text(-50, 0, playerName, {
-            fontSize: '18px', fontFamily: 'Arial, sans-serif',
-            color: '#ffffff', fontStyle: 'bold',
+        const name = scene.add.text(-50, 0, `${identity.number} · ${identity.name}`, {
+            resolution: 2, fontSize: '18px', fontFamily: 'Arial, sans-serif',
+            color: identityColorCss(identity.color), fontStyle: 'bold',
         }).setOrigin(0.5);
+        const chars = Array.from(name.text);
+        while (name.width > 145) {
+            chars.pop();
+            name.setText(chars.join('') + '…');
+        }
 
         // Switch button
         const switchBg = scene.add.rectangle(80, 0, 90, 35, 0x886600, 0.9)
@@ -61,7 +65,8 @@ export class CoopSwitchUI {
         switchBg.on('pointerover', () => switchBg.setFillStyle(0xaa8800));
         switchBg.on('pointerout', () => switchBg.setFillStyle(0x886600));
 
-        this.container = scene.add.container(x, y, [bg, this.nameText, switchBg, switchText]);
+        this.container = scene.add.container(x, y, [bg, name, switchBg, switchText]).setName('coopSwitch')
+            .setData({ ownerNumber: identity.number, ownerColor: identity.color });
         this.container.setDepth(200);
     }
 

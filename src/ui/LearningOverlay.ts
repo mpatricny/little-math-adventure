@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { SceneBuilder } from '../systems/SceneBuilder';
 import { GameStateManager } from '../systems/GameStateManager';
+import { SaveSystem } from '../systems/SaveSystem';
 import { LearningProfileOptions, LearningProfileSnapshot, readLearningProfiles } from '../systems/LearningProfileView';
 import { destroyLearningLayout, LearningButton, learningHost, learningPortrait, learningText } from './LearningUi';
 
@@ -57,15 +58,16 @@ export abstract class LearningOverlay {
     private refresh(): void {
         this.selector.removeAll(true);
         if (!this.profile) return;
-        const identity = learningHost(this.layout, 'profile');
-        learningPortrait(this.scene, this.selector, identity.x - 138, identity.y, this.profile.player.characterType, 64);
-        learningText(this.scene, this.selector, identity.x + 22, identity.y - 5,
-            this.profile.player.name || 'Hrdina', 21).setWordWrapWidth(250, true);
+        const host = learningHost(this.layout, 'profile');
+        const identity = SaveSystem.getProfileIdentity(this.profile.player, this.profile.slotIndex);
+        learningPortrait(this.scene, this.selector, host.x - 138, host.y, identity.characterType, 64, identity);
+        learningText(this.scene, this.selector, host.x + 22, host.y - 5,
+            `${identity.number} · ${identity.name}`, 21).setWordWrapWidth(250, true);
         if (this.profiles.length > 1) {
             const change = (delta: number) => this.selectProfile(this.profiles[(this.profileIndex + delta + this.profiles.length) % this.profiles.length].slotIndex);
             new LearningButton(this.scene, this.selector, learningHost(this.layout, 'profilePrevious'), 'learningProfilePrevious', '', '‹', () => change(-1));
             new LearningButton(this.scene, this.selector, learningHost(this.layout, 'profileNext'), 'learningProfileNext', '', '›', () => change(1));
-            learningText(this.scene, this.selector, identity.x + 22, identity.y + 23, `${this.profileIndex + 1} / ${this.profiles.length}`, 13, '#6a6a51');
+            learningText(this.scene, this.selector, host.x + 22, host.y + 23, `${this.profileIndex + 1} / ${this.profiles.length}`, 13, '#6a6a51');
         }
         this.renderProfile();
     }

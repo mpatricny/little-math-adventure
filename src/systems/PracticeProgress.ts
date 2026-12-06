@@ -1,38 +1,22 @@
-import { isAdvancedNode } from './AdvancedCurriculum';
+import { getAdvancedProblem, isAdvancedNode } from './AdvancedCurriculum';
 import { advancedEvidence } from './AdvancedAssessment';
 import {
-    ALL_BANDS, ALL_PROBLEM_FORMS, ALL_SUB_ATOM_NUMBERS,
-    type BandId, type LearningMode, type MasteryData, type MasteryState,
-    type PlayerState, type PracticeTargetId, type SubAtomId,
+    ALL_BANDS, ALL_SUB_ATOM_NUMBERS,
+    type BandId, type LearningMode, type MasteryAttempt, type MasteryData, type MasteryState,
+    type PlayerState, type PracticeTargetId, type ProblemForm, type SubAtomId,
 } from '../types';
 import { getFoxJourney } from './FoxAbilitySystem';
 import { getLearningBand, isLearningBandDeferred } from './LearningProgress';
-import { getThresholdsForSubAtom } from './MasteryThresholds';
+import { getCatacombPaceTargets } from './MasteryThresholds';
+import { catacombEvidenceTimeMs, medianCatacombTime } from './CatacombTiming';
+import { CATACOMB_ENTRY_ACCURACY, accuracyRequirement, entryReadiness, minimumRequirement, speedRequirement,
+    type CatacombEntryReadiness } from './CatacombRequirements';
+
+export type { PracticeRequirement } from './CatacombRequirements';
 
 export type CatacombChallenge = 'fluency_challenge' | 'mastery_challenge';
-export const CATACOMB_REQUIREMENTS = {
-    fluency_challenge: { solves: 30, accuracy: 0.85, formAccuracy: 0.80, forms: 2 },
-    mastery_challenge: { solves: 50, accuracy: 0.92, formAccuracy: 0.90, forms: 2 },
-} as const;
-const MAX_TIMED_MS = 20000;
-
-export interface PracticeRequirement {
-    value: number | null;
-    target: number;
-    /** Always grows toward 1, including when a response time gets smaller. */
-    progress: number;
-    met: boolean;
-}
-export interface CatacombReadiness {
-    targetId: PracticeTargetId;
-    challenge: CatacombChallenge;
-    prerequisiteMet: boolean;
-    ready: boolean;
-    percentage: number;
-    speed: PracticeRequirement;
-    accuracy: PracticeRequirement;
-    solves: PracticeRequirement;
-    forms: PracticeRequirement;
+export interface CatacombReadiness extends CatacombEntryReadiness {
+    readonly challenge: CatacombChallenge;
 }
 export interface PracticeTarget {
     targetId: PracticeTargetId;
@@ -55,17 +39,6 @@ export interface PracticeOverview {
     /** All valid targets, including mastered modules for voluntary maintenance. */
     targets: PracticeTarget[];
     recommendations: PracticeTarget[];
-}
-
-function bounded(value: number): number { return Math.max(0, Math.min(1, value)); }
-function minimum(value: number | null, target: number): PracticeRequirement {
-    return { value, target, met: value !== null && value >= target,
-        progress: value === null ? 0 : bounded(value / target) };
-}
-function median(times: number[]): number | null {
-    const sorted = times.filter(t => Number.isFinite(t) && t > 0 && t <= MAX_TIMED_MS).sort((a, b) => a - b);
-    const mid = Math.floor(sorted.length / 2);
-    return sorted.length ? sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2 : null;
 }
 
 /** Includes mastered targets for completion detection, but never placement-only or deferred work. */
@@ -97,64 +70,60 @@ export function getPracticeTargetState(data: MasteryData, id: PracticeTargetId):
 }
 
 interface Attempt {
-    sequenceIndex: number; correct: boolean; responseTimeMs: number;
-    form: string; assisted?: boolean; context?: string;
+    sequenceIndex: number; independent: boolean; normalizedTimeMs: number | null;
 }
+
+function arithmeticAttempt(problemKey: string, form: ProblemForm | undefined, attempt: MasteryAttempt): Attempt {
+    const independent = attempt.correct && !attempt.assisted && !attempt.observation?.assisted;
+    return {
+        sequenceIndex: attempt.sequenceIndex, independent,
+        normalizedTimeMs: independent ? catacombEvidenceTimeMs({ source: 'mastery', problemKey, form,
+            responseTimeMs: attempt.observation?.responseTimeMs ?? attempt.responseTimeMs,
+            clockUncertain: attempt.observation?.clockQuality === 'uncertain', context: attempt.context }) : null,
+    };
+}
+
 function attemptsFor(data: MasteryData, id: PracticeTargetId): Attempt[] {
-    if (isAdvancedNode(id)) return advancedEvidence(data, id).map(entry => ({
-        ...entry.attempt, assisted: entry.attempt.assisted || entry.attempt.observation?.assisted,
-        form: String(entry.group),
-    }));
-    const arithmetic = Object.values(data.problemRecords)
-        .filter(record => id === 'comparison_symbols' ? record.form.startsWith('compare_') : record.subAtomId === id)
-        .flatMap(record => record.attempts.map(attempt => ({ ...attempt, form: record.form })));
+    if (isAdvancedNode(id)) return advancedEvidence(data, id).map(entry =>
+        arithmeticAttempt(entry.key, getAdvancedProblem(entry.key)?.form, entry.attempt));
+    const arithmetic = Object.entries(data.problemRecords)
+        .filter(([, record]) => id === 'comparison_symbols' ? record.form.startsWith('compare_') : record.subAtomId === id)
+        .flatMap(([key, record]) => record.attempts.filter(attempt => !attempt.synthetic)
+            .map(attempt => arithmeticAttempt(record.problemKey ?? key, record.form, attempt)));
     const chapter = id === 'comparison_symbols' ? (data.comparisonChapter?.attempts ?? [])
-        .filter(attempt => !attempt.diagnosticMode).map(attempt => ({ ...attempt, form: attempt.representation })) : [];
+        .filter(attempt => !attempt.diagnosticMode).map(attempt => ({
+            sequenceIndex: attempt.sequenceIndex,
+            independent: attempt.correct && !attempt.assisted && !attempt.observation?.assisted,
+            normalizedTimeMs: catacombEvidenceTimeMs({ source: 'comparison', problemKey: `comparison:${attempt.stage}`,
+                responseTimeMs: attempt.observation?.responseTimeMs ?? attempt.responseTimeMs,
+                clockUncertain: attempt.observation?.clockQuality === 'uncertain', context: attempt.context }),
+        })) : [];
     return [...arithmetic, ...chapter].sort((a, b) => a.sequenceIndex - b.sequenceIndex);
 }
 
 /** This is also the runtime unlock predicate: UI does not estimate eligibility separately. */
 export function getCatacombReadiness(data: MasteryData, targetId: PracticeTargetId, challenge: CatacombChallenge): CatacombReadiness {
-    const requirements = CATACOMB_REQUIREMENTS[challenge];
     const mastery = challenge === 'mastery_challenge';
     const comparison = targetId === 'comparison_symbols';
-    const advanced = isAdvancedNode(targetId);
-    const thresholds = getThresholdsForSubAtom(comparison ? 'A3' : targetId);
-    const targetMs = mastery ? thresholds.masteryRT : thresholds.fluentRT;
+    const targetMs = getCatacombPaceTargets(targetId)[challenge];
     const attempts = attemptsFor(data, targetId);
     const recent = attempts.slice(-20);
-    const correct = (a: Attempt) => a.correct && !a.assisted;
-    const times = (sample: Attempt[]) => sample.filter(a => correct(a) && a.context !== 'underwater_bell').map(a => a.responseTimeMs);
+    const correct = (a: Attempt) => a.independent;
+    const measuredSpeed = (sample: Attempt[]) => speedRequirement(
+        medianCatacombTime(sample.flatMap(a => a.independent && a.normalizedTimeMs !== null ? [a.normalizedTimeMs] : [])), targetMs);
     // Preserve the existing chapter evidence window; arithmetic uses its latest 20 answers.
-    const medianMs = median(times(comparison ? attempts : recent));
-    const accuracy = recent.length ? recent.filter(correct).length / recent.length : null;
-    const solves = comparison || advanced ? attempts.filter(correct).length : data.subAtoms[targetId]?.successfulSolves ?? 0;
-    const formIds = advanced ? ['0', '1'] : comparison ? [...new Set(attempts.map(a => a.form))] : ALL_PROBLEM_FORMS;
-    const formRatios = formIds.map(form => {
-        const sample = attempts.filter(a => a.form === form).slice(comparison ? -20 : -10);
-        if (advanced && sample.length < 4) return 0;
-        const accuracyRatio = sample.length ? sample.filter(correct).length / sample.length / requirements.formAccuracy : 0;
-        const rt = median(times(sample));
-        return Math.min(bounded(accuracyRatio), mastery ? rt === null ? 0 : bounded(targetMs / rt) : 1);
-    });
-    const forms = minimum(formRatios.filter(ratio => ratio >= 1).length, requirements.forms);
-    // Partial progress in the two strongest forms, without inventing a qualifying form.
-    forms.progress = formRatios.sort((a, b) => b - a).slice(0, requirements.forms)
-        .reduce((sum, ratio) => sum + ratio, 0) / requirements.forms;
+    const speed = measuredSpeed(comparison ? attempts : recent);
+    const accuracy = accuracyRequirement(recent.filter(correct).length, recent.length, CATACOMB_ENTRY_ACCURACY[challenge]);
     const state = getPracticeTargetState(data, targetId);
     // Trial eligibility retains its existing rules; placement limits only the practice picker.
     const accessible = comparison ? data.comparisonChapter?.status === 'complete'
         : state !== 'locked' && !isLearningBandDeferred(data, targetId[0] as BandId)
             && !(targetId[0] === 'A' && Number(targetId[1]) > 2 && data.comparisonChapter?.status !== 'complete');
-    const prerequisiteMet = accessible && state === (mastery ? 'fluent' : 'secure');
-    const speed: PracticeRequirement = { value: medianMs, target: targetMs,
-        met: medianMs !== null && medianMs <= targetMs,
-        progress: medianMs === null ? 0 : bounded(targetMs / medianMs) };
-    const result = { targetId, challenge, prerequisiteMet, speed, accuracy: minimum(accuracy, requirements.accuracy),
-        solves: minimum(solves, requirements.solves), forms };
-    const gates = [speed, result.accuracy, result.solves, forms];
-    const ready = prerequisiteMet && gates.every(gate => gate.met);
-    return { ...result, ready, percentage: ready ? 100 : Math.min(99, Math.floor(100 * Math.min(...gates.map(gate => gate.progress)))) };
+    const completed = state === 'mastery' || (!mastery && state === 'fluent');
+    const prerequisite = minimumRequirement(!accessible && state !== 'training' && state !== 'locked' ? 'module'
+        : state === 'training' || state === 'locked' ? 'exam' : 'previous-stage',
+    Number(accessible && (completed || state === (mastery ? 'fluent' : 'secure'))), 1);
+    return { ...entryReadiness({ targetId, completed, prerequisite, speed, accuracy }), challenge };
 }
 
 export function getPracticeTargets(data: MasteryData): PracticeTarget[] {

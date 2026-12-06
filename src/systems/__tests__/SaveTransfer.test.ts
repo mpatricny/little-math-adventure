@@ -97,6 +97,58 @@ describe('Save transfer', () => {
         expect(SaveSystem.getActiveSlot()).toBe(5);
     });
 
+    it('keeps the identity of each same-avatar hero across active-slot changes, reordering and reload', () => {
+        saveSlot(0, 'Ada');
+        saveSlot(1, 'Mina');
+        const identify = (slot: number) => SaveSystem.getProfileIdentity(SaveSystem.load(slot)!.player, slot);
+        const ada = identify(0);
+        const mina = identify(1);
+        expect(ada).toMatchObject({ name: 'Ada', characterType: 'girl_knight', color: 0x39eee5, number: 1 });
+        expect(mina).toMatchObject({ name: 'Mina', characterType: 'girl_knight', color: 0xe879ff, number: 2 });
+        expect(ada.profileId).not.toBe(mina.profileId);
+        SaveSystem.setActiveSlot(1);
+        expect([1, 0].map(identify)).toEqual([mina, ada]);
+        SaveSystem.setActiveSlot(0);
+        expect([0, 1].map(identify)).toEqual([ada, mina]);
+    });
+
+    it('keeps available imported colors and assigns a free color only where an incoming identity collides', () => {
+        saveSlot(0, 'Incoming A');
+        saveSlot(1, 'Incoming B');
+        const bundle = SaveSystem.exportBundle()!;
+        installLocalStorage();
+        saveSlot(0, 'Established A');
+        const existing = SaveSystem.load(0)!.player;
+        expect(SaveSystem.importBundle(bundle)).toMatchObject({ ok: true, importedSlots: [1, 2] });
+        expect([0, 1, 2].map(slot => SaveSystem.load(slot)!.player.profileAppearanceIndex)).toEqual([0, 2, 1]);
+        expect(SaveSystem.load(0)!.player).toEqual(existing);
+    });
+
+    it('resolves a legacy appearance without changing storage until the profile saves', () => {
+        saveSlot(0, 'Ada');
+        const saved = SaveSystem.readSnapshot(0)!;
+        delete saved.player.profileAppearanceIndex;
+        localStorage.setItem('littleMathAdventure_slot_0', JSON.stringify(saved));
+        expect(SaveSystem.getProfileIdentity(saved.player, 0).color).toBe(0x39eee5);
+        expect(SaveSystem.readSnapshot(0)).toEqual(saved);
+        SaveSystem.save(0, saved.player, saved.mathStats);
+        expect(SaveSystem.readSnapshot(0)?.player.profileAppearanceIndex).toBe(0);
+    });
+
+    it('preserves the assigned local color when a family snapshot replaces that profile’s progress', () => {
+        saveSlot(0, 'Established');
+        saveSlot(1, 'Asa');
+        const incoming = SaveSystem.load(1)!;
+        SaveSystem.deleteSlot(1);
+        incoming.player.profileAppearanceIndex = 0;
+        const restored = SaveSystem.restoreFamilySnapshot(1, incoming);
+        expect(restored.player.profileAppearanceIndex).toBe(1);
+        expect(incoming.player.profileAppearanceIndex).toBe(0);
+        const next = { ...incoming, player: { ...incoming.player, level: 4, profileAppearanceIndex: 2 } };
+        SaveSystem.restoreFamilySnapshot(1, next);
+        expect(SaveSystem.readSnapshot(1)?.player).toMatchObject({ name: 'Asa', level: 4, profileAppearanceIndex: 1 });
+    });
+
     it('rejects the complete import when there are not enough empty slots', () => {
         saveSlot(0, 'Kitten');
         saveSlot(1, 'Mina');

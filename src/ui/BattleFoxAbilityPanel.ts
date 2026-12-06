@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
 import type { FoxAbilityId, FoxAbilityState, FoxOwnerId } from '../types/foxAbilities';
-import { BattleDockControl, DOCK_OWNER_COLORS, dockBadge, dockHost, dockImage, dockTabTexture, dockText, setDockName, type DockHost } from './BattleDockArt';
+import { PLAYER_IDENTITY_COLORS, type VisiblePlayerIdentity } from '../systems/PlayerIdentity';
+import { BattleDockControl, dockBadge, dockHost, dockIdentityShade, dockImage, dockTabTexture, dockText, setDockName, type DockHost } from './BattleDockArt';
 
 export interface FoxAbilityPanelOwner {
     id: FoxOwnerId;
-    name: string;
-    portrait: string;
+    identity: VisiblePlayerIdentity;
     foxPortrait: string;
     abilities: Record<FoxAbilityId, FoxAbilityState>;
 }
@@ -52,7 +52,7 @@ export class BattleFoxAbilityPanel {
         private callbacks: { selectOwner: (owner: FoxOwnerId) => void; useAbility: (owner: FoxOwnerId, ability: FoxAbilityId) => void }) {
         this.root = scene.add.container(0, 0).setDepth(layout.frame.depth).setName('battleFoxAbilityPanel');
         this.outline = dockImage(scene, dockTabTexture(scene, layout.frame.width, layout.frame.height,
-            DOCK_OWNER_COLORS.A, true, 'group'), layout.frame);
+            PLAYER_IDENTITY_COLORS[0], true, 'group'), layout.frame);
         this.divider = scene.add.graphics(); this.root.add([this.outline, this.divider]);
         this.tabs = layout.tabs.map((h, index) => this.createTab(h, index)) as [OwnerTab, OwnerTab];
         this.abilities = Object.fromEntries(ABILITIES.map(id => [id, this.createAbility(layout.abilities[id], id)])) as Record<FoxAbilityId, AbilityControl>;
@@ -73,7 +73,7 @@ export class BattleFoxAbilityPanel {
         const owner = state.owners.find(o => o.id === this.selectedOwner);
         if (!owner) return;
         const h = dockHost(state.owners.length === 1 ? this.layout.singleFrame : this.layout.frame, Boolean(state.wideNames));
-        const color = DOCK_OWNER_COLORS[this.selectedOwner];
+        const color = owner.identity.color;
         this.outline.setTexture(dockTabTexture(this.scene, h.width, h.height, color, true, 'group')).setScale(.5).setPosition(h.x, h.y);
         const d = this.layout.divider;
         this.divider.clear().lineStyle(1.5, color, .75).lineBetween(d.x, d.y - d.height / 2, d.x, d.y + d.height / 2)
@@ -88,18 +88,18 @@ export class BattleFoxAbilityPanel {
                 tab.label.setPosition(regions.name.x, regions.name.y).setWordWrapWidth(regions.name.width - 2, true)
                     .setData('safeRegion', regions.name).setData('savedName', null).setData('layoutWidth', host.width);
             }
-            setDockName(tab.label, value.name);
+            setDockName(tab.label, value.identity.name);
             tab.control.setIcon(value.foxPortrait);
             for (const icon of [tab.control.normalIcon, tab.control.activeIcon]) icon.setPosition(regions.icon.x, regions.icon.y);
             tab.number.root.setPosition(regions.number.x, regions.number.y);
-            tab.number.text.setText(value.id === 'A' ? '1' : '2');
-            tab.number.plate.setFillStyle(value.id === 'A' ? 0x124b50 : 0x50255b);
+            tab.number.text.setText(String(value.identity.number));
+            tab.number.plate.setFillStyle(dockIdentityShade(value.identity.color)).setStrokeStyle(2, value.identity.color);
             tab.control.setEnabled(state.visible && state.selectionEnabled);
             tab.control.setFrame(dockTabTexture(this.scene, host.width, host.height,
-                DOCK_OWNER_COLORS[value.id], selected), host.width, host.height);
+                value.identity.color, selected), host.width, host.height);
             tab.control.frame.setAlpha(1);
             tab.label.setColor(selected ? '#fffaf0' : '#c5d2db');
-            tab.control.root.setData('selected', selected);
+            tab.control.root.setData({ selected, ownerColor: value.identity.color, ownerNumber: value.identity.number });
             // Resizing a Container does not update its previously-created hit area.
             if (tab.control.root.input) tab.control.root.input.hitArea.setSize(host.width, host.height);
         });

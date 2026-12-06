@@ -114,9 +114,9 @@ export class PlayersHubScene extends Phaser.Scene {
             const pair = learningHost(this.sceneBuilder, 'pair');
             const a = this.profiles.find(p => p.slotIndex === this.player1Slot);
             const b = this.profiles.find(p => p.slotIndex === this.player2Slot);
-            if (a) learningPortrait(this, this.content, pair.x - 64, pair.y, a.player.characterType, 66);
+            if (a) learningPortrait(this, this.content, pair.x - 64, pair.y, a.player.characterType, 66, SaveSystem.getProfileIdentity(a.player, a.slotIndex));
             learningText(this, this.content, pair.x, pair.y, '+', 34);
-            if (b) learningPortrait(this, this.content, pair.x + 64, pair.y, b.player.characterType, 66);
+            if (b) learningPortrait(this, this.content, pair.x + 64, pair.y, b.player.characterType, 66, SaveSystem.getProfileIdentity(b.player, b.slotIndex));
             else learningText(this, this.content, pair.x + 64, pair.y, '?', 36, LEARNING_MUTED);
             new LearningButton(this, this.content, learningHost(this.sceneBuilder, 'coopStart'), 'hubCoopStart', 'HRÁT', '▶',
                 () => this.startCoop()).setEnabled(!!a && !!b && a.slotIndex !== b.slotIndex);
@@ -132,27 +132,26 @@ export class PlayersHubScene extends Phaser.Scene {
     }
     private renderPlayerCard(profile: LearningProfileSnapshot, index: number): void {
         const host = learningHost(this.sceneBuilder, `playerCard${index + 1}`);
+        const identity = SaveSystem.getProfileIdentity(profile.player, profile.slotIndex);
         const chosen = this.coopMode ? profile.slotIndex === this.player1Slot || profile.slotIndex === this.player2Slot
             : profile.slotIndex === this.currentSlotIndex;
         const button = new LearningButton(this, this.content, host, `playerCard:${profile.slotIndex}`, '', '', () => this.select(profile.slotIndex), chosen);
-        button.root.setData('profileSlot', profile.slotIndex);
-        learningPortrait(this, button.surface, 0, -29, profile.player.characterType, 98);
-        const name = learningText(this, button.surface, 0, 48, profile.player.name || 'Hrdina', 18);
+        button.root.setData({ profileSlot: profile.slotIndex, ownerNumber: identity.number, ownerColor: identity.color, selected: chosen });
+        learningPortrait(this, button.surface, 0, -29, identity.characterType, 98, identity);
+        const name = learningText(this, button.surface, 0, 48, identity.name, 18);
         name.setWordWrapWidth(host.width - 18, true).setName(`playerName:${profile.slotIndex}`);
-        if (chosen) {
-            const badge = this.add.circle(host.width / 2 - 21, -host.height / 2 + 21, 14, 0x267e79);
-            button.surface.add(badge);
-            learningText(this, button.surface, host.width / 2 - 21, -host.height / 2 + 21,
-                this.coopMode ? profile.slotIndex === this.player1Slot ? '1' : '2' : '✓', 18, '#ffffff');
-        }
+        const badgeX = host.width / 2 - 21, badgeY = -host.height / 2 + 21;
+        button.surface.add(this.add.circle(badgeX, badgeY, 14, 0x173247).setStrokeStyle(2, identity.color));
+        learningText(this, button.surface, badgeX, badgeY, String(identity.number), 18, '#ffffff');
     }
     private renderSummary(profile: LearningProfileSnapshot): void {
+        const identity = SaveSystem.getProfileIdentity(profile.player, profile.slotIndex);
         const panel = learningHost(this.sceneBuilder, 'summary');
         learningCard(this, this.content, panel.x, panel.y, panel.width, panel.height, true);
         const portrait = learningHost(this.sceneBuilder, 'summaryPortrait');
-        learningPortrait(this, this.content, portrait.x, portrait.y, profile.player.characterType, portrait.width);
+        learningPortrait(this, this.content, portrait.x, portrait.y, identity.characterType, portrait.width, identity);
         const name = learningHost(this.sceneBuilder, 'summaryName');
-        learningText(this, this.content, name.x, name.y, profile.player.name || 'Hrdina', 25)
+        learningText(this, this.content, name.x, name.y, identity.name, 25)
             .setWordWrapWidth(name.width, true).setName('hubSelectedName');
         const level = learningHost(this.sceneBuilder, 'summaryLevel');
         learningText(this, this.content, level.x, level.y, `★ ${profile.player.level}`, 27);

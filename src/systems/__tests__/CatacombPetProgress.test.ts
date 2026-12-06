@@ -47,6 +47,12 @@ describe('persistent fox training', () => {
         expect(player.catacombFoxBonus).toBe(8);
     });
 
+    it('trains a legacy bound fox whose save omitted the rescue flag', () => {
+        const player = { ownedPets: [CATACOMB_FOX_PET], unlockedPets: [], catacombFoxBonus: 2 };
+        expect(awardCatacombFoxVictory(player)).toEqual({ petUnlocked: false });
+        expect(player).toMatchObject({ unlockedPets: [CATACOMB_FOX_ENEMY], catacombFoxBonus: 3 });
+    });
+
     it('keeps the earned effective bonus from legacy saves and continues above the old cap', () => {
         const player = { catacombPetUpgrades: { A: 2, B: 4, E: 3 } } as unknown as PlayerState;
         migrateCatacombPets(player);

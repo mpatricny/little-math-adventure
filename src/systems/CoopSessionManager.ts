@@ -202,13 +202,18 @@ export class CoopSessionManager {
 
     /** Checkpoint a completed math phase without swapping players or awarding promotions. */
     persistActiveMasteryProgress(): void {
-        if (!this._isActive) return;
+        if (this.refreshActiveMasteryProgress()) GameStateManager.getInstance().save();
+    }
+
+    /** Keep the active slot and fox lookup aligned with the session, without writing storage. */
+    refreshActiveMasteryProgress(): boolean {
+        if (!this._isActive) return false;
         const data = this._activePlayer === 'A' ? this._playerAMasteryData : this._playerBMasteryData;
-        if (!data) return;
+        if (!data) return false;
         const gameState = GameStateManager.getInstance();
         this.foxProgress.set(data, { catacombFoxJourney: gameState.getPlayer().catacombFoxJourney });
         gameState.getMathStats().masteryData = this.cloneMasteryData(data);
-        gameState.save();
+        return true;
     }
 
     // --- Battle-scoped state ---

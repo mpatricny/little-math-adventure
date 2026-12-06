@@ -2,15 +2,18 @@ import Phaser from 'phaser';
 import { sfx } from '../audio/AudioDirector';
 import type { CatacombBatch } from '../systems/CatacombBatch';
 import type { SceneBuilder } from '../systems/SceneBuilder';
+import type { FoxAbilityId } from '../types/foxAbilities';
 import { learningHost, type LearningHost } from './LearningUi';
 import { PracticeChoiceControl, practiceArt, practiceLabel } from './PracticeChoiceControl';
 import { icon } from './mathboard/Art';
+import { FOX_REWARD_ICONS } from './CatacombPaintedUi';
 
 export interface CatacombRewardView {
     kind: 'attack' | 'ability' | 'rescue';
     before: number;
     after: number;
 }
+const LESSON_LABEL: Record<FoxAbilityId, string> = { shield: 'Štít', heal: 'Léčení', strike: 'Zásah' };
 
 function rewardCaption(reward: CatacombRewardView): string {
     if (reward.kind === 'rescue') return 'Liška u Pythie';
@@ -23,7 +26,8 @@ export class CatacombTrialUI {
     constructor(private scene: Phaser.Scene, private builder: SceneBuilder) {}
 
     showResult(batch: CatacombBatch, reward: CatacombRewardView | null, exitResult: () => void, retry: () => void,
-        names = { primary: 'catacombPrimary', secondary: 'catacombSecondary' }): void {
+        actions: { primary?: string; secondary?: string; unconfirmed?: boolean; retryAvailable?: boolean;
+            lesson?: { ability: FoxAbilityId; start: () => void } } = {}): void {
         const h = (id: string) => learningHost(this.builder, id);
         const scene = this.scene;
         const root = scene.add.container().setName('catacombTrialPanel').setDepth(h('observatoryVerdict').depth);
@@ -55,7 +59,8 @@ export class CatacombTrialUI {
 
         banner.add(practiceLabel(scene, won ? 'Výhra!' : 'Nevyšlo to', h('observatoryVerdict'), 61)
             .setColor(won ? '#ffe093' : '#ffe5d1').setName('observatoryResultTitle'));
-        const detail = reward ? rewardCaption(reward) : batch.expired ? 'Čas vypršel' : batch.correctCount < batch.rules.required ? 'Málo hvězd' : '';
+        const detail = reward ? rewardCaption(reward) : actions.unconfirmed ? 'Neuloženo'
+            : batch.expired ? 'Čas vypršel' : batch.correctCount < batch.rules.required ? 'Málo hvězd' : '';
         if (detail) banner.add(practiceLabel(scene, detail, h('observatoryResultDetail'), 31).setName('observatoryResultDetail'));
         // Scores count the child's own successes. Gifted seats retain a cyan rim, as on the mural.
         const score = h('observatoryScore');
@@ -87,7 +92,7 @@ export class CatacombTrialUI {
         }
         if (won) sfx(scene, 'reward.victory');
         let selected = false;
-        const action = (id: string, name: string, text: string, glyph: 'back' | 'replay' | 'fox', callback: () => void) => {
+        const action = (id: string, name: string, text: string, glyph: 'back' | 'replay' | 'fox' | FoxAbilityId, callback: () => void) => {
             const host = h(id);
             const button = new PracticeChoiceControl(scene, { ...host, regions: {
                 label: { x: host.width * .08, y: 0, width: host.width * .53, height: host.height * .6 },
@@ -96,8 +101,8 @@ export class CatacombTrialUI {
                 selected = true;
                 callback();
             });
-            if (glyph === 'fox') {
-                button.surface.add(practiceArt(scene, 'catacomb-painted-head-01', {
+            if (glyph === 'fox' || glyph === 'shield' || glyph === 'heal' || glyph === 'strike') {
+                button.surface.add(practiceArt(scene, glyph === 'fox' ? 'catacomb-painted-head-01' : FOX_REWARD_ICONS[glyph], {
                     ...host, x: -host.width * .28, y: 0, width: host.width * .19, height: host.height * .70,
                 }));
             } else {
@@ -107,9 +112,19 @@ export class CatacombTrialUI {
             }
             root.add(button.root);
         };
-        if (!won) action('observatoryResultBack', names.secondary, 'Zpět', 'back', exitResult);
-        action(won ? 'observatoryResultDone' : 'observatoryResultAction', names.primary,
-            won ? 'Moje liška' : 'Znovu', won ? 'fox' : 'replay', won ? exitResult : retry);
+        const primary = actions.primary ?? 'catacombPrimary';
+        const secondary = actions.secondary ?? 'catacombSecondary';
+        if (!won && actions.retryAvailable === false) {
+            action('observatoryResultDone', secondary, 'Zpět', 'back', exitResult);
+            return;
+        }
+        if (!won || actions.lesson) action('observatoryResultBack', secondary, 'Zpět', 'back', exitResult);
+        if (actions.lesson) {
+            action('observatoryResultAction', primary, LESSON_LABEL[actions.lesson.ability], actions.lesson.ability, actions.lesson.start);
+        } else {
+            action(won ? 'observatoryResultDone' : 'observatoryResultAction', primary,
+                won ? 'Moje liška' : 'Znovu', won ? 'fox' : 'replay', won ? exitResult : retry);
+        }
     }
 
     private addStars(parent: Phaser.GameObjects.Container, host: LearningHost, batch: CatacombBatch): void {

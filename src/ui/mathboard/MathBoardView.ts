@@ -12,6 +12,7 @@ import { CREAM, GREEN, RED, host, art, text, change, centerInk, icon, socket, Mo
 import type { MathBoardFeedbackCheckpoint } from './checkpoint';
 import { renderCombatStatus, STATUS_TEXTURES } from './CombatStatusView';
 import { numberFeedback } from './numberFeedback';
+import { playerPortrait } from '../../systems/PlayerIdentity';
 
 type Button={root:Phaser.GameObjects.Container;surface:Phaser.GameObjects.Container;highlight:Phaser.GameObjects.Graphics;
   mark:Phaser.GameObjects.Container;symbol:Phaser.GameObjects.GameObject;enabled:boolean;pressed:boolean;selected:boolean};
@@ -135,16 +136,19 @@ export class MathBoardView implements MathBoardPresentation {
     this.readyIncrement();this.increment.setVisible(true);this.incoming.removeAll(true);
     if(this.defense)this.incoming.add([icon(this.scene,'sword',40).setX(-27),text(this.scene,29,0,String(this.defense.incomingDamage),45)]);
     this.owner.removeAll(true);
-    if(context.practice&&!context.portraits?.length)this.owner.add([socket(this.scene,76),icon(this.scene,'replay',35)]);
-    if(context.portraits?.length)for(let i=1;i<=context.portraits.length;i++){
-      const portrait=art(this.scene,context.portraits[i-1],78,78,0,(i-1)*96).setAlpha(i===(context.activePlayer??1)?1:.35);
-      this.owner.add([socket(this.scene,84).setY((i-1)*96),portrait]);
-      if(i===(context.activePlayer??1))this.owner.add(this.scene.add.circle(0,(i-1)*96,42).setStrokeStyle(3,0xffdc83).setFillStyle(0,0));
-      if(context.practice&&i===(context.activePlayer??1)){
-        const badge=this.scene.add.container(30,(i-1)*96+30,[socket(this.scene,35),icon(this.scene,'replay',18)]);
-        this.owner.add(badge);
-      }
-    }
+    const portraits = context.owners?.map(owner => playerPortrait(owner.characterType)) ?? context.portraits ?? [];
+    if (context.practice && !portraits.length) this.owner.add([socket(this.scene,76),icon(this.scene,'replay',35)]);
+    portraits.forEach((key, index) => {
+      const owner = context.owners?.[index];
+      const selected = index + 1 === (context.activePlayer ?? 1);
+      const y = index * 96;
+      const portrait = art(this.scene, key, 78, 78, 0, y).setAlpha(selected ? 1 : .35);
+      this.owner.add([socket(this.scene,84).setY(y), portrait]);
+      if (owner) this.owner.add(this.scene.add.circle(0,y,38).setFillStyle(0,0).setStrokeStyle(3,owner.color)
+        .setName('mathBoardOwner').setData({ ownerColor: owner.color, ownerNumber: owner.number, selected }));
+      if (selected) this.owner.add(this.scene.add.circle(0,y,42).setStrokeStyle(3,0xffdc83).setFillStyle(0,0));
+      if (context.practice && selected) this.owner.add(this.scene.add.container(30,y+30,[socket(this.scene,35),icon(this.scene,'replay',18)]));
+    });
     const meta=problem.comparisonMeta,comparison=getComparisonExpressions(problem);
     if(meta&&['size','count','number'].includes(meta.representation)){
       const q=this.h('question'),relative=(id:string)=>{const h=this.h(id);return {...h,x:h.x-q.x,y:h.y-q.y};};

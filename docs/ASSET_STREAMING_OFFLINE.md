@@ -34,7 +34,9 @@ včetně starších názvů obrázků s mezerami.
 `src/loading/preload-policy.ts` určuje pořadí a paměťový rozpočet.
 `AssetPreparation.ts` propojuje plán se scénami přes `SceneAssetPlugin`.
 `DownloadQueue.ts` zajišťuje běžnou HTTP předpřípravu, i pokud není dostupný
-service worker. `OfflineClient.ts` jej u sestavené hry připojí po interakci.
+service worker. `OfflineClient.ts` u sestavené hry zkontroluje existující
+registraci při startu. První instalaci spustí až po interakci. První stránka
+může stahovat přes aktivní worker, řízení požadavků začne další navigací.
 
 `scripts/offline-build.mjs` po dokončení buildu vytvoří `offline-manifest.json`
 a `offline-sw.js` z `src/loading/offline-worker.mjs`. Manifest zahrnuje i HTML,
@@ -58,11 +60,28 @@ se tak na slabší lince nepřerušují po stejných 20 sekundách jako drobné 
 Po dvou neúspěšných pokusech zůstává obvyklý backoff; obnovení připojení jej zruší.
 Tato oprava patří do [vydání pilot-0.1.13](releases/pilot-0.1.13.md).
 
-Nová verze se před dokončením instalace připraví celá. Nezměněné soubory může
-zkopírovat z předchozí cache podle hashe. Není zde `skipWaiting` ani vynucený
-reload: rozehraná hra zůstává na své verzi, nová ji nahradí až po uzavření
-starých herních záložek. Přerušená instalace odstraní pouze svou nedokončenou
-novou cache. Pro aktualizaci je potřeba místo i na souběh obou verzí.
+Nová verze se před aktivací připraví celá. Nezměněné soubory může zkopírovat
+z předchozí cache podle hashe. Aktivace přepne nové navigace na novou verzi.
+Otevřené dokumenty nadále používají vlastní katalog, kód a média i po uspání
+workeru. Cache právě nahrazované verze a všech verzí používaných otevřenými
+záložkami zůstávají dostupné. Přerušená instalace odstraní pouze nedokončenou
+cache aktualizace. Pro aktualizaci je potřeba místo na souběh verzí.
+
+Nový klient ověřuje dostupnost aktualizace při startu, po návratu online
+a průběžně v popředí. Automaticky obnoví stránku nejvýše jednou na cílovou
+revizi a až v hlavním menu bez rozpracované akce. Rozhraní pro přihlášení,
+import souboru, otevřený dialog a aktivní hra aktualizaci stránky odloží.
+Při prvním přechodu z pilotu 0.1.18 starý klient nový stav menu nedokáže
+ohlásit. Běžná navigace najde aktualizaci a po dokončení stažení stačí
+obnovení nebo nové otevření hry. Ostatní záložky lze nechat otevřené.
+
+Soubor `src/loading/offline-legacy-pilot-0.1.18.json` odpovídá veřejnému
+manifestu vydání s revizí `4108918833986f8a5fa479a5`. Nový worker z něj
+ověřuje chybějící soubory neúplně staženého starého pilotu. Nezměněné soubory
+může použít z nové cache a jiné dostupné soubory ověří podle starého hashe.
+Pokud se starší soubor změnil a jeho původní bajty už v cache ani na síti
+nejsou, jeho stažení se nezdaří. Pro starší piloty bez známého manifestu
+zůstává dostupný jejich dříve stažený obsah.
 
 Cache jsou oddělené podle scope a verze. Worker neukládá API, přihlášení,
 POST požadavky, soukromé odpovědi ani hráčská uložení. Při nedostatku místa
@@ -104,6 +123,7 @@ Před testy zkontrolovány změny serveru: žádná migrace nebyla potřebná.
 ```sh
 node --test scripts/__tests__/offline-build.test.mjs scripts/__tests__/offline-worker.test.mjs scripts/__tests__/scene-assets.test.mjs scripts/__tests__/pilot-content.test.mjs
 node_modules/.bin/vitest run src/loading/__tests__/preload.test.ts
+node scripts/check-offline-update.mjs
 npm run build:pilot
 npm run build:dev
 node infra/cloudflare/check-assets.mjs
@@ -114,22 +134,16 @@ Cloudflare assetů prošly. Samostatný TypeScript check stále vrací stávají
 chyby projektu; porovnání s výchozím stavem po normalizaci čísel řádků
 neukázalo žádnou novou diagnostiku. To není tvrzení, že celý projekt typově prochází.
 
-Pro opakování browser testu spustit v samostatném terminálu izolovaný Vite
-server na portu 8140 (slouží pouze k vytvoření nového testovacího uložení):
-
-```sh
-node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 8140 --strictPort
-```
-
-Poté:
+Po sestavení pilotu lze browser test spustit přímo:
 
 ```sh
 node scripts/check-asset-streaming.mjs
 ASSET_QA_THROTTLE=1 node scripts/check-asset-streaming.mjs
 ```
 
-Skript používá samostatný lokální server a dočasný Chromium profil, API oddělí
-od sítě a nesahá na skutečné hráče. Zpomalení probíhá na serveru společně pro
+Skript používá samostatný lokální server a dočasný Chromium profil. Testovací
+uložení vytvoří v izolovaném vývojovém serveru bez pluginů pro zálohy, rodinnou
+synchronizaci a diagnostiku. Zpomalení probíhá na serveru společně pro
 všechny přenosy (2 MiB/s, latence 60 ms), tedy i pro service worker, ne pouze
 přes emulaci sítě v jedné záložce. Počáteční menu zahájilo 22 požadavků na assety;
 zbytek se při omezené lince připravil zhruba za 47 sekund bez opuštění menu.
@@ -137,11 +151,18 @@ V samostatném vývojovém průchodu byla textura města připravená již v men
 v okamžiku kontroly přibylo 29 textur / 45 508 320 bajtů RGBA dat,
 tedy méně než stanovených 64 MiB.
 
-Ověřený scénář: kompletní stažení v menu → aktualizace čeká s kompletní novou
-cache bez reloadu → úplné zavření a znovuotevření prohlížeče offline → načtení
-testovacího uložení → Mathoria → aréna → boj. Žádný síťový požadavek na assety,
+Scénář sestavené hry: kompletní stažení v menu → aktualizace se aktivuje bez
+reloadu stránky s otevřeným dialogem → úplné zavření a znovuotevření prohlížeče
+offline → načtení testovacího uložení → Mathoria → aréna → boj. Žádný síťový požadavek na assety,
 žádná výjimka stránky; offline audio range vrátilo 206 a správné bajty.
 To ověřuje dostupnost zvukových dat, nikoli poslech každé nahrávky.
+
+`check-offline-update.mjs` spouští skutečný Chromium s přesným kódem workeru
+a klienta z tagu pilot-0.1.18. Ověřuje přerušené stažení, přechod při běžné
+navigaci, dvě staré záložky, chybějící nezměněný soubor, další vydání,
+restart workeru, odložený reload po zkoušce a zachování localStorage,
+IndexedDB a přihlášení do testovacího serveru. Ověřuje i nasazení během
+první registrace bez převzetí již načtené stránky.
 
 Navíc ověřen lokální Cloudflare runtime (`wrangler dev --local`): všech
 344 souborů odpovídalo hashům manifestu a po dokončení stažení prošel offline

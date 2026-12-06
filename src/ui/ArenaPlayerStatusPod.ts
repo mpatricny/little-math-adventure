@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { PreparationKind } from '../types';
+import { identityColorCss, type VisiblePlayerIdentity } from '../systems/PlayerIdentity';
 
 export type ArenaPlayerStatusPodOptions = {
     x: number;
@@ -8,6 +9,7 @@ export type ArenaPlayerStatusPodOptions = {
     width?: number;
     height?: number;
     playerLabel: 'A' | 'B';
+    identity?: VisiblePlayerIdentity;
     pointerSide: 'left' | 'right';
     hp: number;
     maxHp: number;
@@ -42,6 +44,7 @@ export class ArenaPlayerStatusPod {
         this.root = scene.add.container(options.x, options.y)
             .setDepth(options.depth)
             .setName(options.name ?? `arena-player-${options.playerLabel.toLowerCase()}-status`);
+        if (options.identity) this.root.setData({ ownerColor: options.identity.color, ownerNumber: options.identity.number });
 
         const frame = scene.add.image(0, 0, 'arena-player-status-pod-v1')
             .setFlipX(options.pointerSide === 'right');
@@ -65,13 +68,13 @@ export class ArenaPlayerStatusPod {
         const playerLabel = scene.add.text(
             this.mirror * width * 0.385,
             this.topY,
-            options.playerLabel,
+            options.identity ? String(options.identity.number) : options.playerLabel,
             {
                 resolution: 2,
                 fontFamily: 'Palatino Linotype, Book Antiqua, Georgia, serif',
                 fontSize: `${Math.max(12, Math.round(height * 0.2))}px`,
                 fontStyle: 'bold',
-                color: options.playerLabel === 'A' ? '#e8f7ff' : '#fff0bb',
+                color: options.identity ? identityColorCss(options.identity.color) : options.playerLabel === 'A' ? '#e8f7ff' : '#fff0bb',
                 stroke: '#22140c',
                 strokeThickness: 3,
             },

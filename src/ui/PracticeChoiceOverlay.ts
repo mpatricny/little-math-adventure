@@ -3,12 +3,12 @@ import { SceneBuilder } from '../systems/SceneBuilder';
 import type { LearningMode, PracticeTargetId } from '../types';
 import type { PracticeOverview } from '../systems/PracticeProgress';
 import type { PracticePlayer } from '../systems/PracticeSystem';
+import { playerPortrait, type VisiblePlayerIdentity } from '../systems/PlayerIdentity';
 import { PracticeChoiceControl, practiceArt, practiceCheck, practiceLabel, type PracticeChoiceHost } from './PracticeChoiceControl';
 
 export interface PracticeChoicePlayer {
     owner: PracticePlayer;
-    number: number;
-    portrait: string;
+    identity: VisiblePlayerIdentity;
     overview: PracticeOverview;
 }
 export interface ConfirmedPracticeChoice { owner: PracticePlayer; mode: LearningMode; targetId?: PracticeTargetId }
@@ -180,20 +180,21 @@ export class PracticeChoiceOverlay {
 
     private createPortrait(suffix: string, player: PracticeChoicePlayer): void {
         const h = this.h('Portrait' + suffix), regions = h.regions!;
-        const group = this.scene.add.container(h.x, h.y).setDepth(h.depth).setName('practiceChoicePortrait' + player.number);
+        const group = this.scene.add.container(h.x, h.y).setDepth(h.depth).setName('practiceChoicePortrait' + player.identity.number);
         const rim = this.scene.add.graphics().setName('rim');
-        const portrait = practiceArt(this.scene, player.portrait, regions.picture);
+        const portrait = practiceArt(this.scene, playerPortrait(player.identity.characterType), regions.picture);
         const badge = this.scene.add.graphics().fillStyle(0x173247).fillCircle(regions.number.x, regions.number.y, regions.number.width / 2)
-            .lineStyle(2, 0xe0ba76).strokeCircle(regions.number.x, regions.number.y, regions.number.width / 2);
-        const number = practiceLabel(this.scene, String(player.number), regions.number, 21).setData('practiceWord', false);
+            .lineStyle(2, player.identity.color).strokeCircle(regions.number.x, regions.number.y, regions.number.width / 2);
+        const number = practiceLabel(this.scene, String(player.identity.number), regions.number, 21).setData('practiceWord', false);
         const check = practiceCheck(this.scene, regions.check.x, regions.check.y, regions.check.width).setName('check').setVisible(false);
         group.add([rim, portrait, badge, number, check]);
-        group.setData('radius', h.width / 2); this.portraits.push(group); this.content.add(group);
+        group.setData({ radius: h.width / 2, ownerColor: player.identity.color, ownerNumber: player.identity.number });
+        this.portraits.push(group); this.content.add(group);
     }
 
     private updateChoices(): void {
         const coop = this.options.players.length > 1;
-        this.options.players.forEach((_player, index) => {
+        this.options.players.forEach((player, index) => {
             const suffix = coop ? index ? 'B' : 'A' : 'Solo';
             for (const [id, mode] of [['Practice', 'practice'], ['Progress', 'progress']]) {
                 this.controls.get(id + suffix)!.setSelected(this.confirmed[index] && this.choices[index].mode === mode);
@@ -201,7 +202,8 @@ export class PracticeChoiceOverlay {
             const p = this.portraits[index], radius = p.getData('radius');
             const rim = p.getByName('rim') as Phaser.GameObjects.Graphics;
             rim.clear().fillStyle(0x183b52).fillCircle(0, 0, radius)
-                .lineStyle(4, this.confirmed[index] ? 0x9be6c8 : 0xd8ae66).strokeCircle(0, 0, radius);
+                .lineStyle(4, player.identity.color).strokeCircle(0, 0, radius);
+            p.setData('selected', this.confirmed[index]);
             (p.getByName('check') as Phaser.GameObjects.Graphics).setVisible(this.confirmed[index]);
         });
         this.action.setEnabled(this.confirmed.every(Boolean));
