@@ -125,6 +125,10 @@ export class ProblemDatabase {
     }
 
     private register(problem: ProblemDefinition): void {
+        // Three-operand comparison forms can generate the same stable key.
+        // Keep every index unique, otherwise an exam can draw one question twice
+        // and be rejected at the door as an incomplete batch.
+        if (this.problems.has(problem.key)) return;
         this.problems.set(problem.key, problem);
         const subAtom = problem.subAtomId;
         if (!this.bySubAtom.has(subAtom)) this.bySubAtom.set(subAtom, []);

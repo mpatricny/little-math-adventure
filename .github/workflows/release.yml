@@ -28,7 +28,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - name: Client-only release (no database migrations)
+      - name: Catalog uniqueness and release logic (client only, no database migrations)
         run: npm run test:release:unit
       - run: npx playwright install --with-deps chromium
       - run: npm run cloudflare:check

@@ -40,3 +40,9 @@ první otázky přes chybu a správné odpovědi až k uložení run. Obsahují 
 scénářů. Testy běží na oddělených CI runnerech; zveřejnění čeká na všechny
 kontroly. Až po zveřejnění archivu GitHub posune větev `production`, kterou
 sleduje Cloudflare. Hosting tak nevyčerpá svůj limit čekáním na běžící testy.
+
+CI odhalilo ještě překryv katalogových forem tříčlenných příkladů: stejný
+klíč byl v zásobníku dvakrát, takže náhodný výběr mohl obsahovat méně různých
+otázek, než zkouška požaduje. Registrace katalogu nyní drží každý klíč jen
+jednou ve všech indexech; přidaná deterministická regrese ověřuje celý katalog.
+Existující klíče a uložený postup se nemění.
