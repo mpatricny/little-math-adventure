@@ -50,7 +50,7 @@ const inspect = (page: Page) => page.evaluate(() => {
         missing: nodes.filter(n => n.texture?.key === '__MISSING').map(n => n.name) };
 });
 
-for (const renderer of ['webgl', 'canvas'] as const) test(`approved minimal accuracy feedback keeps the catacomb layout in ${renderer}`, async ({ page }, testInfo) => {
+async function openCatacombs(page: Page, renderer: 'webgl' | 'canvas') {
     if (renderer === 'canvas') {
         await page.setViewportSize({ width: 1024, height: 768 });
         await page.addInitScript(() => {
@@ -74,55 +74,74 @@ for (const renderer of ['webgl', 'canvas'] as const) test(`approved minimal accu
     await tapNamed(page, 'catacombDoorway');
     await tapNamed(page, 'catacombModule:A1');
     await tapNamed(page, 'catacombStage:mastery_challenge');
-    expect(await inspect(page)).toMatchObject({ label: '80 % → 85 %',
-        accuracy: { target: .85, value: .8, met: false, stage: 'mastery_challenge' }, ready: false,
-        enabled: false, overflow: false, resolutions: [2, 2], axis: { x: 758, y: 399 }, missing: [] });
-    expect((await inspect(page)).labels).not.toContain('Rychleji');
-    await page.screenshot({ path: testInfo.outputPath('mastery-accuracy-pending.png') });
+}
 
-    // At the exact new boundary the real door and displayed bar agree.
-    await evidence(page, 'mastery_challenge', 17, 20);
-    await refresh(page);
-    expect(await inspect(page)).toMatchObject({ label: '85 % → 85 %', accuracy: { met: true },
-        track: { met: true, progress: 1 }, ready: true, enabled: true, overflow: false });
-    await page.screenshot({ path: testInfo.outputPath('mastery-ready.png') });
-
-    // Accuracy can pass independently while speed still blocks entry.
-    await evidence(page, 'mastery_challenge', 17, 20, 6000);
-    await refresh(page);
-    expect(await inspect(page)).toMatchObject({ label: '85 % → 85 %', accuracy: { met: true }, ready: false, enabled: false });
-    expect((await inspect(page)).labels).toContain('Rychleji');
-    await page.screenshot({ path: testInfo.outputPath('mastery-speed-pending.png') });
-
-    for (const [stage, correct, total, label] of [
-        ['grandmaster', 22, 25, '88 % → 88 %'], ['legend', 18, 20, '90 % → 90 %'],
-    ] as const) {
-        await evidence(page, stage, correct - 1, total, 2700);
-        await refresh(page);
-        expect(await inspect(page)).toMatchObject({ accuracy: { stage, met: false }, ready: false, enabled: false, overflow: false });
-        await evidence(page, stage, correct, total, 2700);
-        await refresh(page);
-        expect(await inspect(page)).toMatchObject({ label, accuracy: { stage, met: true }, ready: true, enabled: true, overflow: false });
-        await page.screenshot({ path: testInfo.outputPath(stage + '-ready.png') });
-    }
-    await evidence(page, 'mastery_challenge', 0, 0);
-    await refresh(page);
-    expect(await inspect(page)).toMatchObject({ label: '— → 85 %', accuracy: { value: null, progress: 0 }, ready: false, overflow: false });
-    await page.screenshot({ path: testInfo.outputPath('no-evidence.png') });
-
-    await evidence(page, 'mastery_challenge', 16, 20);
-    await refresh(page);
-    const words = await page.evaluate(() => {
-        const root = (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene.children.getByName('catacombProgress');
-        const hidden: any[] = [];
-        const hide = (node: any) => {
-            if (node.type === 'Text' && node.getData('word')) { node.setVisible(false); hidden.push(node); }
-            node.list?.forEach(hide);
-        };
-        hide(root);
-        return hidden.length;
+// Keep independent readiness scenarios in fresh browser contexts. A single
+// seven-screenshot Canvas test exhausted its cumulative CI timeout after the
+// legend checks; each scenario still has the same bounded timeout and assertions.
+for (const renderer of ['webgl', 'canvas'] as const) test.describe(`catacomb accuracy in ${renderer}`, () => {
+    test.beforeEach(async ({ page }) => {
+        await test.step('open the real catacomb door with muted audio', () => openCatacombs(page, renderer));
     });
-    expect(words).toBeGreaterThan(0);
-    expect((await inspect(page)).label).toBe('80 % → 85 %');
-    await page.screenshot({ path: testInfo.outputPath('no-words-muted.png') });
+
+    test('mastery needs both 85 percent accuracy and speed', async ({ page }, testInfo) => {
+        expect(await inspect(page)).toMatchObject({ label: '80 % → 85 %',
+            accuracy: { target: .85, value: .8, met: false, stage: 'mastery_challenge' }, ready: false,
+            enabled: false, overflow: false, resolutions: [2, 2], axis: { x: 758, y: 399 }, missing: [] });
+        expect((await inspect(page)).labels).not.toContain('Rychleji');
+        await page.screenshot({ path: testInfo.outputPath('mastery-accuracy-pending.png') });
+
+        // At the exact new boundary the real door and displayed bar agree.
+        await evidence(page, 'mastery_challenge', 17, 20);
+        await refresh(page);
+        expect(await inspect(page)).toMatchObject({ label: '85 % → 85 %', accuracy: { met: true },
+            track: { met: true, progress: 1 }, ready: true, enabled: true, overflow: false });
+        await page.screenshot({ path: testInfo.outputPath('mastery-ready.png') });
+
+        // Accuracy can pass independently while speed still blocks entry.
+        await evidence(page, 'mastery_challenge', 17, 20, 6000);
+        await refresh(page);
+        expect(await inspect(page)).toMatchObject({ label: '85 % → 85 %', accuracy: { met: true }, ready: false, enabled: false });
+        expect((await inspect(page)).labels).toContain('Rychleji');
+        await page.screenshot({ path: testInfo.outputPath('mastery-speed-pending.png') });
+    });
+
+    test('grandmaster and legend use the approved accuracy boundaries', async ({ page }, testInfo) => {
+        for (const [stage, correct, total, label] of [
+            ['grandmaster', 22, 25, '88 % → 88 %'], ['legend', 18, 20, '90 % → 90 %'],
+        ] as const) {
+            await test.step(stage, async () => {
+                await evidence(page, stage, correct - 1, total, 2700);
+                await refresh(page);
+                expect(await inspect(page)).toMatchObject({ accuracy: { stage, met: false }, ready: false, enabled: false, overflow: false });
+                await evidence(page, stage, correct, total, 2700);
+                await refresh(page);
+                expect(await inspect(page)).toMatchObject({ label, accuracy: { stage, met: true }, ready: true, enabled: true, overflow: false });
+                await page.screenshot({ path: testInfo.outputPath(stage + '-ready.png') });
+            });
+        }
+    });
+
+    test('empty evidence and pre-reader feedback keep the approved layout', async ({ page }, testInfo) => {
+        await evidence(page, 'mastery_challenge', 0, 0);
+        await refresh(page);
+        expect(await inspect(page)).toMatchObject({ label: '— → 85 %', accuracy: { value: null, progress: 0 }, ready: false, overflow: false });
+        await page.screenshot({ path: testInfo.outputPath('no-evidence.png') });
+
+        await evidence(page, 'mastery_challenge', 16, 20);
+        await refresh(page);
+        const words = await page.evaluate(() => {
+            const root = (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene.children.getByName('catacombProgress');
+            const hidden: any[] = [];
+            const hide = (node: any) => {
+                if (node.type === 'Text' && node.getData('word')) { node.setVisible(false); hidden.push(node); }
+                node.list?.forEach(hide);
+            };
+            hide(root);
+            return hidden.length;
+        });
+        expect(words).toBeGreaterThan(0);
+        expect((await inspect(page)).label).toBe('80 % → 85 %');
+        await page.screenshot({ path: testInfo.outputPath('no-words-muted.png') });
+    });
 });

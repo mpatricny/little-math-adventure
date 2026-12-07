@@ -28,3 +28,9 @@ aktualizací a směrování a 24 prohlížečových scénářů: 18 tréninkový
 Pilotní balíček obsahuje 814 souborů a prošel kontrolou limitů hostingu.
 Po doplnění veřejného záznamu zdroje znovu prošlo všech 9 testů Workeru.
 GitHub stejná release ověření zopakuje před zveřejněním archivu.
+
+Kontroly přesnosti katakomb jsou pro CI rozdělené do šesti samostatných
+scénářů: mistrovství, vyšší stupně a prázdné výsledky / zobrazení bez slov,
+vždy v Canvas i WebGL. Zachovávají všechny původní kontroly a časový limit;
+6 z 6 lokálně prošlo. Tréninková sada tak obsahuje 22 testů. CI ukládá také
+strojově čitelný report a vypisuje časování kroků pro diagnostiku selhání.

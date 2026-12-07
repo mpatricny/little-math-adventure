@@ -31,7 +31,10 @@ jobs:
       - name: Client-only release (no database migrations)
         run: npm run test:release:unit
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e:release-training
+      - run: npm run test:e2e:release-training -- --reporter=list,json
+        env:
+          PLAYWRIGHT_LIST_PRINT_STEPS: '1'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/release-training/report.json
       - run: npm run test:e2e:release-preparation
       - run: npm run cloudflare:check
       - run: npm run test:e2e:release-build
