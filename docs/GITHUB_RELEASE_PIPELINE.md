@@ -15,9 +15,11 @@ konkrétního zápisu v Pilotu zůstává.
 3. Zvýšit `vars.APP_RELEASE` ve `wrangler.jsonc` a přidat poznámky
    `docs/releases/pilot-X.Y.Z.md`. Commitnout celý schválený rozsah a přes
    Pilot odeslat do `main` (nebo použít PR, pokud to policy vyžaduje).
-4. Workflow `.github/workflows/release.yml` spustí testy kritických cest,
-   sestaví pilot, ověří assety a archivuje výstup. Oddělený publikovací job
-   přidá tag na přesný testovaný commit a GitHub Release s archivem a receipt.
+4. Workflow `.github/workflows/release.yml` spustí testy kritických cest
+   na samostatných runnerech, sestaví pilot, ověří assety a archivuje výstup.
+   Publikování čeká na všechny kontroly. Přidá tag na přesný testovaný commit
+   a GitHub Release s archivem a receipt; teprve poté posune větev `production`
+   na tento commit, vždy bez force pushe.
    Existující tag nesmí změnit cíl a publikované soubory se nepřepisují.
 5. Cloudflare převezme tento archiv, ověří vzdálený tag, commit a SHA-256
    a nasadí jej bez nového sestavení. Při chybě nebo časovém limitu skončí
@@ -33,7 +35,9 @@ existující tag/release; nezakládá se duplicitní zápis.
 
 ## Cloudflare Builds — konkrétní nastavení
 
-- Repo: pouze `mpatricny/little-math-adventure`, produkční větev `main`.
+- Repo: pouze `mpatricny/little-math-adventure`, produkční větev `production`.
+  Zdrojová větev zůstává `main`; `production` obsahuje přesně ověřený commit,
+  žádný další sestavovací nebo slučovací commit.
 - Root: `/`; Node.js 22; preview nasazení vypnuté.
 - Build command: `npm run release:download`.
 - Deploy command: `npm run release:deploy`.
@@ -46,7 +50,7 @@ Stav zapojení infrastruktury a úspěšné produkční vydání se zapisují do
 release poznámek; samotná existence tohoto dokumentu není potvrzením deploye.
 
 GitHub job má vlastní krátkodobý `GITHUB_TOKEN` pouze pro publikaci; lokální
-token Pilota se nepřenáší. Cloudflare používá svůj spravovaný build token.
+token Pilota se nepřenáší. Cloudflare používá schválený uživatelský build token.
 Release archiv a receipt se čtou veřejně z tohoto veřejného repozitáře.
 Změna repozitáře na soukromý vyžaduje upravit tuto cestu, nikoli nasadit lokálně.
 

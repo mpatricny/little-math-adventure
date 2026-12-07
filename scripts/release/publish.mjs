@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { repository, artifactName, git, releaseVersion, checkReceipt, assertTagTarget } from './common.mjs';
+import { repository, deploymentBranch, artifactName, git, releaseVersion, checkReceipt, assertTagTarget } from './common.mjs';
 
 const version = releaseVersion(), commit = git('rev-parse', 'HEAD');
 if (process.env.GITHUB_ACTIONS !== 'true' || process.env.GITHUB_REPOSITORY !== repository
@@ -44,3 +44,14 @@ if (releases.some(release => release.tag_name === version)) {
 gh('release', 'create', version, `artifacts/release-ci/${artifactName}`, 'artifacts/release-ci/release-receipt.json',
     '--repo', repository, '--verify-tag', '--title', version, '--notes-file', `docs/releases/${version}.md`);
 console.log(`Published ${version} at ${commit}; SHA-256 ${receipt.sha256}`);
+// Cloudflare starts only after the tested artifact exists. Waiting for all the
+// browser tests inside Workers Builds would exceed its 20-minute build limit.
+const branches = api(`git/matching-refs/heads/${deploymentBranch}`);
+const deployed = branches.find(ref => ref.ref === `refs/heads/${deploymentBranch}`);
+if (!deployed) {
+    gh('api', `repos/${repository}/git/refs`, '--method', 'POST', '-f', `ref=refs/heads/${deploymentBranch}`, '-f', `sha=${commit}`);
+} else if (deployed.object.sha !== commit) {
+    gh('api', `repos/${repository}/git/refs/heads/${deploymentBranch}`, '--method', 'PATCH', '-f', `sha=${commit}`, '-F', 'force=false');
+}
+assertTagTarget(api(`git/ref/heads/${deploymentBranch}`).object.sha, commit);
+console.log(`Verified deployment branch ${deploymentBranch} at ${commit}`);

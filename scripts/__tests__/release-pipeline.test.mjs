@@ -19,6 +19,7 @@ test('existing release tags must never be repointed', () => {
 test('local checkout and preview builds cannot enter the production deploy path', () => {
     assert.throws(() => requireBuildEnvironment({}));
     assert.throws(() => requireBuildEnvironment({ WORKERS_CI: '1', WORKERS_CI_BRANCH: 'preview', WORKERS_CI_COMMIT_SHA: commit }));
-    assert.throws(() => requireBuildEnvironment({ WORKERS_CI: '1', WORKERS_CI_BRANCH: 'main', WORKERS_CI_COMMIT_SHA: 'main' }));
-    assert.equal(requireBuildEnvironment({ WORKERS_CI: '1', WORKERS_CI_BRANCH: 'main', WORKERS_CI_COMMIT_SHA: commit }), commit);
+    assert.throws(() => requireBuildEnvironment({ WORKERS_CI: '1', WORKERS_CI_BRANCH: 'main', WORKERS_CI_COMMIT_SHA: commit }));
+    assert.throws(() => requireBuildEnvironment({ WORKERS_CI: '1', WORKERS_CI_BRANCH: 'production', WORKERS_CI_COMMIT_SHA: 'production' }));
+    assert.equal(requireBuildEnvironment({ WORKERS_CI: '1', WORKERS_CI_BRANCH: 'production', WORKERS_CI_COMMIT_SHA: commit }), commit);
 });

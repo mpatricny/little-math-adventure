@@ -34,3 +34,9 @@ scénářů: mistrovství, vyšší stupně a prázdné výsledky / zobrazení b
 vždy v Canvas i WebGL. Zachovávají všechny původní kontroly a časový limit;
 6 z 6 lokálně prošlo. Tréninková sada tak obsahuje 22 testů. CI ukládá také
 strojově čitelný report a vypisuje časování kroků pro diagnostiku selhání.
+
+Přípravy výbavy ověřují desktop a tablet samostatně, vždy celý průchod od
+první otázky přes chybu a správné odpovědi až k uložení run. Obsahují osm
+scénářů. Testy běží na oddělených CI runnerech; zveřejnění čeká na všechny
+kontroly. Až po zveřejnění archivu GitHub posune větev `production`, kterou
+sleduje Cloudflare. Hosting tak nevyčerpá svůj limit čekáním na běžící testy.

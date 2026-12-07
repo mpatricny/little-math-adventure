@@ -13,10 +13,10 @@ async function get(url, json = true) {
     return json ? response.json() : Buffer.from(await response.arrayBuffer());
 }
 if (process.argv[2] === 'download') {
-    // Both services start on the same push. Never deploy until GitHub's checks
-    // have produced a release and the exact tested archive is available.
+    // The production branch advances only after publication. Allow a short
+    // bounded delay for GitHub's release/CDN propagation, not the test run.
     let release;
-    const deadline = Date.now() + 16 * 60_000;
+    const deadline = Date.now() + 2 * 60_000;
     while (!release && Date.now() < deadline) {
         try { release = await get(`${apiRoot}/releases/tags/${version}`); }
         catch (error) { console.log(`Waiting for verified ${version}: ${error.message}`); await delay(30_000); }

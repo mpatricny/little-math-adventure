@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 
 export const repository = 'mpatricny/little-math-adventure';
+export const deploymentBranch = 'production';
 export const artifactName = 'cislokraj-pilot.tgz';
 export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 export const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
@@ -19,9 +20,9 @@ export function checkReceipt(receipt, version, commit, bytes) {
     }
 }
 export function requireBuildEnvironment(env = process.env) {
-    if (env.WORKERS_CI !== '1' || env.WORKERS_CI_BRANCH !== 'main'
+    if (env.WORKERS_CI !== '1' || env.WORKERS_CI_BRANCH !== deploymentBranch
         || !/^[a-f0-9]{40}$/.test(env.WORKERS_CI_COMMIT_SHA ?? '')) {
-        throw new Error('Production deployment is only allowed in the GitHub-connected Cloudflare build for main');
+        throw new Error('Production deployment is only allowed in the GitHub-connected Cloudflare build for the verified production branch');
     }
     return env.WORKERS_CI_COMMIT_SHA;
 }

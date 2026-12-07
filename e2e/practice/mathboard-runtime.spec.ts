@@ -6,8 +6,7 @@ const errors=new WeakMap<Page,string[]>();
 test.afterEach(({page})=>expect(errors.get(page)??[]).toEqual([]));
 async function start(page:Page,renderer:string){
  errors.set(page,[]);page.on('pageerror',error=>errors.get(page)!.push(error.stack??error.message));
- await mkdir(out,{recursive:true});await openSeededGame(page,false,{}, {},{equippedWeapon:'sword_wooden',equippedShield:'shield_wooden',seenGuides:['shop.intro.v1','shop.sword.v1','shop.shield.v1']});
- if(renderer==='canvas'){await page.goto('/?renderer=canvas');await waitForScene(page,'MenuScene');}
+ await mkdir(out,{recursive:true});await openSeededGame(page,false,{}, {},{equippedWeapon:'sword_wooden',equippedShield:'shield_wooden',seenGuides:['shop.intro.v1','shop.sword.v1','shop.shield.v1']},undefined,renderer==='canvas'?'/?renderer=canvas':'/');
  expect(await page.evaluate(()=>(window as any).__LITTLE_MATH_GAME__.renderer.type)).toBe(renderer==='canvas'?1:2);
  await page.evaluate(async()=>{
   const {GameStateManager}=await import('/src/systems/GameStateManager.ts');
@@ -119,16 +118,14 @@ for(const renderer of ['webgl','canvas']){
   await page.evaluate(()=>{const c=(window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene;c.onTimeout();(window as any).__board.submitChoice(0);});
   expect(await page.evaluate(()=>{const c=(window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene;return[c.correctCount,c.wrongCount,(window as any).__board.acceptingAnswer];})).toEqual([1,1,false]);
  });
- for(const kind of ['sword','shield'] as const) test(`shop ${kind} uses current board and retains runes after failure — ${renderer}`,async({page})=>{
-  await start(page,renderer);await page.setViewportSize({width:1024,height:768});
+ for(const kind of ['sword','shield'] as const)
+ for(const [device,width,height] of [['desktop',1280,720],['tablet',1024,768]] as const)
+ test(`shop ${kind} uses current board and retains runes after failure — ${renderer} — ${device}`,async({page})=>{
+  await page.setViewportSize({width,height});await start(page,renderer);
   await page.evaluate(()=>(window as any).__LITTLE_MATH_GAME__.scene.keys.MenuScene.scene.start('ShopScene'));
   await waitForScene(page,'ShopScene');
   await page.evaluate(kind=>{const s=(window as any).__LITTLE_MATH_GAME__.scene.keys.ShopScene;s.preparationOverlay.open(kind);(window as any).__board=s.preparationOverlay.mathBoard;},kind);
-  const capture=async(state:string)=>{
-   for(const [device,width,height] of [['desktop',1280,720],['tablet',1024,768]] as const){
-    await page.setViewportSize({width,height});await screenshot(page,`${renderer}-prep-${kind}-${state}-${device}`);
-   }
-  };
+  const capture=(state:string)=>test.step(`${device}: ${state}`,()=>screenshot(page,`${renderer}-prep-${kind}-${state}-${device}`));
   await page.waitForFunction(()=>(window as any).__board.acceptingAnswer);
   expect(await page.evaluate(()=>{
    const v=(window as any).__board.sequentialView;
@@ -138,9 +135,9 @@ for(const renderer of ['webgl','canvas']){
   const point=await page.evaluate(()=>(window as any).__board.sequentialView.buttons[0].root.getWorldTransformMatrix().transformPoint(0,0));
   const bounds=(await page.locator('#game-container canvas').boundingBox())!;
   const x=bounds.x+point.x/1280*bounds.width,y=bounds.y+point.y/720*bounds.height;
-  await page.mouse.move(x,y);await screenshot(page,`${renderer}-prep-${kind}-hover-tablet`);
-  await page.mouse.down();await screenshot(page,`${renderer}-prep-${kind}-pressed-tablet`);
-  await page.mouse.move(1,1);await page.mouse.up();await screenshot(page,`${renderer}-prep-${kind}-pointer-out-tablet`);
+  await page.mouse.move(x,y);await capture('hover');
+  await page.mouse.down();await capture('pressed');
+  await page.mouse.move(1,1);await page.mouse.up();await capture('pointer-out');
   expect(await page.evaluate(()=>(window as any).__board.results.length)).toBe(0);
   await choose(page,false,true);
   await page.waitForFunction(()=>(window as any).__board.sequentialView.state.pendingNext);

@@ -145,6 +145,7 @@ export async function openSeededGame(
     playerBArenaOverrides: Record<string, unknown> = arenaOverrides,
     playerOverrides: Record<string, unknown> = {},
     playerBOverrides: Record<string, unknown> = playerOverrides,
+    initialPath = '/',
 ): Promise<void> {
     await isolateDevProfile(page);
     const slots = [makeSaveSlot('Ada', 'girl_knight', arenaOverrides, playerOverrides)];
@@ -160,7 +161,7 @@ export async function openSeededGame(
         localStorage.setItem('littleMathAdventure_activeSlot', '0');
     }, { seededSlots: slots });
 
-    await page.goto('/');
+    await page.goto(initialPath);
     await page.waitForFunction((globalName) => {
         const game = (globalThis as Record<string, any>)[globalName];
         return Boolean(game?.isBooted && game.scene?.isActive('MenuScene'));
