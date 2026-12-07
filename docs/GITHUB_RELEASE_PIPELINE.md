@@ -21,6 +21,9 @@ konkrétního zápisu v Pilotu zůstává.
    a GitHub Release s archivem a receipt; teprve poté posune větev `production`
    na tento commit, vždy bez force pushe.
    Existující tag nesmí změnit cíl a publikované soubory se nepřepisují.
+   Ověření různých commitů může běžet souběžně. Publikační job je sériový,
+   nepřerušuje se uprostřed zápisu a před první změnou ověří aktuální `main`;
+   nahrazený commit už nové vydání nevytvoří.
 5. Cloudflare převezme tento archiv, ověří vzdálený tag, commit a SHA-256
    a nasadí jej bez nového sestavení. Při chybě nebo časovém limitu skončí
    před deployem; dosavadní produkce zůstane funkční.

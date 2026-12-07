@@ -46,3 +46,15 @@ klíč byl v zásobníku dvakrát, takže náhodný výběr mohl obsahovat mén�
 otázek, než zkouška požaduje. Registrace katalogu nyní drží každý klíč jen
 jednou ve všech indexech; přidaná deterministická regrese ověřuje celý katalog.
 Existující klíče a uložený postup se nemění.
+
+Canvas kontrola snímá pevný obdélník herního plátna přímo ze stránky. Linux
+runner trávil přibližně 70 sekund na jednom elementovém screenshotu. Skutečné
+stavy tlačítka, screenshoty, zrušení odpovědi a celý následný průchod zůstávají
+ověřené. Samostatný Canvas runner používá CPU vykreslování bez vnucené WebGL
+emulace SwiftShader; test ověřuje skutečný typ rendereru. Kontroly novějšího
+commitu mohou běžet souběžně se staršími; zápis
+vydání zůstává sériový a starší commit po posunu `main` nic nepublikuje.
+Lokálně prošlo osm průchodů výbavou a další čtyři s čistě softwarovým
+Canvasem; regresní test publikačního skriptu ověřil, že nahrazený commit
+nevytvoří tag, release ani produkční větev. Na GitHubu se celý balíček kontrol
+opakuje před zveřejněním.

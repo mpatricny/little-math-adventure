@@ -11,6 +11,12 @@ const receipt = JSON.parse(readFileSync('artifacts/release-ci/release-receipt.js
 checkReceipt(receipt, version, commit, readFileSync(`artifacts/release-ci/${artifactName}`));
 const gh = (...args) => execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
 const api = path => JSON.parse(gh('api', `repos/${repository}/${path}`));
+// Concurrent verification must not let an older successful run publish after
+// its replacement was pushed. Publication itself is serialized by the job.
+if (api('git/ref/heads/main').object.sha !== commit) {
+    console.log(`Skipping superseded source ${commit}; main has advanced`);
+    process.exit(0);
+}
 // Every write is once only. Ambiguous failures stop the job for inspection.
 function ensureTag(tag, sha, originalTag) {
     const refs = JSON.parse(gh('api', `repos/${repository}/git/matching-refs/tags/${tag}`));

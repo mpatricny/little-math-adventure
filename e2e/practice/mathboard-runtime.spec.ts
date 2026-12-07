@@ -32,7 +32,15 @@ async function next(page:Page){
  const box=(await page.locator('#game-container canvas').boundingBox())!;
  await page.mouse.click(box.x+point.x/1280*box.width,box.y+point.y/720*box.height);
 }
-async function screenshot(page:Page,name:string){await page.waitForTimeout(250);await page.locator('#game-container canvas').screenshot({path:`${out}/${name}.png`});}
+async function screenshot(page:Page,name:string){
+ await page.waitForTimeout(250);
+ const canvas=await page.locator('#game-container canvas').boundingBox();
+ expect(canvas).not.toBeNull();
+ // The canvas host stays fixed while Phaser animates its pixels. Capture that
+ // viewport rectangle directly: element screenshots wait for extra animation
+ // frames and took ~70 seconds per state on the Linux Canvas runner.
+ await page.screenshot({path:`${out}/${name}.png`,clip:canvas!});
+}
 
 for(const renderer of ['webgl','canvas']){
  test(`production comparison presentation keeps full expressions and stable touch controls — ${renderer}`,async({page})=>{
@@ -136,8 +144,12 @@ for(const renderer of ['webgl','canvas']){
   const bounds=(await page.locator('#game-container canvas').boundingBox())!;
   const x=bounds.x+point.x/1280*bounds.width,y=bounds.y+point.y/720*bounds.height;
   await page.mouse.move(x,y);await capture('hover');
-  await page.mouse.down();await capture('pressed');
-  await page.mouse.move(1,1);await page.mouse.up();await capture('pointer-out');
+  await page.mouse.down();
+  await expect.poll(()=>page.evaluate(()=>(window as any).__board.sequentialView.buttons[0].pressed)).toBe(true);
+  await capture('pressed');
+  await test.step(`${device}: cancel held pointer`,async()=>{await page.mouse.move(1,1);await page.mouse.up();});
+  await capture('pointer-out');
+  expect(await page.evaluate(()=>{const b=(window as any).__board.sequentialView.buttons[0];return[b.pressed,b.surface.x,b.surface.y];})).toEqual([false,0,0]);
   expect(await page.evaluate(()=>(window as any).__board.results.length)).toBe(0);
   await choose(page,false,true);
   await page.waitForFunction(()=>(window as any).__board.sequentialView.state.pendingNext);
