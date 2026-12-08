@@ -8,12 +8,16 @@ function remapRequest(request, pathname) {
   });
 }
 
-function withDocumentHeaders(response, release) {
+function withDocumentHeaders(response, env) {
   const headers = new Headers(response.headers);
   headers.set('Cache-Control', 'no-cache');
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   headers.set('X-Content-Type-Options', 'nosniff');
-  headers.set('X-Cislokraj-Release', release);
+  headers.set('X-Cislokraj-Release', env.APP_RELEASE);
+  if (env.CF_VERSION_METADATA?.id) {
+    headers.set('X-Cislokraj-Worker-Version', env.CF_VERSION_METADATA.id);
+    headers.set('X-Cislokraj-Worker-Tag', env.CF_VERSION_METADATA.tag ?? '');
+  }
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
@@ -24,14 +28,14 @@ function withDocumentHeaders(response, release) {
 async function gameDocument(request, env) {
   return withDocumentHeaders(
     await env.ASSETS.fetch(remapRequest(request, '/index.html')),
-    env.APP_RELEASE,
+    env,
   );
 }
 
 async function landingDocument(request, env) {
   const response = withDocumentHeaders(
     await env.ASSETS.fetch(remapRequest(request, '/landing.html')),
-    env.APP_RELEASE,
+    env,
   );
   if (new URL(request.url).searchParams.has('auth') || new URL(request.url).searchParams.has('token')) {
     response.headers.set('Referrer-Policy', 'no-referrer');
@@ -75,7 +79,7 @@ export async function handleRequest(request, env, fetcher = fetch) {
   }
   if (url.pathname === '/admin') return Response.redirect(new URL('/admin/', url), 308);
   if (url.pathname === '/admin.html' || /^\/admin\/(?:traffic|players(?:\/[^/]+)?|sessions(?:\/[^/]+)?|visits(?:\/[^/]+)?|accounts(?:\/[^/]+)?|data-quality)?\/?$/.test(url.pathname)) {
-    const response=withDocumentHeaders(await env.ASSETS.fetch(remapRequest(request,'/admin.html')),env.APP_RELEASE);
+    const response=withDocumentHeaders(await env.ASSETS.fetch(remapRequest(request,'/admin.html')),env);
     response.headers.set('Cache-Control','private, no-store');return response;
   }
   if (url.pathname.startsWith('/admin/')) return new Response('Not found',{status:404,headers:{'Cache-Control':'no-store'}});
@@ -89,7 +93,7 @@ export async function handleRequest(request, env, fetcher = fetch) {
     return gameDocument(request, env);
   }
   if (url.pathname === '/offline-sw.js' || url.pathname === '/offline-manifest.json' || url.pathname === '/release-source.json') {
-    const response = withDocumentHeaders(await env.ASSETS.fetch(request), env.APP_RELEASE);
+    const response = withDocumentHeaders(await env.ASSETS.fetch(request), env);
     response.headers.set('Cache-Control', 'no-store');
     return response;
   }

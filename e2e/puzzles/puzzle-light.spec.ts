@@ -273,7 +273,7 @@ for (const canvas of [false, true]) test(`automatic blessing and one-tap return 
     expect(await savedLight(page)).toEqual({ ...awarded, receipt: null, completed: false, lastFirstCorrect: undefined });
 });
 
-test('a legacy aligned board completes with a static blessing in reduced motion', async ({ page }) => {
+test('a legacy aligned board completes with a static blessing in reduced motion (tablet Canvas)', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await forceTabletCanvas(page);
     await openSeededGame(page, false, {}, {}, {

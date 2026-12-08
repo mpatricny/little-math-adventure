@@ -1,0 +1,141 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
+import { setTimeout as delay } from 'node:timers/promises';
+import { repository, releaseVersion, git, sha256 } from './common.mjs';
+
+/** Read the real public host, never the hosting dashboard or a local build. */
+export async function inspectPublicRelease(origin, expected) {
+    assert.match(expected.commit, /^[a-f0-9]{40}$/);
+    assert.match(expected.version, /^pilot-\d+\.\d+\.\d+$/);
+    const request = async (path, versioned = true) => {
+        const url = new URL(path, origin);
+        assert.equal(url.origin, new URL(origin).origin, 'Resource left the release origin');
+        url.searchParams.set('release-check', `${Date.now()}-${Math.random()}`);
+        const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(15_000) });
+        assert.equal(response.status, 200, `${path}: HTTP ${response.status}`);
+        if (versioned) assert.equal(response.headers.get('x-cislokraj-release'), expected.version, `${path}: old release header`);
+        const bytes = Buffer.from(await response.arrayBuffer());
+        return { bytes, cacheControl: response.headers.get('cache-control') ?? '',
+            workerVersion: response.headers.get('x-cislokraj-worker-version'),
+            workerTag: response.headers.get('x-cislokraj-worker-tag') };
+    };
+    // An old version needs one small poll, not four full public downloads.
+    const sourceFile = await request('/release-source.json');
+    const [manifestFile, htmlFile, workerFile] = await Promise.all([
+        request('/offline-manifest.json'), request('/hra/'), request('/offline-sw.js'),
+    ]);
+    for (const file of [sourceFile, manifestFile, htmlFile, workerFile]) {
+        assert.match(file.cacheControl, /no-cache|no-store|must-revalidate/, 'Mutable entry point may retain an old release');
+    }
+    const source = JSON.parse(sourceFile.bytes), manifest = JSON.parse(manifestFile.bytes);
+    assert.equal(source.repository, repository);
+    assert.equal(source.version, expected.version);
+    assert.equal(source.commit, expected.commit, 'Public source commit differs from the release');
+    if (expected.runtimeMetadata || source.runtimeMetadata) {
+        assert.match(sourceFile.workerVersion ?? '', /^[a-f0-9-]{36}$/, 'Missing hosting version ID');
+        for (const file of [sourceFile, manifestFile, htmlFile, workerFile]) {
+            assert.equal(file.workerVersion, sourceFile.workerVersion, 'Mixed hosting versions');
+            assert.equal(file.workerTag, expected.version, 'Hosting version tag differs from release');
+        }
+    }
+    assert.equal(source.manifestRevision, manifest.revision, 'Mixed source and asset manifest');
+    if (expected.manifestRevision) assert.equal(manifest.revision, expected.manifestRevision, 'Different tested artifact');
+    if (expected.workflow) assert.equal(source.workflow, expected.workflow, 'Different build workflow');
+    const entry = htmlFile.bytes.toString().match(/src="([^"\s]*\/assets\/index-[^"\s]+\.js)"/)?.[1];
+    assert.ok(entry, 'Game HTML has no versioned entry module');
+    const resource = manifest.resources?.find(resource => resource.url === entry);
+    assert.ok(resource?.sha256, 'Entry module missing from the release manifest');
+    const module = await request(entry, false);
+    assert.equal(module.bytes.length, resource.bytes, 'Truncated entry module');
+    assert.equal(sha256(module.bytes), resource.sha256, 'Entry module differs from the manifest');
+    return { checkedAt: new Date().toISOString(), origin, ...source, entry,
+        entrySha256: resource.sha256, resources: manifest.resources.length, workerVersion: sourceFile.workerVersion };
+}
+
+export async function waitForPublicRelease(origin, expected, timeoutMs = 480_000, pollMs = 10_000) {
+    const deadline = Date.now() + timeoutMs;
+    let previous;
+    do {
+        try { return await inspectPublicRelease(origin, expected); }
+        catch (error) {
+            const reason = error.message.split('\n')[0];
+            if (previous !== reason) console.log(`Waiting for ${expected.version}: ${reason}`);
+            previous = reason;
+            if (Date.now() >= deadline) throw error;
+            await delay(Math.min(pollMs, deadline - Date.now()));
+        }
+    } while (true);
+}
+
+export async function smokePublicGame(origin, release, output) {
+    const { chromium } = await import('playwright');
+    const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+    const context = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true });
+    const page = await context.newPage(), errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    // Anonymous test profile, no account, real saves or gameplay telemetry writes.
+    await page.route('**/v1/analytics/config', route => route.fulfill({ json: { enabled: false } }));
+    const responses = new Set();
+    page.on('response', response => {
+        const path = new URL(response.url()).pathname;
+        if (path === release.entry && response.ok()) responses.add(path);
+        if (path.startsWith('/assets/') && !response.ok()) errors.push(`${path}: HTTP ${response.status()}`);
+    });
+    const started = Date.now();
+    try {
+        await page.goto(new URL('/hra/', origin).href, { waitUntil: 'domcontentloaded' });
+        await page.locator('canvas[data-scene="MenuScene"]').waitFor({ state: 'visible', timeout: 60_000 });
+        const firstStartMs = Date.now() - started;
+        assert.ok(responses.has(release.entry), 'Browser did not load the expected entry module');
+        assert.equal(await page.locator('#boot-error:visible').count(), 0);
+        await page.evaluate(() => localStorage.setItem('release-smoke-marker', 'keep'));
+        const refreshStart = Date.now();
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await page.locator('canvas[data-scene="MenuScene"]').waitFor({ state: 'visible', timeout: 60_000 });
+        assert.equal(await page.evaluate(() => localStorage.getItem('release-smoke-marker')), 'keep');
+        assert.equal(await page.locator('#boot-error:visible').count(), 0);
+        const source = await page.evaluate(async () => (await fetch('/release-source.json', { cache: 'no-store' })).json());
+        assert.equal(source.commit, release.commit);
+        assert.equal(source.version, release.version);
+        assert.deepEqual(errors, [], 'Browser errors');
+        await page.screenshot({ path: `${output}/menu-public.png` });
+        return { firstStartMs, refreshMs: Date.now() - refreshStart, normalRefresh: true, storagePreserved: true, errors };
+    } catch (error) {
+        await page.screenshot({ path: `${output}/failed-public.png` }).catch(() => undefined);
+        throw error;
+    } finally { await context.close(); await browser.close(); }
+}
+
+async function main() {
+    const { values } = parseArgs({ options: {
+        version: { type: 'string' }, commit: { type: 'string' }, receipt: { type: 'string' },
+        origin: { type: 'string', default: 'https://cislokraj.cz' },
+        'timeout-ms': { type: 'string', default: '480000' }, output: { type: 'string', default: 'artifacts/release-public' },
+    } });
+    const expected = values.receipt ? JSON.parse(readFileSync(values.receipt, 'utf8'))
+        : { version: values.version ?? releaseVersion(), commit: values.commit ?? git('rev-parse', 'HEAD') };
+    const timeoutMs = Number(values['timeout-ms']);
+    assert.ok(Number.isFinite(timeoutMs) && timeoutMs >= 0 && timeoutMs <= 900_000, 'Invalid verification timeout');
+    mkdirSync(values.output, { recursive: true });
+    const report = { expected, startedAt: new Date().toISOString(), status: 'failed' };
+    try {
+        report.public = await waitForPublicRelease(values.origin, expected, timeoutMs);
+        report.browser = await smokePublicGame(values.origin, report.public, values.output);
+        // A deployment changing during the browser check cannot be reported as verified.
+        await inspectPublicRelease(values.origin, expected);
+        report.status = 'passed';
+        console.log(`LIVE ${expected.version} ${expected.commit}: public source, asset hash, menu and normal refresh verified`);
+    } catch (error) { report.error = error.message; process.exitCode = 1; console.error(error.message); }
+    finally {
+        report.finishedAt = new Date().toISOString();
+        writeFileSync(`${values.output}/verification.json`, JSON.stringify(report, null, 2) + '\n');
+        if (process.env.GITHUB_STEP_SUMMARY) {
+            const text = `## Public release verification\n\n${report.status === 'passed' ? '✅' : '❌'} ${expected.version} — \`${expected.commit}\`\n\n[Open the game](${values.origin}/hra/)\n`;
+            writeFileSync(process.env.GITHUB_STEP_SUMMARY, text, { flag: 'a' });
+        }
+    }
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) await main();

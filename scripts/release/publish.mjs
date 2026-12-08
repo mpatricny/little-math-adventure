@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, appendFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { repository, deploymentBranch, artifactName, git, releaseVersion, checkReceipt, assertTagTarget } from './common.mjs';
 
@@ -14,6 +14,7 @@ const api = path => JSON.parse(gh('api', `repos/${repository}/${path}`));
 // Concurrent verification must not let an older successful run publish after
 // its replacement was pushed. Publication itself is serialized by the job.
 if (api('git/ref/heads/main').object.sha !== commit) {
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'published=false\n');
     console.log(`Skipping superseded source ${commit}; main has advanced`);
     process.exit(0);
 }
@@ -61,3 +62,4 @@ if (!deployed) {
 }
 assertTagTarget(api(`git/ref/heads/${deploymentBranch}`).object.sha, commit);
 console.log(`Verified deployment branch ${deploymentBranch} at ${commit}`);
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'published=true\n');

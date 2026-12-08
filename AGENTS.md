@@ -15,17 +15,25 @@ is not an acceptable fallback.**
 - Keep the GitHub commit/tag, application version, build artifact and hosting
   deployment ID traceable to one another. Do not move an existing release
   tag or rewrite release history to cover a deployment mismatch.
-- Use GitHub Access Pilot for GitHub operations and respect its branch policy;
-  use a permitted branch and PR when direct pushes to `main` are blocked.
-- The current Pilot Git transport does not publish tags. Fetching tags or
-  pushing a working branch does not satisfy the remote release-tag gate.
-  Before the next release, establish a supported, authorized GitHub operation
-  or release workflow that creates the immutable tag and verify its target
-  commit. If that path is unavailable, stop the release; do not use alternate
-  credentials or a direct local deployment to bypass the limitation.
-- The already deployed `pilot-0.1.19` must remain unchanged for now. Reconcile
-  its source history and use the required release path at the next authorized
-  push/release; do not redeploy or roll it back just to correct this process.
+- Use GitHub Access Pilot for GitHub operations. The author's clarification
+  of 8 December 2026 permits direct pushes to `main` in `mpatricny/*`.
+  A normal push completing an authorized task needs no additional chat
+  confirmation and no mandatory PR. Respect the current repository policy;
+  do not infer a `main` prohibition from historical Pilot limitations.
+  Destructive actions such as repository deletion or ownership transfer still
+  require their own explicit authorization. Release tests and traceability
+  requirements above remain mandatory.
+- Pilot sends the source commit to `main`; `.github/workflows/release.yml`
+  creates the immutable remote tag and verified release archive, then advances
+  `production` for the connected hosting build. Pilot need not publish tags.
+  Verify the remote tag target and public site before reporting success.
+  If this path fails, do not use alternate credentials or a local deployment.
+- The historical `pilot-0.1.19` source was reconciled during 0.1.20 without
+  moving its tag or redeploying it. It is not a permanent production freeze;
+  later user-authorized releases use the GitHub path above.
+- Routine release instructions: `skills/cislokraj-release/SKILL.md`.
+  Use the existing pipeline and public verification, not hosting dashboards
+  or a new connection/token flow for every release.
 
 ## BLOCKING UI RULE: CHILDREN CANNOT RELY ON READING
 

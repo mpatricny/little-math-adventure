@@ -226,6 +226,9 @@ export class SceneDebugger {
                 this.showSaveConfirmation('Reloading UI templates...');
                 uiTemplateLoader.reload().then(() => {
                     this.scene.scene.restart();
+                }).catch(error => {
+                    console.warn('[SceneDebugger] UI reload failed; keeping existing templates', error);
+                    this.showSaveConfirmation('UI reload failed');
                 });
             }
         });

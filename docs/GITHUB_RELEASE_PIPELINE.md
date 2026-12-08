@@ -1,10 +1,19 @@
 # Vydání z GitHubu
 
+Běžný postup je uložený ve [skillu cislokraj-release](../skills/cislokraj-release/SKILL.md).
+Na začátku stačí `npm run release:status`. Pro aktuální vydání je hotovo až
+po úspěšném závěrečném kroku **Verify the deployed release on the public
+website**. Administrace Cloudflare ani Railway se při běžném vydání hry
+neotevírá; nejsou potřeba nové tokeny ani deploy hooky.
+
 Produkční zdroj je `mpatricny/little-math-adventure`, aplikace `cislokraj-web`.
 Lokální `cloudflare:deploy` je zablokovaný; nasazuje pouze GitHubem připojený
 Cloudflare Build. Přístupy ke GitHubu z vývoje zprostředkuje GitHub Access Pilot.
-Verze 0.9.1 podle aktuální policy dovoluje přímý push do `main`; schválení
-konkrétního zápisu v Pilotu zůstává.
+Autor 8. 12. 2026 potvrdil přímý push do `main` v repozitářích `mpatricny/*`.
+Běžné odeslání již zadané práce nevyžaduje další otázku v chatu ani povinné
+PR. Pilot uplatní aktuální politiku přístupu; historický zákaz `main` se
+nesmí znovu používat. Testy, neměnné tagy a ověření skutečného nasazení platí
+beze změny.
 
 ## Každé vydání
 
@@ -27,9 +36,34 @@ konkrétního zápisu v Pilotu zůstává.
 5. Cloudflare převezme tento archiv, ověří vzdálený tag, commit a SHA-256
    a nasadí jej bez nového sestavení. Při chybě nebo časovém limitu skončí
    před deployem; dosavadní produkce zůstane funkční.
-6. Ověřit GitHub run/tag, Cloudflare commit a deployment ID, veřejnou
-   hlavičku `X-Cislokraj-Release`, `/release-source.json`, manifest a běžný
-   refresh se zachovaným testovacím savem. Teprve potom hlásit nasazení.
+6. Publikační job počká na veřejný web a sám ověří `X-Cislokraj-Release`,
+   `/release-source.json`, přesný commit/manifest proti receiptu, SHA-256
+   skutečného vstupního JS a hlavičky `X-Cislokraj-Worker-Version` a
+   `X-Cislokraj-Worker-Tag`. V izolovaném headless Chromu otevře menu a provede
+   běžný refresh se zachovaným testovacím údajem v localStorage. Kontrolní
+   profil nemá účet ani skutečné savy, herní telemetrie je vypnutá.
+   JSON a snímek uloží do artifactu `public-release-verification`. Chyba
+   zbarví celý run červeně, i když byl archiv již publikován.
+7. Agent ověří vzdálený tag → commit přes Pilot a konečný výsledek runu.
+   Teprve potom hlásí nasazení. Nezávislou read-only kontrolu bez administrace
+   lze spustit příkazem `npm run release:verify -- --version pilot-X.Y.Z
+   --commit FULL_SHA`. Na propagaci čeká nejvýše osm minut; časový limit není
+   důvodem k novému pushi, novému hooku nebo přepsání vydání.
+
+Worker version ID pochází z nativního [version metadata bindingu](https://developers.cloudflare.com/workers/runtime-apis/bindings/version-metadata/).
+Je to identita skutečně odpovídající verze hostingu, nikoli deployment ID.
+Samotné API deployment ID lze při incidentu doplnit read-only CLI; běžné
+veřejné ověření kvůli tomu nepotřebuje přístup k účtu Cloudflare.
+
+## Rychlost a rozsah kontrol
+
+Původní běh 0.1.21 trval od startu CI do veřejného potvrzení přibližně
+19 minut. Dvě tréninkové sady zabraly 9,4 a 12,2 minuty; Canvas používal
+zbytečně vynucený SwiftShader. Nová konfigurace odděluje Canvas bez GPU
+emulace a rozděluje zbývající scénáře po jednotlivých testech do tří sad.
+Zachovává všech 22 kritických tréninkových a osm přípravných scénářů.
+Sestavení, testy a příprava běží souběžně. Výsledek optimalizace se zaznamená
+podle skutečného prvního runu; cílem jsou jednotky minut, ne příslib bez měření.
 
 Workflow se na `main` spustí změnou `wrangler.jsonc`, vlastního workflow
 nebo release skriptů. Běžný vývoj bez zvýšení verze se nevydává. PR spouští

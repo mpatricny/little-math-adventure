@@ -1,7 +1,8 @@
 # Stabilizace po vydání 0.1.20 — 7. 12. 2026
 
-První oprava je lokálně implementovaná a ověřená, **není součástí nasazené
-verze 0.1.20**. Výchozí zjištění zůstávají v
+První oprava byla 8. 12. 2026 vydána jako **pilot-0.1.21** přes GitHub
+a ověřena na veřejném webu. Doklad je v
+[poznámkách vydání](releases/pilot-0.1.21.md). Výchozí zjištění zůstávají v
 [auditu z 6. 12.](TABLET_STABILITY_AUDIT_2026_12_06.md).
 
 ## Odstraněné nekonečné čekání na rodinné API
@@ -47,8 +48,8 @@ před testy.
   Úvodní neplatná testovací varianta přejmenovala pouze vstupní modul a
   rozbila zpětné importy z dalších chunků; její timeout se nepovažuje za
   produktovou chybu. Úspěšný pokus používá nezměněné kompletní výstupy buildu.
-- Nové kontroly jsou připojené k existujícím příkazům release CI. Pro
-  lokální změny zatím GitHub CI neběželo.
+- Nové kontroly jsou připojené k existujícím příkazům release CI. GitHub run
+  `48026768166` prošel pro vydaný commit `b0b6b8349c2fcce848099fc24e461e1932020393`.
 
 Podklady poruchových testů jsou v
 `artifacts/stability-fixes-2026-12-07/startup-extra-faults.json`.

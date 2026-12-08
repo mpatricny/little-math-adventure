@@ -460,8 +460,12 @@ export class TownScene extends Phaser.Scene {
 
         // Reload UI button
         const reloadBtn = createBtn(115, 'Reload UI (U)', async () => {
-            await uiTemplateLoader.reload();
-            this.scene.restart();
+            try {
+                await uiTemplateLoader.reload();
+                if (this.scene.isActive()) this.scene.restart();
+            } catch (error) {
+                console.warn('[TownScene] UI reload failed; keeping existing templates', error);
+            }
         });
         this.debugPanel.add(reloadBtn);
     }

@@ -9,7 +9,7 @@ if (process.env.GITHUB_ACTIONS !== 'true' || process.env.GITHUB_REPOSITORY !== r
 const output = 'artifacts/release-ci';
 mkdirSync(output, { recursive: true });
 const manifest = JSON.parse(readFileSync('dist/pilot/offline-manifest.json', 'utf8'));
-const source = { version, commit, repository, manifestRevision: manifest.revision,
+const source = { version, commit, repository, runtimeMetadata: true, manifestRevision: manifest.revision,
     workflow: `https://github.com/${repository}/actions/runs/${process.env.GITHUB_RUN_ID}` };
 writeFileSync('dist/pilot/release-source.json', JSON.stringify(source, null, 2) + '\n');
 execFileSync('tar', ['-czf', `${output}/${artifactName}`, '-C', 'dist', 'pilot']);

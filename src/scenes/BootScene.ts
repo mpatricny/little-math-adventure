@@ -3,6 +3,7 @@ import { LocalizationService } from '../systems/LocalizationService';
 import { registerLoadedAnimations } from '../systems/SceneAssetPlugin';
 import { uiTemplateLoader } from '../systems/UiTemplateLoader';
 import { isTvMode } from '../remote/remoteMode';
+import { SceneLoadingScreen } from '../loading/SceneLoadingScreen';
 
 export class BootScene extends Phaser.Scene {
     constructor() {
@@ -76,10 +77,35 @@ export class AssetLoaderScene extends Phaser.Scene {
             this.registry.set('nineSlices', nineSlices);
         }
 
-        // Load UI templates, then go to menu or TV pairing mode
-        Promise.all([uiTemplateLoader.load(), document.fonts.load('bold 24px Gelasio').catch(() => undefined)]).then(() => {
-            this.scene.start(isTvMode() ? 'TvPairingScene' : 'MenuScene');
-        });
+        // Do not enter gameplay with missing UI templates. Reuse the existing
+        // image-independent recovery control after automatic retry fails.
+        const loading = new SceneLoadingScreen(this);
+        let active = true, starting = false;
+        this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { active = false; });
+        // Keep the normal typeface when available, but a stalled optional font
+        // must not prevent the existing fallback from reaching the menu.
+        let fontTimer: ReturnType<typeof setTimeout>;
+        const fontReady = Promise.race([
+            document.fonts.load('bold 24px Gelasio').catch(() => undefined),
+            new Promise<void>(resolve => { fontTimer = setTimeout(resolve, 3000); }),
+        ]).finally(() => clearTimeout(fontTimer));
+        const start = () => {
+            if (!active || starting) return;
+            starting = true;
+            loading.progress(0);
+            void Promise.all([uiTemplateLoader.load(), fontReady]).then(() => {
+                if (!active) return;
+                active = false;
+                loading.destroy();
+                this.scene.start(isTvMode() ? 'TvPairingScene' : 'MenuScene');
+            }).catch(error => {
+                if (!active) return;
+                starting = false;
+                console.warn('[AssetLoaderScene] UI templates unavailable:', error);
+                loading.failed(start);
+            });
+        };
+        start();
     }
 
 }

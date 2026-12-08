@@ -30,6 +30,15 @@ function fakeAssets() {
 }
 
 describe('Cloudflare pilot routing', () => {
+  it('exposes the actual hosting version on public release metadata and the game', async () => {
+    const env = { ASSETS: fakeAssets(), APP_RELEASE: 'pilot-0.1.22',
+      CF_VERSION_METADATA: { id: '11111111-2222-4333-8444-555555555555', tag: 'pilot-0.1.22' } };
+    for (const path of ['/hra/', '/release-source.json', '/offline-manifest.json', '/offline-sw.js']) {
+      const response = await handleRequest(new Request('https://cislokraj.cz' + path), env);
+      assert.equal(response.headers.get('x-cislokraj-worker-version'), env.CF_VERSION_METADATA.id);
+      assert.equal(response.headers.get('x-cislokraj-worker-tag'), env.APP_RELEASE);
+    }
+  });
   it('never caches or forwards an email return token as a referrer',async()=>{
     const env={ASSETS:fakeAssets(),APP_RELEASE:'test',API_ORIGIN:'https://api.cislokraj.cz'};
     const response=await handleRequest(new Request('https://cislokraj.cz/?auth=reset&token=test-only-token'),env);

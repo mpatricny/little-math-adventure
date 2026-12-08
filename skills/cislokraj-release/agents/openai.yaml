@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nasadit Číslokraj"
+  short_description: "GitHub release a ověření skutečně běžící hry"
+  default_prompt: "Použij $cislokraj-release a nasaď dokončené změny Číslokraje včetně ověření veřejného webu."
