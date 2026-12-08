@@ -77,6 +77,12 @@ Publikační job potřebuje jen skripty, kořenové soubory a release poznámky;
 historii commitů nadále načítá kvůli ověření návaznosti tagů. Měření dalšího
 runu rozhoduje o výsledku optimalizace, ne teoretický odhad.
 
+Ověřený výsledek 0.1.23: celý [run 48036570679](https://github.com/mpatricny/little-math-adventure/actions/runs/48036570679)
+úspěšně dokončen za **7 min 29 s**, včetně veřejného startu a refreshe.
+Checkouty herních testů typicky 10–18 s. Přesné identity, časy a evidence
+jsou v [záznamu 0.1.23](releases/pilot-0.1.23.md). Jde o naměřený běh,
+nikoli záruku stejného času při frontě runnerů nebo výpadku služby.
+
 Workflow se na `main` spustí změnou `wrangler.jsonc`, vlastního workflow
 nebo release skriptů. Běžný vývoj bez zvýšení verze se nevydává. PR spouští
 kontroly bez publikování. Po nejasném výsledku publikace se nejprve čte

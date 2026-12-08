@@ -41,3 +41,15 @@ rodinné synchronizace, doplnit obnovu katalogů a dynamického kódu, prověři
 opakování podvodního preloadu a omezit rezidentní textury. Dlouhodobý test
 na fyzickém Android tabletu ještě neproběhl. Úspěšný release není důkazem,
 že všechny dříve hlášené pády jsou odstraněné.
+
+## Stav po vydání 0.1.23
+
+Opravy načítání jsou na produkci; celý automatický GitHub release včetně
+veřejného ověření prošel. [Doklad vydání](releases/pilot-0.1.23.md).
+Nově doložený je také krátký interval propagace hostingu: v 10:15:26 UTC
+už nové metadata odpovídalo, ale vstupní JS `/assets/index-B3ValdLz.js`
+vrátil 404. Kontrola proto čekala, poté prošly menu a normální refresh.
+To je konkrétní vstup pro další zodolnění klienta při výpadku vstupního
+kódu, nikoli důkaz vyřešení všech pádů. Timeout původního veřejného
+browser testu 0.1.22 zůstává bez přesné zpětně prokázané příčiny; nový
+ověřovač při takovém selhání ukládá stav obrazovky, chyby a pending síť.
