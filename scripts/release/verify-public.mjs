@@ -70,12 +70,20 @@ export async function waitForPublicRelease(origin, expected, timeoutMs = 480_000
     } while (true);
 }
 
-export async function smokePublicGame(origin, release, output) {
+export async function smokePublicGame(origin, release, output, attempt = 1) {
     const { chromium } = await import('playwright');
     const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
     const context = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true });
     const page = await context.newPage(), errors = [];
+    const pending = new Map(), failed = [];
+    let phase = 'first navigation';
     page.on('pageerror', error => errors.push(error.message));
+    page.on('request', request => pending.set(request, new URL(request.url()).pathname));
+    page.on('requestfinished', request => pending.delete(request));
+    page.on('requestfailed', request => {
+        pending.delete(request);
+        if (failed.length < 20) failed.push({ path: new URL(request.url()).pathname, error: request.failure()?.errorText });
+    });
     // Anonymous test profile, no account, real saves or gameplay telemetry writes.
     await page.route('**/v1/analytics/config', route => route.fulfill({ json: { enabled: false } }));
     const responses = new Set();
@@ -87,12 +95,14 @@ export async function smokePublicGame(origin, release, output) {
     const started = Date.now();
     try {
         await page.goto(new URL('/hra/', origin).href, { waitUntil: 'domcontentloaded' });
+        phase = 'first menu';
         await page.locator('canvas[data-scene="MenuScene"]').waitFor({ state: 'visible', timeout: 60_000 });
         const firstStartMs = Date.now() - started;
         assert.ok(responses.has(release.entry), 'Browser did not load the expected entry module');
         assert.equal(await page.locator('#boot-error:visible').count(), 0);
         await page.evaluate(() => localStorage.setItem('release-smoke-marker', 'keep'));
         const refreshStart = Date.now();
+        phase = 'normal refresh';
         await page.reload({ waitUntil: 'domcontentloaded' });
         await page.locator('canvas[data-scene="MenuScene"]').waitFor({ state: 'visible', timeout: 60_000 });
         assert.equal(await page.evaluate(() => localStorage.getItem('release-smoke-marker')), 'keep');
@@ -104,9 +114,36 @@ export async function smokePublicGame(origin, release, output) {
         await page.screenshot({ path: `${output}/menu-public.png` });
         return { firstStartMs, refreshMs: Date.now() - refreshStart, normalRefresh: true, storagePreserved: true, errors };
     } catch (error) {
-        await page.screenshot({ path: `${output}/failed-public.png` }).catch(() => undefined);
+        error.diagnostics = { phase, errors: [...errors], failed, pending: [...pending.values()].slice(0,20),
+            page: await Promise.race([
+                page.evaluate(() => ({ title: document.title, text: document.body.innerText.slice(0,2000),
+                    scenes: [...document.querySelectorAll('canvas')].map(canvas => canvas.dataset.scene) })),
+                delay(3000).then(() => ({ unavailable: true })),
+            ]).catch(() => ({ unavailable: true })) };
+        console.error(`Public browser attempt ${attempt}: ${JSON.stringify(error.diagnostics)}`);
+        await page.screenshot({ path: `${output}/failed-public-${attempt}.png`, timeout: 5000 }).catch(() => undefined);
         throw error;
     } finally { await context.close(); await browser.close(); }
+}
+
+/** One fresh readiness probe after a timeout; never retry a JS/source assertion. */
+export async function checkBrowserReadiness(probe, retryDelayMs = 5000) {
+    const attempts = [];
+    for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+            const browser = await probe(attempt);
+            attempts.push({ attempt, status: 'passed' });
+            return { browser, attempts };
+        } catch (error) {
+            attempts.push({ attempt, status: 'failed', error: error.message, diagnostics: error.diagnostics });
+            if (error.name !== 'TimeoutError' || error.diagnostics?.errors?.length || attempt === 2) {
+                error.browserAttempts = attempts;
+                throw error;
+            }
+            console.log('Public startup timed out; keeping diagnostics and checking once in a fresh browser');
+            await delay(retryDelayMs);
+        }
+    }
 }
 
 async function main() {
@@ -123,12 +160,20 @@ async function main() {
     const report = { expected, startedAt: new Date().toISOString(), status: 'failed' };
     try {
         report.public = await waitForPublicRelease(values.origin, expected, timeoutMs);
-        report.browser = await smokePublicGame(values.origin, report.public, values.output);
+        const checked = await checkBrowserReadiness(async attempt => {
+            if (attempt > 1) await inspectPublicRelease(values.origin, expected);
+            return smokePublicGame(values.origin, report.public, values.output, attempt);
+        });
+        report.browser = checked.browser;
+        report.browserAttempts = checked.attempts;
         // A deployment changing during the browser check cannot be reported as verified.
         await inspectPublicRelease(values.origin, expected);
         report.status = 'passed';
         console.log(`LIVE ${expected.version} ${expected.commit}: public source, asset hash, menu and normal refresh verified`);
-    } catch (error) { report.error = error.message; process.exitCode = 1; console.error(error.message); }
+    } catch (error) {
+        report.error = error.message; report.browserAttempts = error.browserAttempts;
+        process.exitCode = 1; console.error(error.message);
+    }
     finally {
         report.finishedAt = new Date().toISOString();
         writeFileSync(`${values.output}/verification.json`, JSON.stringify(report, null, 2) + '\n');

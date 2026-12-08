@@ -44,6 +44,9 @@ beze změny.
    profil nemá účet ani skutečné savy, herní telemetrie je vypnutá.
    JSON a snímek uloží do artifactu `public-release-verification`. Chyba
    zbarví celý run červeně, i když byl archiv již publikován.
+   Jednorázový timeout startu lze ověřit ještě jednou v novém izolovaném
+   prohlížeči; první neúspěch, stav obrazovky a síť se zachovají v důkazech.
+   Neshoda zdroje, JS chyba ani druhý timeout se neopakují a run selže.
 7. Agent ověří vzdálený tag → commit přes Pilot a konečný výsledek runu.
    Teprve potom hlásí nasazení. Nezávislou read-only kontrolu bez administrace
    lze spustit příkazem `npm run release:verify -- --version pilot-X.Y.Z
@@ -59,11 +62,20 @@ veřejné ověření kvůli tomu nepotřebuje přístup k účtu Cloudflare.
 
 Původní běh 0.1.21 trval od startu CI do veřejného potvrzení přibližně
 19 minut. Dvě tréninkové sady zabraly 9,4 a 12,2 minuty; Canvas používal
-zbytečně vynucený SwiftShader. Nová konfigurace odděluje Canvas bez GPU
-emulace a rozděluje zbývající scénáře po jednotlivých testech do tří sad.
-Zachovává všech 22 kritických tréninkových a osm přípravných scénářů.
-Sestavení, testy a příprava běží souběžně. Výsledek optimalizace se zaznamená
-podle skutečného prvního runu; cílem jsou jednotky minut, ne příslib bez měření.
+zbytečně vynucený SwiftShader. Verze 0.1.22 zkrátila Canvas na 37,7 s;
+nejpomalejší WebGL sada stále trvala 5,3 min. Nezávislé veřejné potvrzení
+nastalo za 10 min 35 s, ale CI probe vypršel (podrobnosti v release záznamu).
+
+Verze 0.1.23 proto vyčleňuje nejdelší WebGL scénář perly, zbytek rozděluje
+do pěti sad a WebGL přípravu do dvou. Canvas používá samostatné sady bez
+GPU emulace. Porovnání skutečných seznamů testů doložilo všech 22 tréninkových
+a osm přípravných scénářů právě jednou (`artifacts/release-browser-matrix.json`).
+Ověřovací checkout přes [sparse checkout](https://github.com/actions/checkout#fetch-only-a-single-file)
+vynechává 1 561 binárních podkladů v `docs/`, přes 1 GB dat; zachovává všechny
+herní soubory a Markdown. Ověřeno v izolovaném lokálním checkoutu (353,2 MiB).
+Publikační job potřebuje jen skripty, kořenové soubory a release poznámky;
+historii commitů nadále načítá kvůli ověření návaznosti tagů. Měření dalšího
+runu rozhoduje o výsledku optimalizace, ne teoretický odhad.
 
 Workflow se na `main` spustí změnou `wrangler.jsonc`, vlastního workflow
 nebo release skriptů. Běžný vývoj bez zvýšení verze se nevydává. PR spouští

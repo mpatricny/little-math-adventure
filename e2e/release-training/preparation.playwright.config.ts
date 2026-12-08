@@ -3,6 +3,7 @@ import isolated from '../practice/choice.playwright.config';
 
 export default defineConfig({
     ...isolated,
+    fullyParallel: true,
     testDir: '../practice',
     testMatch: 'mathboard-runtime.spec.ts',
     grep: /shop (sword|shield) uses current board/,

@@ -2,7 +2,7 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { sha256, repository } from '../release/common.mjs';
-import { inspectPublicRelease, waitForPublicRelease } from '../release/verify-public.mjs';
+import { inspectPublicRelease, waitForPublicRelease, checkBrowserReadiness } from '../release/verify-public.mjs';
 
 const expected = { version: 'pilot-0.1.22', commit: 'a'.repeat(40), repository,
     manifestRevision: 'verified-fixture', workflow: 'https://github.com/example/run/1', runtimeMetadata: true };
@@ -55,4 +55,36 @@ test('waits for propagation but stops at a bounded deadline', async () => {
     const timer = setTimeout(() => { fault = null; }, 25);
     try { assert.equal((await waitForPublicRelease(origin, expected, 1000, 20)).commit, expected.commit); }
     finally { clearTimeout(timer); }
+});
+
+test('a transient startup timeout keeps its evidence and requires a fresh successful probe', async () => {
+    let calls = 0;
+    const failure = Object.assign(new Error('menu timeout'), { name: 'TimeoutError', diagnostics: { phase: 'first menu', errors: [] } });
+    const result = await checkBrowserReadiness(async () => {
+        if (++calls === 1) throw failure;
+        return { normalRefresh: true, storagePreserved: true };
+    }, 0);
+    assert.equal(calls, 2);
+    assert.deepEqual(result.attempts.map(x => x.status), ['failed', 'passed']);
+    assert.equal(result.attempts[0].diagnostics.phase, 'first menu');
+    assert.equal(result.browser.normalRefresh, true);
+});
+
+test('persistent startup failure stops after two attempts', async () => {
+    let calls = 0;
+    await assert.rejects(checkBrowserReadiness(async () => {
+        calls++;
+        throw Object.assign(new Error('menu timeout'), { name: 'TimeoutError' });
+    }, 0), error => error.browserAttempts.length === 2);
+    assert.equal(calls, 2);
+});
+
+test('source assertions and JavaScript failures are not retried', async () => {
+    for (const failure of [new Error('wrong source'), Object.assign(new Error('menu timeout'), {
+        name: 'TimeoutError', diagnostics: { errors: ['uncaught game error'] },
+    })]) {
+        let calls = 0;
+        await assert.rejects(checkBrowserReadiness(async () => { calls++; throw failure; }, 0));
+        assert.equal(calls, 1);
+    }
 });
