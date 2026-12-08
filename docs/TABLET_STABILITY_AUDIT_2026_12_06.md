@@ -1,5 +1,9 @@
 # Audit načítání a stability na tabletu — 6. 12. 2026
 
+Navazující implementace po vydání 0.1.20 je evidovaná v
+[záznamu stabilizace z 7. 12.](TABLET_STABILITY_PROGRESS_2026_12_07.md).
+Níže zůstávají původní výsledky auditu, nikoli stav po těchto opravách.
+
 **Výsledek: současnou verzi nelze označit za ověřeně robustní pro tablet.**
 Podařilo se reprodukovat zablokovaný start, neobnovené načítání po přechodné
 chybě a spuštění menu s chybějící grafikou. Při průchodu regiony navíc zůstává

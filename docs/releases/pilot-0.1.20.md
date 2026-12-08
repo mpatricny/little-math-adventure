@@ -1,6 +1,8 @@
 # pilot-0.1.20 — vstup do katakomb a příprava výbavy
 
-Stav: připraveno k vydání přes GitHub; nasazení se potvrzuje samostatně.
+Stav: nasazeno přes GitHub a ověřeno na produkci 7. 12. 2026 ve 22:50 SEČ.
+Přesné identifikátory a omezení ověření jsou v
+[záznamu nasazení](pilot-0.1.20-deployment.md).
 
 - Otevřené dveře katakomb již nevracejí hráče do cechu kvůli neúplné sadě
   otázek. Generátor doplní celou sadu z povolených forem daného modulu.

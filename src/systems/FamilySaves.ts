@@ -1,5 +1,6 @@
 import type { SaveSlotData } from '../types';
 import { SaveSystem } from './SaveSystem';
+import { fetchJson, type JsonResponse } from '../utils/fetchJson';
 
 const endpoint = '/v1/family-saves';
 const authEvent = 'cislokraj-auth-changed';
@@ -9,12 +10,8 @@ type Catalog = {familyId: string; profiles: Profile[]};
 type Marker = {revision: number; digest: string};
 const uuid = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
 
-async function call(path = '', init: RequestInit = {}): Promise<Response> {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 10000);
-    try {
-        return await fetch(endpoint + path, {credentials:'same-origin', cache:'no-store', ...init, signal:controller.signal});
-    } finally { clearTimeout(timer); }
+function call<T>(path = '', init: RequestInit = {}): Promise<JsonResponse<T>> {
+    return fetchJson<T>(endpoint + path, {credentials:'same-origin', cache:'no-store', ...init});
 }
 
 function catalog(value: Catalog): Catalog {
@@ -70,10 +67,10 @@ export async function startFamilySaves(atMenu: () => boolean): Promise<() => voi
         if (local && (atBoot || pending.has(profile.id))) {
             const raw = JSON.stringify(local), hash = await digest(raw);
             if (base && hash !== base.digest) {
-                const response = await call('/'+profile.id,{method:'PUT',headers:{'Content-Type':'application/json'},
+                const response = await call<{revision: number}>('/'+profile.id,{method:'PUT',headers:{'Content-Type':'application/json'},
                     body:JSON.stringify({baseRevision:base.revision,save:local})});
                 if (response.ok) {
-                    const {revision} = await response.json();
+                    const {revision} = response.data;
                     if (!Number.isSafeInteger(revision) || revision < base.revision) throw new Error('Invalid revision');
                     mark(profile.id,revision,hash);
                     if (JSON.stringify(SaveSystem.readSnapshot(localSlot)) === raw) pending.delete(profile.id);
@@ -90,9 +87,9 @@ export async function startFamilySaves(atMenu: () => boolean): Promise<() => voi
         const slot = localSlot >= 0 ? localSlot : entries[profile.slot] === null ? profile.slot : entries.indexOf(null);
         if (slot < 0) return false;
         if (!atBoot) return atMenu();
-        const response = await call('/'+profile.id);
+        const response = await call<{save: SaveSlotData; revision: number}>('/'+profile.id);
         if (!response.ok) throw new Error('Family download deferred');
-        const record = await response.json();
+        const record = response.data;
         if (!SaveSystem.isValidSaveData(record.save) || record.save.player.gameplayProfileId !== profile.id ||
             !Number.isSafeInteger(record.revision) || record.revision < profile.revision) throw new Error('Invalid family save');
         const restored = SaveSystem.restoreFamilySnapshot(slot, record.save, profile.slot);
@@ -105,14 +102,14 @@ export async function startFamilySaves(atMenu: () => boolean): Promise<() => voi
         if (busy || stopped) return;
         busy = true;
         try {
-            const response = await call();
+            const response = await call<Catalog>();
             if ([401,403].includes(response.status)) {
                 retryMembership = false;
                 if (family) location.reload();
                 return;
             }
             if (!response.ok) throw new Error('Family index unavailable');
-            const index = catalog(await response.json());
+            const index = catalog(response.data);
             if (stopped) return;
             if (!family) {
                 if (!boot) { location.reload(); return; }

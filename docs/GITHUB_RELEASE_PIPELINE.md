@@ -42,12 +42,32 @@ existující tag/release; nezakládá se duplicitní zápis.
   Zdrojová větev zůstává `main`; `production` obsahuje přesně ověřený commit,
   žádný další sestavovací nebo slučovací commit.
 - Root: `/`; Node.js 22; preview nasazení vypnuté.
-- Build command: `npm run release:download`.
-- Deploy command: `npm run release:deploy`.
+- Build command:
+  ```sh
+  release_commit=$(git rev-parse --verify --end-of-options "${WORKERS_CI_COMMIT_SHA}^{commit}") && WORKERS_CI_COMMIT_SHA="$release_commit" npm run release:download
+  ```
+- Deploy command:
+  ```sh
+  release_commit=$(git rev-parse --verify --end-of-options "${WORKERS_CI_COMMIT_SHA}^{commit}") && WORKERS_CI_COMMIT_SHA="$release_commit" npm run release:deploy
+  ```
 - Build watch path: `wrangler.jsonc` (vědomé zvýšení verze).
 - Instalace závislostí z `package-lock.json`; výstup `dist/pilot`.
 - První propojení dokončit až po publikaci release, aby se nespustilo
   sestavení staré větve bez vydávacího skriptu.
+
+Ruční Cloudflare build spuštěný deploy hookem předal 7. 12. 2026
+`WORKERS_CI_COMMIT_SHA=production`, nikoli SHA (diagnostický build
+`265eeec0-2215-494a-a011-88d0a19ec516`). Prefix výše rozliší skutečný Git
+odkaz v checkoutu staženém hostingem. Neexistující odkaz příkaz zastaví.
+Release skript stále vyžaduje `WORKERS_CI=1`, větev `production`, shodu
+rozlišeného commitu s `HEAD`, vzdáleným tagem a receiptem archivu. Nezadávat
+natvrdo SHA ani příznak CI do proměnných hostingu. Stejný prefix je potřeba
+v obou příkazech, protože běží v samostatných procesech.
+
+Pro první sestavení již připojené větve lze použít schválený dočasný deploy
+hook a po přijetí buildu jej odstranit. Neúspěšný build má přímo v Cloudflare
+akci Retry build, která používá aktuálně uloženou konfiguraci; další hook ani
+nový přihlašovací token nejsou potřeba.
 
 Stav zapojení infrastruktury a úspěšné produkční vydání se zapisují do
 release poznámek; samotná existence tohoto dokumentu není potvrzením deploye.
