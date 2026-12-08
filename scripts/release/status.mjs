@@ -1,9 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import { releaseVersion, git } from './common.mjs';
 
-const report = { checkedAt: new Date().toISOString(), branch: git('branch', '--show-current'),
+const report = { checkedAt: new Date().toISOString(), branch: git('rev-parse', '--abbrev-ref', 'HEAD'),
     commit: git('rev-parse', 'HEAD'), version: releaseVersion(),
-    changes: execFileSync('git', ['status', '--porcelain=v1', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean),
+    changes: execFileSync('git', ['status', '--porcelain', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean),
     latestCommit: git('log', '-1', '--format=%h %s') };
 try {
     const response = await fetch('https://cislokraj.cz/release-source.json', { cache: 'no-store', signal: AbortSignal.timeout(10_000) });
