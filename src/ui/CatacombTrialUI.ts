@@ -1,3 +1,4 @@
+import { rewardPiece } from './forge/RewardPiece';
 import Phaser from 'phaser';
 import { sfx } from '../audio/AudioDirector';
 import type { CatacombBatch } from '../systems/CatacombBatch';
@@ -12,11 +13,12 @@ export interface CatacombRewardView {
     kind: 'attack' | 'ability' | 'rescue';
     before: number;
     after: number;
+    find?: { values: number[]; mana: number };
 }
 const LESSON_LABEL: Record<FoxAbilityId, string> = { shield: 'Štít', heal: 'Léčení', strike: 'Zásah' };
 
 function rewardCaption(reward: CatacombRewardView): string {
-    if (reward.kind === 'rescue') return 'Liška u Pythie';
+    if (reward.kind === 'rescue') return 'Liška v družině';
     if (reward.after <= reward.before) return '';
     return reward.kind === 'ability' ? `Bod lišky +${reward.after - reward.before}` : `Útok ${reward.before} → ${reward.after}`;
 }
@@ -61,7 +63,13 @@ export class CatacombTrialUI {
             .setColor(won ? '#ffe093' : '#ffe5d1').setName('observatoryResultTitle'));
         const detail = reward ? rewardCaption(reward) : actions.unconfirmed ? 'Neuloženo'
             : batch.expired ? 'Čas vypršel' : batch.correctCount < batch.rules.required ? 'Málo hvězd' : '';
-        if (detail) banner.add(practiceLabel(scene, detail, h('observatoryResultDetail'), 31).setName('observatoryResultDetail'));
+        if (reward?.find) {
+            banner.add(practiceLabel(scene, detail, h('observatoryFoxName'), 24).setName('observatoryResultDetail'));
+            reward.find.values.forEach((value, i) =>
+                rewardPiece(scene, banner, h('observatoryFoxShard' + (i + 1)), { value, tier: 'shard' }));
+            banner.add(practiceArt(scene, 'mana-icon', h('observatoryFoxMana')));
+            banner.add(practiceLabel(scene, '+' + reward.find.mana, h('observatoryFoxGain'), 28).setData('practiceWord', false));
+        } else if (detail) banner.add(practiceLabel(scene, detail, h('observatoryResultDetail'), 31).setName('observatoryResultDetail'));
         // Scores count the child's own successes. Gifted seats retain a cyan rim, as on the mural.
         const score = h('observatoryScore');
         const scoreText = practiceLabel(scene, `${batch.correctCount}/${batch.rules.total}`, score, 30)

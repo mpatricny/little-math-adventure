@@ -454,6 +454,9 @@
     }
   },
   "images": {
+    "forge-numbered-shard": "ui/forge/tile1.webp",
+    "forge-ritual-gem": "ui/forge/gem0.webp",
+    "forge-briar-seal": "ui/forge/raw0.webp",
     "observatory-planet": "ui/catacomb-observatory/stage-planet.webp",
     "underwater-glow-grotto-bg": "images/underwater/glow-grotto.webp",
     "underwater-depth-gate-bg": "images/underwater/depth-gate.webp",

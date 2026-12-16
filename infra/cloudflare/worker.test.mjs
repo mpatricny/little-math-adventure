@@ -169,3 +169,26 @@ describe('Cloudflare pilot routing', () => {
     assert.deepEqual(assets.paths, []);
   });
 });
+
+describe('Mountain chapter nested rooms', () => {
+  it('retains the chapter pathname when Static Assets offers a canonical redirect', async () => {
+    const calls = [];
+    const env = { APP_RELEASE:'test', ASSETS:{ fetch: async request => {
+      const url = new URL(request.url); calls.push(url.pathname);
+      if (url.pathname === '/kamenohrad/Vystup.html') return Response.redirect(url.origin+'/kamenohrad/Vystup',308);
+      if (url.pathname === '/kamenohrad/Vystup') return new Response('ascent');
+      if (url.pathname === '/kamenohrad/revize/boj/index.html') return new Response(null,{status:301,headers:{Location:'/kamenohrad/revize/boj/'}});
+      if (url.pathname === '/kamenohrad/revize/boj/') return new Response('board');
+      return new Response('missing',{status:404});
+    }} };
+    for (const [file,body] of [['Vystup.html?cesta&dva','ascent'],['revize/boj/index.html','board']]) {
+      const response = await handleRequest(new Request('https://cislokraj.cz/hra/kamenohrad/'+file),env);
+      assert.equal(response.status,200);
+      assert.equal(await response.text(),body);
+      assert.equal(response.headers.get('x-cislokraj-release'),'test');
+    }
+    const missing = await handleRequest(new Request('https://cislokraj.cz/hra/kamenohrad/gone.webp'),env);
+    assert.equal(missing.status,404);
+    assert(!calls.includes('/index.html'));
+  });
+});

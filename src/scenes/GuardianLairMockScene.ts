@@ -1,4 +1,6 @@
-import { sfx, voice, gameAudio } from '../audio/AudioDirector';
+import { wearLook } from '../appearance/PlayerArt';
+import { sfx, voice } from '../audio/AudioDirector';
+import { circleMusic, sceneCue } from '../audio/SceneAudioPlugin';
 import { acquirePuzzle, recordPuzzleAnswer } from '../systems/puzzles/PuzzleService';
 import { sumPuzzle } from '../systems/puzzles/PuzzleCatalog';
 import type { PuzzleInstance, SumPuzzle } from '../types/puzzles';
@@ -197,6 +199,7 @@ abstract class GuardianLairRitualScene extends Phaser.Scene {
             .setScale(1)
             .setDepth(host.depth);
         if (this.anims.exists(this.playerConfig.idleAnim)) this.player.play(this.playerConfig.idleAnim);
+        wearLook(this.player, this.gameState.getPlayer());
     }
 
     private createGuardian(): void {
@@ -477,6 +480,7 @@ abstract class GuardianLairRitualScene extends Phaser.Scene {
     private openRitual(): void {
         voice(this, 'vo.forest.offering', true);
         this.phase = 'puzzle';
+        sceneCue(this, circleMusic);
         this.input.enabled = true;
         this.showHint(
             `Vyber právě tři krystaly, jejichž hodnoty dají ${this.ritualData.target}.`,
@@ -677,7 +681,7 @@ abstract class GuardianLairRitualScene extends Phaser.Scene {
 
     private awakenGuardian(): void {
         sfx(this, 'combat.phase');
-        gameAudio().setMusic('m06_guardian');
+        sceneCue(this, 'm06_guardian');
         const awakenedHost = this.getHost('roomGuardianAwakenedHost', {
             x: this.guardian.x,
             y: this.guardian.y,

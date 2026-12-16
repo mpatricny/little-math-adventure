@@ -1,7 +1,7 @@
 import type { MasteryData, MathProblem, PracticeTargetId, ProblemDefinition } from '../types';
 import tuning from '../data/fox-speed-levels.json';
 import { getAdvancedProblem, isAdvancedNode } from './AdvancedCurriculum';
-import { collectLearningAttempts, type LearningHistoryAttempt } from './LearningHistory';
+import { isArithmeticTiming, collectLearningAttempts, type LearningHistoryAttempt } from './LearningHistory';
 import { isGenuineThreeOperandProblem } from './ProblemComplexity';
 import { ProblemDatabase } from './ProblemDatabase';
 
@@ -39,7 +39,7 @@ type TimedAttempt = Pick<LearningHistoryAttempt, 'source' | 'problemKey' | 'resp
 
 /** Express a solve as milliseconds per ordinary problem, using the same weights as the dealt trial. */
 export function catacombEvidenceTimeMs(attempt: TimedAttempt, maximumMs = MAX_CATACOMB_EVIDENCE_TIME_MS): number | null {
-    if (attempt.clockUncertain || attempt.context === 'underwater_bell'
+    if (attempt.clockUncertain || !isArithmeticTiming(attempt.context)
         || !Number.isFinite(attempt.responseTimeMs) || attempt.responseTimeMs <= 0) return null;
     const definition = attempt.source === 'mastery' ? ProblemDatabase.getInstance().getProblemByKey(attempt.problemKey) : undefined;
     const weight = attempt.source === 'comparison'

@@ -52,6 +52,7 @@
         },
         "screens": {
             "character_select": {
+                "name_title": "YOUR NAME",
                 "title": "SELECT CHARACTER",
                 "girl_label": "GIRL KNIGHT",
                 "boy_label": "BOY KNIGHT",
@@ -63,7 +64,7 @@
     "buildings": {
         "BLD_001": "PYTHIA'S WORKSHOP",
         "BLD_002": "GUILD",
-        "BLD_003": "CRYSTAL FORGE",
+        "BLD_003": "GEM WORKSHOP",
         "BLD_004": "SHOP"
     },
     "items": {
@@ -148,17 +149,18 @@
     "forest_gate": {
         "forest_name": "VERDANT FOREST",
         "title": "🌲 FOREST ENTRANCE 🌲",
-        "requirements_title": "Requirements:",
-        "req_arena_level": "Arena level {0}+",
-        "req_supply_cost": "{0} gold for supplies",
-        "req_current": "(you have {0})",
-        "stats_line": "❤️ HP: {0}/{1}  |  ⚔️ ATK: {2}  |  🪙 Gold: {3}",
+        "requirements_title": "Expedition",
+        "req_rituals": "Rituals",
+        "req_legacy": "Path open",
+        "missing_supplies": "More copper needed",
+        "req_supply_cost": "Supplies",
+        "stats_line": "❤️ {0}/{1}     ⚔️ {2}",
         "start_button": "🌲 SET OUT ON THE JOURNEY 🌲",
         "back_button": "← Back",
         "blocked_reason": "⚠️ {0}",
-        "blocked_come_back": "Come back when you are ready!",
+        "blocked_come_back": "Back to town",
         "debug_mode": "🔧 DEBUG MODE - Requirements bypassed",
-        "warning_low_level": "⚠️ Your level is low (lvl {0}). Fights will be difficult!",
-        "ready_message": "✅ You are ready for the journey!"
+        "warning_low_level": "⚠️ Tough battle",
+        "ready_message": "✓ Go"
     }
 }

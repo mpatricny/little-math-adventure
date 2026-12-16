@@ -1,6 +1,7 @@
 import tuning from '../data/personal-bonuses.json';
+import { ProblemDatabase } from './ProblemDatabase';
 import type { MasteryData, MathProblem, PlayerState, PracticeTargetId } from '../types';
-import { collectLearningAttempts } from './LearningHistory';
+import { isArithmeticTiming, collectLearningAttempts } from './LearningHistory';
 import { getPracticeSelection } from './PracticeProgress';
 import { catacombTimedAttempts, medianCatacombTime } from './CatacombTiming';
 import { CATACOMB_STAGES, catacombProgress, nextCatacombStage, type CatacombStageProgress } from './CatacombProgress';
@@ -84,8 +85,14 @@ function groupForProblem(problem: MathProblem): string | null {
         if (problem.comparisonMeta.exam || problem.comparisonMeta.diagnosticMode) return null;
         return `comparison:${problem.comparisonMeta.stage}`;
     }
-    const parts = problem.masteryKey?.split(':');
-    return parts && parts.length >= 3 ? `${parts[0]}:${parts.at(-1)}` : null;
+    if (!problem.masteryKey) return null;
+    // The catalog stores the form used by learning history. Serialized keys
+    // can end in a short alias (compare_eq_num, compare_eq_eq).
+    const definition = ProblemDatabase.getInstance().getProblemByKey(problem.masteryKey);
+    if (definition) return definition.subAtomId + ':' + definition.form;
+    // Older problems can outlive their catalog entry.
+    const parts = problem.masteryKey.split(':');
+    return parts.length >= 3 ? `${parts[0]}:${parts.at(-1)}` : null;
 }
 
 function restoreBefore(before: PracticeSpeedSnapshot | undefined, target: PracticeTargetId | undefined): PracticePaceSnapshot | undefined {
@@ -122,7 +129,7 @@ export class PersonalBattleBonuses {
         const samples = new Map<string, number[]>();
         for (const attempt of collectLearningAttempts(data)) {
             if (!attempt.correct || attempt.assisted || attempt.clockUncertain
-                || attempt.context === 'underwater_bell' || !timed(attempt.responseTimeMs)) continue;
+                || !isArithmeticTiming(attempt.context) || !timed(attempt.responseTimeMs)) continue;
             const group = attempt.source === 'comparison'
                 ? attempt.problemKey.split(':').slice(0, 2).join(':')
                 : attempt.subAtomId && attempt.form ? `${attempt.subAtomId}:${attempt.form}` : null;

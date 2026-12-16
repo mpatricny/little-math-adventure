@@ -85,7 +85,7 @@ for (const renderer of ['webgl', 'canvas'] as const) test.describe(`catacomb acc
     });
 
     test('mastery needs both 85 percent accuracy and speed', async ({ page }, testInfo) => {
-        expect(await inspect(page)).toMatchObject({ label: '80 % → 85 %',
+        expect(await inspect(page)).toMatchObject({ label: '80 %   cíl 85 %',
             accuracy: { target: .85, value: .8, met: false, stage: 'mastery_challenge' }, ready: false,
             enabled: false, overflow: false, resolutions: [2, 2], axis: { x: 758, y: 399 }, missing: [] });
         expect((await inspect(page)).labels).not.toContain('Rychleji');
@@ -94,21 +94,21 @@ for (const renderer of ['webgl', 'canvas'] as const) test.describe(`catacomb acc
         // At the exact new boundary the real door and displayed bar agree.
         await evidence(page, 'mastery_challenge', 17, 20);
         await refresh(page);
-        expect(await inspect(page)).toMatchObject({ label: '85 % → 85 %', accuracy: { met: true },
+        expect(await inspect(page)).toMatchObject({ label: '85 %   cíl 85 %', accuracy: { met: true },
             track: { met: true, progress: 1 }, ready: true, enabled: true, overflow: false });
         await page.screenshot({ path: testInfo.outputPath('mastery-ready.png') });
 
         // Accuracy can pass independently while speed still blocks entry.
         await evidence(page, 'mastery_challenge', 17, 20, 6000);
         await refresh(page);
-        expect(await inspect(page)).toMatchObject({ label: '85 % → 85 %', accuracy: { met: true }, ready: false, enabled: false });
+        expect(await inspect(page)).toMatchObject({ label: '85 %   cíl 85 %', accuracy: { met: true }, ready: false, enabled: false });
         expect((await inspect(page)).labels).toContain('Rychleji');
         await page.screenshot({ path: testInfo.outputPath('mastery-speed-pending.png') });
     });
 
     test('grandmaster and legend use the approved accuracy boundaries', async ({ page }, testInfo) => {
         for (const [stage, correct, total, label] of [
-            ['grandmaster', 22, 25, '88 % → 88 %'], ['legend', 18, 20, '90 % → 90 %'],
+            ['grandmaster', 22, 25, '88 %   cíl 88 %'], ['legend', 18, 20, '90 %   cíl 90 %'],
         ] as const) {
             await test.step(stage, async () => {
                 await evidence(page, stage, correct - 1, total, 2700);
@@ -125,7 +125,7 @@ for (const renderer of ['webgl', 'canvas'] as const) test.describe(`catacomb acc
     test('empty evidence and pre-reader feedback keep the approved layout', async ({ page }, testInfo) => {
         await evidence(page, 'mastery_challenge', 0, 0);
         await refresh(page);
-        expect(await inspect(page)).toMatchObject({ label: '— → 85 %', accuracy: { value: null, progress: 0 }, ready: false, overflow: false });
+        expect(await inspect(page)).toMatchObject({ label: '—   cíl 85 %', accuracy: { value: null, progress: 0 }, ready: false, overflow: false });
         await page.screenshot({ path: testInfo.outputPath('no-evidence.png') });
 
         await evidence(page, 'mastery_challenge', 16, 20);
@@ -141,7 +141,7 @@ for (const renderer of ['webgl', 'canvas'] as const) test.describe(`catacomb acc
             return hidden.length;
         });
         expect(words).toBeGreaterThan(0);
-        expect((await inspect(page)).label).toBe('80 % → 85 %');
+        expect((await inspect(page)).label).toBe('80 %   cíl 85 %');
         await page.screenshot({ path: testInfo.outputPath('no-words-muted.png') });
     });
 });

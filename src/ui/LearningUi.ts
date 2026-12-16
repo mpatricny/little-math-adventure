@@ -1,3 +1,4 @@
+import { outfitPortrait } from '../appearance/PlayerArt';
 import Phaser from 'phaser';
 import { SceneBuilder } from '../systems/SceneBuilder';
 import { CharacterType } from '../types';
@@ -81,9 +82,9 @@ export class LearningButton {
 }
 
 export function learningPortrait(scene: Phaser.Scene, parent: Phaser.GameObjects.Container, x: number, y: number,
-    characterType: CharacterType | 'girl' | 'boy', size: number, identity?: { color: number; number: number }): Phaser.GameObjects.Sprite {
-    const portrait = scene.add.sprite(x, y, characterType?.startsWith('boy')
-        ? 'town-hud-hero-portrait' : 'town-hud-heroine-portrait');
+    characterType: CharacterType | 'girl' | 'boy', size: number, identity?: { color: number; number: number; heroLook?: import('../appearance/appearance').HeroLook }): Phaser.GameObjects.Sprite {
+    const portrait = scene.add.sprite(x, y, outfitPortrait(scene, characterType?.startsWith('boy')
+        ? 'town-hud-hero-portrait' : 'town-hud-heroine-portrait', identity?.heroLook));
     portrait.setScale(Math.min(size / portrait.width, size / portrait.height));
     parent.add(portrait);
     if (identity) {

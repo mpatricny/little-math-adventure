@@ -97,7 +97,7 @@ for (const renderer of ['webgl', 'canvas'] as const) test(`V3 frozen training re
     expect(await readResult(page)).toEqual({ violations: [], missing: [],
         owners: [['Kitten', 0x39eee5, true], ['Lili', 0xe879ff, false]],
         price: '+28', coin: [1, 241], before: '5,6 s', after: '3,1 s', delta: '−2,5 s',
-        pace: '3,1 s / 5 s', accuracy: '80 % → 85 %', gap: 'Chybí 5 %', checks: [true, false], mana: 0 });
+        pace: '3,1 s   cíl 5 s', accuracy: '80 %   cíl 85 %', gap: 'Chybí 5 %', checks: [true, false], mana: 0 });
     const image = page.locator('#game-container canvas');
     await image.screenshot({ path: testInfo.outputPath('matched-reference.png') });
     await page.evaluate(() => {
@@ -133,7 +133,7 @@ for (const renderer of ['webgl', 'canvas'] as const) test(`V3 frozen training re
     await page.mouse.click(second.x, second.y);
     expect(await readResult(page)).toMatchObject({ violations: [], missing: [],
         owners: [['Kitten', 0x39eee5, false], ['Lili', 0xe879ff, true]],
-        price: '+7', pace: '6,2 s / 11 s', accuracy: '85 % → 85 %', gap: null, checks: [true, true], mana: 2 });
+        price: '+7', pace: '6,2 s   cíl 11 s', accuracy: '85 %   cíl 85 %', gap: null, checks: [true, true], mana: 2 });
     await image.screenshot({ path: testInfo.outputPath('selected-partner-loot.png') });
     expect(await savedRewards(page)).toEqual(before);
     const journey = await point(page, 'practiceVictoryJourney');

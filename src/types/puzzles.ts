@@ -1,5 +1,5 @@
 import type { BandId } from './index';
-export type PuzzleFamily = 'sequence' | 'balance' | 'true_equation' | 'sum_selection' | 'word_riddle' | 'word_cipher' | 'bell' | 'pump' | 'reverse' | 'current' | 'routing' | 'light';
+export type PuzzleFamily = 'sequence' | 'balance' | 'true_equation' | 'sum_selection' | 'word_riddle' | 'word_cipher' | 'bell' | 'pump' | 'reverse' | 'current' | 'routing' | 'light' | 'number_web';
 export interface PuzzleProfile { band: BandId; max: number; subtraction: boolean; crossing: boolean; tier: 1 | 2 | 3; }
 export interface PuzzleAttempt { firstCorrect: boolean; assisted: boolean; elapsedMs: number; }
 export interface PuzzleInstance<T = unknown> {
@@ -11,6 +11,7 @@ export interface PuzzleInstance<T = unknown> {
 export interface PuzzleProgress {
     version: 1;
     active: Record<string, PuzzleInstance>;
+    numberWebReceipts?: string[];
     results: Partial<Record<PuzzleFamily, { tier: 1 | 2 | 3; attempts: PuzzleAttempt[] }>>;
 }
 export type PuzzleRng = () => number;

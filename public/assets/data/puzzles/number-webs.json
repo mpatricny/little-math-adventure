@@ -1,0 +1,2218 @@
+{
+  "version": 1,
+  "limits": {
+    "maxNodes": 8,
+    "maxRules": 3,
+    "maxEdges": 24,
+    "maxUnknownsByTier": [
+      4,
+      5,
+      9
+    ],
+    "maxReasoningDepthByTier": [
+      3,
+      5,
+      9
+    ],
+    "maxDeltaByTier": [
+      3,
+      4,
+      8
+    ],
+    "maxConnectionsByTier": [
+      1,
+      3,
+      8
+    ]
+  },
+  "templates": [
+    {
+      "id": "intro",
+      "version": 1,
+      "minTier": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 0,
+          "x": 0.28,
+          "y": 0.5
+        },
+        {
+          "id": "b",
+          "rank": 1,
+          "x": 0.72,
+          "y": 0.5
+        }
+      ],
+      "rules": [
+        {
+          "id": "yellow",
+          "factor": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "a",
+          "to": "b",
+          "rule": "yellow"
+        }
+      ]
+    },
+    {
+      "id": "fork",
+      "version": 1,
+      "minTier": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 0,
+          "x": 0.18,
+          "y": 0.5
+        },
+        {
+          "id": "b",
+          "rank": 1,
+          "x": 0.8,
+          "y": 0.2
+        },
+        {
+          "id": "c",
+          "rank": 2,
+          "x": 0.8,
+          "y": 0.8
+        }
+      ],
+      "rules": [
+        {
+          "id": "yellow",
+          "factor": 1
+        },
+        {
+          "id": "red",
+          "factor": 2
+        }
+      ],
+      "edges": [
+        {
+          "from": "a",
+          "to": "b",
+          "rule": "yellow"
+        },
+        {
+          "from": "a",
+          "to": "c",
+          "rule": "red"
+        }
+      ]
+    },
+    {
+      "id": "chain",
+      "version": 1,
+      "minTier": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 0,
+          "x": 0.15,
+          "y": 0.5
+        },
+        {
+          "id": "b",
+          "rank": 1,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "id": "c",
+          "rank": 2,
+          "x": 0.85,
+          "y": 0.5
+        }
+      ],
+      "rules": [
+        {
+          "id": "yellow",
+          "factor": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "a",
+          "to": "b",
+          "rule": "yellow"
+        },
+        {
+          "from": "b",
+          "to": "c",
+          "rule": "yellow"
+        }
+      ]
+    },
+    {
+      "id": "a",
+      "version": 1,
+      "minTier": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 2,
+          "x": 0.15,
+          "y": 0.2
+        },
+        {
+          "id": "b",
+          "rank": 1,
+          "x": 0.5,
+          "y": 0.2
+        },
+        {
+          "id": "c",
+          "rank": 3,
+          "x": 0.85,
+          "y": 0.2
+        },
+        {
+          "id": "d",
+          "rank": 1,
+          "x": 0.15,
+          "y": 0.8
+        },
+        {
+          "id": "e",
+          "rank": 0,
+          "x": 0.5,
+          "y": 0.8
+        },
+        {
+          "id": "f",
+          "rank": 2,
+          "x": 0.85,
+          "y": 0.8
+        }
+      ],
+      "rules": [
+        {
+          "id": "yellow",
+          "factor": 1
+        },
+        {
+          "id": "red",
+          "factor": 2
+        }
+      ],
+      "edges": [
+        {
+          "from": "b",
+          "to": "a",
+          "rule": "yellow"
+        },
+        {
+          "from": "d",
+          "to": "a",
+          "rule": "yellow"
+        },
+        {
+          "from": "e",
+          "to": "b",
+          "rule": "yellow"
+        },
+        {
+          "from": "b",
+          "to": "f",
+          "rule": "yellow"
+        },
+        {
+          "from": "f",
+          "to": "c",
+          "rule": "yellow"
+        },
+        {
+          "from": "e",
+          "to": "d",
+          "rule": "yellow"
+        },
+        {
+          "from": "b",
+          "to": "c",
+          "rule": "red"
+        },
+        {
+          "from": "e",
+          "to": "f",
+          "rule": "red"
+        },
+        {
+          "from": "e",
+          "to": "a",
+          "rule": "red"
+        }
+      ]
+    },
+    {
+      "id": "b",
+      "version": 1,
+      "minTier": 1,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 1,
+          "x": 0.15,
+          "y": 0.2
+        },
+        {
+          "id": "b",
+          "rank": 3,
+          "x": 0.85,
+          "y": 0.2
+        },
+        {
+          "id": "c",
+          "rank": 2,
+          "x": 0.5,
+          "y": 0.48
+        },
+        {
+          "id": "d",
+          "rank": 0,
+          "x": 0.5,
+          "y": 0.84
+        }
+      ],
+      "rules": [
+        {
+          "id": "yellow",
+          "factor": 1
+        },
+        {
+          "id": "blue",
+          "factor": 2
+        },
+        {
+          "id": "red",
+          "factor": 3
+        }
+      ],
+      "edges": [
+        {
+          "from": "a",
+          "to": "b",
+          "rule": "blue"
+        },
+        {
+          "from": "a",
+          "to": "c",
+          "rule": "yellow"
+        },
+        {
+          "from": "c",
+          "to": "b",
+          "rule": "yellow"
+        },
+        {
+          "from": "d",
+          "to": "a",
+          "rule": "yellow"
+        },
+        {
+          "from": "d",
+          "to": "c",
+          "rule": "blue"
+        },
+        {
+          "from": "d",
+          "to": "b",
+          "rule": "red"
+        }
+      ]
+    },
+    {
+      "id": "c",
+      "version": 1,
+      "minTier": 2,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 1,
+          "x": 0.15,
+          "y": 0.2
+        },
+        {
+          "id": "b",
+          "rank": 3,
+          "x": 0.85,
+          "y": 0.2
+        },
+        {
+          "id": "c",
+          "rank": 2,
+          "x": 0.5,
+          "y": 0.48
+        },
+        {
+          "id": "d",
+          "rank": 0,
+          "x": 0.5,
+          "y": 0.84
+        }
+      ],
+      "rules": [
+        {
+          "id": "yellow",
+          "factor": 1
+        },
+        {
+          "id": "blue",
+          "factor": 2
+        },
+        {
+          "id": "red",
+          "factor": 3
+        }
+      ],
+      "edges": [
+        {
+          "from": "a",
+          "to": "b",
+          "rule": "blue"
+        },
+        {
+          "from": "a",
+          "to": "c",
+          "rule": "yellow"
+        },
+        {
+          "from": "c",
+          "to": "b",
+          "rule": "yellow"
+        },
+        {
+          "from": "d",
+          "to": "a",
+          "rule": "yellow"
+        },
+        {
+          "from": "d",
+          "to": "c",
+          "rule": "blue"
+        },
+        {
+          "from": "d",
+          "to": "b",
+          "rule": "red"
+        }
+      ]
+    },
+    {
+      "id": "d",
+      "version": 1,
+      "minTier": 2,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 0,
+          "x": 0.15,
+          "y": 0.2
+        },
+        {
+          "id": "b",
+          "rank": 1,
+          "x": 0.85,
+          "y": 0.2
+        },
+        {
+          "id": "c",
+          "rank": 2,
+          "x": 0.5,
+          "y": 0.5
+        },
+        {
+          "id": "d",
+          "rank": 3,
+          "x": 0.15,
+          "y": 0.8
+        },
+        {
+          "id": "e",
+          "rank": 4,
+          "x": 0.85,
+          "y": 0.8
+        }
+      ],
+      "rules": [
+        {
+          "id": "yellow",
+          "factor": 3
+        },
+        {
+          "id": "blue",
+          "factor": 2
+        },
+        {
+          "id": "red",
+          "factor": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "a",
+          "to": "b",
+          "rule": "red"
+        },
+        {
+          "from": "a",
+          "to": "d",
+          "rule": "yellow"
+        },
+        {
+          "from": "a",
+          "to": "c",
+          "rule": "blue"
+        },
+        {
+          "from": "b",
+          "to": "c",
+          "rule": "red"
+        },
+        {
+          "from": "b",
+          "to": "e",
+          "rule": "yellow"
+        },
+        {
+          "from": "c",
+          "to": "d",
+          "rule": "red"
+        },
+        {
+          "from": "c",
+          "to": "e",
+          "rule": "blue"
+        },
+        {
+          "from": "d",
+          "to": "e",
+          "rule": "red"
+        }
+      ]
+    },
+    {
+      "id": "diamond",
+      "version": 1,
+      "minTier": 1,
+      "catalogOnly": true,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 0,
+          "x": 0.12,
+          "y": 0.5
+        },
+        {
+          "id": "b",
+          "rank": 1,
+          "x": 0.5,
+          "y": 0.1
+        },
+        {
+          "id": "c",
+          "rank": 2,
+          "x": 0.5,
+          "y": 0.8
+        },
+        {
+          "id": "d",
+          "rank": 3,
+          "x": 0.88,
+          "y": 0.5
+        }
+      ],
+      "rules": [
+        {
+          "id": "yellow",
+          "factor": 1
+        },
+        {
+          "id": "blue",
+          "factor": 2
+        }
+      ],
+      "edges": [
+        {
+          "to": "b",
+          "rule": "yellow",
+          "from": "a"
+        },
+        {
+          "to": "d",
+          "rule": "blue",
+          "from": "b"
+        },
+        {
+          "to": "c",
+          "rule": "blue",
+          "from": "a"
+        },
+        {
+          "to": "d",
+          "rule": "yellow",
+          "from": "c"
+        }
+      ]
+    },
+    {
+      "id": "diamond-swapped",
+      "version": 1,
+      "minTier": 1,
+      "catalogOnly": true,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 0,
+          "x": 0.12,
+          "y": 0.5
+        },
+        {
+          "id": "b",
+          "rank": 1,
+          "x": 0.5,
+          "y": 0.1
+        },
+        {
+          "id": "c",
+          "rank": 2,
+          "x": 0.5,
+          "y": 0.8
+        },
+        {
+          "id": "d",
+          "rank": 3,
+          "x": 0.88,
+          "y": 0.5
+        }
+      ],
+      "rules": [
+        {
+          "id": "yellow",
+          "factor": 2
+        },
+        {
+          "id": "blue",
+          "factor": 1
+        }
+      ],
+      "edges": [
+        {
+          "to": "b",
+          "rule": "blue",
+          "from": "a"
+        },
+        {
+          "to": "d",
+          "rule": "yellow",
+          "from": "b"
+        },
+        {
+          "to": "c",
+          "rule": "yellow",
+          "from": "a"
+        },
+        {
+          "to": "d",
+          "rule": "blue",
+          "from": "c"
+        }
+      ]
+    },
+    {
+      "id": "fork-swapped",
+      "version": 1,
+      "minTier": 1,
+      "catalogOnly": true,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 0,
+          "x": 0.18,
+          "y": 0.5
+        },
+        {
+          "id": "b",
+          "rank": 1,
+          "x": 0.8,
+          "y": 0.2
+        },
+        {
+          "id": "c",
+          "rank": 2,
+          "x": 0.8,
+          "y": 0.8
+        }
+      ],
+      "rules": [
+        {
+          "id": "yellow",
+          "factor": 2
+        },
+        {
+          "id": "red",
+          "factor": 1
+        }
+      ],
+      "edges": [
+        {
+          "to": "b",
+          "rule": "red",
+          "from": "a"
+        },
+        {
+          "to": "c",
+          "rule": "yellow",
+          "from": "a"
+        }
+      ]
+    },
+    {
+      "id": "equal-ends",
+      "version": 1,
+      "minTier": 1,
+      "catalogOnly": true,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 0,
+          "x": 0.15,
+          "y": 0.15
+        },
+        {
+          "id": "b",
+          "rank": 0,
+          "x": 0.85,
+          "y": 0.15
+        },
+        {
+          "id": "c",
+          "rank": 1,
+          "x": 0.5,
+          "y": 0.55
+        },
+        {
+          "id": "d",
+          "rank": 2,
+          "x": 0.5,
+          "y": 0.95
+        }
+      ],
+      "rules": [
+        {
+          "id": "yellow",
+          "factor": 1
+        }
+      ],
+      "edges": [
+        {
+          "to": "c",
+          "rule": "yellow",
+          "from": "a"
+        },
+        {
+          "to": "c",
+          "rule": "yellow",
+          "from": "b"
+        },
+        {
+          "to": "d",
+          "rule": "yellow",
+          "from": "c"
+        }
+      ]
+    },
+    {
+      "id": "equal-chain",
+      "version": 1,
+      "minTier": 1,
+      "catalogOnly": true,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 0,
+          "x": 0.08,
+          "y": 0.5
+        },
+        {
+          "id": "b",
+          "rank": 1,
+          "x": 0.36,
+          "y": 0.5
+        },
+        {
+          "id": "c",
+          "rank": 2,
+          "x": 0.64,
+          "y": 0.5
+        },
+        {
+          "id": "d",
+          "rank": 3,
+          "x": 0.92,
+          "y": 0.5
+        }
+      ],
+      "rules": [
+        {
+          "id": "yellow",
+          "factor": 1
+        }
+      ],
+      "edges": [
+        {
+          "to": "b",
+          "rule": "yellow",
+          "from": "a"
+        },
+        {
+          "to": "c",
+          "rule": "yellow",
+          "from": "b"
+        },
+        {
+          "to": "d",
+          "rule": "yellow",
+          "from": "c"
+        }
+      ]
+    },
+    {
+      "id": "construction-five",
+      "version": 1,
+      "minTier": 1,
+      "catalogOnly": true,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 0,
+          "x": 0.5,
+          "y": 0.1
+        },
+        {
+          "id": "b",
+          "rank": 1,
+          "x": 0.8804,
+          "y": 0.3764
+        },
+        {
+          "id": "c",
+          "rank": 2,
+          "x": 0.7351,
+          "y": 0.8236
+        },
+        {
+          "id": "d",
+          "rank": 3,
+          "x": 0.2649,
+          "y": 0.8236
+        },
+        {
+          "id": "e",
+          "rank": 4,
+          "x": 0.1196,
+          "y": 0.3764
+        }
+      ],
+      "rules": [
+        {
+          "id": "yellow",
+          "factor": 1
+        },
+        {
+          "id": "blue",
+          "factor": 2
+        }
+      ],
+      "edges": [
+        {
+          "from": "a",
+          "to": "b",
+          "rule": "yellow"
+        },
+        {
+          "from": "a",
+          "to": "c",
+          "rule": "blue"
+        },
+        {
+          "from": "b",
+          "to": "c",
+          "rule": "yellow"
+        },
+        {
+          "from": "b",
+          "to": "d",
+          "rule": "blue"
+        },
+        {
+          "from": "c",
+          "to": "d",
+          "rule": "yellow"
+        },
+        {
+          "from": "c",
+          "to": "e",
+          "rule": "blue"
+        },
+        {
+          "from": "d",
+          "to": "e",
+          "rule": "yellow"
+        }
+      ]
+    },
+    {
+      "id": "construction-six",
+      "version": 1,
+      "minTier": 1,
+      "catalogOnly": true,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 0,
+          "x": 0.5,
+          "y": 0.1
+        },
+        {
+          "id": "b",
+          "rank": 1,
+          "x": 0.8464,
+          "y": 0.3
+        },
+        {
+          "id": "c",
+          "rank": 2,
+          "x": 0.8464,
+          "y": 0.7
+        },
+        {
+          "id": "d",
+          "rank": 3,
+          "x": 0.5,
+          "y": 0.9
+        },
+        {
+          "id": "e",
+          "rank": 4,
+          "x": 0.1536,
+          "y": 0.7
+        },
+        {
+          "id": "f",
+          "rank": 5,
+          "x": 0.1536,
+          "y": 0.3
+        }
+      ],
+      "rules": [
+        {
+          "id": "yellow",
+          "factor": 1
+        },
+        {
+          "id": "blue",
+          "factor": 3
+        }
+      ],
+      "edges": [
+        {
+          "from": "a",
+          "to": "b",
+          "rule": "yellow"
+        },
+        {
+          "from": "a",
+          "to": "d",
+          "rule": "blue"
+        },
+        {
+          "from": "b",
+          "to": "c",
+          "rule": "yellow"
+        },
+        {
+          "from": "b",
+          "to": "e",
+          "rule": "blue"
+        },
+        {
+          "from": "c",
+          "to": "d",
+          "rule": "yellow"
+        },
+        {
+          "from": "c",
+          "to": "f",
+          "rule": "blue"
+        },
+        {
+          "from": "d",
+          "to": "e",
+          "rule": "yellow"
+        },
+        {
+          "from": "e",
+          "to": "f",
+          "rule": "yellow"
+        }
+      ]
+    },
+    {
+      "id": "hook",
+      "version": 1,
+      "minTier": 1,
+      "catalogOnly": true,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 0,
+          "x": 0.1,
+          "y": 0.69
+        },
+        {
+          "id": "b",
+          "rank": 1,
+          "x": 0.36,
+          "y": 0.15
+        },
+        {
+          "id": "c",
+          "rank": 2,
+          "x": 0.62,
+          "y": 0.69
+        },
+        {
+          "id": "d",
+          "rank": 4,
+          "x": 0.91,
+          "y": 0.37
+        }
+      ],
+      "rules": [
+        {
+          "id": "yellow",
+          "factor": 1
+        },
+        {
+          "id": "blue",
+          "factor": 2
+        }
+      ],
+      "edges": [
+        {
+          "from": "a",
+          "to": "b",
+          "rule": "yellow"
+        },
+        {
+          "from": "b",
+          "to": "c",
+          "rule": "yellow"
+        },
+        {
+          "from": "a",
+          "to": "c",
+          "rule": "blue"
+        },
+        {
+          "from": "c",
+          "to": "d",
+          "rule": "blue"
+        }
+      ]
+    },
+    {
+      "id": "gate",
+      "version": 1,
+      "minTier": 1,
+      "catalogOnly": true,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 0,
+          "x": 0.075,
+          "y": 0.46
+        },
+        {
+          "id": "b",
+          "rank": 1,
+          "x": 0.34,
+          "y": 0.46
+        },
+        {
+          "id": "c",
+          "rank": 2,
+          "x": 0.62,
+          "y": 0.14
+        },
+        {
+          "id": "d",
+          "rank": 3,
+          "x": 0.62,
+          "y": 0.79
+        },
+        {
+          "id": "e",
+          "rank": 4,
+          "x": 0.91,
+          "y": 0.46
+        }
+      ],
+      "rules": [
+        {
+          "id": "yellow",
+          "factor": 1
+        },
+        {
+          "id": "blue",
+          "factor": 2
+        }
+      ],
+      "edges": [
+        {
+          "from": "a",
+          "to": "b",
+          "rule": "yellow"
+        },
+        {
+          "from": "b",
+          "to": "c",
+          "rule": "yellow"
+        },
+        {
+          "from": "b",
+          "to": "d",
+          "rule": "blue"
+        },
+        {
+          "from": "c",
+          "to": "e",
+          "rule": "blue"
+        },
+        {
+          "from": "d",
+          "to": "e",
+          "rule": "yellow"
+        }
+      ]
+    },
+    {
+      "id": "p3",
+      "version": 1,
+      "minTier": 1,
+      "catalogOnly": true,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 0,
+          "x": 0.22,
+          "y": 0.78
+        },
+        {
+          "id": "b",
+          "rank": 1,
+          "x": 0.5,
+          "y": 0.13
+        },
+        {
+          "id": "c",
+          "rank": 2,
+          "x": 0.78,
+          "y": 0.78
+        }
+      ],
+      "rules": [
+        {
+          "id": "red",
+          "factor": 1
+        },
+        {
+          "id": "blue",
+          "factor": 2
+        }
+      ],
+      "edges": [
+        {
+          "from": "a",
+          "to": "b",
+          "rule": "red"
+        },
+        {
+          "from": "b",
+          "to": "c",
+          "rule": "red"
+        },
+        {
+          "from": "a",
+          "to": "c",
+          "rule": "blue"
+        }
+      ]
+    },
+    {
+      "id": "p3-blue",
+      "version": 1,
+      "minTier": 1,
+      "catalogOnly": true,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 0,
+          "x": 0.22,
+          "y": 0.78
+        },
+        {
+          "id": "b",
+          "rank": 1,
+          "x": 0.5,
+          "y": 0.13
+        },
+        {
+          "id": "c",
+          "rank": 2,
+          "x": 0.78,
+          "y": 0.78
+        }
+      ],
+      "rules": [
+        {
+          "id": "red",
+          "factor": 2
+        },
+        {
+          "id": "blue",
+          "factor": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "a",
+          "to": "b",
+          "rule": "blue"
+        },
+        {
+          "from": "b",
+          "to": "c",
+          "rule": "blue"
+        },
+        {
+          "from": "a",
+          "to": "c",
+          "rule": "red"
+        }
+      ]
+    },
+    {
+      "id": "p3-color",
+      "version": 1,
+      "minTier": 2,
+      "catalogOnly": true,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 0,
+          "x": 0.22,
+          "y": 0.78
+        },
+        {
+          "id": "b",
+          "rank": 1,
+          "x": 0.5,
+          "y": 0.13
+        },
+        {
+          "id": "c",
+          "rank": 2,
+          "x": 0.78,
+          "y": 0.78
+        }
+      ],
+      "rules": [
+        {
+          "id": "red",
+          "factor": 1
+        },
+        {
+          "id": "blue",
+          "factor": 2
+        }
+      ],
+      "edges": [
+        {
+          "from": "a",
+          "to": "c",
+          "rule": "blue"
+        },
+        {
+          "from": "a",
+          "to": "b",
+          "rule": "red"
+        },
+        {
+          "from": "b",
+          "to": "c",
+          "rule": "red"
+        }
+      ]
+    },
+    {
+      "id": "p4",
+      "version": 1,
+      "minTier": 1,
+      "catalogOnly": true,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 1,
+          "x": 0.37,
+          "y": 0.135
+        },
+        {
+          "id": "b",
+          "rank": 3,
+          "x": 0.91,
+          "y": 0.135
+        },
+        {
+          "id": "c",
+          "rank": 2,
+          "x": 0.63,
+          "y": 0.69
+        },
+        {
+          "id": "d",
+          "rank": 0,
+          "x": 0.09,
+          "y": 0.69
+        }
+      ],
+      "rules": [
+        {
+          "id": "red",
+          "factor": 1
+        },
+        {
+          "id": "blue",
+          "factor": 2
+        }
+      ],
+      "edges": [
+        {
+          "from": "d",
+          "to": "a",
+          "rule": "red"
+        },
+        {
+          "from": "a",
+          "to": "c",
+          "rule": "red"
+        },
+        {
+          "from": "c",
+          "to": "b",
+          "rule": "red"
+        },
+        {
+          "from": "d",
+          "to": "c",
+          "rule": "blue"
+        },
+        {
+          "from": "a",
+          "to": "b",
+          "rule": "blue"
+        }
+      ]
+    },
+    {
+      "id": "p4-blue",
+      "version": 1,
+      "minTier": 1,
+      "catalogOnly": true,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 1,
+          "x": 0.37,
+          "y": 0.135
+        },
+        {
+          "id": "b",
+          "rank": 3,
+          "x": 0.91,
+          "y": 0.135
+        },
+        {
+          "id": "c",
+          "rank": 2,
+          "x": 0.63,
+          "y": 0.69
+        },
+        {
+          "id": "d",
+          "rank": 0,
+          "x": 0.09,
+          "y": 0.69
+        }
+      ],
+      "rules": [
+        {
+          "id": "red",
+          "factor": 2
+        },
+        {
+          "id": "blue",
+          "factor": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "d",
+          "to": "a",
+          "rule": "blue"
+        },
+        {
+          "from": "a",
+          "to": "c",
+          "rule": "blue"
+        },
+        {
+          "from": "c",
+          "to": "b",
+          "rule": "blue"
+        },
+        {
+          "from": "d",
+          "to": "c",
+          "rule": "red"
+        },
+        {
+          "from": "a",
+          "to": "b",
+          "rule": "red"
+        }
+      ]
+    },
+    {
+      "id": "p4-center",
+      "version": 1,
+      "minTier": 2,
+      "catalogOnly": true,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 1,
+          "x": 0.17,
+          "y": 0.105
+        },
+        {
+          "id": "b",
+          "rank": 3,
+          "x": 0.83,
+          "y": 0.105
+        },
+        {
+          "id": "c",
+          "rank": 2,
+          "x": 0.5,
+          "y": 0.365
+        },
+        {
+          "id": "d",
+          "rank": 0,
+          "x": 0.5,
+          "y": 0.83
+        }
+      ],
+      "rules": [
+        {
+          "id": "red",
+          "factor": 1
+        },
+        {
+          "id": "blue",
+          "factor": 2
+        },
+        {
+          "id": "green",
+          "factor": 3
+        }
+      ],
+      "edges": [
+        {
+          "from": "d",
+          "to": "a",
+          "rule": "red"
+        },
+        {
+          "from": "a",
+          "to": "c",
+          "rule": "red"
+        },
+        {
+          "from": "c",
+          "to": "b",
+          "rule": "red"
+        },
+        {
+          "from": "d",
+          "to": "c",
+          "rule": "blue"
+        },
+        {
+          "from": "a",
+          "to": "b",
+          "rule": "blue"
+        },
+        {
+          "from": "d",
+          "to": "b",
+          "rule": "green"
+        }
+      ]
+    },
+    {
+      "id": "p4-peak",
+      "version": 1,
+      "minTier": 2,
+      "catalogOnly": true,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 0,
+          "x": 0.5,
+          "y": 0.08
+        },
+        {
+          "id": "b",
+          "rank": 1,
+          "x": 0.17,
+          "y": 0.715
+        },
+        {
+          "id": "c",
+          "rank": 2,
+          "x": 0.5,
+          "y": 0.435
+        },
+        {
+          "id": "d",
+          "rank": 3,
+          "x": 0.83,
+          "y": 0.715
+        }
+      ],
+      "rules": [
+        {
+          "id": "red",
+          "factor": 1
+        },
+        {
+          "id": "blue",
+          "factor": 2
+        },
+        {
+          "id": "green",
+          "factor": 3
+        }
+      ],
+      "edges": [
+        {
+          "from": "a",
+          "to": "b",
+          "rule": "red"
+        },
+        {
+          "from": "b",
+          "to": "c",
+          "rule": "red"
+        },
+        {
+          "from": "c",
+          "to": "d",
+          "rule": "red"
+        },
+        {
+          "from": "a",
+          "to": "c",
+          "rule": "blue"
+        },
+        {
+          "from": "b",
+          "to": "d",
+          "rule": "blue"
+        },
+        {
+          "from": "a",
+          "to": "d",
+          "rule": "green"
+        }
+      ]
+    },
+    {
+      "id": "p4-square",
+      "version": 1,
+      "minTier": 2,
+      "catalogOnly": true,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 1,
+          "x": 0.24,
+          "y": 0.1
+        },
+        {
+          "id": "b",
+          "rank": 0,
+          "x": 0.76,
+          "y": 0.1
+        },
+        {
+          "id": "c",
+          "rank": 2,
+          "x": 0.24,
+          "y": 0.711
+        },
+        {
+          "id": "d",
+          "rank": 3,
+          "x": 0.76,
+          "y": 0.711
+        }
+      ],
+      "rules": [
+        {
+          "id": "red",
+          "factor": 1
+        },
+        {
+          "id": "green",
+          "factor": 2
+        },
+        {
+          "id": "blue",
+          "factor": 3
+        }
+      ],
+      "edges": [
+        {
+          "from": "b",
+          "to": "a",
+          "rule": "red"
+        },
+        {
+          "from": "a",
+          "to": "c",
+          "rule": "red"
+        },
+        {
+          "from": "c",
+          "to": "d",
+          "rule": "red"
+        },
+        {
+          "from": "b",
+          "to": "c",
+          "rule": "green"
+        },
+        {
+          "from": "b",
+          "to": "d",
+          "rule": "blue"
+        }
+      ]
+    },
+    {
+      "id": "p5",
+      "version": 1,
+      "minTier": 3,
+      "catalogOnly": true,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 0,
+          "x": 0.24,
+          "y": 0.09
+        },
+        {
+          "id": "b",
+          "rank": 1,
+          "x": 0.76,
+          "y": 0.09
+        },
+        {
+          "id": "c",
+          "rank": 2,
+          "x": 0.5,
+          "y": 0.4
+        },
+        {
+          "id": "d",
+          "rank": 3,
+          "x": 0.24,
+          "y": 0.71
+        },
+        {
+          "id": "e",
+          "rank": 4,
+          "x": 0.76,
+          "y": 0.71
+        }
+      ],
+      "rules": [
+        {
+          "id": "red",
+          "factor": 1
+        },
+        {
+          "id": "blue",
+          "factor": 2
+        },
+        {
+          "id": "yellow",
+          "factor": 3
+        }
+      ],
+      "edges": [
+        {
+          "from": "a",
+          "to": "b",
+          "rule": "red"
+        },
+        {
+          "from": "b",
+          "to": "c",
+          "rule": "red"
+        },
+        {
+          "from": "c",
+          "to": "d",
+          "rule": "red"
+        },
+        {
+          "from": "d",
+          "to": "e",
+          "rule": "red"
+        },
+        {
+          "from": "a",
+          "to": "c",
+          "rule": "blue"
+        },
+        {
+          "from": "c",
+          "to": "e",
+          "rule": "blue"
+        },
+        {
+          "from": "a",
+          "to": "d",
+          "rule": "yellow"
+        },
+        {
+          "from": "b",
+          "to": "e",
+          "rule": "yellow"
+        }
+      ]
+    },
+    {
+      "id": "p6",
+      "version": 1,
+      "minTier": 3,
+      "catalogOnly": true,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 1,
+          "x": 0.12,
+          "y": 0.14
+        },
+        {
+          "id": "b",
+          "rank": 2,
+          "x": 0.5,
+          "y": 0.14
+        },
+        {
+          "id": "c",
+          "rank": 5,
+          "x": 0.88,
+          "y": 0.14
+        },
+        {
+          "id": "d",
+          "rank": 0,
+          "x": 0.12,
+          "y": 0.69
+        },
+        {
+          "id": "e",
+          "rank": 3,
+          "x": 0.5,
+          "y": 0.69
+        },
+        {
+          "id": "f",
+          "rank": 4,
+          "x": 0.88,
+          "y": 0.69
+        }
+      ],
+      "rules": [
+        {
+          "id": "blue",
+          "factor": 1
+        },
+        {
+          "id": "green",
+          "factor": 2
+        },
+        {
+          "id": "red",
+          "factor": 3
+        }
+      ],
+      "edges": [
+        {
+          "from": "d",
+          "to": "a",
+          "rule": "blue"
+        },
+        {
+          "from": "a",
+          "to": "b",
+          "rule": "blue"
+        },
+        {
+          "from": "b",
+          "to": "e",
+          "rule": "blue"
+        },
+        {
+          "from": "e",
+          "to": "f",
+          "rule": "blue"
+        },
+        {
+          "from": "f",
+          "to": "c",
+          "rule": "blue"
+        },
+        {
+          "from": "d",
+          "to": "b",
+          "rule": "green"
+        },
+        {
+          "from": "e",
+          "to": "c",
+          "rule": "green"
+        },
+        {
+          "from": "d",
+          "to": "e",
+          "rule": "red"
+        },
+        {
+          "from": "b",
+          "to": "c",
+          "rule": "red"
+        }
+      ]
+    },
+    {
+      "id": "h6",
+      "version": 1,
+      "minTier": 3,
+      "catalogOnly": true,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 2,
+          "x": 0.12,
+          "y": 0.14
+        },
+        {
+          "id": "b",
+          "rank": 1,
+          "x": 0.5,
+          "y": 0.14
+        },
+        {
+          "id": "c",
+          "rank": 3,
+          "x": 0.88,
+          "y": 0.14
+        },
+        {
+          "id": "d",
+          "rank": 1,
+          "x": 0.12,
+          "y": 0.69
+        },
+        {
+          "id": "e",
+          "rank": 0,
+          "x": 0.5,
+          "y": 0.69
+        },
+        {
+          "id": "f",
+          "rank": 2,
+          "x": 0.88,
+          "y": 0.69
+        }
+      ],
+      "rules": [
+        {
+          "id": "yellow",
+          "factor": 1
+        },
+        {
+          "id": "red",
+          "factor": 2
+        }
+      ],
+      "edges": [
+        {
+          "from": "b",
+          "to": "a",
+          "rule": "yellow"
+        },
+        {
+          "from": "d",
+          "to": "a",
+          "rule": "yellow"
+        },
+        {
+          "from": "e",
+          "to": "b",
+          "rule": "yellow"
+        },
+        {
+          "from": "b",
+          "to": "f",
+          "rule": "yellow"
+        },
+        {
+          "from": "f",
+          "to": "c",
+          "rule": "yellow"
+        },
+        {
+          "from": "e",
+          "to": "d",
+          "rule": "yellow"
+        },
+        {
+          "from": "b",
+          "to": "c",
+          "rule": "red"
+        },
+        {
+          "from": "e",
+          "to": "f",
+          "rule": "red"
+        },
+        {
+          "from": "e",
+          "to": "a",
+          "rule": "red"
+        }
+      ]
+    },
+    {
+      "id": "ladder",
+      "version": 1,
+      "minTier": 2,
+      "catalogOnly": true,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 5,
+          "x": 0.12,
+          "y": 0.14
+        },
+        {
+          "id": "b",
+          "rank": 4,
+          "x": 0.5,
+          "y": 0.14
+        },
+        {
+          "id": "c",
+          "rank": 3,
+          "x": 0.88,
+          "y": 0.14
+        },
+        {
+          "id": "d",
+          "rank": 2,
+          "x": 0.12,
+          "y": 0.69
+        },
+        {
+          "id": "e",
+          "rank": 1,
+          "x": 0.5,
+          "y": 0.69
+        },
+        {
+          "id": "f",
+          "rank": 0,
+          "x": 0.88,
+          "y": 0.69
+        }
+      ],
+      "rules": [
+        {
+          "id": "yellow",
+          "factor": 1
+        },
+        {
+          "id": "blue",
+          "factor": 3
+        }
+      ],
+      "edges": [
+        {
+          "from": "b",
+          "to": "a",
+          "rule": "yellow"
+        },
+        {
+          "from": "c",
+          "to": "b",
+          "rule": "yellow"
+        },
+        {
+          "from": "e",
+          "to": "d",
+          "rule": "yellow"
+        },
+        {
+          "from": "f",
+          "to": "e",
+          "rule": "yellow"
+        },
+        {
+          "from": "d",
+          "to": "a",
+          "rule": "blue"
+        },
+        {
+          "from": "e",
+          "to": "b",
+          "rule": "blue"
+        },
+        {
+          "from": "f",
+          "to": "c",
+          "rule": "blue"
+        }
+      ]
+    },
+    {
+      "id": "ladder-blue",
+      "version": 1,
+      "minTier": 2,
+      "catalogOnly": true,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 5,
+          "x": 0.12,
+          "y": 0.14
+        },
+        {
+          "id": "b",
+          "rank": 4,
+          "x": 0.5,
+          "y": 0.14
+        },
+        {
+          "id": "c",
+          "rank": 3,
+          "x": 0.88,
+          "y": 0.14
+        },
+        {
+          "id": "d",
+          "rank": 2,
+          "x": 0.12,
+          "y": 0.69
+        },
+        {
+          "id": "e",
+          "rank": 1,
+          "x": 0.5,
+          "y": 0.69
+        },
+        {
+          "id": "f",
+          "rank": 0,
+          "x": 0.88,
+          "y": 0.69
+        }
+      ],
+      "rules": [
+        {
+          "id": "yellow",
+          "factor": 3
+        },
+        {
+          "id": "blue",
+          "factor": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "b",
+          "to": "a",
+          "rule": "blue"
+        },
+        {
+          "from": "c",
+          "to": "b",
+          "rule": "blue"
+        },
+        {
+          "from": "e",
+          "to": "d",
+          "rule": "blue"
+        },
+        {
+          "from": "f",
+          "to": "e",
+          "rule": "blue"
+        },
+        {
+          "from": "d",
+          "to": "a",
+          "rule": "yellow"
+        },
+        {
+          "from": "e",
+          "to": "b",
+          "rule": "yellow"
+        },
+        {
+          "from": "f",
+          "to": "c",
+          "rule": "yellow"
+        }
+      ]
+    },
+    {
+      "id": "p6-red",
+      "version": 1,
+      "minTier": 3,
+      "catalogOnly": true,
+      "nodes": [
+        {
+          "id": "a",
+          "rank": 1,
+          "x": 0.12,
+          "y": 0.14
+        },
+        {
+          "id": "b",
+          "rank": 2,
+          "x": 0.5,
+          "y": 0.14
+        },
+        {
+          "id": "c",
+          "rank": 5,
+          "x": 0.88,
+          "y": 0.14
+        },
+        {
+          "id": "d",
+          "rank": 0,
+          "x": 0.12,
+          "y": 0.69
+        },
+        {
+          "id": "e",
+          "rank": 3,
+          "x": 0.5,
+          "y": 0.69
+        },
+        {
+          "id": "f",
+          "rank": 4,
+          "x": 0.88,
+          "y": 0.69
+        }
+      ],
+      "rules": [
+        {
+          "id": "blue",
+          "factor": 3
+        },
+        {
+          "id": "green",
+          "factor": 2
+        },
+        {
+          "id": "red",
+          "factor": 1
+        }
+      ],
+      "edges": [
+        {
+          "from": "d",
+          "to": "a",
+          "rule": "red"
+        },
+        {
+          "from": "a",
+          "to": "b",
+          "rule": "red"
+        },
+        {
+          "from": "b",
+          "to": "e",
+          "rule": "red"
+        },
+        {
+          "from": "e",
+          "to": "f",
+          "rule": "red"
+        },
+        {
+          "from": "f",
+          "to": "c",
+          "rule": "red"
+        },
+        {
+          "from": "d",
+          "to": "b",
+          "rule": "green"
+        },
+        {
+          "from": "e",
+          "to": "c",
+          "rule": "green"
+        },
+        {
+          "from": "d",
+          "to": "e",
+          "rule": "blue"
+        },
+        {
+          "from": "b",
+          "to": "c",
+          "rule": "blue"
+        }
+      ]
+    }
+  ]
+}

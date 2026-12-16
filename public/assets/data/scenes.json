@@ -9485,8 +9485,8 @@
         {
           "id": "arenaPlayerBPodHost",
           "asset": "ui.containers.empty",
-          "x": 89,
-          "y": 630,
+          "x": 96,
+          "y": 668,
           "width": 176,
           "height": 77,
           "depth": 72
@@ -9540,11 +9540,11 @@
           "coop": {
             "player": {
               "x": 318,
-              "y": 516
+              "y": 525
             },
             "playerB": {
               "x": 176,
-              "y": 572
+              "y": 554
             },
             "pet": {
               "x": 423,
@@ -9552,7 +9552,7 @@
             },
             "petB": {
               "x": 276,
-              "y": 659
+              "y": 645
             }
           }
         },
@@ -9904,6 +9904,259 @@
       "elements": [],
       "ui": []
     },
+    "WardrobeLayout": {
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "elements": [],
+      "ui": [
+        {
+          "id": "plate",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 158,
+          "width": 1488,
+          "height": 837,
+          "depth": 0
+        },
+        {
+          "id": "title",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 53,
+          "width": 405,
+          "height": 95,
+          "depth": 20
+        },
+        {
+          "id": "actor",
+          "asset": "ui.containers.empty",
+          "x": 726,
+          "y": 412,
+          "width": 212,
+          "height": 212,
+          "depth": 10
+        },
+        {
+          "id": "fox",
+          "asset": "ui.containers.empty",
+          "x": 554,
+          "y": 412,
+          "width": 128,
+          "height": 128,
+          "depth": 9
+        },
+        {
+          "id": "name",
+          "asset": "ui.containers.empty",
+          "x": 726,
+          "y": 161,
+          "width": 223,
+          "height": 41,
+          "depth": 11
+        },
+        {
+          "id": "frame",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 563,
+          "width": 584,
+          "height": 301,
+          "depth": 15
+        },
+        {
+          "id": "badge",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 434,
+          "width": 43,
+          "height": 43,
+          "depth": 16
+        },
+        {
+          "id": "go",
+          "asset": "ui.containers.empty",
+          "x": 1003,
+          "y": 564,
+          "width": 120,
+          "height": 120,
+          "depth": 21
+        },
+        {
+          "id": "book",
+          "asset": "ui.containers.empty",
+          "x": 59,
+          "y": 60,
+          "width": 88,
+          "height": 88,
+          "depth": 21
+        },
+        {
+          "id": "hint",
+          "asset": "ui.containers.empty",
+          "x": 0,
+          "y": 0,
+          "width": 89,
+          "height": 89,
+          "depth": 22
+        },
+        {
+          "id": "hair0",
+          "asset": "ui.containers.empty",
+          "x": 465,
+          "y": 494,
+          "width": 68,
+          "height": 68,
+          "depth": 16
+        },
+        {
+          "id": "hair1",
+          "asset": "ui.containers.empty",
+          "x": 535,
+          "y": 494,
+          "width": 68,
+          "height": 68,
+          "depth": 16
+        },
+        {
+          "id": "hair2",
+          "asset": "ui.containers.empty",
+          "x": 605,
+          "y": 494,
+          "width": 68,
+          "height": 68,
+          "depth": 16
+        },
+        {
+          "id": "hair3",
+          "asset": "ui.containers.empty",
+          "x": 675,
+          "y": 494,
+          "width": 68,
+          "height": 68,
+          "depth": 16
+        },
+        {
+          "id": "hair4",
+          "asset": "ui.containers.empty",
+          "x": 745,
+          "y": 494,
+          "width": 68,
+          "height": 68,
+          "depth": 16
+        },
+        {
+          "id": "hair5",
+          "asset": "ui.containers.empty",
+          "x": 815,
+          "y": 494,
+          "width": 68,
+          "height": 68,
+          "depth": 16
+        },
+        {
+          "id": "color0",
+          "asset": "ui.containers.empty",
+          "x": 465,
+          "y": 564,
+          "width": 68,
+          "height": 68,
+          "depth": 16
+        },
+        {
+          "id": "color1",
+          "asset": "ui.containers.empty",
+          "x": 535,
+          "y": 564,
+          "width": 68,
+          "height": 68,
+          "depth": 16
+        },
+        {
+          "id": "color2",
+          "asset": "ui.containers.empty",
+          "x": 605,
+          "y": 564,
+          "width": 68,
+          "height": 68,
+          "depth": 16
+        },
+        {
+          "id": "color3",
+          "asset": "ui.containers.empty",
+          "x": 675,
+          "y": 564,
+          "width": 68,
+          "height": 68,
+          "depth": 16
+        },
+        {
+          "id": "color4",
+          "asset": "ui.containers.empty",
+          "x": 745,
+          "y": 564,
+          "width": 68,
+          "height": 68,
+          "depth": 16
+        },
+        {
+          "id": "color5",
+          "asset": "ui.containers.empty",
+          "x": 815,
+          "y": 564,
+          "width": 68,
+          "height": 68,
+          "depth": 16
+        },
+        {
+          "id": "height0",
+          "asset": "ui.containers.empty",
+          "x": 675,
+          "y": 634,
+          "width": 68,
+          "height": 68,
+          "depth": 16
+        },
+        {
+          "id": "height1",
+          "asset": "ui.containers.empty",
+          "x": 745,
+          "y": 634,
+          "width": 68,
+          "height": 68,
+          "depth": 16
+        },
+        {
+          "id": "height2",
+          "asset": "ui.containers.empty",
+          "x": 815,
+          "y": 634,
+          "width": 68,
+          "height": 68,
+          "depth": 16
+        },
+        {
+          "id": "characterType0",
+          "asset": "ui.containers.empty",
+          "x": 465,
+          "y": 634,
+          "width": 68,
+          "height": 68,
+          "depth": 16
+        },
+        {
+          "id": "characterType1",
+          "asset": "ui.containers.empty",
+          "x": 535,
+          "y": 634,
+          "width": 68,
+          "height": 68,
+          "depth": 16
+        }
+      ],
+      "zones": []
+    },
     "CharacterSelectNewScene": {
       "viewport": {
         "width": 1280,
@@ -9916,15 +10169,57 @@
           "x": 640,
           "y": 360,
           "depth": -2
+        },
+        {
+          "id": "nameGirl",
+          "asset": "characters.sprites.knight_idle",
+          "x": 474,
+          "y": 358,
+          "scale": 1.55,
+          "depth": 5
+        },
+        {
+          "id": "nameBoy",
+          "asset": "characters.sprites.boy_knight_idle",
+          "x": 817,
+          "y": 362,
+          "scale": 1.64,
+          "depth": 5
+        },
+        {
+          "id": "nameFox",
+          "asset": "characters.sprites.companion-fox-01",
+          "x": 649,
+          "y": 389,
+          "scale": 0.355,
+          "flipX": true,
+          "depth": 6
+        },
+        {
+          "id": "nameBoard",
+          "asset": "misc.name-banner-cropped",
+          "x": 640,
+          "y": 532,
+          "scale": 0.635,
+          "depth": 7
         }
       ],
       "ui": [
         {
+          "id": "wardrobeHost",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": 110
+        },
+        {
           "id": "characterNameInputHost",
           "asset": "ui.containers.empty",
-          "x": 641,
-          "y": 538,
-          "width": 216,
+          "x": 640,
+          "y": 530,
+          "width": 295,
           "height": 90,
           "depth": 100
         },
@@ -9934,14 +10229,17 @@
           "x": 641,
           "y": 82,
           "uiElement": {
-            "templateId": "1769080942092-ajqn9x4tw"
+            "templateId": "1769080942092-ajqn9x4tw",
+            "textOverrides": {
+              "1769081033683-hsgpfw758": "$ui.screens.character_select.name_title"
+            }
           }
         },
         {
           "id": "Green_button",
           "asset": "Green_button",
           "x": 641,
-          "y": 670,
+          "y": 662,
           "uiElement": {
             "templateId": "1768922130266-28htorb5x",
             "textOverrides": {
@@ -9956,7 +10254,7 @@
           "id": "Back button",
           "asset": "Back button",
           "x": 120,
-          "y": 636,
+          "y": 632,
           "uiElement": {
             "templateId": "1768730825297-e6lnuaoyj"
           },
@@ -9965,19 +10263,31 @@
           }
         },
         {
-          "id": "CharacterNew",
-          "asset": "misc.characternew",
-          "x": 638,
-          "y": 378,
-          "uiElement": {
-            "templateId": "1770300000000-characternew",
-            "textOverrides": {
-              "1769721204793-3lcofhw3r": "$ui.screens.character_select.girl_label",
-              "1769721234568-by2j6mb6u": "$ui.screens.character_select.boy_label",
-              "1769721247102-j6iaoqlvm": "$ui.screens.character_select.name_label",
-              "1769721252252-e9vt7kyxi": ""
-            }
-          }
+          "id": "nameGirlShadow",
+          "asset": "ui.containers.empty",
+          "x": 474,
+          "y": 465,
+          "width": 162,
+          "height": 28,
+          "depth": 2
+        },
+        {
+          "id": "nameBoyShadow",
+          "asset": "ui.containers.empty",
+          "x": 814,
+          "y": 465,
+          "width": 151,
+          "height": 27,
+          "depth": 2
+        },
+        {
+          "id": "nameFoxShadow",
+          "asset": "ui.containers.empty",
+          "x": 642,
+          "y": 470,
+          "width": 131,
+          "height": 19,
+          "depth": 3
         }
       ],
       "zones": []
@@ -10089,6 +10399,1032 @@
       ],
       "zones": []
     },
+    "GeodeWorkshop": {
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "elements": [
+        {
+          "id": "wall",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": 0
+        },
+        {
+          "id": "bench",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": 2
+        },
+        {
+          "id": "slate",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": 3
+        },
+        {
+          "id": "window",
+          "asset": "ui.containers.empty",
+          "x": 128,
+          "y": 233.333,
+          "width": 193.333,
+          "height": 256,
+          "depth": 1
+        },
+        {
+          "id": "wheel",
+          "asset": "ui.containers.empty",
+          "x": 391.6,
+          "y": 425.333,
+          "width": 122.667,
+          "height": 130.667,
+          "depth": 4
+        },
+        {
+          "id": "arm",
+          "asset": "ui.containers.empty",
+          "x": -4,
+          "y": 33.733,
+          "width": 32.133,
+          "height": 97.867,
+          "depth": 4
+        },
+        {
+          "id": "handle",
+          "asset": "ui.containers.empty",
+          "x": 21.333,
+          "y": 0,
+          "width": 68.933,
+          "height": 32.133,
+          "depth": 5
+        },
+        {
+          "id": "pet",
+          "asset": "ui.containers.empty",
+          "x": 190.667,
+          "y": 620,
+          "width": 196,
+          "height": 176,
+          "depth": 5
+        },
+        {
+          "id": "basket",
+          "asset": "ui.containers.empty",
+          "x": 378.667,
+          "y": 577.333,
+          "width": 98.667,
+          "height": 98.667,
+          "depth": 6
+        },
+        {
+          "id": "workingPet",
+          "asset": "ui.containers.empty",
+          "x": 164,
+          "y": 602.667,
+          "width": 156,
+          "height": 130.667,
+          "depth": 5
+        },
+        {
+          "id": "workingStone",
+          "asset": "ui.containers.empty",
+          "x": 378.667,
+          "y": 564,
+          "width": 110.667,
+          "height": 110.667,
+          "depth": 6
+        },
+        {
+          "id": "recipes",
+          "asset": "ui.containers.empty",
+          "x": 532,
+          "y": 660,
+          "width": 164,
+          "height": 80,
+          "depth": 8
+        },
+        {
+          "id": "shelf",
+          "asset": "ui.containers.empty",
+          "x": 909.333,
+          "y": 306.667,
+          "width": 584,
+          "height": 357.333,
+          "depth": 7
+        },
+        {
+          "id": "title",
+          "asset": "ui.containers.empty",
+          "x": 912,
+          "y": 105.333,
+          "width": 517.333,
+          "height": 61.333,
+          "depth": 7
+        },
+        {
+          "id": "prev",
+          "asset": "ui.containers.empty",
+          "x": 581.333,
+          "y": 668,
+          "width": 74.667,
+          "height": 73.333,
+          "depth": 8
+        },
+        {
+          "id": "next",
+          "asset": "ui.containers.empty",
+          "x": 1161.333,
+          "y": 668,
+          "width": 74.667,
+          "height": 73.333,
+          "depth": 8
+        },
+        {
+          "id": "merge",
+          "asset": "ui.containers.empty",
+          "x": 241.333,
+          "y": 660,
+          "width": 104,
+          "height": 102.667,
+          "depth": 8
+        },
+        {
+          "id": "split",
+          "asset": "ui.containers.empty",
+          "x": 360,
+          "y": 660,
+          "width": 104,
+          "height": 102.667,
+          "depth": 8
+        },
+        {
+          "id": "overlay",
+          "asset": "ui.containers.empty",
+          "x": 906.667,
+          "y": 328,
+          "width": 546.667,
+          "height": 413.333,
+          "depth": 11
+        },
+        {
+          "id": "opTitle",
+          "asset": "ui.containers.empty",
+          "x": 906.667,
+          "y": 154.667,
+          "width": 322.667,
+          "height": 37.333,
+          "depth": 12
+        },
+        {
+          "id": "single",
+          "asset": "ui.containers.empty",
+          "x": 906.667,
+          "y": 224,
+          "width": 93.333,
+          "height": 93.333,
+          "depth": 12
+        },
+        {
+          "id": "branch",
+          "asset": "ui.containers.empty",
+          "x": 906.667,
+          "y": 337.333,
+          "width": 322.667,
+          "height": 93.333,
+          "depth": 12
+        },
+        {
+          "id": "parts",
+          "asset": "ui.containers.empty",
+          "x": 906.667,
+          "y": 405.333,
+          "width": 509.333,
+          "height": 216,
+          "depth": 12
+        },
+        {
+          "id": "answers",
+          "asset": "ui.containers.empty",
+          "x": 906.667,
+          "y": 469.333,
+          "width": 472,
+          "height": 88,
+          "depth": 12
+        },
+        {
+          "id": "closeOp",
+          "asset": "ui.containers.empty",
+          "x": 1150.667,
+          "y": 146.667,
+          "width": 84,
+          "height": 84,
+          "depth": 13
+        },
+        {
+          "id": "backOp",
+          "asset": "ui.containers.empty",
+          "x": 662.667,
+          "y": 146.667,
+          "width": 84,
+          "height": 84,
+          "depth": 13
+        },
+        {
+          "id": "book",
+          "asset": "ui.containers.empty",
+          "x": 58.667,
+          "y": 58.667,
+          "width": 90.667,
+          "height": 93.333,
+          "depth": 7
+        },
+        {
+          "id": "help",
+          "asset": "ui.containers.empty",
+          "x": 481.333,
+          "y": 58.667,
+          "width": 78.667,
+          "height": 78.667,
+          "depth": 7
+        },
+        {
+          "id": "triangle",
+          "asset": "ui.containers.empty",
+          "x": 912,
+          "y": 332,
+          "width": 582.667,
+          "height": 517.333,
+          "depth": 7
+        },
+        {
+          "id": "mat",
+          "asset": "ui.containers.empty",
+          "x": 334.667,
+          "y": 274.667,
+          "width": 469.333,
+          "height": 385.333,
+          "depth": 7
+        },
+        {
+          "id": "bag",
+          "asset": "ui.containers.empty",
+          "x": 334.667,
+          "y": 73.333,
+          "width": 138.667,
+          "height": 125.333,
+          "depth": 10
+        },
+        {
+          "id": "bank",
+          "asset": "ui.containers.empty",
+          "x": 334.667,
+          "y": 292,
+          "width": 428,
+          "height": 304,
+          "depth": 8
+        },
+        {
+          "id": "new",
+          "asset": "ui.containers.empty",
+          "x": 1046.667,
+          "y": 660,
+          "width": 98.667,
+          "height": 98.667,
+          "depth": 8
+        },
+        {
+          "id": "undo",
+          "asset": "ui.containers.empty",
+          "x": 920,
+          "y": 660,
+          "width": 98.667,
+          "height": 98.667,
+          "depth": 8
+        },
+        {
+          "id": "test",
+          "asset": "ui.containers.empty",
+          "x": 1173.333,
+          "y": 660,
+          "width": 100,
+          "height": 100,
+          "depth": 9
+        },
+        {
+          "id": "reveal",
+          "asset": "ui.containers.empty",
+          "x": 886.667,
+          "y": 290.667,
+          "width": 513.333,
+          "height": 337.333,
+          "depth": 10
+        },
+        {
+          "id": "spark",
+          "asset": "ui.containers.empty",
+          "x": 886.667,
+          "y": 441.333,
+          "width": 109.333,
+          "height": 58.667,
+          "depth": 10
+        },
+        {
+          "id": "take",
+          "asset": "ui.containers.empty",
+          "x": 882.667,
+          "y": 538.667,
+          "width": 273.333,
+          "height": 96,
+          "depth": 11
+        },
+        {
+          "id": "correction",
+          "asset": "ui.containers.empty",
+          "x": 1132,
+          "y": 508,
+          "width": 185.333,
+          "height": 170.667,
+          "depth": 7
+        },
+        {
+          "id": "example",
+          "asset": "ui.containers.empty",
+          "x": 892,
+          "y": 304,
+          "width": 482.667,
+          "height": 384,
+          "depth": 10
+        },
+        {
+          "id": "skip",
+          "asset": "ui.containers.empty",
+          "x": 882.667,
+          "y": 550.667,
+          "width": 77.333,
+          "height": 77.333,
+          "depth": 11
+        },
+        {
+          "id": "forgeHost",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": 14
+        },
+        {
+          "id": "town",
+          "asset": "ui.containers.empty",
+          "x": 61.333,
+          "y": 657.333,
+          "width": 89.333,
+          "height": 89.333,
+          "depth": 12
+        },
+        {
+          "id": "switch",
+          "asset": "ui.containers.empty",
+          "x": 387,
+          "y": 58.667,
+          "width": 81.333,
+          "height": 80,
+          "depth": 12
+        },
+        {
+          "id": "range",
+          "asset": "ui.containers.empty",
+          "x": 206.667,
+          "y": 58.667,
+          "width": 145.333,
+          "height": 69.333,
+          "depth": 10
+        }
+      ]
+    },
+    "PythiaAtelier": {
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "elements": [
+        {
+          "id": "atelier",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": 10,
+          "data": {
+            "name": "U hvězdného kotlíku",
+            "planes": [
+              "Údolí",
+              "Dřevěné podkroví",
+              "Kotlík",
+              "Kniha a lektvary",
+              "Liška"
+            ],
+            "depths": [
+              0.05,
+              0.42,
+              0.6,
+              0.8,
+              0.55
+            ],
+            "light": [
+              480,
+              354,
+              0.26,
+              0.9,
+              1
+            ],
+            "gate": [
+              480,
+              210,
+              119,
+              112
+            ],
+            "crystal": [
+              805,
+              351
+            ],
+            "book": [
+              3,
+              160,
+              411,
+              90,
+              64,
+              0.94,
+              -0.18,
+              0.58,
+              0.88,
+              245,
+              404
+            ],
+            "price": [
+              175,
+              214
+            ],
+            "lights": [
+              [
+                324,
+                326,
+                64
+              ],
+              [
+                616,
+                321,
+                58
+              ],
+              [
+                638,
+                295,
+                54
+              ],
+              [
+                478,
+                457,
+                108
+              ]
+            ],
+            "map": {
+              "shift": -55,
+              "height": 941
+            }
+          }
+        },
+        {
+          "id": "spread",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 360,
+          "width": 1126.667,
+          "height": 648,
+          "depth": 12,
+          "data": {
+            "safeInset": 44
+          }
+        },
+        {
+          "id": "leftPage",
+          "asset": "ui.containers.empty",
+          "x": 381.333,
+          "y": 360,
+          "width": 450.667,
+          "height": 501.333,
+          "depth": 13,
+          "data": {
+            "nodeSize": 63,
+            "slotSize": 58,
+            "legendY": 407,
+            "legendX": [
+              262,
+              407
+            ],
+            "mana": [
+              600,
+              416
+            ],
+            "p3": [
+              [
+                182,
+                323
+              ],
+              [
+                286,
+                191
+              ],
+              [
+                390,
+                323
+              ]
+            ],
+            "p4": [
+              [
+                244,
+                193
+              ],
+              [
+                408,
+                193
+              ],
+              [
+                328,
+                320
+              ],
+              [
+                164,
+                320
+              ]
+            ],
+            "ladder": [
+              [
+                171,
+                193
+              ],
+              [
+                286,
+                193
+              ],
+              [
+                401,
+                193
+              ],
+              [
+                171,
+                320
+              ],
+              [
+                286,
+                320
+              ],
+              [
+                401,
+                320
+              ]
+            ]
+          }
+        },
+        {
+          "id": "rightPage",
+          "asset": "ui.containers.empty",
+          "x": 892,
+          "y": 360,
+          "width": 450.667,
+          "height": 501.333,
+          "depth": 13,
+          "data": {
+            "firstY": 187,
+            "dx": 76,
+            "dy": 76,
+            "width": 77,
+            "hitWidth": 72,
+            "hitHeight": 72
+          }
+        },
+        {
+          "id": "portalGate",
+          "asset": "ui.containers.empty",
+          "x": 1036,
+          "y": 354.667,
+          "width": 372,
+          "height": 552,
+          "depth": 16,
+          "data": {
+            "scale": 0.305
+          }
+        },
+        {
+          "id": "room-potion",
+          "asset": "ui.containers.empty",
+          "x": 178.667,
+          "y": 313.333,
+          "width": 221.333,
+          "height": 194.667,
+          "depth": 14,
+          "data": {
+            "plane": 3
+          }
+        },
+        {
+          "id": "room-learn",
+          "asset": "ui.containers.empty",
+          "x": 273.333,
+          "y": 556,
+          "width": 340,
+          "height": 186.667,
+          "depth": 14,
+          "data": {
+            "plane": 3
+          }
+        },
+        {
+          "id": "room-guide",
+          "asset": "ui.containers.empty",
+          "x": 1073.333,
+          "y": 477.333,
+          "width": 270.667,
+          "height": 164,
+          "depth": 14,
+          "data": {
+            "plane": 4
+          }
+        },
+        {
+          "id": "room-travel",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 301.333,
+          "width": 304,
+          "height": 338.667,
+          "depth": 14,
+          "data": {
+            "plane": 0
+          }
+        },
+        {
+          "id": "ink-close",
+          "asset": "ui.containers.empty",
+          "x": 1058.667,
+          "y": 152,
+          "width": 70.667,
+          "height": 68,
+          "depth": 18,
+          "data": {
+            "kind": "close",
+            "size": 41
+          }
+        },
+        {
+          "id": "ink-returnDemo",
+          "asset": "ui.containers.empty",
+          "x": 540,
+          "y": 133.333,
+          "width": 72,
+          "height": 72,
+          "depth": 18,
+          "data": {
+            "kind": "arrow",
+            "size": 49
+          }
+        },
+        {
+          "id": "ink-play",
+          "asset": "ui.containers.empty",
+          "x": 540,
+          "y": 133.333,
+          "width": 72,
+          "height": 72,
+          "depth": 18,
+          "data": {
+            "kind": "play",
+            "size": 43
+          }
+        },
+        {
+          "id": "ink-previous",
+          "asset": "ui.containers.empty",
+          "x": 233.333,
+          "y": 542.667,
+          "width": 112,
+          "height": 88,
+          "depth": 18,
+          "data": {
+            "kind": "arrow",
+            "size": 79
+          }
+        },
+        {
+          "id": "ink-following",
+          "asset": "ui.containers.empty",
+          "x": 529.333,
+          "y": 542.667,
+          "width": 112,
+          "height": 88,
+          "depth": 18,
+          "data": {
+            "kind": "arrow",
+            "size": 79
+          }
+        },
+        {
+          "id": "ink-atlas",
+          "asset": "ui.containers.empty",
+          "x": 892,
+          "y": 542.667,
+          "width": 138.667,
+          "height": 100,
+          "depth": 18,
+          "data": {
+            "kind": "atlas",
+            "size": 87
+          }
+        },
+        {
+          "id": "ink-submit",
+          "asset": "ui.containers.empty",
+          "x": 984,
+          "y": 554.667,
+          "width": 132,
+          "height": 90.667,
+          "depth": 18,
+          "data": {
+            "kind": "check",
+            "size": 79
+          }
+        },
+        {
+          "id": "ink-buy",
+          "asset": "ui.containers.empty",
+          "x": 892,
+          "y": 545.333,
+          "width": 133.333,
+          "height": 101.333,
+          "depth": 18,
+          "data": {
+            "kind": "check",
+            "size": 86
+          }
+        },
+        {
+          "id": "ink-next",
+          "asset": "ui.containers.empty",
+          "x": 892,
+          "y": 545.333,
+          "width": 157.333,
+          "height": 98.667,
+          "depth": 18,
+          "data": {
+            "kind": "arrow",
+            "size": 102
+          }
+        },
+        {
+          "id": "ink-exitMap",
+          "asset": "ui.containers.empty",
+          "x": 1226.667,
+          "y": 42.667,
+          "width": 74.667,
+          "height": 66.667,
+          "depth": 18,
+          "data": {
+            "kind": "close",
+            "size": 45
+          }
+        },
+        {
+          "id": "room-leave",
+          "asset": "ui.containers.empty",
+          "x": 72,
+          "y": 57.333,
+          "width": 117.333,
+          "height": 90.667,
+          "depth": 17
+        },
+        {
+          "id": "room-forge",
+          "asset": "ui.containers.empty",
+          "x": 1101.333,
+          "y": 641.333,
+          "width": 306.667,
+          "height": 94.667,
+          "depth": 17
+        },
+        {
+          "id": "room-switch",
+          "asset": "ui.containers.empty",
+          "x": 1180,
+          "y": 65.333,
+          "width": 177.333,
+          "height": 104,
+          "depth": 17
+        },
+        {
+          "id": "portal-price",
+          "asset": "ui.containers.empty",
+          "x": 1036,
+          "y": 654.667,
+          "width": 386.667,
+          "height": 88,
+          "depth": 19
+        },
+        {
+          "id": "portal-counter",
+          "asset": "ui.containers.empty",
+          "x": 62.667,
+          "y": 53.333,
+          "width": 117.333,
+          "height": 89.333,
+          "depth": 16
+        },
+        {
+          "id": "ritual-graph",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 372.44,
+          "width": 677.512,
+          "height": 432.536,
+          "depth": 22
+        },
+        {
+          "id": "ritual-legend",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 640,
+          "width": 367.464,
+          "height": 110.239,
+          "depth": 22
+        },
+        {
+          "id": "ritual-help",
+          "asset": "ui.containers.empty",
+          "x": 71.196,
+          "y": 67.368,
+          "width": 85.742,
+          "height": 85.742,
+          "depth": 22
+        },
+        {
+          "id": "ritual-back",
+          "asset": "ui.containers.empty",
+          "x": 179.904,
+          "y": 67.368,
+          "width": 85.742,
+          "height": 85.742,
+          "depth": 22
+        },
+        {
+          "id": "ritual-check",
+          "asset": "ui.containers.empty",
+          "x": 1102.392,
+          "y": 646.89,
+          "width": 259.522,
+          "height": 79.617,
+          "depth": 22
+        },
+        {
+          "id": "ritual-active",
+          "asset": "ui.containers.empty",
+          "x": 983,
+          "y": 333,
+          "width": 114,
+          "height": 114,
+          "depth": 22
+        },
+        {
+          "id": "ritual-first",
+          "asset": "ui.containers.empty",
+          "x": 1060.287,
+          "y": 71.962,
+          "width": 85.742,
+          "height": 85.742,
+          "depth": 22
+        },
+        {
+          "id": "ritual-second",
+          "asset": "ui.containers.empty",
+          "x": 1155.981,
+          "y": 71.962,
+          "width": 85.742,
+          "height": 85.742,
+          "depth": 22
+        },
+        {
+          "id": "ritual-title",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 47.464,
+          "width": 567.273,
+          "height": 61.244,
+          "depth": 22
+        },
+        {
+          "id": "ritual-pad",
+          "asset": "ui.containers.empty",
+          "x": 227.368,
+          "y": 636.938,
+          "width": 430.239,
+          "height": 143.923,
+          "depth": 22
+        },
+        {
+          "id": "guidePanelHost",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 484,
+          "depth": 650,
+          "width": 1000,
+          "height": 408
+        },
+        {
+          "id": "guideTitleHost",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 344,
+          "depth": 650,
+          "width": 820,
+          "height": 42
+        },
+        {
+          "id": "guideBeforeHost",
+          "asset": "ui.containers.empty",
+          "x": 393,
+          "y": 410,
+          "depth": 650
+        },
+        {
+          "id": "guideAfterHost",
+          "asset": "ui.containers.empty",
+          "x": 887,
+          "y": 410,
+          "depth": 650
+        },
+        {
+          "id": "guideArrowHost",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 410,
+          "depth": 650
+        },
+        {
+          "id": "guideEquationHost",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 520,
+          "depth": 650,
+          "width": 740,
+          "height": 44
+        },
+        {
+          "id": "guideFrameSource",
+          "asset": "misc.results-frame-cropped",
+          "x": -1000,
+          "y": -1000,
+          "depth": -50,
+          "visible": false
+        },
+        {
+          "id": "guideShieldHost",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": 650
+        },
+        {
+          "id": "guideSafeAreaHost",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 484,
+          "width": 920,
+          "height": 328,
+          "depth": 650
+        },
+        {
+          "id": "guideConfirmHost",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 596,
+          "width": 260,
+          "height": 104,
+          "depth": 650
+        }
+      ],
+      "ui": [],
+      "zones": []
+    },
     "PythiaWorkshopScene": {
       "viewport": {
         "width": 1280,
@@ -10116,22 +11452,6 @@
           "x": 630,
           "y": 73,
           "scale": 0.7
-        },
-        {
-          "id": "Frame metalic",
-          "asset": "misc.frame-metalic",
-          "x": 468,
-          "y": 342,
-          "scaleX": 0.17972100652650072,
-          "scaleY": 0.17972100652650075
-        },
-        {
-          "id": "isolate-2026-01-30T15-27-16",
-          "asset": "misc.isolate-2026-01-30t15-27-16",
-          "x": 804,
-          "y": 339,
-          "scaleX": 0.18868040804680905,
-          "scaleY": 0.18868040804680886
         },
         {
           "id": "guidePanelHost",
@@ -10233,81 +11553,6 @@
           "scale": 0.6,
           "uiElement": {
             "templateId": "1768922130266-28htorb5x"
-          }
-        },
-        {
-          "id": "NewArrow",
-          "asset": "NewArrow",
-          "x": 425,
-          "y": 613,
-          "flipX": true,
-          "scaleX": 0.3712468963621629,
-          "scaleY": 0.3712468963621643,
-          "uiElement": {
-            "templateId": "1769722721277-p7d9kn6kj"
-          }
-        },
-        {
-          "id": "NewArrow_1",
-          "asset": "NewArrow",
-          "x": 423,
-          "y": 533,
-          "scaleX": 0.3958152383631717,
-          "scaleY": 0.3958152383631737,
-          "uiElement": {
-            "templateId": "1769722721277-p7d9kn6kj"
-          }
-        },
-        {
-          "id": "NewArrow_2",
-          "asset": "NewArrow",
-          "x": 1059,
-          "y": 542,
-          "scaleX": 0.5095328870772227,
-          "scaleY": 0.509532887077223,
-          "uiElement": {
-            "templateId": "1769722721277-p7d9kn6kj"
-          }
-        },
-        {
-          "id": "NewArrow_3",
-          "asset": "NewArrow",
-          "x": 1060,
-          "y": 629,
-          "scaleX": 0.5913143452427271,
-          "scaleY": 0.5913143452427309,
-          "uiElement": {
-            "templateId": "1769722721277-p7d9kn6kj"
-          }
-        },
-        {
-          "id": "Green_button_1",
-          "asset": "Green_button",
-          "x": 630,
-          "y": 497,
-          "uiElement": {
-            "templateId": "1768922130266-28htorb5x"
-          }
-        },
-        {
-          "id": "Black-frmae-pets",
-          "asset": "misc.black-frmae-pets",
-          "x": 1184,
-          "y": 369,
-          "depth": -1,
-          "uiElement": {
-            "templateId": "1770069088514-i3desahbs"
-          }
-        },
-        {
-          "id": "Black-frmae-Diamonds",
-          "asset": "misc.black-frmae-diamonds",
-          "x": 215,
-          "y": 583,
-          "scale": 0.9,
-          "depth": -1,
-          "uiElement": {
-            "templateId": "1770069824042-mifp8yjpu"
           }
         },
         {
@@ -10818,8 +12063,53 @@
           "asset": "misc.crystal-banner",
           "x": 1019,
           "y": 244,
-          "scaleX": 0.8,
-          "scaleY": 0.9
+          "scale": 0.8,
+          "depth": 2
+        },
+        {
+          "id": "forestTripTitle",
+          "asset": "ui.containers.empty",
+          "x": 485,
+          "y": 273,
+          "width": 460,
+          "height": 50,
+          "depth": 10
+        },
+        {
+          "id": "forestTripRoute",
+          "asset": "ui.containers.empty",
+          "x": 485,
+          "y": 350,
+          "width": 460,
+          "height": 50,
+          "depth": 10
+        },
+        {
+          "id": "forestTripSupplies",
+          "asset": "ui.containers.empty",
+          "x": 485,
+          "y": 420,
+          "width": 460,
+          "height": 50,
+          "depth": 10
+        },
+        {
+          "id": "forestTripStats",
+          "asset": "ui.containers.empty",
+          "x": 485,
+          "y": 514,
+          "width": 460,
+          "height": 50,
+          "depth": 10
+        },
+        {
+          "id": "forestTripHint",
+          "asset": "ui.containers.empty",
+          "x": 485,
+          "y": 579,
+          "width": 460,
+          "height": 50,
+          "depth": 10
         }
       ],
       "ui": [
@@ -12656,6 +13946,21 @@
           "id": "playerSpawn",
           "x": 640,
           "y": 548
+        },
+        {
+          "id": "playerBSpawn",
+          "x": 561,
+          "y": 546
+        },
+        {
+          "id": "arenaWalkBend",
+          "x": 1030,
+          "y": 548
+        },
+        {
+          "id": "arenaWalkEnd",
+          "x": 1167,
+          "y": 478
         }
       ]
     },
@@ -13689,6 +14994,56 @@
           "width": 1000,
           "height": 650,
           "depth": 200,
+          "visible": false
+        },
+        {
+          "id": "observatoryFoxName",
+          "asset": "ui.containers.empty",
+          "x": 398,
+          "y": 137,
+          "width": 204,
+          "height": 42,
+          "depth": 101,
+          "visible": false
+        },
+        {
+          "id": "observatoryFoxShard1",
+          "asset": "ui.containers.empty",
+          "x": 534,
+          "y": 137,
+          "width": 46,
+          "height": 42,
+          "depth": 101,
+          "visible": false
+        },
+        {
+          "id": "observatoryFoxShard2",
+          "asset": "ui.containers.empty",
+          "x": 586,
+          "y": 137,
+          "width": 46,
+          "height": 42,
+          "depth": 101,
+          "visible": false
+        },
+        {
+          "id": "observatoryFoxMana",
+          "asset": "ui.containers.empty",
+          "x": 645,
+          "y": 137,
+          "width": 40,
+          "height": 42,
+          "depth": 101,
+          "visible": false
+        },
+        {
+          "id": "observatoryFoxGain",
+          "asset": "ui.containers.empty",
+          "x": 695,
+          "y": 137,
+          "width": 54,
+          "height": 42,
+          "depth": 101,
           "visible": false
         }
       ],
@@ -15794,6 +17149,15 @@
       },
       "elements": [
         {
+          "id": "wardrobeHost",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": 110
+        },
+        {
           "id": "background",
           "asset": "misc.new-game-background-1280",
           "x": 640,
@@ -17758,11 +19122,31 @@
           "depth": 1,
           "visible": false,
           "data": {
-            "safeContentInset": { "left": 5, "right": 5, "top": 3, "bottom": 3 },
+            "safeContentInset": {
+              "left": 5,
+              "right": 5,
+              "top": 3,
+              "bottom": 3
+            },
             "regions": {
-              "icon": { "x": -83, "y": 0, "width": 28, "height": 28 },
-              "label": { "x": 22, "y": -3, "width": 166, "height": 25 },
-              "track": { "x": 22, "y": 15, "width": 146, "height": 6 }
+              "icon": {
+                "x": -83,
+                "y": 0,
+                "width": 28,
+                "height": 28
+              },
+              "label": {
+                "x": 22,
+                "y": -3,
+                "width": 166,
+                "height": 25
+              },
+              "track": {
+                "x": 22,
+                "y": 15,
+                "width": 146,
+                "height": 6
+              }
             }
           }
         },

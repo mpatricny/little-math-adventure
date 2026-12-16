@@ -1,6 +1,8 @@
 import { sfx, voice } from '../audio/AudioDirector';
 import { bindPuzzleViewState } from './PuzzleViewState';
 import Phaser from 'phaser';
+import { wearLook } from '../appearance/PlayerArt';
+import type { HeroLook } from '../appearance/appearance.js';
 import type { VisiblePlayerIdentity } from '../systems/PlayerIdentity';
 import { SceneBuilder } from '../systems/SceneBuilder';
 import { evaluatePearlFlow, type PearlFlowChallenge } from '../systems/UnderwaterBellProblems';
@@ -34,7 +36,7 @@ export class UnderwaterBellPuzzle {
         challenge: PearlFlowChallenge; notes: number; total: number;
         onAnswer: (correct: boolean, evidence: { assisted: boolean; firstSubmission: boolean }) => void;
         onNext: () => void; onClose: () => void;
-        solver?: { texture: string; id: 'A' | 'B'; identity: VisiblePlayerIdentity };
+        solver?: { texture: string; id: 'A' | 'B'; identity: VisiblePlayerIdentity; heroLook?: HeroLook };
     }) {
         this.challenge = options.challenge;
         const observed=observeFlow(scene,'bell',`${options.challenge.start} → ? → ${options.challenge.target}`,options.challenge.cards,
@@ -63,6 +65,7 @@ export class UnderwaterBellPuzzle {
             const host = waterHost(this.builder, 'puzzleSolverHost');
             const hero = scene.add.sprite(host.x, host.y, options.solver.texture, 0).setDepth(host.depth).setName('activePuzzleSolver');
             hero.setScale(Math.min(host.width / hero.width, host.height / hero.height));
+            wearLook(hero, { characterType: identity.characterType, heroLook: options.solver.heroLook }, true);
             hero.setData({ waterArtwork: true, solverId: id, ownerNumber: identity.number, ownerColor: identity.color });
             const marker = scene.add.circle(host.x, host.y, Math.min(host.width, host.height) * .46)
                 .setDepth(host.depth).setFillStyle(0, 0).setStrokeStyle(3, identity.color);

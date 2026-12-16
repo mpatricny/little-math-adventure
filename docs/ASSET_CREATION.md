@@ -2,6 +2,48 @@
 
 This document captures the current workflow used for preparing game-ready bitmap UI assets from generated concept art.
 
+## Locations: Concept First, Layered Production
+
+Author instruction, 11 December 2026: new locations are assembled from separate
+art layers, with environment effects and animation controlled in code. For the
+mountain-arrival chapter, the current deliverable is concept art; production
+layers and runtime integration are a later phase.
+
+1. Establish the composition in one full-scene concept. Preserve that reference
+   and the author's decisions; it is not the final all-in-one background.
+2. Plan each location's layers before producing assets: sky, clouds, distant
+   terrain, cliffs and ground, trees/plants, water, waterfall, structures,
+   interactive objects, foreground and light/particle effects as applicable.
+3. Generate complete clean backing plates and independent transparent objects.
+   A tree, cloud, waterfall, door or mineable slab must not remain painted in
+   the underlying plate. Give animation enough edge padding and hidden surface.
+   Related layers and object states share a documented frame and anchors.
+4. Separate the water surface, its mask, foam, waterfall stream and spray;
+   separate a gate's frame, moving leaves and revealed interior; separate the
+   ore face's outer slabs, revealed vein, loose ore and dust. Preserve original
+   art proportions and do not squash complete artwork to fit a layout host.
+5. Compose through scenes.json, assets.json, textures.json and SceneBuilder.
+   Every placed layer and effect origin has an editor host. Animation parameters
+   may live in data, but do not introduce a second source of placement/depth.
+6. Drive environmental motion in Phaser: clouds, anchored vegetation sway,
+   masked flowing water, foam and ripples, smoke, light, dust, doors and machinery.
+   Reuse suitable LivingBackdrop and UnderwaterLivingBackdrop behavior; their
+   existing whole-picture shaders are references, not a substitute for the new
+   layer separation. Only truly static groups may be cached together.
+7. Review the individual alpha edges and backing plates, then the composite at
+   rest and at motion extremes. Verify desktop/tablet, pause/resume, cleanup,
+   Canvas/WebGL and reduced motion. Fallback may reduce ambient movement, never
+   remove the player's objective, water boundary, open gate or mined state.
+
+Math symbols, numeric grids, interaction geometry, labels and feedback are
+separate runtime layers unaffected by environmental shaders or wind. Full-scene
+concept art can illustrate these overlays; production art contains no baked
+math or labels. Existing visual approval and pre-reader requirements apply.
+
+Current per-location breakdown:
+[mountain-arrival layer plan](design-drafts/mountain-arrival-v1/LAYER_PLAN.md).
+Production creature motion continues to follow the video workflow below.
+
 ## Creature Animation from a Video Model
 
 For production creature idle, attack, hurt, and similar animation, the video-first

@@ -31,11 +31,19 @@ describe('production arena status HUD', () => {
             height: 78,
         });
         expect(byId.get('arenaPlayerBPodHost')).toMatchObject({
-            x: 89,
-            y: 630,
+            x: 96,
+            y: 668,
             width: 176,
             height: 77,
         });
+    });
+
+    it('leaves room for the second character’s feet, status and fox', () => {
+        const { playerB, petB } = arena.spawnPoints.players.coop;
+        const pod = byId.get('arenaPlayerBPodHost')!;
+        expect(playerB.y + 72).toBeLessThan(pod.y - pod.height / 2);
+        expect(pod.y + pod.height / 2).toBeLessThan(arena.viewport.height);
+        expect(petB.y + 65).toBeLessThan(arena.viewport.height);
     });
 
     it('reuses ArenaScene layout and implementation in the Silverpond arena', () => {

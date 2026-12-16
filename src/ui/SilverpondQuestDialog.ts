@@ -1,3 +1,4 @@
+import { outfitPortrait } from '../appearance/PlayerArt';
 import Phaser from 'phaser';
 import { SceneBuilder } from '../systems/SceneBuilder';
 import { StorySystem } from '../systems/StorySystem';
@@ -176,7 +177,7 @@ export class SilverpondQuestDialog {
             art('enamel-continue-normal', 'silverpondQuestArrowHost');
             const state = GameStateManager.getInstance();
             const identity = SaveSystem.getProfileIdentity(state.getPlayer(), state.getActiveSlotIndex());
-            const hero = art(playerPortrait(identity.characterType), 'silverpondQuestRightHost');
+            const hero = art(outfitPortrait(this.scene, playerPortrait(identity.characterType), identity.heroLook), 'silverpondQuestRightHost');
             const host = this.host('silverpondQuestRightHost');
             hero.setData({ ownerColor: identity.color, ownerNumber: identity.number });
             this.symbolRoot.add(this.scene.add.circle(host.x, host.y, Math.min(host.width, host.height) * .46)

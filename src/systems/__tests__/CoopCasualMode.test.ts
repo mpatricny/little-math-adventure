@@ -863,6 +863,32 @@ describe('CoopSessionManager per-player progression', () => {
         expect(requireIncompleteLearningBand(data, 'D')).toBe(true);
     });
 
+    it('prepares five distinct current problems even without any earlier errors and preserves the battle pool', () => {
+        const data = createMasteryData();
+        setCurrentBand(data, 'C', 1);
+        const system = MasterySystem.getInstance();
+        system.setActiveData(data);
+        const db = ProblemDatabase.getInstance();
+        data.currentPool = db.getProblemsForForm('C1', 'result_unknown').slice(-4).map(p => p.key);
+        data.currentPoolIndex = 1;
+        const before = structuredClone(data.currentPool);
+        const draws = system.drawPreparationProblems(5);
+        expect(draws).toHaveLength(5);
+        expect(new Set(draws).size).toBe(5);
+        expect(draws.every(key => key.startsWith('C1:'))).toBe(true);
+        const priority = db.getProblemsForForm('C1', 'result_unknown')[0].key;
+        data.retryPool = [priority];
+        data.slowPool = [priority];
+        const withRetry = system.drawPreparationProblems(5);
+        expect(withRetry[0]).toBe(priority);
+        expect(withRetry).toHaveLength(5);
+        expect(new Set(withRetry).size).toBe(5);
+        expect(data.currentPoolIndex).toBe(1);
+        expect(data.currentPool).toEqual(before);
+        expect(data.retryPool).toEqual([priority]);
+        expect(data.slowPool).toEqual([priority]);
+    });
+
     it('pauses E queues and fight counters while D drives combat, mana and shop preparation', () => {
         const data = pausedLaterBand(); requireIncompleteLearningBand(data, 'D');
         const db = ProblemDatabase.getInstance();

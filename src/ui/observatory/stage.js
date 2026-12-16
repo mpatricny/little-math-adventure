@@ -16,6 +16,18 @@ const arcY = x => 179 - 75 * Math.sin(Math.PI * clamp((x - 122) / 726));
 
 function drawActor(ctx, actor, frameIndex) {
   const take = actor.motion;
+  if (actor.material) {
+    if (!take || frameIndex == null) {
+      const {still}=actor;
+      ctx.drawImage(actor.material(still,0,0,still.width,still.height), ...actor.stillRect);
+    } else {
+      const [w,h]=take.frameSize, capacity=take.columns*take.rows;
+      const cell=frameIndex%capacity, page=take.sheets[Math.floor(frameIndex/capacity)];
+      const painted=actor.material(page,(cell%take.columns)*w,Math.floor(cell/take.columns)*h,w,h);
+      ctx.drawImage(painted,...take.worldRect);
+    }
+    return;
+  }
   if (!take || frameIndex == null) {
     ctx.drawImage(actor.still, ...actor.stillRect);
     return;
@@ -149,7 +161,7 @@ export function createStage(host, surface) {
   }
   const observer = host && new ResizeObserver(resize);
   if (observer) { observer.observe(host); resize(); }
-  const ready=Promise.all([room, assets.cast()]).then(([, [p,s,k,f]])=>{
+  const ready=Promise.all([room, assets.cast(surface?.look)]).then(([, [p,s,k,f]])=>{
     if (dead) return;
     globe=p; star=s; knight=k; fox=f;
     hydrated=true; lastTick=performance.now(); paint(); frame=requestAnimationFrame(tick);

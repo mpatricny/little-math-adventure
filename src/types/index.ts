@@ -44,7 +44,7 @@ export interface TransmutationRecipe {
 export interface ArenaWaveResult {
     completed: boolean;       // Wave was completed
     perfectWave: boolean;     // No wrong answers during wave
-    crystalsEarned: number;   // 1 (base) or 2 (base + perfect bonus)
+    crystalsEarned: number;   // Number of pieces earned from this wave's improvements
 }
 
 export interface ArenaState {
@@ -72,14 +72,14 @@ export interface PetState {
 export interface PetDefinition {
     id: string;              // e.g., 'pet_slime', 'pet_demon'
     name: string;            // Display name
-    unlockedByEnemy?: string; // Enemy ID that unlocks purchase option
-    unlockedByArenaLevel?: number;  // Arena level that unlocks purchase option
+    unlockedByEnemy?: string; // First rescue that reveals the species
+    unlockedByArenaLevel?: number;  // Arena completion that reveals the species
     unlockedByArenaLevels?: number[];  // Requires ALL listed arenas to be completed
-    requiredAmulet: {        // Crystal required to bind the pet
+    requiredAmulet: {        // Legacy catalog data. Rituals use a personal geode.
         tier: CrystalTier;
         value: number;
     };
-    requiredSpecialCrystal?: string;  // Additional special crystal required (for compound cost pets)
+    requiredSpecialCrystal?: string;  // Story seal consumed during cutting
     spriteKey: string;       // Monster sprite to use for idle
     animPrefix: string;      // Animation prefix (e.g., 'slime', 'pink', 'purple', 'leafy')
     // Pet math problem (bonus attack)
@@ -109,7 +109,22 @@ export interface PlayerState {
     gameplayProfileId?: string;
     /** Saved palette position for the hero's color and number. */
     profileAppearanceIndex?: number;
+    /** Cosmetic choices travel with the profile. Older saves use their original art. */
+    heroLook?: import('../appearance/appearance').HeroLook;
+    /** Last acknowledged answer per paired expedition device, for idempotent retries. */
+    kamenohradVyprava?: {
+        receipts: Record<string, number>;
+        battles?: Record<string, string>;
+        gear?: Record<string, string>;
+        exchange?: string;
+        routes?: Record<string, { updated: number; checkpoint: string }>;
+        exercises?: Record<string, unknown>[];
+        locations?: { sequenceIndex: number; kind: string; room: string;
+            started: number; context: string; stone?: number }[];
+    };
     puzzleProgress?: import('./puzzles').PuzzleProgress;
+    mathoriaRituals?: import('../systems/MathoriaProgress').MathoriaProgress;
+    geodeForge?: import('../systems/forge/GeodeSystem').ForgeProgress;
     name: string;
     characterType: CharacterType;
     level: number;
@@ -491,6 +506,9 @@ export type CrystalTier = 'shard' | 'fragment' | 'prism' | 'core' | 'special_por
 
 export interface Crystal {
     id: string;
+    /** Loose Mathoria material and finished, species-specific ritual crystals. */
+    mathoria?: true;
+    ritualPetId?: string;
     tier: CrystalTier;
     value: number;
     locked: boolean;
@@ -587,7 +605,7 @@ export interface MasteryAttempt {
     responseTimeMs: number;
     context: 'battle' | 'battle_block' | 'battle_sword' | 'battle_pet'
         | 'shop_prep_sword' | 'shop_prep_shield'
-        | 'mana_collection' | 'underwater_bell'
+        | 'mana_collection' | 'underwater_bell' | 'lake' | 'mining'
         | 'exam' | 'fluency' | 'mastery_challenge' | 'band_gate';
     sequenceIndex: number;      // globalSolveSequence at time of attempt
 }

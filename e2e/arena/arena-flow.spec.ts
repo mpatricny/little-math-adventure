@@ -1,3 +1,4 @@
+import ritualSites from '../../public/assets/data/puzzles/ritual-sites.json';
 import type { Page } from 'playwright/test';
 import {
     activateCoopSession,
@@ -405,23 +406,27 @@ test.describe('scene-first arena flow', () => {
         expect(victory.crystalDropCount).toBe(0);
     });
 
-    test('completed Arena 2 opens the forest gate and loads the first forest room', async ({ page }) => {
+    test('all rituals open the forest gate and load the first room without an arena flag', async ({ page }) => {
         await openSeededGame(
             page,
             false,
             {
                 arenaProgressVersion: 2,
-                arenaLevel: 3,
+                arenaLevel: 1,
                 currentBattle: 0,
-                currentEncounterId: 'arena-3-wave-1',
-                waveResultsArenaLevel: 2,
-                completedArenaLevels: [1, 2],
+                currentEncounterId: 'arena-1-wave-1',
+                waveResultsArenaLevel: 1,
+                completedArenaLevels: [],
                 waveResults: [],
                 encounterResults: {},
             },
             {},
             {
                 level: 5,
+                mathoriaRituals: {
+                    version: 1, lessons: 0, recentWebs: [],
+                    completed: ritualSites.sites.map(s => ({ siteId: s.id, roundId: 'solved-' + s.id })),
+                },
                 coins: { copper: 50, silver: 0, gold: 0, pouch: 0 },
             },
         );
@@ -458,6 +463,7 @@ test.describe('scene-first arena flow', () => {
             startRoom: 'forest_edge',
         });
 
+        await page.screenshot({path: 'artifacts/pythia/forest-gate.jpg',quality:92});
         await clickSceneElement(page, 'ForestAdventureStartScene', 'Arrow-forest');
         await waitForScene(page, 'ForestRoomScene');
 

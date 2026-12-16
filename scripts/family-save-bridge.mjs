@@ -11,7 +11,7 @@ async function readOptional(file) {
     catch (e) { if (e.code === 'ENOENT') return null; throw e; }
 }
 
-export async function syncFamilyBridge(store, directory, fetcher = fetch) {
+async function openFamilyBridge(directory, fetcher) {
     const config = await readOptional(path.join(directory,'family-bridge.json'));
     if (!config) return;
     if (!/^[a-f0-9]{64}$/.test(config.token) || !Array.isArray(config.profileIds) ||
@@ -27,6 +27,55 @@ export async function syncFamilyBridge(store, directory, fetcher = fetch) {
     if (index.familyId !== config.familyId || !Array.isArray(index.profiles) ||
         index.profiles.length !== config.profileIds.length ||
         config.profileIds.some(id=>!index.profiles.some(p=>p.id===id))) throw new Error('Family scope mismatch');
+    return { request, index };
+}
+
+// Inspect only the requested family members. Used by the local trip server
+// before admitting an existing pair. This path cannot upload or change a save.
+export async function readFamilyCopies(directory, profileIds, fetcher = fetch) {
+    const group = await familyMembers(directory,profileIds,fetcher);
+    return group && Promise.all(group.map(member=>member.read()));
+}
+
+// Handles stay on the Mac. No request parameter from a browser chooses an
+// account or a URL. An out-of-date caller must read again before writing.
+export async function familyMembers(directory, profileIds, fetcher = fetch) {
+    const bridge = await openFamilyBridge(directory,fetcher);
+    if (!bridge) return null;
+    const {index,request}=bridge;
+    if (!profileIds.length || new Set(profileIds).size !== profileIds.length ||
+        !profileIds.every(id=>index.profiles.some(p=>p.id===id))) throw new Error('Family scope mismatch');
+    return profileIds.map(id=>{
+        const profile=index.profiles.find(p=>p.id===id);
+        return {
+            async read() {
+                if (!profile.revision) return {revision:0,save:null};
+                const result=await request('/'+id);
+                if (!result.ok) throw new Error('Family download deferred');
+                const {revision,save}=await result.json();
+                if (!validDevSave(save)||save.player.gameplayProfileId!==id||
+                    !Number.isSafeInteger(revision)||revision<profile.revision) throw new Error('Invalid family snapshot');
+                return {revision,save};
+            },
+            async write(baseRevision,save) {
+                if (!profile.revision || !Number.isSafeInteger(baseRevision) || baseRevision<profile.revision ||
+                    !validDevSave(save) || save.player.gameplayProfileId!==id) throw new Error('Invalid family update');
+                const result=await request('/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},
+                    body:JSON.stringify({baseRevision,save})});
+                if (result.status===409) return null;
+                if (!result.ok) throw new Error('Family upload deferred');
+                const {revision}=await result.json();
+                if (revision!==baseRevision+1) throw new Error('Invalid family receipt');
+                return revision;
+            },
+        };
+    });
+}
+
+export async function syncFamilyBridge(store, directory, fetcher = fetch) {
+    const bridge = await openFamilyBridge(directory,fetcher);
+    if (!bridge) return;
+    const {index,request}=bridge;
     const catalog = await store.catalog();
     const file = path.join(directory,'family-bridge-state.json');
     const state = await readOptional(file) ?? {familyId:index.familyId,serverId:catalog.serverId,profiles:{}};

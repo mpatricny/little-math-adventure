@@ -2,7 +2,7 @@ import manifest from '../../public/assets/data/audio.json';
 import { AudioSettings, AUDIO_SETTINGS_KEY, readAudioSettings } from './AudioSettings';
 
 type Asset = { url: string; kind: string; gain: number; duration: number; text?: string };
-type Music = { url: string; gain: number; crossfade: number; loopStart?: number; loopEnd?: number };
+type Music = { url: string; gain: number; crossfade: number; loopStart?: number; loopEnd?: number; loopMode?: string };
 type Sound = { id: string; source: AudioBufferSourceNode; gain: GainNode; owner: object; kind: string; stop: () => void };
 type Deck = { id: string; audio: HTMLAudioElement; source: MediaElementAudioSourceNode; gain: GainNode; level: number; target: number; stopAtZero: boolean };
 const assets: Record<string, Asset> = manifest.assets;
@@ -181,12 +181,24 @@ export class AudioDirector {
         if (id === this.musicId) return;
         this.musicId = id;
         for (const deck of this.decks) { deck.target = 0; deck.stopAtZero = true; }
-        if (id && music[id] && this.context) this.startDeck(id);
+        if (!id || !music[id] || !this.context) return;
+        // Returning through the map while the last ritual still fades should
+        // never leave two copies of the circle theme playing out of phase.
+        const existing = this.decks.find(d => d.id === id && d.audio.loop && !d.audio.error);
+        if (existing) {
+            existing.target = 1;
+            existing.stopAtZero = false;
+            if (!this.paused && existing.audio.paused) void existing.audio.play().catch(() => {});
+            return;
+        }
+        this.startDeck(id);
     }
     private startDeck(id: string): void {
         if (!this.context || this.destroyed) return;
         const audio = new Audio(music[id].url);
         audio.preload = 'auto';
+        // The studio tail already overlaps the opening notes of circular tracks.
+        audio.loop = music[id].loopMode === 'circular';
         const source = this.context.createMediaElementSource(audio), gain = this.context.createGain();
         gain.gain.value = 0; source.connect(gain); gain.connect(this.context.destination);
         if (music[id].loopStart) audio.currentTime = music[id].loopStart!;
@@ -200,7 +212,7 @@ export class AudioDirector {
         for (const deck of [...this.decks]) {
             const track = music[deck.id];
             // Overlap the end with the start rather than leaving an encoder-padding gap.
-            if (!deck.stopAtZero && deck.id === this.musicId && Number.isFinite(deck.audio.duration)
+            if (!deck.audio.loop && !deck.stopAtZero && deck.id === this.musicId && Number.isFinite(deck.audio.duration)
                 && deck.audio.currentTime >= (track.loopEnd ?? deck.audio.duration) - track.crossfade) {
                 deck.target = 0; deck.stopAtZero = true; this.startDeck(deck.id);
             }

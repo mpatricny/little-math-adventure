@@ -1,0 +1,36 @@
+{
+ "ZyxMemory":{"width":1280,"height":720,"zones":[{"id":"heroA","x":553,"y":571},{"id":"foxA","x":619,"y":580},{"id":"heroB","x":692,"y":585},{"id":"foxB","x":761,"y":586}],"elements":[{"id":"zyx","x":305,"y":454,"height":103,"depth":8},{"id":"porthole","x":341,"y":317,"width":62,"depth":7},{"id":"summit","x":1205,"y":222,"width":112,"depth":4}]},
+ "SilverpondPierStudy": {
+  "width":1360,"height":765,
+  "zones":[{"id":"playerSpawn","x":261,"y":578},{"id":"foxSpawn","x":187,"y":584},
+    {"id":"duoHero","x":447,"y":574},{"id":"duoFox","x":391,"y":580}],
+  "elements":[
+    {"id":"nebe","x":0,"y":0,"depth":0},
+    {"id":"mraky","x":0,"y":0,"depth":1},
+    {"id":"hory","x":0,"y":0,"depth":2},
+    {"id":"voda","x":0,"y":389.5,"depth":3},
+    {"id":"brehy","x":0,"y":167,"depth":4},
+    {"id":"mestoOdraz","x":0,"y":167,"depth":5},
+    {"id":"mesto","x":0,"y":167,"depth":6},
+    {"id":"moloOdraz","x":131,"y":528.5,"depth":7},
+    {"id":"molo","x":131,"y":528.5,"depth":8},
+    {"id":"nabrezi","x":0,"y":313,"depth":9},
+    {"id":"koruna","x":0,"y":0,"depth":10},
+    {"id":"vila","x":535,"y":456,"height":95,"depth":11},
+    {"id":"uvaz","x":653,"y":538,"depth":12},
+    {"id":"lod","x":853,"y":654,"width":313,"depth":13},
+    {"id":"lodCil","x":1112,"y":456,"width":91,"depth":14},
+    {"id":"lodZaMolem","x":1120,"y":501,"width":165,"depth":13},
+    {"id":"lodCeka","x":1124,"y":582,"width":225,"depth":13},
+    {"id":"lodSlunce","x":1170,"y":451,"width":83,"depth":14},
+    {"id":"lodMesic","x":1026,"y":472,"width":106,"depth":14},
+    {"id":"posadka","x":0,"y":0,"height":74,"depth":15},
+    {"id":"predniBok","x":0,"y":0,"depth":16},
+    {"id":"ryba1","x":341,"y":589,"width":124,"depth":17},
+    {"id":"ryba2","x":507,"y":588,"width":124,"depth":17},
+    {"id":"ryba3","x":676,"y":588,"width":124,"depth":17},
+    {"id":"lampa","x":111,"y":548,"depth":18},
+    {"id":"nalozeni","x":696,"y":570,"depth":19}
+  ]
+ }
+}

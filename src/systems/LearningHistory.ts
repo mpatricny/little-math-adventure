@@ -1,5 +1,10 @@
 import type { MasteryData, ProblemForm, SubAtomId } from '../types';
 
+/** Navigation/search time belongs in the history, but is not arithmetic recall time. */
+export function isArithmeticTiming(context?: string): boolean {
+    return context !== 'underwater_bell' && context !== 'lake';
+}
+
 /** Evidence for summaries, independent of placement counters and mastery windows. */
 export interface LearningHistoryAttempt {
     source: 'mastery' | 'comparison';

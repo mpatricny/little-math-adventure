@@ -1,0 +1,136 @@
+{
+  "pet_slime": {
+    "approved": true,
+    "start": 0,
+    "end": 48,
+    "pause": 2.35,
+    "feet": [
+      0
+    ],
+    "source": 960,
+    "anchor": [
+      480,
+      697
+    ],
+    "span": 635,
+    "height": 433,
+    "sha256": "a41d4d319b02df7a141b6ecadcd4fb70f1039d969b41588d5ada5b432d65895b"
+  },
+  "pet_leafy": {
+    "approved": true,
+    "start": 0,
+    "end": 16,
+    "reverse": true,
+    "pause": 2.25,
+    "feet": [
+      -0.18,
+      -0.05,
+      0.07,
+      0.17
+    ],
+    "source": 960,
+    "anchor": [
+      478,
+      849
+    ],
+    "span": 803,
+    "height": 743,
+    "sha256": "37976a77c7e3fc0a26ba24e70208e7b7a51f39916f207dead4297ae86f6e09d9"
+  },
+  "pet_catacomb_A": {
+    "approved": true,
+    "start": 0,
+    "end": 48,
+    "pause": 1.05,
+    "feet": [
+      -0.31,
+      -0.25,
+      -0.025,
+      0.32
+    ],
+    "source": 960,
+    "anchor": [
+      480,
+      791
+    ],
+    "span": 635,
+    "height": 621,
+    "sha256": "dc0d8c1dc2ad7050524deaba6758f4fffbce739570863b43ea5f387a93c543e9"
+  },
+  "pet_demon": {
+    "approved": true,
+    "start": 0,
+    "end": 24,
+    "reverse": true,
+    "pause": 1.7,
+    "feet": [
+      -0.15,
+      0.15
+    ],
+    "source": 960,
+    "anchor": [
+      480,
+      797
+    ],
+    "span": 635,
+    "height": 635,
+    "sha256": "ea6faf2116b3c7c8a53a8b3c2fe8532c394b346ffdc573fb69da7e7b1815e7f3"
+  },
+  "pet_porcupine": {
+    "approved": true,
+    "start": 20,
+    "end": 48,
+    "pause": 2.2,
+    "feet": [
+      -0.3,
+      -0.13,
+      0.07
+    ],
+    "source": 960,
+    "anchor": [
+      479,
+      797
+    ],
+    "span": 635,
+    "height": 635,
+    "sha256": "d2b2354bea212783258252fd77ed824b8cebbf23364ab5ea55ee39e6630a9936"
+  },
+  "pet_porcupine2": {
+    "approved": true,
+    "start": 0,
+    "end": 48,
+    "pause": 1.95,
+    "feet": [
+      -0.28,
+      -0.05,
+      0.12
+    ],
+    "source": 960,
+    "anchor": [
+      484,
+      797
+    ],
+    "span": 635,
+    "height": 635,
+    "sha256": "4f04c4039a7cccc4de4cb1a7ce4b1d38a613c1ee2c802e1b2c862abf274fbb71"
+  },
+  "pet_beast": {
+    "approved": true,
+    "start": 0,
+    "end": 48,
+    "pause": 1.4,
+    "feet": [
+      -0.25,
+      -0.06,
+      0.09
+    ],
+    "source": 960,
+    "anchor": [
+      483,
+      729
+    ],
+    "span": 633,
+    "height": 497,
+    "sha256": "45f3c3a49e955a827a3a7a81257c43ec0d558bb80868c4c43c4a568b6745dec4"
+  }
+}

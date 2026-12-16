@@ -1,3 +1,4 @@
+import type { HeroLook } from '../appearance/appearance.js';
 import Phaser from 'phaser';
 import type { MathProblem } from '../types';
 import { CatacombBatch, CatacombFrameClock, type CatacombBatchRules } from '../systems/CatacombBatch';
@@ -9,6 +10,7 @@ import { MathBoard, type MathBoardFirstAnswer } from './MathBoard';
 import { ObservatoryMathView } from './ObservatoryMathView';
 
 interface RoundCallbacks {
+    look?: HeroLook;
     onAnswer: (answer: MathBoardFirstAnswer) => void;
     /** Confirm and persist the outcome before any victory feedback is allowed. */
     onResolve?: (batch: CatacombBatch) => boolean;
@@ -35,7 +37,7 @@ export class ObservatoryRound {
     constructor(private scene: Phaser.Scene, builder: SceneBuilder, rules: CatacombBatchRules,
         private questions: readonly MathProblem[], reward: ObservatoryReward, private callbacks: RoundCallbacks) {
         this.batch = new CatacombBatch(rules, this.clock.read);
-        this.art = new CatacombObservatoryArt(scene, builder, reward, rules.total);
+        this.art = new CatacombObservatoryArt(scene, builder, reward, rules.total, callbacks.look);
         this.board = new MathBoard(scene, () => void this.afterFeedback(), owner => new ObservatoryMathView(owner,
             builder, () => ({ answered: this.batch.answers.length, total: rules.total })));
         this.board.setDamageDisplayEnabled(false);

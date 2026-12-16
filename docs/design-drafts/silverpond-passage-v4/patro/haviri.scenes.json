@@ -1,0 +1,33 @@
+{
+  "elements": [
+    { "id": "excavationP01", "depth": 7,
+      "stones": [
+        { "image": 1, "x": 1059, "base": 522, "width": 233, "aimY": -0.09 },
+        { "image": 3, "x": 1140, "base": 596, "width": 218 },
+        { "image": 0, "x": 939,  "base": 603, "width": 245 },
+        { "image": 6, "x": 885,  "base": 518, "width": 121 },
+        { "image": 7, "x": 964,  "base": 506, "width": 145 },
+        { "image": 8, "x": 1046, "base": 519, "width": 124 }
+      ],
+      "layers": [4,3,5,0,1,2], "ore": [918,467,114,67],
+      "home": [805,1160], "fox": [620,696], "height": 96
+    },
+    { "id": "excavationP05", "depth": 9,
+      "stones": [
+        { "image": 4, "x": 900,  "base": 528, "width": 209, "stance": [816,856], "seats": [768,1160] },
+        { "image": 5, "x": 1047, "base": 468, "width": 186, "stance": [955,1137] },
+        { "image": 2, "x": 1162, "base": 553, "width": 171, "aimX": 0.05, "stance": [1136,1210], "seats": [805,1230] },
+        { "image": 0, "x": 965,  "base": 491, "width": 205 },
+        { "image": 1, "x": 1057, "base": 492, "width": 267, "aimY": -0.13 },
+        { "image": 3, "x": 1142, "base": 501, "width": 197 }
+      ],
+      "layers": [4,3,5,1,0,2],
+      "home": [805,1160], "fox": [620,696], "height": 92, "refuge": [822,328]
+    },
+    { "id": "excavationCrew", "depth": 12, "reach": [732,1210], "approach": 84, "speed": 550,
+      "waiting": [586,707], "pets": [437,510] },
+    { "id": "excavationOre", "x": 912, "y": 94, "width": 282, "depth": 13 },
+    { "id": "excavationLeft", "x": 315, "y": 84, "width": 425, "depth": 13 },
+    { "id": "excavationStrength", "x": 315, "y": 615, "width": 376, "depth": 13 }
+  ]
+}

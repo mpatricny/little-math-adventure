@@ -1,4 +1,5 @@
 import type { CrystalTier, EnemyDefinition } from '../types';
+import forge from '../data/geodes.json';
 import {
     ARENA_LEVELS_PER_CITY,
     ARENA_WAVE_COUNT,
@@ -652,8 +653,19 @@ function parseArenaCompletionReward(raw: unknown, path: string): ArenaCompletion
         const valueMin = requirePositiveInteger(crystal.valueMin, `${crystalPath}.valueMin`);
         const valueMax = requirePositiveInteger(crystal.valueMax, `${crystalPath}.valueMax`);
         if (valueMin > valueMax) fail(crystalPath, 'valueMin must not exceed valueMax');
+        let geode: ArenaCrystalBonus['geode'];
+        if (crystal.geode !== undefined) {
+            const source = requireRecord(crystal.geode, crystalPath + '.geode');
+            const petId = requireNonEmptyString(source.petId, crystalPath + '.geode.petId');
+            const index = requireNonNegativeInteger(source.index, crystalPath + '.geode.index');
+            const recipe = forge.recipes[petId as keyof typeof forge.recipes];
+            if (tier !== 'shard' || crystal.count !== 1 || !recipe?.shares?.[index])
+                fail(crystalPath, 'invalid Mathoria geode piece');
+            geode = { petId, index };
+        }
         return {
             tier,
+            ...(geode ? { geode } : {}),
             count: requirePositiveInteger(crystal.count, `${crystalPath}.count`),
             valueMin,
             valueMax,

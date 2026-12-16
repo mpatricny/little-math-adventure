@@ -133,16 +133,18 @@ export class UiElementBuilder {
         }
       } else if (layer.sourceType === 'nineSlice' && layer.nineSliceConfigId) {
         try {
-          // This static board shares its source with PictureDialog. Native
-          // NineSlice has no Canvas renderer. Keep this path scoped to the
-          // noninteractive board; other templates retain their effect contract.
-          if (template.id === '1769790026152-n7qtn1nyx' && layer.id === '1769789879501-y3y8yriom') {
+          // Native NineSlice has no Canvas renderer. These two static boards
+          // share the image-based rendering path used by PictureDialog.
+          const arenaBoard = template.id === '1769790026152-n7qtn1nyx' && layer.id === '1769789879501-y3y8yriom';
+          const forestBoard = this.scene.scene.key === 'ForestAdventureStartScene'
+            && template.id === '1770645244366-9dcdse47n' && layer.id === '1770069296837-nyn3fw8bm';
+          if (arenaBoard || forestBoard) {
             const config = (this.scene.registry.get('nineSlices') as NineSlicesFile)?.configs[layer.nineSliceConfigId];
             if (config && this.scene.textures.exists(config.texture)) {
               const panel = createImageNineSlice(this.scene, layerX + layerW / 2, layerY + layerH / 2,
                 layerW, layerH, config.texture,
                 { left: config.leftWidth, right: config.rightWidth, top: config.topHeight, bottom: config.bottomHeight });
-              panel.setName('arenaBoardBackground').setAlpha(layer.opacity ?? 1).setVisible(layer.visible !== false);
+              panel.setName(arenaBoard ? 'arenaBoardBackground' : 'forestBoardBackground').setAlpha(layer.opacity ?? 1).setVisible(layer.visible !== false);
               container.add(panel);
             }
             continue;

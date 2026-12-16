@@ -22,7 +22,7 @@ const TIER_CONFIGS: CrystalTierConfig[] = [
     { tier: 'fragment', minValue: 1, maxValue: 99, emoji: '💠', color: '#ff88ff', name: 'Úlomek' },
     { tier: 'prism', minValue: 1, maxValue: 99, emoji: '🔮', color: '#ffff44', name: 'Prizma' },
     { tier: 'core', minValue: 100, maxValue: 100, emoji: '⭐', color: '#ff4444', name: 'Jádro' },
-    // Special arena crystal for pet binding
+    // Unique seal for the last Mathoria recipe.
     { tier: 'special_porcupine', minValue: 1, maxValue: 1, emoji: '🦔', color: '#ff8844', name: 'Bodlinčin střep' },
 ];
 
@@ -77,13 +77,19 @@ export class CrystalSystem {
         }
     }
 
-    /**
-     * Add crystal to player's inventory
-     * Returns false if inventory is full
-     */
+    /** A reserved geode piece, a ritual gem and the old untagged seal all
+     * belong to Mathoria. None should occupy a slot or enter a Silverpond recipe. */
+    private static forSilverpond(c: Crystal): boolean {
+        return !c.mathoria && !c.ritualPetId && c.tier !== 'special_porcupine';
+    }
+
+    static silverpondCrystals(player: PlayerState): Crystal[] {
+        return player.crystals?.crystals.filter(this.forSilverpond) ?? [];
+    }
+
     static addToInventory(player: PlayerState, crystal: Crystal): boolean {
         this.ensureInventoryCapacity(player);
-        if (player.crystals!.crystals.length >= player.crystals!.maxCapacity) {
+        if (this.forSilverpond(crystal) && this.getInventoryStatus(player).isFull) {
             return false; // Full inventory
         }
         player.crystals!.crystals.push(crystal);
@@ -106,8 +112,7 @@ export class CrystalSystem {
      * Get all unlocked crystals from inventory
      */
     static getUnlockedCrystals(player: PlayerState): Crystal[] {
-        if (!player.crystals) return [];
-        return player.crystals.crystals.filter(c => !c.locked);
+        return this.silverpondCrystals(player).filter(c => !c.locked);
     }
 
     /**
@@ -187,7 +192,7 @@ export class CrystalSystem {
         const a = player.crystals.crystals.find(c => c.id === idA);
         const b = player.crystals.crystals.find(c => c.id === idB);
 
-        if (!a || !b) return null;
+        if (!a || !b || a === b || !this.forSilverpond(a) || !this.forSilverpond(b)) return null;
         if (a.locked || b.locked) return null;
         // Basic merge only works with shards (💎)
         if (a.tier !== 'shard' || b.tier !== 'shard') return null;
@@ -215,14 +220,13 @@ export class CrystalSystem {
 
         const crystal = player.crystals.crystals.find(c => c.id === id);
 
-        if (!crystal) return null;
-        if (crystal.locked) return null;
+        if (!crystal || crystal.locked || !this.forSilverpond(crystal)) return null;
         // Basic split only works with shards (💎)
         if (crystal.tier !== 'shard') return null;
         if (!this.validateSplit(crystal, splitValue, answer)) return null;
 
         // Check if we have space for 2 crystals (we remove 1, add 2 = net +1)
-        if (player.crystals.crystals.length >= player.crystals.maxCapacity) {
+        if (this.getInventoryStatus(player).isFull) {
             return null; // Need at least 1 free slot
         }
 
@@ -282,7 +286,7 @@ export class CrystalSystem {
         const b = player.crystals.crystals.find(c => c.id === idB);
         const c = player.crystals.crystals.find(c => c.id === idC);
 
-        if (!a || !b || !c) return null;
+        if (!a || !b || !c || new Set([a,b,c]).size !== 3 || ![a,b,c].every(this.forSilverpond)) return null;
         if (a.locked || b.locked || c.locked) return null;
         // All three must be shards
         if (a.tier !== 'shard' || b.tier !== 'shard' || c.tier !== 'shard') return null;
@@ -333,14 +337,14 @@ export class CrystalSystem {
 
         const fragment = player.crystals.crystals.find(c => c.id === id);
 
-        if (!fragment) return null;
-        if (fragment.locked) return null;
+        if (!fragment || fragment.locked || !this.forSilverpond(fragment)) return null;
         // Must be a fragment
         if (fragment.tier !== 'fragment') return null;
         if (!this.validateSplitFragment(fragment, split1, split2, answer)) return null;
 
         // Check inventory space (we remove 1, add 3 = net +2)
-        if (player.crystals.crystals.length + 1 >= player.crystals.maxCapacity) {
+        const { current, max } = this.getInventoryStatus(player);
+        if (current + 2 > max) {
             return null; // Need at least 2 free slots
         }
 
@@ -405,14 +409,13 @@ export class CrystalSystem {
 
         const crystal = player.crystals.crystals.find(c => c.id === id);
 
-        if (!crystal) return null;
-        if (crystal.locked) return null;
+        if (!crystal || crystal.locked || !this.forSilverpond(crystal)) return null;
         // Must be fragment or prism (shards cannot be refined)
         if (crystal.tier !== 'fragment' && crystal.tier !== 'prism') return null;
         if (!this.validateRefine(crystal, cutAmount, answer)) return null;
 
         // Check inventory space (we remove 1, add 2 = net +1)
-        if (player.crystals.crystals.length >= player.crystals.maxCapacity) {
+        if (this.getInventoryStatus(player).isFull) {
             return null; // Need at least 1 free slot
         }
 
@@ -457,7 +460,7 @@ export class CrystalSystem {
         const shard = player.crystals.crystals.find(c => c.id === shardId);
         const fragment = player.crystals.crystals.find(c => c.id === fragmentId);
 
-        if (!shard || !fragment) return null;
+        if (!shard || !fragment || !this.forSilverpond(shard) || !this.forSilverpond(fragment)) return null;
         if (shard.locked || fragment.locked) return null;
         if (!this.validateCreatePrism(shard, fragment, answer)) return null;
 
@@ -517,14 +520,12 @@ export class CrystalSystem {
     }
 
     /**
-     * Get inventory capacity info
+     * Only the Silverpond bench has a slot limit.
      */
     static getInventoryStatus(player: PlayerState): { current: number; max: number; isFull: boolean } {
         this.ensureInventoryCapacity(player);
-        return {
-            current: player.crystals!.crystals.length,
-            max: player.crystals!.maxCapacity,
-            isFull: player.crystals!.crystals.length >= player.crystals!.maxCapacity
-        };
+        const current = this.silverpondCrystals(player).length;
+        const max = player.crystals!.maxCapacity;
+        return { current, max, isFull: current >= max };
     }
 }

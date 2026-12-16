@@ -21,3 +21,8 @@ export function formatPracticeAccuracy(value: number | null | undefined): string
 export function formatPracticeAccuracyGap(value: number, target: number): string {
     return numbers.format(Math.ceil(Math.max(0, target - value) * 1000 - 1e-10) / 10) + ' %';
 }
+
+/** Accuracy is compared to the rank threshold, not to an earlier answer. */
+export function practiceAccuracyGoal(value: number | null | undefined, target: number): string {
+    return formatPracticeAccuracy(value) + '   cíl ' + formatPracticeAccuracy(target);
+}

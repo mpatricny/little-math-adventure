@@ -4,6 +4,8 @@ import { captureBattleBody } from './BattleActorGeometry';
 import { queueTexture } from '../loading/AssetPreparation';
 import { registerLoadedAnimations } from '../systems/SceneAssetPlugin';
 import type { CharacterType } from '../types';
+import type { HeroLook } from '../appearance/appearance.js';
+import { outfitPortrait, wearLook } from '../appearance/PlayerArt';
 import type { LearningHost } from './LearningUi';
 
 export const FOX_PORTRAITS = ['catacomb-progress-fox-01', 'catacomb-progress-fox-02', 'catacomb-progress-fox-03', 'catacomb-progress-fox-04', 'catacomb-progress-fox-05'];
@@ -61,7 +63,7 @@ export function paintedButton(scene: Phaser.Scene, parent: Phaser.GameObjects.Co
 
 /** Fit visible anatomy with one uniform scale; video padding is kept intact. */
 export function paintedActor(scene: Phaser.Scene, parent: Phaser.GameObjects.Container, host: LearningHost,
-    actor: 'fox' | 'hero' | 'slime', character?: CharacterType, form = '01', faceRight = false) {
+    actor: 'fox' | 'hero' | 'slime', character?: CharacterType, form = '01', faceRight = false, look?: HeroLook) {
     // These previews only need idle. Importing the full combat configuration also
     // pulls attack/walk/defend sheets into the guild's static preload graph.
     const player = character?.startsWith('boy')
@@ -71,7 +73,7 @@ export function paintedActor(scene: Phaser.Scene, parent: Phaser.GameObjects.Con
         : `companion-fox-${form}-idle-sheet`;
     const animation = actor === 'hero' ? player.idleAnim : actor === 'slime' ? 'slime-idle' : `companion-fox-${form}-idle`;
     const ready = actor !== 'fox' || scene.textures.exists(texture);
-    const sprite = scene.add.sprite(0, 0, ready ? texture : FOX_PORTRAITS[Number(form) - 1], ready ? 0 : undefined)
+    const sprite = scene.add.sprite(0, 0, ready ? texture : outfitPortrait(scene, FOX_PORTRAITS[Number(form) - 1], look), ready ? 0 : undefined)
         .setDepth(host.depth).setFlipX(faceRight);
     parent.add(sprite);
     const place = () => {
@@ -82,6 +84,8 @@ export function paintedActor(scene: Phaser.Scene, parent: Phaser.GameObjects.Con
             host.y + host.height / 2 - body.bottom * scale);
     };
     const play = () => {
+        // The illustration already fits a fixed slot. Keep its silhouette inside it.
+        if (character && look) wearLook(sprite, { characterType: character, heroLook: look }, true);
         if (!scene.anims.exists(animation)) registerLoadedAnimations(scene);
         if (scene.anims.exists(animation)) sprite.play(animation);
     };

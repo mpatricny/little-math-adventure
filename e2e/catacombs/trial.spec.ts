@@ -71,6 +71,10 @@ for (const renderer of ['canvas', 'webgl']) test('planet, mirror, star gifts and
             saved: JSON.parse(localStorage.getItem('littleMathAdventure_slot_0')!).player };
     });
     expect(state).toMatchObject({ score: 8, passed: true, saved: { catacombFoxBonus: 0, unlockedPets: ['catacomb_creature_A'] } });
+    expect(state.saved).toMatchObject({
+        ownedPets: ['pet_catacomb_A'], activePet: 'pet_catacomb_A', mana: 4,
+        crystals: { crystals: [ { mathoria: true, value: 2 }, { mathoria: true, value: 3 } ] },
+    });
     const verdict = await page.evaluate(() => {
         const panel = (window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene.children.getByName('catacombTrialPanel');
         const banner = panel.getByName('observatoryOutcomeBanner');
@@ -82,7 +86,7 @@ for (const renderer of ['canvas', 'webgl']) test('planet, mirror, star gifts and
     await page.screenshot({ path: 'artifacts/observatory-review/' + renderer + '-reward.png' });
     await tapNamed(page, 'catacombPrimary');
     await waitForScene(page, 'GuildScene');
-    await expect.poll(() => foxPanel(page)).toMatchObject({ slot: 0, target: 'A1', labels: { foxAttackPower: '6', foxRescued: 'U Pythie' } });
+    await expect.poll(() => foxPanel(page)).toMatchObject({ slot: 0, target: 'A1', labels: { foxAttackPower: '6', foxJoined: 'V družině' } });
     await tapNamed(page, 'catacombProgressClose');
     expect(await foxPanel(page)).toBeNull();
 });

@@ -1,3 +1,4 @@
+import { wearLook } from '../appearance/PlayerArt';
 import { MathoriaNarration } from '../audio/MathoriaNarration';
 import { arenaAnnouncement } from '../systems/MathoriaFeedback';
 import { VisualGuide, hasSeenGuide } from '../ui/VisualGuide';
@@ -424,27 +425,30 @@ export class ArenaScene extends Phaser.Scene {
         this.hero = this.add.sprite(heroX, heroY, spriteConfig.idleTexture)
             .setScale(heroScale)
             .play(spriteConfig.idleAnim);
+        wearLook(this.hero, player);
 
         let playerB: PlayerState | null = null;
 
         // Co-op: show Player B's hero + pet in arena preview
         if (this.isCoopPreview()) {
             coop.activatePlayerB();
-            playerB = this.gameState.getPlayer();
-            const spriteBConfig = getPlayerSpriteConfig(playerB.characterType);
-            const charDefB = charactersData?.find(c => c.id === playerB.characterType);
+            const guestProfile = this.gameState.getPlayer();
+            playerB = guestProfile;
+            const spriteBConfig = getPlayerSpriteConfig(guestProfile.characterType);
+            const charDefB = charactersData?.find(c => c.id === guestProfile.characterType);
             const heroScaleB = (charDefB?.scale ?? 1.0) * HERO_BASE_SCALE;
             const heroBX = spawnPoints?.playerB?.x ?? (heroX - 100);
             const heroBY = spawnPoints?.playerB?.y ?? (heroY + 45);
-            this.add.sprite(heroBX, heroBY, spriteBConfig.idleTexture)
+            const guest = this.add.sprite(heroBX, heroBY, spriteBConfig.idleTexture)
                 .setScale(heroScaleB)
                 .play(spriteBConfig.idleAnim)
                 .setDepth(-1);
+            wearLook(guest, playerB);
 
             // Player B's pet
             if (playerB.activePet) {
                 const petsData = this.cache.json.get('pets') as PetDefinition[];
-                const petDefB = petsData.find(p => p.id === playerB.activePet);
+                const petDefB = petsData.find(p => p.id === guestProfile.activePet);
                 if (petDefB) {
                     const petScaleB = (petDefB.scale ?? 1.0) * 0.5;
                     const petBX = spawnPoints?.petB?.x ?? (heroBX - 50);
@@ -455,6 +459,7 @@ export class ArenaScene extends Phaser.Scene {
                         .setDepth(-2);
                     const idleAnim = `${petDefB.animPrefix}-idle`;
                     if (this.anims.exists(idleAnim)) petBSprite.play(idleAnim);
+                    wearLook(petBSprite, playerB);
                 }
             }
 
@@ -624,7 +629,7 @@ export class ArenaScene extends Phaser.Scene {
     }
 
     private createPetCompanion(
-        player: { activePet: string | null },
+        player: PlayerState,
         spawnPoints: { player: { x: number; y: number }; pet: { x: number; y: number }; enemies: { x: number; y: number }[] } | null
     ): void {
         this.petSprite = null;
@@ -655,6 +660,7 @@ export class ArenaScene extends Phaser.Scene {
         if (this.anims.exists(idleAnim)) {
             this.petSprite.play(idleAnim);
         }
+        wearLook(this.petSprite, player);
     }
 
     private createEnemyPreviews(spawnPoints: { player: { x: number; y: number }; pet: { x: number; y: number }; enemies: { x: number; y: number }[] } | null): void {
@@ -740,8 +746,8 @@ export class ArenaScene extends Phaser.Scene {
         if (!playerB) return;
 
         const playerBHost = this.getHudHost('arenaPlayerBPodHost', {
-            x: 89,
-            y: 630,
+            x: 96,
+            y: 668,
             depth: 72,
             width: 176,
             height: 77,

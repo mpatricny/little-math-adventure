@@ -15,6 +15,8 @@ export interface EncounterEnemyRef {
 }
 
 export interface ArenaCrystalBonus {
+    /** Index of this physical piece in the creature's personal geode recipe. */
+    geode?: { petId: string; index: number };
     tier: CrystalTier;
     count: number;
     valueMin: number;

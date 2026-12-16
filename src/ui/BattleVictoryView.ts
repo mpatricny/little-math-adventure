@@ -1,3 +1,6 @@
+import { rewardPiece } from './forge/RewardPiece';
+import type { Crystal } from '../types';
+import { outfitPortrait } from '../appearance/PlayerArt';
 import { victoryReceipt, rewardSummary } from '../systems/MathoriaFeedback';
 import { highlightRewardIcons } from './MathoriaResultCues';
 import Phaser from 'phaser';
@@ -13,7 +16,7 @@ import { playerIdentity, playerPortrait } from '../systems/PlayerIdentity';
 
 type Group = Phaser.GameObjects.Container;
 type Region = Box & { depth?: number };
-type Prize = { key: string; value: string; color: string; frame?: number; caption?: boolean };
+type Prize = { crystal?: Crystal; key: string; value: string; color: string; frame?: number; caption?: boolean };
 
 const gold = '#ffebad';
 const ring = 'catacomb-painted-ring';
@@ -57,7 +60,8 @@ export class BattleVictoryView {
     private host(id: string) { return victoryHost(this.builder, 'battleVictory' + id); }
 
     private portrait(index: number): string {
-        return playerPortrait(this.ownerIdentity(index).characterType);
+        const player = this.ownerIdentity(index);
+        return outfitPortrait(this.scene, playerPortrait(player.characterType), player.heroLook);
     }
 
     private ownerIdentity(index: number) {
@@ -127,7 +131,7 @@ export class BattleVictoryView {
             else this.actor(friend.spriteKey, region, this.content);
             const h = this.host('Friend'), group = this.group(h);
             this.art('fox-journey-paw', h.regions.paw, group);
-            this.label('Nový přítel', h.regions.label, 22, group, '#b9e9d2');
+            this.label('Zachráněno', h.regions.label, 22, group, '#b9e9d2');
         } else if (foes.length > 1) {
             const group = this.group(region);
             const width = region.width / foes.length;
@@ -180,7 +184,7 @@ export class BattleVictoryView {
         if (this.coins > 0) prizes.push({ key: COPPER_COIN_TEXTURE, frame: COPPER_COIN_FRAME, value: '+' + this.coins, color: gold });
         if (this.mana) prizes.push({ key: 'mana-icon', value: '+' + this.mana, color: '#a9edff' });
         for (const crystal of this.loot.crystalDrops ?? []) {
-            prizes.push({ key: 'gemstone-icons', frame: crystal.tier === 'prism' ? 5 : crystal.tier === 'fragment' ? 3 : 1,
+            prizes.push({ crystal, key: 'gemstone-icons', frame: crystal.tier === 'prism' ? 5 : crystal.tier === 'fragment' ? 3 : 1,
                 value: String(crystal.value), color: '#f4dcff' });
         }
         if (this.loot.crystalOverflow) prizes.push({ key: 'gemstone-icons', frame: 1, value: 'Na zemi', color: '#f4dcff', caption: true });
@@ -200,6 +204,10 @@ export class BattleVictoryView {
         entries.forEach((item, i) => {
             const width = unit * weights[i], x = left + width / 2;
             left += width;
+            if (item.crystal?.mathoria) {
+                rewardPiece(this.scene, group, { ...r.picture, x, y: 0, width: Math.min(width - 5, r.picture.width) }, item.crystal);
+                return;
+            }
             this.art(item.key, { ...r.picture, x, width: Math.min(width, r.picture.width) }, group, item.frame)
                 .setData('rewardKind', item.caption ? undefined : item.key);
             if (item.caption) this.label('↓', { ...r.picture, x: x + width * .28, width: width * .4 }, 28, group, gold, false);

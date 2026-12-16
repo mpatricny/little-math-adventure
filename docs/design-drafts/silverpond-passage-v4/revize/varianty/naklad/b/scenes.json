@@ -1,0 +1,26 @@
+{
+ "width": 1280, "height": 720,
+ "elements": [
+  {"id":"hall","asset":"hala-B","x":640,"y":360,"width":1280,"height":720,"depth":0},
+  {"id":"rail","asset":"track","depth":1,"x":969,"y":479,
+   "upper":[[0,292],[432,292],[453,292],[468,293],[490,297],[513,303],[540,312],[574,326],[617,344],[663,364],[715,387],[765,409],[813,431],[857,449],[890,461],[921,470],[942,474],[959,477],[982,479],[1280,479]],
+   "starts":[289,330,286],"levers":[1100,1180,1064],"tails":[1174,1196,1204],"docks":[444,377,443],"lift":66,"label":24,
+   "lastHanger":790,"drop":34,"clamp":10,"spare":68},
+  {"id":"signal","asset":"leverArm","x":969,"y":479,"depth":3,"width":55,"height":62,"upper":16,"offset":70,"rise":120,"mast":18},
+  {"id":"ore","asset":"crystal","x":1134,"y":430,"depth":1,
+    "lights":[[1134,430],[1188,152],[1024,99],[308,437],[103,424],[247,260]]},
+  {"id":"brum","asset":"brum-list","x":92,"y":293,"height":82,"depth":4},
+  {"id":"stand","asset":"pad","x":182,"y":280,"width":76,"height":12,"depth":3},
+  {"id":"hoist","asset":"pulley","x":110,"end":619,"inset":22,"y":74,"depth":5,"raised":144,"label":44},
+  {"id":"cargo","asset":"pad","x":0,"y":-69,"width":21,"height":46,"spread":20,"depth":6},
+  {"id":"passengers","asset":"posadka","x":30,"y":489,"height":70,"depth":7,
+   "wait":[[149,199],[43,94]],"leave":[[248,293],[339,382]],"platform":302,"onboard":[[-14,-42,63],[19,-44,37]]},
+  {"id":"light","asset":"lamp","x":108,"y":192,"depth":8,"lamps":[[108,192],[1020,345],[1204,305]]},
+  {"id":"stock","asset":"tile","x":607,"y":572,"width":79,"height":81,"depth":10},
+  {"id":"steps","asset":"tile","x":607,"y":666,"width":79,"height":81,"depth":10},
+  {"id":"current","asset":"ironSign","x":143,"y":606,"width":154,"height":132,"depth":10,"beads":687},
+  {"id":"play","asset":"cog","x":1098,"y":618,"width":118,"height":118,"depth":11},
+  {"id":"step","asset":"cog","x":1212,"y":572,"width":85,"height":85,"depth":11},
+  {"id":"undo","asset":"undoDisk","x":1212,"y":666,"width":83,"height":83,"depth":11}
+ ]
+}

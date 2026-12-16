@@ -1,6 +1,7 @@
 import { createMedievalPanel } from '../ui/MedievalPanel';
 import Phaser from 'phaser';
-import { BandId, CharacterType } from '../types';
+import { BandId } from '../types';
+import type { CharacterDraft } from '../appearance/CharacterDraft';
 import { GameStateManager } from '../systems/GameStateManager';
 import { PlacementInitializer } from '../systems/PlacementInitializer';
 import { MasterySystem } from '../systems/MasterySystem';
@@ -15,7 +16,7 @@ interface BandSelectData {
     returnScene?: string;
     selectedBand?: BandId;
     returnData?: Record<string, unknown>;
-    characterDraft?: { characterName: string; selectedCharacter: CharacterType };
+    characterDraft?: CharacterDraft;
 }
 
 const BANDS: { band: BandId; range: string; example: string; label: string; voice: string }[] = [
@@ -26,7 +27,7 @@ const BANDS: { band: BandId; range: string; example: string; label: string; voic
     { band: 'E', range: '0–20', example: '8 + 5', label: 'Přes desítku', voice: 'crossing' },
 ];
 
-/** Mandatory second step. A draft is saved only after an explicit band choice. */
+/** Final profile step. A draft is saved only after an explicit band choice. */
 export class BandSelectScene extends Phaser.Scene {
     private selectionData!: BandSelectData;
     private selectedBand?: BandId;
@@ -56,7 +57,7 @@ export class BandSelectScene extends Phaser.Scene {
             stroke: '#23170f', strokeThickness: 5,
         }).setOrigin(0.5).setDepth(title.depth);
         const step = this.host('bandStep');
-        this.add.text(step.x, step.y, '2 / 2', {
+        this.add.text(step.x, step.y, this.selectionData.characterDraft?.heroLook ? '3 / 3' : '2 / 2', {
             resolution: 2, fontFamily: 'Georgia', fontSize: '22px', color: '#e0c391',
         }).setOrigin(0.5).setDepth(step.depth);
         BANDS.forEach((config, index) => this.createCard(config, index));
@@ -137,7 +138,8 @@ export class BandSelectScene extends Phaser.Scene {
         if (this.selectionData.characterDraft) {
             const slot = this.selectionData.slotIndex ?? 0;
             gameState.setActiveSlotIndex(slot);
-            gameState.reset(this.selectionData.characterDraft.selectedCharacter, this.selectionData.characterDraft.characterName, slot);
+            const { characterName, selectedCharacter, heroLook } = this.selectionData.characterDraft;
+            gameState.reset(selectedCharacter, characterName, slot, heroLook);
         }
         PlacementInitializer.applyBandSelection(this.selectedBand, gameState);
         MasterySystem.getInstance().updatePlayerLevel();

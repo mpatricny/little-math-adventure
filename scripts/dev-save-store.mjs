@@ -2,20 +2,11 @@ import { mkdir, readFile, writeFile, rename } from 'node:fs/promises';
 import { randomUUID, createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
-import { devSaveRollbackReasons } from '../src/systems/devSaveProgress.mjs';
+import { devSaveRollbackReasons, validDevSave } from '../src/systems/devSaveProgress.mjs';
 
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const slot = value => Number.isInteger(value) && value >= 0 && value < 8;
-const profileId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{8,100}$/.test(value)
-    && !['__proto__', 'prototype', 'constructor'].includes(value);
-export function validDevSave(save) {
-    if (!record(save) || !record(save.player) || !record(save.mathStats) || !Number.isFinite(save.timestamp)) return false;
-    const player = save.player, stats = save.mathStats;
-    return typeof player.name === 'string' && player.name.length <= 100 && profileId(player.gameplayProfileId)
-        && ['level', 'hp', 'maxHp', 'attack', 'defense'].every(key => Number.isFinite(player[key]))
-        && Number.isFinite(stats.totalAttempts) && Number.isFinite(stats.correctAnswers)
-        && Array.isArray(stats.recentResults) && record(stats.problemStats);
-}
+export { validDevSave };
 
 export function validateWrites(writes) {
     if (!Array.isArray(writes) || !writes.length || writes.length > 8) throw new Error('invalid_writes');

@@ -1,0 +1,43 @@
+.pythia-atelier {
+    overflow: hidden;
+    isolation: isolate;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    pointer-events: auto;
+}
+.pythia-atelier [hidden] { display: none !important; }
+.pythia-atelier canvas,
+.pythia-atelier .pythia-targets,
+.pythia-atelier .pythia-stage {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+.pythia-atelier button {
+    background: none;
+    color: transparent;
+    border: 0;
+    position: absolute;
+    padding: 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+    border-radius: 22%;
+    outline: none;
+}
+.pythia-atelier [data-ink] { transform: translate(-50%, -50%); }
+.pythia-atelier button:disabled { cursor: default; }
+.pythia-atelier button:focus-visible {
+    outline: 3px solid #fcba4c;
+    outline-offset: -2px;
+    box-shadow: 0 0 0 2px #134349;
+}
+.pythia-atelier [data-ink^="num"], .pythia-atelier [id^="slot-"] { border-radius: 50%; }
+.pythia-atelier .pythia-stage {
+    transform-origin: 0 0;
+    width: 1672px;
+    height: 941px;
+}

@@ -1,4 +1,6 @@
+import { outfitPortrait, wearLook } from '../appearance/PlayerArt';
 import { mathoriaProgressAdvice, victoryReceipt } from '../systems/MathoriaFeedback';
+import { phaseHealth } from '../systems/BossPhaseHealing';
 import { readLearningProfiles } from '../systems/LearningProfileView';
 import { guildCatacombEntrance } from '../systems/GuildOffers';
 import { sfx, voice, gameAudio } from '../audio/AudioDirector';
@@ -21,9 +23,10 @@ import { MathBoard, MathBoardRemoteSnapshot } from '../ui/MathBoard';
 import { MasterySystem } from '../systems/MasterySystem';
 import { GameStateManager } from '../systems/GameStateManager';
 import { SaveSystem } from '../systems/SaveSystem';
-import { identityColorCss, visiblePlayerIdentity } from '../systems/PlayerIdentity';
+import { identityColorCss, playerPortrait, visiblePlayerIdentity } from '../systems/PlayerIdentity';
 import { ProgressionSystem, createInitialTownProgress } from '../systems/ProgressionSystem';
 import { CrystalSystem } from '../systems/CrystalSystem';
+import { givePiece, personalDrop } from '../systems/forge/GeodeSystem';
 import { awardArenaRewardMana } from '../systems/ArenaRewardSystem';
 import { SceneDebugger } from '../systems/SceneDebugger';
 import { SceneBuilder } from '../systems/SceneBuilder';
@@ -532,6 +535,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         // plate follows this container during attacks and knockback.
         this.heroContainer = this.add.container(heroX, heroY);
         this.hero = this.createHeroSprite(player.characterType, this.playerSpriteConfig, heroScale, 7);
+        wearLook(this.hero, player);
         this.heroContainer.add(this.hero);
         const referencePlayer = referenceSpawnPoints?.player ?? { x: 239, y: 445 };
         this.heroHpBar = this.createActorStatusHud(
@@ -713,6 +717,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
 
         // One shared board owns each complete attack batch; pets can still use showSingle.
         const mathBoardOwners = this.isCoopMode ? [this.battleIdentity('A'), this.battleIdentity('B')] : undefined;
+        const mathPortraits = this.isCoopMode ? [this.battlePortrait('A'), this.battlePortrait('B')] : undefined;
         this.mathBoard = new MathBoard(this, this.onMathComplete.bind(this),
             (scene, onDemo) => {
                 const view = createMathBoardView(scene, onDemo, () => ({
@@ -721,7 +726,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                         ? this.coopSession.getPlayerBMasteryData() : this.coopSession?.getPlayerAMasteryData()
                     : this.gameState.getMasteryData())?.practice?.mode === 'practice',
                 // Actual saved portraits, including two children with the same character.
-                owners: mathBoardOwners,
+                owners: mathBoardOwners, portraits: mathPortraits,
                 activePlayer: this.isCoopMode && this.coopSession?.getActivePlayer() === 'B' ? 2 : 1,
                 }));
                 const offset = this.sceneBuilder.getElementDef('battleMathBoardOffsetHost')!;
@@ -829,7 +834,8 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         const players: PracticeChoicePlayer[] = owners.flatMap(owner => {
             const overview = PracticeSystem.getOverview(owner);
             if (!overview) return [];
-            return [{ owner, overview, identity: this.battleIdentity(owner === 'B' ? 'B' : 'A') }];
+            const id = owner === 'B' ? 'B' : 'A';
+            return [{ owner, overview, identity: this.battleIdentity(id), portrait: this.battlePortrait(id) }];
         });
         // Young starting profiles meet the two paths at their existing milestone.
         if (!players.some(p => p.overview.introductionSeen || p.overview.introductionAvailable)) {
@@ -1055,12 +1061,13 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
             actorKind: isPetAction ? 'pet' : 'hero',
             owner: activeB ? 'B' : 'A',
             identity,
+            ownerTexture: outfitPortrait(this, playerPortrait(identity.characterType), player.heroLook),
             attackPower: player.attack,
             fox: this.foxPanelState(visible),
             potionEnabled: isPlayerTurn && !this.mockMode && player.potions > 0 && !this.pauseMenu?.isPaused()
                 && !this.foxBusy && !this.foxTargetOwner && (activeB ? this.battleState.playerBHp ?? 0 : this.battleState.playerHp) < player.maxHp,
             potionCount: this.mockMode ? 0 : player.potions,
-            petTexture: hasPetPortrait ? petPortrait : petSprite?.texture.key ?? petDef?.spriteKey ?? null,
+            petTexture: hasPetPortrait && petPortrait ? outfitPortrait(this, petPortrait, player.heroLook) : (petDef?.spriteKey ?? petSprite?.texture.key ?? null),
             petFrame: hasPetPortrait ? undefined : petSprite?.frame?.name ?? 0,
             petId: petDef?.id,
             petDamage: petDef?.damageMultiplier ?? 0,
@@ -1070,6 +1077,11 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
     private battlePlayerSlot(owner: FoxOwnerId): number | null {
         return this.isCoopMode ? owner === 'B' ? this.coopSession!.getPlayerBSlotIndex() : this.coopSession!.getPlayerASlotIndex()
             : owner === 'A' ? this.gameState.getActiveSlotIndex() : null;
+    }
+
+    private battlePortrait(owner: FoxOwnerId): string {
+        const player = this.foxPlayer(owner) ?? this.gameState.getPlayer();
+        return outfitPortrait(this, playerPortrait(player.characterType), player.heroLook);
     }
 
     private battleIdentity(owner: FoxOwnerId) {
@@ -1451,8 +1463,8 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                 { unlocked: power[ability] > 0, power: power[ability], used: false,
                     disabledReason: power[ability] > 0 ? 'busy' : 'locked' }])) as Record<FoxAbilityId, FoxAbilityState>;
             owners.push({ id, identity: this.battleIdentity(id),
-                foxPortrait: (id === 'B' ? this.equippedPetBDef : this.equippedPetDef)?.spriteKey === 'companion-fox-01-idle-sheet'
-                    ? 'battle-dock-fox-01-head-v3' : 'companion-fox-01-idle-sheet-portrait', abilities });
+                foxPortrait: outfitPortrait(this, (id === 'B' ? this.equippedPetBDef : this.equippedPetDef)?.spriteKey === 'companion-fox-01-idle-sheet'
+                    ? 'battle-dock-fox-01-head-v3' : 'companion-fox-01-idle-sheet-portrait', p.heroLook), abilities });
         }
         return { owners, turnOwner: this.isCoopMode ? this.coopSession!.getActivePlayer() : 'A', turnToken: String(this.foxTurnToken),
             visible, selectionEnabled: visible && !this.pauseMenu?.isPaused() && !this.foxBusy && !this.foxTargetOwner };
@@ -1493,6 +1505,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
             this.petSprite.play(idleAnim);
         }
 
+        wearLook(this.petSprite, player);
         this.petContainer.add(this.petSprite);
     }
 
@@ -1526,6 +1539,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         // Create Player B hero container
         this.heroBContainer = this.add.container(heroBX, heroBY);
         this.heroB = this.createHeroSprite(playerB.characterType, this.heroBSpriteConfig, heroScale, 8);
+        wearLook(this.heroB, playerB);
         this.heroBContainer.add(this.heroB);
         const referencePlayerB = referenceSpawnPoints?.playerB ?? { x: 340, y: 539 };
         this.heroBHpBar = this.createActorStatusHud(
@@ -1673,6 +1687,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
             this.petBSprite.play(idleAnim);
         }
 
+        wearLook(this.petBSprite, playerB);
         this.petBContainer.add(this.petBSprite);
     }
 
@@ -3850,8 +3865,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         // Get the current (just defeated) phase's healPercent before advancing
         const currentPhase = this.bossPhases[this.currentBossPhase];
         const healPercent = currentPhase?.healPercent ?? 0;
-        const player = this.gameState.getPlayer();
-        const healAmount = healPercent > 0 ? Math.floor(player.maxHp * (healPercent / 100)) : 0;
+        const healAmount = Math.floor(this.firstHeroMaxHp() * healPercent / 100);
 
         // A reload during this visual transition must enter this phase exactly once.
         this.foxBossTransition = { healAmount, healPercent, applied: false };
@@ -3895,15 +3909,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
     ): void {
         if (this.depthBossHud) {
             this.depthBossHud.transition(nextPhase, healPercent, () => {
-                if (this.battleState.playerHp > 0) this.battleState.playerHp = Math.min(this.depthPlayerMaxHp,
-                    this.battleState.playerHp + Math.floor(this.depthPlayerMaxHp * healPercent / 100));
-                this.updateHpBar(this.heroHpBar, this.battleState.playerHp, this.depthPlayerMaxHp);
-                // Heal each living participant from their own max HP, without switching the active profile.
-                if (this.heroBHpBar && (this.battleState.playerBHp ?? 0) > 0) {
-                    const max = this.battleState.playerBMaxHp!;
-                    this.battleState.playerBHp = Math.min(max, this.battleState.playerBHp! + Math.floor(max * healPercent / 100));
-                    this.updateHpBar(this.heroBHpBar, this.battleState.playerBHp, max);
-                }
+                this.healBossPhase(healPercent);
                 const boss = this.battleState.enemies[0];
                 boss.hp = boss.maxHp = nextPhase.hp;
                 boss.attack = nextPhase.attack; boss.defense = nextPhase.defense;
@@ -3936,7 +3942,8 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         // Heal player text (percentage-based)
         let healText: Phaser.GameObjects.Text | null = null;
         if (healAmount > 0) {
-            healText = this.add.text(640, 350, `💚 +${healAmount} HP (${healPercent}%)`, {
+            const label = this.coopSession ? `💚 +${healPercent}%` : `💚 +${healAmount} HP (${healPercent}%)`;
+            healText = this.add.text(640, 350, label, {
                 fontSize: '32px',
                 fontFamily: 'Arial, sans-serif',
                 color: '#44ff44',
@@ -3995,15 +4002,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
 
         // After delay, apply phase changes and continue battle
         this.time.delayedCall(2500, () => {
-            // Heal player (percentage-based)
-            const player = this.gameState.getPlayer();
-            if (healAmount > 0) {
-                this.battleState.playerHp = Math.min(
-                    this.battleState.playerHp + healAmount,
-                    player.maxHp
-                );
-                this.updatePlayerHpBar();
-            }
+            this.healBossPhase(healPercent);
 
             // Reset boss HP and attack for new phase
             const boss = this.battleState.enemies[0];
@@ -4068,12 +4067,22 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         });
     }
 
-    /**
-     * Update player HP bar display
-     */
-    private updatePlayerHpBar(): void {
-        const player = this.gameState.getPlayer();
-        this.updateHpBar(this.heroHpBar, this.battleState.playerHp, player.maxHp);
+    private firstHeroMaxHp(): number {
+        return this.coopSession?.playerAMaxHp ||
+            (this.depthBossHud && this.depthPlayerMaxHp) || this.gameState.getPlayer().maxHp;
+    }
+
+    private healBossPhase(percent: number): void {
+        // A saved transition may resume while B is active. The stored amount
+        // is for presentation only, never a shared heal or a shared HP cap.
+        const state = this.battleState;
+        const maxA = this.firstHeroMaxHp();
+        state.playerHp = phaseHealth(state.playerHp, maxA, percent);
+        this.updateHpBar(this.heroHpBar, state.playerHp, maxA);
+        if (state.playerBHp != null && state.playerBMaxHp != null) {
+            state.playerBHp = phaseHealth(state.playerBHp, state.playerBMaxHp, percent);
+            if (this.heroBHpBar) this.updateHpBar(this.heroBHpBar, state.playerBHp, state.playerBMaxHp);
+        }
     }
 
     private finishEnemyAttack(): void {
@@ -4936,8 +4945,20 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         return this.arenaDefinition.metadata.completionBonus;
     }
 
+    private getWaveCompletionReward() {
+        const wave = this.arenaDefinition?.waves[this.arenaWave];
+        if (!wave) throw new Error(`Arena ${this.arenaLevel} has no wave at index ${this.arenaWave}`);
+        return wave.completionBonus;
+    }
+
     private countArenaRewardCrystals(reward: ArenaCompletionReward): number {
         return reward.crystals.reduce((total, crystal) => total + crystal.count, 0);
+    }
+
+    private explorationShard(): Crystal {
+        const c = CrystalSystem.generateCrystal('shard', 1);
+        if (this.returnScene !== 'UnderwaterRoomScene') c.mathoria = true;
+        return c;
     }
 
     private awardArenaReward(
@@ -4955,8 +4976,19 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         let overflow = false;
         for (const definition of reward.crystals) {
             for (let count = 0; count < definition.count; count += 1) {
-                const value = Phaser.Math.Between(definition.valueMin, definition.valueMax);
+                const mastery = this.isCoopMode
+                    ? (this.coopSession!.getActivePlayer()==='A' ? this.coopMasteryA : this.coopMasteryB)
+                    : this.gameState.getMasteryData();
+                const value = definition.geode
+                    ? personalDrop(definition.geode, mastery ?? this.gameState.getMasteryData(), player)
+                    : Phaser.Math.Between(definition.valueMin, definition.valueMax);
+                if (this.arenaDefinition?.cityId === 'mathoria' && definition.tier === 'shard') {
+                    crystalDrops.push(givePiece(player,value));
+                    crystalLabels.push(label);
+                    continue;
+                }
                 const crystal = CrystalSystem.generateCrystal(definition.tier, value);
+                if (definition.tier === 'special_porcupine') crystal.mathoria = true;
                 if (CrystalSystem.addToInventory(player, crystal)) {
                     crystalDrops.push(crystal);
                     crystalLabels.push(
@@ -5173,7 +5205,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
             );
             const wasCompletedBefore = prevResult?.completed || false;
             const wasPerfectBefore = prevResult?.perfectWave || false;
-            const waveCompletionBonus = this.arenaDefinition.waves[this.arenaWave].completionBonus;
+            const waveCompletionBonus = this.getWaveCompletionReward();
 
             // Calculate crystal reward based on IMPROVEMENT only:
             // amounts and tiers come from encounters.json.
@@ -5285,14 +5317,14 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         if (!this.fromArena) {
             // Base crystal for first defeat
             if (isFirstDefeat) {
-                const baseCrystal = CrystalSystem.generateCrystal('shard', 1);
+                const baseCrystal = this.explorationShard();
                 const added = CrystalSystem.addToInventory(player, baseCrystal);
                 if (added) { crystalDrops.push(baseCrystal); crystalLabels.push('Za první porážku'); }
                 else { CrystalSystem.addToGroundDrops(player, [baseCrystal]); crystalOverflow = true; }
             }
             // Bonus crystal for first perfect (including on repeat if perfect wasn't achieved before)
             if (isPerfectDefeat && !wasPerfectBefore) {
-                const bonusCrystal = CrystalSystem.generateCrystal('shard', 1);
+                const bonusCrystal = this.explorationShard();
                 const added = CrystalSystem.addToInventory(player, bonusCrystal);
                 if (added) { crystalDrops.push(bonusCrystal); crystalLabels.push('Za bezchybný souboj!'); }
                 else { CrystalSystem.addToGroundDrops(player, [bonusCrystal]); crystalOverflow = true; }
@@ -5358,7 +5390,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                         ...rewards,
                         arenaCompleted: true,
                         arenaLevel: this.arenaLevel,
-                        cityArenaLevel: this.arenaDefinition.cityArenaLevel,
+                        cityArenaLevel: this.arenaDefinition?.cityArenaLevel,
                         nextArenaLevel: this.getNextArenaLevel(),
                         nextCityArenaLevel: this.getNextCityArenaLevel(),
                     });
@@ -5461,7 +5493,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                 );
                 const wasCompletedBefore = prevResult?.completed || false;
                 const wasPerfectBefore = prevResult?.perfectWave || false;
-                const waveCompletionBonus = this.arenaDefinition.waves[this.arenaWave].completionBonus;
+                const waveCompletionBonus = this.getWaveCompletionReward();
 
                 let crystalsToAward = 0;
                 if (!wasCompletedBefore) {
@@ -5509,7 +5541,9 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                 }
             }
 
-            // Pet unlocks — both players get the unlock
+            const firstRescue = !player.unlockedPets.includes(primaryEnemy.id) &&
+                !player.unlockedPets.includes(primaryEnemy.id + '_defeated');
+            // Both players discover the rescued species.
             this.enemyDefs.forEach(def => {
                 const pet = recordDefeatedEnemy(player, def, petsData);
                 if (pet && !unlockedPetData) {
@@ -5519,18 +5553,16 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
 
             // Non-arena crystal rewards (first defeat + perfect)
             if (!this.fromArena) {
-                const isFirstDefeat = !player.unlockedPets.includes(primaryEnemy.id + '_defeated');
                 player.perfectDefeats ??= [];
                 const wasPerfectBefore = player.perfectDefeats.includes(primaryEnemy.id);
 
-                if (isFirstDefeat) {
-                    player.unlockedPets.push(primaryEnemy.id + '_defeated');
-                    const c = CrystalSystem.generateCrystal('shard', 1);
+                if (firstRescue) {
+                    const c = this.explorationShard();
                     if (CrystalSystem.addToInventory(player, c)) { crystalDrops.push(c); crystalLabels.push('Za první porážku'); }
                     else { CrystalSystem.addToGroundDrops(player, [c]); crystalOverflow = true; }
                 }
                 if (isPerfect && !wasPerfectBefore) {
-                    const c = CrystalSystem.generateCrystal('shard', 1);
+                    const c = this.explorationShard();
                     if (CrystalSystem.addToInventory(player, c)) { crystalDrops.push(c); crystalLabels.push('Za bezchybný souboj!'); }
                     else { CrystalSystem.addToGroundDrops(player, [c]); crystalOverflow = true; }
                     player.perfectDefeats.push(primaryEnemy.id);
@@ -5697,55 +5729,6 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         const player = this.gameState.getPlayer();
         return this.personalBonuses[owner]?.claim(player, this.personalBonusBattleId, true,
             amount => ManaSystem.add(player, amount));
-    }
-
-    /**
-     * Show crystal drop notification after arena wave
-     */
-    private showCrystalDropNotification(crystals: Crystal[], overflow: boolean): void {
-        if (crystals.length === 0) return;
-
-        const displayStrings = crystals.map(c => CrystalSystem.getCrystalDisplay(c));
-        const text = `+${displayStrings.join(' ')}`;
-
-        const notification = this.add.text(640, 400, text, {
-            fontSize: '32px',
-            fontFamily: 'Arial, sans-serif',
-            color: '#88ccff',
-            fontStyle: 'bold',
-            stroke: '#000000',
-            strokeThickness: 4
-        }).setOrigin(0.5).setDepth(100);
-
-        this.tweens.add({
-            targets: notification,
-            y: 350,
-            alpha: 0,
-            duration: 1500,
-            delay: 500,
-            ease: 'Power2',
-            onComplete: () => notification.destroy()
-        });
-
-        // Show overflow warning if inventory was full
-        if (overflow) {
-            const warningText = this.add.text(640, 450, '⚠️ Inventář plný! Krystal zůstal na zemi.', {
-                fontSize: '18px',
-                fontFamily: 'Arial, sans-serif',
-                color: '#ffaa44',
-                fontStyle: 'bold',
-                stroke: '#000000',
-                strokeThickness: 2
-            }).setOrigin(0.5).setDepth(100);
-
-            this.tweens.add({
-                targets: warningText,
-                alpha: 0,
-                duration: 1000,
-                delay: 1500,
-                onComplete: () => warningText.destroy()
-            });
-        }
     }
 
     private onDefeat(): void {

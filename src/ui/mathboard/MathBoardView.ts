@@ -137,7 +137,7 @@ export class MathBoardView implements MathBoardPresentation {
     this.readyIncrement();this.increment.setVisible(true);this.incoming.removeAll(true);
     if(this.defense)this.incoming.add([icon(this.scene,'sword',40).setX(-27),text(this.scene,29,0,String(this.defense.incomingDamage),45)]);
     this.owner.removeAll(true);
-    const portraits = context.owners?.map(owner => playerPortrait(owner.characterType)) ?? context.portraits ?? [];
+    const portraits = context.owners?.map((owner, i) => context.portraits?.[i] ?? playerPortrait(owner.characterType)) ?? context.portraits ?? [];
     if (context.practice && !portraits.length) this.owner.add([socket(this.scene,76),icon(this.scene,'replay',35)]);
     portraits.forEach((key, index) => {
       const owner = context.owners?.[index];

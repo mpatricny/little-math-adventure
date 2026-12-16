@@ -46,6 +46,112 @@
       "rewardPolicy": "resolved-roster"
     }
   },
+  "mountain": {
+    "tiers": {
+      "easy": [
+        2,
+        3
+      ],
+      "medium": [
+        3,
+        4
+      ],
+      "mini": [
+        4,
+        5
+      ],
+      "boss": [
+        8,
+        10
+      ]
+    },
+    "rooms": {
+      "R01": {
+        "tier": "easy",
+        "enemyId": "silverpond_bubble_crab",
+        "roster": "shore"
+      },
+      "T01": {
+        "tier": "medium",
+        "enemyId": "silverpond_mill_turtle",
+        "roster": "grove"
+      },
+      "F03": {
+        "tier": "medium",
+        "enemyId": "silverpond_armored_seahorse"
+      },
+      "T03": {
+        "tier": "easy",
+        "enemyId": "silverpond_silverfin_scalefish",
+        "roster": "pair",
+        "count": 2
+      },
+      "F02": {
+        "tier": "mini",
+        "enemyId": "silverpond_bubble_crab_deep",
+        "roster": "pair"
+      },
+      "P01": {
+        "tier": "medium",
+        "enemyId": "silverpond_silverfin_scalefish",
+        "roster": "pair",
+        "count": 2
+      },
+      "P02": {
+        "tier": "easy",
+        "enemyId": "silverpond_mill_turtle",
+        "roster": "pair"
+      },
+      "P03-obhlidka": {
+        "tier": "medium",
+        "enemyId": "silverpond_pearl_jellyfish"
+      },
+      "P05": {
+        "tier": "medium",
+        "enemyId": "silverpond_ruin_axolotl"
+      },
+      "BX": {
+        "tier": "boss",
+        "roster": "guardian",
+        "phases": [
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      }
+    },
+    "health": {
+      "history": 40,
+      "defaultAccuracy": 0.9,
+      "targets": {
+        "easy": [
+          10,
+          15
+        ],
+        "medium": [
+          25,
+          35
+        ],
+        "mini": [
+          40,
+          60
+        ],
+        "boss": [
+          60,
+          80
+        ]
+      }
+    }
+  },
   "bosses": {
     "depth-guardian-v1": {
       "phases": [
@@ -324,7 +430,11 @@
                   "tier": "shard",
                   "count": 1,
                   "valueMin": 4,
-                  "valueMax": 6
+                  "valueMax": 4,
+                  "geode": {
+                    "petId": "pet_porcupine",
+                    "index": 3
+                  }
                 }
               ],
               "mana": 3
@@ -342,7 +452,21 @@
                       "tier": "shard",
                       "count": 1,
                       "valueMin": 1,
-                      "valueMax": 1
+                      "valueMax": 1,
+                      "geode": {
+                        "petId": "pet_slime",
+                        "index": 0
+                      }
+                    },
+                    {
+                      "tier": "shard",
+                      "count": 1,
+                      "valueMin": 4,
+                      "valueMax": 4,
+                      "geode": {
+                        "petId": "pet_slime",
+                        "index": 1
+                      }
                     }
                   ],
                   "mana": 1
@@ -377,8 +501,22 @@
                     {
                       "tier": "shard",
                       "count": 1,
-                      "valueMin": 1,
-                      "valueMax": 1
+                      "valueMin": 2,
+                      "valueMax": 2,
+                      "geode": {
+                        "petId": "pet_demon",
+                        "index": 0
+                      }
+                    },
+                    {
+                      "tier": "shard",
+                      "count": 1,
+                      "valueMin": 5,
+                      "valueMax": 5,
+                      "geode": {
+                        "petId": "pet_demon",
+                        "index": 1
+                      }
                     }
                   ],
                   "mana": 2
@@ -413,7 +551,11 @@
                       "tier": "shard",
                       "count": 1,
                       "valueMin": 1,
-                      "valueMax": 1
+                      "valueMax": 1,
+                      "geode": {
+                        "petId": "pet_porcupine",
+                        "index": 0
+                      }
                     }
                   ],
                   "mana": 1
@@ -451,8 +593,12 @@
                     {
                       "tier": "shard",
                       "count": 1,
-                      "valueMin": 1,
-                      "valueMax": 1
+                      "valueMin": 2,
+                      "valueMax": 2,
+                      "geode": {
+                        "petId": "pet_porcupine",
+                        "index": 1
+                      }
                     }
                   ]
                 },
@@ -489,8 +635,12 @@
                     {
                       "tier": "shard",
                       "count": 1,
-                      "valueMin": 1,
-                      "valueMax": 1
+                      "valueMin": 2,
+                      "valueMax": 2,
+                      "geode": {
+                        "petId": "pet_porcupine",
+                        "index": 2
+                      }
                     }
                   ]
                 },
@@ -534,8 +684,12 @@
                 {
                   "tier": "shard",
                   "count": 1,
-                  "valueMin": 4,
-                  "valueMax": 6
+                  "valueMin": 5,
+                  "valueMax": 5,
+                  "geode": {
+                    "petId": "pet_porcupine2",
+                    "index": 2
+                  }
                 },
                 {
                   "tier": "special_porcupine",
@@ -557,8 +711,22 @@
                     {
                       "tier": "shard",
                       "count": 1,
-                      "valueMin": 1,
-                      "valueMax": 1
+                      "valueMin": 3,
+                      "valueMax": 3,
+                      "geode": {
+                        "petId": "pet_beast",
+                        "index": 0
+                      }
+                    },
+                    {
+                      "tier": "shard",
+                      "count": 1,
+                      "valueMin": 5,
+                      "valueMax": 5,
+                      "geode": {
+                        "petId": "pet_beast",
+                        "index": 1
+                      }
                     }
                   ]
                 },
@@ -591,8 +759,12 @@
                     {
                       "tier": "shard",
                       "count": 1,
-                      "valueMin": 1,
-                      "valueMax": 1
+                      "valueMin": 2,
+                      "valueMax": 2,
+                      "geode": {
+                        "petId": "pet_leafy",
+                        "index": 0
+                      }
                     }
                   ]
                 },
@@ -629,8 +801,12 @@
                     {
                       "tier": "shard",
                       "count": 1,
-                      "valueMin": 1,
-                      "valueMax": 1
+                      "valueMin": 4,
+                      "valueMax": 4,
+                      "geode": {
+                        "petId": "pet_leafy",
+                        "index": 1
+                      }
                     }
                   ]
                 },
@@ -667,8 +843,12 @@
                     {
                       "tier": "shard",
                       "count": 1,
-                      "valueMin": 1,
-                      "valueMax": 1
+                      "valueMin": 3,
+                      "valueMax": 3,
+                      "geode": {
+                        "petId": "pet_leafy",
+                        "index": 2
+                      }
                     }
                   ]
                 },
@@ -701,8 +881,22 @@
                     {
                       "tier": "shard",
                       "count": 1,
-                      "valueMin": 1,
-                      "valueMax": 1
+                      "valueMin": 2,
+                      "valueMax": 2,
+                      "geode": {
+                        "petId": "pet_porcupine2",
+                        "index": 0
+                      }
+                    },
+                    {
+                      "tier": "shard",
+                      "count": 1,
+                      "valueMin": 3,
+                      "valueMax": 3,
+                      "geode": {
+                        "petId": "pet_porcupine2",
+                        "index": 1
+                      }
                     }
                   ]
                 },

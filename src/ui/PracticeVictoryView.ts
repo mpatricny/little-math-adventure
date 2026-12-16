@@ -1,3 +1,6 @@
+import { rewardPiece } from './forge/RewardPiece';
+import type { Crystal } from '../types';
+import { outfitPortrait } from '../appearance/PlayerArt';
 import Phaser from 'phaser';
 import type { VictoryData } from '../scenes/VictoryScene';
 import { CATACOMB_STAGE_LABELS } from '../systems/CatacombProgress';
@@ -13,12 +16,12 @@ import { drawComparisonSymbol } from './ComparisonProblemView';
 import { getExamPresentation } from './ExamPresentation';
 import { highlightRewardIcons } from './MathoriaResultCues';
 import { practiceCheck, PracticeChoiceControl, type PracticeChoiceRegion as Box } from './PracticeChoiceControl';
-import { formatPracticeAccuracy, formatPracticeAccuracyGap, formatPracticeTime, practiceTimeLabels } from './PracticeReadinessDisplay';
+import { practiceAccuracyGoal, formatPracticeAccuracyGap, formatPracticeTime, practiceTimeLabels } from './PracticeReadinessDisplay';
 import { victoryArrow, victoryHost } from './VictoryFrame';
 
 type Group = Phaser.GameObjects.Container;
 type Journey = NonNullable<PracticeVictoryResult['journey']>;
-type LootIcon = { key: string; frame?: number; value?: string; caption: string; credited?: boolean; name?: string };
+type LootIcon = { crystal?: Crystal; key: string; frame?: number; value?: string; caption: string; credited?: boolean; name?: string };
 
 type TrainingVictory = PracticeVictoryResult & { journey: Journey };
 export function isPracticeVictory(reward?: PracticeVictoryResult): reward is TrainingVictory {
@@ -128,12 +131,12 @@ export class PracticeVictoryView {
 
     private makePortrait(index: number): void {
         const host = this.host(index ? 'PortraitB' : 'PortraitA');
-        const { name, characterType, color } = this.ownerIdentity(index);
+        const { name, characterType, color, heroLook } = this.ownerIdentity(index);
         const selected = this.ownerIndex === index;
         const control = new PracticeChoiceControl(this.scene, host, 'practiceVictoryOwner' + index, identityRing(this.scene, color),
             '', null, () => this.selectOwner(index), false, 1);
         control.root.setData({ ownerColor: color, ownerName: name });
-        this.art(control.surface, playerPortrait(characterType), host.regions.picture);
+        this.art(control.surface, outfitPortrait(this.scene, playerPortrait(characterType), heroLook), host.regions.picture);
         const caption = this.label(control.surface, 'practiceOwnerName' + index, name, host.regions.name, 22, identityColorCss(color), true);
         if (caption.width > host.regions.name.width) {
             const characters = Array.from(name);
@@ -189,10 +192,10 @@ export class PracticeVictoryView {
         }
         if (loot.arenaMana) items.push({ key: 'mana-icon', value: '+' + loot.arenaMana, caption: 'Za arénu', credited: true });
         items.push(...(loot.crystalDrops ?? []).map((c, i) => ({
-            key: 'gemstone-icons', frame: c.tier === 'fragment' ? 3 : c.tier === 'prism' ? 5 : 1,
+            crystal: c, key: 'gemstone-icons', frame: c.tier === 'fragment' ? 3 : c.tier === 'prism' ? 5 : 1,
             value: String(c.value), caption: captions[loot.crystalLabels?.[i]] ?? 'Krystal', credited: true,
         })));
-        if (loot.unlockedPet) items.push({ key: actorPortraitKey(this.scene, loot.unlockedPet.spriteKey), caption: 'Nový přítel' });
+        if (loot.unlockedPet) items.push({ key: actorPortraitKey(this.scene, loot.unlockedPet.spriteKey), caption: 'Zachráněno' });
         if (loot.crystalOverflow) items.push({ key: 'gemstone-icons', frame: 1, value: '↓', caption: 'Na zemi' });
         if (this.data.arenaCompleted && this.data.nextCityArenaLevel !== undefined) {
             items.push({ key: 'catacomb-progress-journey-lock-open', value: String(this.data.nextCityArenaLevel), caption: 'Nová aréna' });
@@ -202,9 +205,13 @@ export class PracticeVictoryView {
             const h = this.host('Loot' + (i + 1)), r = h.regions;
             const group = this.scene.add.container(h.x, h.y).setDepth(h.depth);
             row.add(group);
-            this.art(group, item.key, item.value ? r.icon : { ...r.icon, x: 0 }, item.frame)
-                .setData('rewardKind', item.credited ? item.key : undefined);
-            if (item.value) this.label(group, item.name ?? 'practiceLootValue' + i, item.value, r.value, 26);
+            if (item.crystal?.mathoria) {
+                rewardPiece(this.scene, group, { ...r.icon, x: 0 }, item.crystal);
+            } else {
+                this.art(group, item.key, item.value ? r.icon : { ...r.icon, x: 0 }, item.frame)
+                    .setData('rewardKind', item.credited ? item.key : undefined);
+                if (item.value) this.label(group, item.name ?? 'practiceLootValue' + i, item.value, r.value, 26);
+            }
             this.label(group, 'practiceLootCaption' + i, item.caption, r.caption, 17, '#e8d6ac', true);
         });
         if (items.length > perPage) {
@@ -314,17 +321,18 @@ export class PracticeVictoryView {
         for (const divider of [r.divider, r.foxDivider]) {
             surface.add(this.scene.add.rectangle(divider.x, divider.y, divider.width, divider.height, 0xc89e57, .9));
         }
+        // The two tracks compare the current value with a fixed goal. Reserve the arrow for changes over time.
         const speed = this.exampleTime(readiness?.speed.value ?? journey.after.milestoneMs);
         const speedTarget = this.exampleTime(readiness?.speed.target ?? journey.after.targetMs) ?? journey.after.targetMs;
         const pace = practiceTimeLabels(speed, speedTarget);
         const accuracy = readiness?.accuracy;
         this.clock(surface, r.clock);
         this.bar(surface, r.speedTrack, readiness?.speed.progress ?? 0, 0x0ae7d5);
-        this.label(surface, 'practiceJourneyTime', pace.current + ' / ' + pace.target, r.speedLabel, 19, readiness?.speed.met ? goodInk : cream);
+        this.label(surface, 'practiceJourneyTime', pace.current + '   cíl ' + pace.target, r.speedLabel, 19, readiness?.speed.met ? goodInk : cream);
         if (readiness?.speed.met) this.check(surface, 'practiceSpeedMet', r.speedCheck);
         this.target(surface, r.target);
         this.bar(surface, r.accuracyTrack, accuracy?.progress ?? 0, accuracy?.met ? 0x0ae7d5 : 0xffbd30);
-        const level = accuracy ? formatPracticeAccuracy(accuracy.value) + ' → ' + formatPracticeAccuracy(accuracy.target) : '—';
+        const level = accuracy ? practiceAccuracyGoal(accuracy.value, accuracy.target) : '—';
         this.label(surface, 'practiceJourneyAccuracy', level, r.accuracyLabel, 19, accuracy?.met ? goodInk : pendingInk);
         if (accuracy?.met) this.check(surface, 'practiceAccuracyMet', r.accuracyCheck);
         if (accuracy?.value != null && !accuracy.met && journey.after.door !== 'complete') {

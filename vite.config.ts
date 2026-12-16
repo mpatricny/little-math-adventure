@@ -5,6 +5,7 @@ import { learningSaveDiagnosticsPlugin } from './scripts/learning-save-diagnosti
 import { sceneAssetsPlugin } from './scripts/scene-assets.mjs';
 import { assetDownloadsPlugin } from './scripts/asset-downloads.mjs';
 import { offlineBuildPlugin } from './scripts/offline-build.mjs';
+import { mountainChapter } from './scripts/vyprava/plugin.mjs';
 import { preparePilotPublic } from './scripts/pilot-content.mjs';
 import { devSavesPlugin } from './scripts/dev-saves.mjs';
 import { deviceDiagnosticsPlugin } from './scripts/device-diagnostics.mjs';
@@ -118,6 +119,7 @@ export default defineConfig(({ mode }) => {
     publicDir: pilot?.publicDir ?? 'public',
     plugins: [
         adminRoutesPlugin(),
+        mountainChapter(rootDir),
         ...(pilot ? [pilotDataPlugin(rootDir, pilot.publicDir)] : [debugSavePlugin(), learningSaveDiagnosticsPlugin(rootDir), devSavesPlugin(rootDir), deviceDiagnosticsPlugin(rootDir)]),
         cleanBuildPlugin(),
         sceneAssetsPlugin(rootDir, path.join(pilot?.publicDir ?? path.join(rootDir, 'public'), 'assets/data')),

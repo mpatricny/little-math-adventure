@@ -1,0 +1,788 @@
+{
+  "version": 3,
+  "status": "author-review-proposal",
+  "stages": [
+    {
+      "id": "first-step",
+      "order": 1,
+      "section": "pythia",
+      "sectionOrder": 1,
+      "name": "Trojúhelník",
+      "description": "Znám jedno číslo a vím, jaké je největší. Kam patří? Doplním i obě hodnoty v legendě.",
+      "minModule": "A1",
+      "tier": 1,
+      "templates": [
+        "p3",
+        "p3-blue"
+      ],
+      "mode": "mixed",
+      "nodeBlanks": [
+        1,
+        1
+      ],
+      "ruleBlanks": [
+        2,
+        2
+      ],
+      "colorBlanks": [
+        0,
+        0
+      ],
+      "strategy": "paths",
+      "unknownKeys": [
+        "n:b",
+        "r:red",
+        "r:blue"
+      ],
+      "minDepth": 2,
+      "maxDepth": 9,
+      "teaches": "Objevit, kolik přidá jedna ze dvou stejných šipek.",
+      "risk": "Žádná šipka nemůže vést od největšího čísla k ještě většímu.",
+      "seedSlot": 1,
+      "yearProposal": "1.",
+      "reference": {
+        "base": 0,
+        "step": 3,
+        "module": "C2"
+      },
+      "findMaximum": true
+    },
+    {
+      "id": "choose-color",
+      "order": 2,
+      "section": "pythia",
+      "sectionOrder": 2,
+      "name": "Doplň barvy",
+      "description": "Všechna čísla už znám. Obarvím všechny tři šipky.",
+      "minModule": "A1",
+      "tier": 1,
+      "templates": [
+        "p3",
+        "p3-blue"
+      ],
+      "mode": "colors",
+      "nodeBlanks": [
+        0,
+        0
+      ],
+      "ruleBlanks": [
+        0,
+        0
+      ],
+      "colorBlanks": [
+        3,
+        3
+      ],
+      "strategy": "paths",
+      "minDepth": 1,
+      "maxDepth": 9,
+      "teaches": "Přiřadit stejným přírůstkům stejnou barvu.",
+      "risk": "Toto je samostatný nácvik práce s legendou.",
+      "seedSlot": 2,
+      "yearProposal": "1.",
+      "variants": {
+        "p4-center": {
+          "name": "Tři hodnoty v legendě",
+          "description": "Doplním prázdnou legendu a ověřím ji na všech šesti spojích.",
+          "mode": "rules",
+          "ruleBlanks": [
+            3,
+            3
+          ],
+          "colorBlanks": [
+            0,
+            0
+          ],
+          "minModule": "A2",
+          "tier": 2,
+          "teaches": "Přečíst tři přírůstky z jedné sítě."
+        },
+        "p3-color": {
+          "name": "Hodnota i barvy",
+          "description": "Doplním hodnotu šipky u základny a barvy na obou stranách trojúhelníku.",
+          "mode": "mixed",
+          "ruleBlanks": [
+            1,
+            1
+          ],
+          "colorBlanks": [
+            2,
+            2
+          ],
+          "minModule": "A2",
+          "tier": 2,
+          "unknownKeys": [
+            "r:blue",
+            "e:1",
+            "e:2"
+          ],
+          "teaches": "Rozlišit barvu šipky a její velikost."
+        }
+      }
+    },
+    {
+      "id": "backward",
+      "order": 3,
+      "section": "pythia",
+      "sectionOrder": 3,
+      "name": "Čísla uvnitř",
+      "description": "Znám protější rohy na vnitřní šipce. Najdu obě krajní čísla i hodnoty barev.",
+      "minModule": "A2",
+      "tier": 2,
+      "templates": [
+        "p4",
+        "p4-blue"
+      ],
+      "mode": "mixed",
+      "nodeBlanks": [
+        2,
+        2
+      ],
+      "ruleBlanks": [
+        2,
+        2
+      ],
+      "colorBlanks": [
+        0,
+        0
+      ],
+      "strategy": "paths",
+      "unknownKeys": [
+        "n:b",
+        "n:d",
+        "r:red",
+        "r:blue"
+      ],
+      "minDepth": 2,
+      "maxDepth": 9,
+      "teaches": "Použít stejný přírůstek před známým číslem i za ním.",
+      "risk": "Všechny tři šikmé šipky patří ke stejnému pravidlu.",
+      "seedSlot": 3,
+      "yearProposal": "1.–2."
+    },
+    {
+      "id": "rungs",
+      "order": 4,
+      "section": "pythia",
+      "sectionOrder": 4,
+      "name": "Mřížka s legendou",
+      "description": "Z jediného čísla doplním dalších pět. Obě pravidla už znám.",
+      "minModule": "A1",
+      "tier": 2,
+      "templates": [
+        "ladder",
+        "ladder-blue"
+      ],
+      "mode": "nodes",
+      "nodeBlanks": [
+        5,
+        5
+      ],
+      "ruleBlanks": [
+        0,
+        0
+      ],
+      "colorBlanks": [
+        0,
+        0
+      ],
+      "strategy": "paths",
+      "minDepth": 3,
+      "maxDepth": 9,
+      "teaches": "Udržet stejné kroky v obou řádcích.",
+      "risk": "Porovnat svislé přírůstky ve všech třech sloupcích.",
+      "seedSlot": 4,
+      "yearProposal": "1.–2.",
+      "unknownKeys": [
+        "n:a",
+        "n:b",
+        "n:c",
+        "n:d",
+        "n:e"
+      ],
+      "forwardOnly": true
+    },
+    {
+      "id": "small-network",
+      "order": 5,
+      "section": "ritual",
+      "sectionOrder": 1,
+      "name": "Kosodélník",
+      "description": "Znám jedno číslo a vím, jaké je největší. Kam patří? Doplním i obě hodnoty v legendě.",
+      "minModule": "A1",
+      "tier": 1,
+      "templates": [
+        "p4",
+        "p4-blue"
+      ],
+      "mode": "mixed",
+      "nodeBlanks": [
+        2,
+        2
+      ],
+      "ruleBlanks": [
+        2,
+        2
+      ],
+      "colorBlanks": [
+        0,
+        0
+      ],
+      "strategy": "paths",
+      "unknownKeys": [
+        "n:a",
+        "n:c",
+        "r:red",
+        "r:blue"
+      ],
+      "minDepth": 2,
+      "maxDepth": 9,
+      "teaches": "Rozpoznat tři stejně velké kroky mezi nejmenším a největším číslem.",
+      "risk": "Žádná šipka nemůže vést od největšího čísla k ještě většímu.",
+      "seedSlot": 5,
+      "yearProposal": "1.",
+      "reference": {
+        "base": 0,
+        "step": 3,
+        "module": "C2"
+      },
+      "findMaximum": true
+    },
+    {
+      "id": "rule-in-network",
+      "order": 6,
+      "section": "ritual",
+      "sectionOrder": 2,
+      "name": "Trojúhelník se středem",
+      "description": "Znám střed a dolní vrchol. Zbývají dva rohy a všechny tři hodnoty v legendě.",
+      "minModule": "A1",
+      "tier": 2,
+      "templates": [
+        "p4-center"
+      ],
+      "mode": "mixed",
+      "nodeBlanks": [
+        2,
+        2
+      ],
+      "ruleBlanks": [
+        3,
+        3
+      ],
+      "colorBlanks": [
+        0,
+        0
+      ],
+      "strategy": "paths",
+      "unknownKeys": [
+        "n:a",
+        "n:b",
+        "r:red",
+        "r:blue",
+        "r:green"
+      ],
+      "minDepth": 2,
+      "maxDepth": 9,
+      "teaches": "Najít, kolik stejných kroků odpovídá přímé šipce do středu.",
+      "risk": "Všechny tři červené šipky musí přičítat totéž.",
+      "seedSlot": 6,
+      "yearProposal": "1.–2.",
+      "reference": {
+        "base": 5,
+        "step": 4,
+        "module": "E2"
+      }
+    },
+    {
+      "id": "peak",
+      "order": 7,
+      "section": "ritual",
+      "sectionOrder": 3,
+      "name": "Trojúhelník s vrcholem",
+      "description": "Znám levý dolní roh a střed. Zjistím, jaká čísla patří do zbývajících vrcholů.",
+      "minModule": "A2",
+      "tier": 2,
+      "templates": [
+        "p4-peak"
+      ],
+      "mode": "mixed",
+      "nodeBlanks": [
+        2,
+        2
+      ],
+      "ruleBlanks": [
+        3,
+        3
+      ],
+      "colorBlanks": [
+        0,
+        0
+      ],
+      "strategy": "paths",
+      "unknownKeys": [
+        "n:a",
+        "n:d",
+        "r:red",
+        "r:blue",
+        "r:green"
+      ],
+      "minDepth": 2,
+      "maxDepth": 9,
+      "teaches": "Přenést přírůstek na jinou stranu obrazce a zjistit celou legendu.",
+      "risk": "Hodnota zelené šipky musí souhlasit i se součtem tří červených.",
+      "seedSlot": 7,
+      "yearProposal": "1.–2.",
+      "reference": {
+        "base": 1,
+        "step": 6,
+        "module": "E2"
+      }
+    },
+    {
+      "id": "several-colors",
+      "order": 8,
+      "section": "ritual",
+      "sectionOrder": 4,
+      "name": "Čtverec s úhlopříčkou",
+      "description": "Mezi dvěma známými čísly není přímá šipka. Doplním zbylé rohy a legendu.",
+      "minModule": "A2",
+      "tier": 2,
+      "templates": [
+        "p4-square"
+      ],
+      "mode": "mixed",
+      "nodeBlanks": [
+        2,
+        2
+      ],
+      "ruleBlanks": [
+        3,
+        3
+      ],
+      "colorBlanks": [
+        0,
+        0
+      ],
+      "strategy": "paths",
+      "unknownKeys": [
+        "n:b",
+        "n:c",
+        "r:red",
+        "r:blue",
+        "r:green"
+      ],
+      "minDepth": 2,
+      "maxDepth": 9,
+      "teaches": "Z dvojice stejných kroků odvodit hodnotu všech tří barev.",
+      "risk": "Úhlopříčka i obvod se musejí shodnout.",
+      "seedSlot": 8,
+      "yearProposal": "1.–2.",
+      "reference": {
+        "base": 1,
+        "step": 2,
+        "module": "C2"
+      }
+    },
+    {
+      "id": "mixed",
+      "order": 9,
+      "section": "ritual",
+      "sectionOrder": 5,
+      "name": "Čtverec se středem",
+      "description": "Doplním tři čísla a tři hodnoty šipek. Zadané rohy leží proti sobě.",
+      "minModule": "A1",
+      "tier": 3,
+      "templates": [
+        "p5"
+      ],
+      "mode": "mixed",
+      "nodeBlanks": [
+        3,
+        3
+      ],
+      "ruleBlanks": [
+        3,
+        3
+      ],
+      "colorBlanks": [
+        0,
+        0
+      ],
+      "strategy": "paths",
+      "unknownKeys": [
+        "n:b",
+        "n:c",
+        "n:d",
+        "r:red",
+        "r:blue",
+        "r:yellow"
+      ],
+      "minDepth": 2,
+      "maxDepth": 9,
+      "teaches": "Rozpoznat čtyři stejné kroky přes střed čtverce.",
+      "risk": "Zkontrolovat obě úhlopříčky i celý obvod.",
+      "seedSlot": 9,
+      "yearProposal": "2."
+    },
+    {
+      "id": "few-anchors",
+      "order": 10,
+      "section": "ritual",
+      "sectionOrder": 6,
+      "name": "Šest uzlů, dvě barvy",
+      "description": "Znám dva uzly. Další čtyři čísla i oba přírůstky musím objevit.",
+      "minModule": "A1",
+      "tier": 3,
+      "templates": [
+        "h6"
+      ],
+      "mode": "mixed",
+      "nodeBlanks": [
+        4,
+        4
+      ],
+      "ruleBlanks": [
+        2,
+        2
+      ],
+      "colorBlanks": [
+        0,
+        0
+      ],
+      "strategy": "paths",
+      "unknownKeys": [
+        "n:a",
+        "n:b",
+        "n:d",
+        "n:f",
+        "r:yellow",
+        "r:red"
+      ],
+      "minDepth": 3,
+      "maxDepth": 9,
+      "teaches": "Najít v síti tři stejně velké kroky mezi zadanými čísly.",
+      "risk": "V obrazci jsou i uzly se stejnou hodnotou.",
+      "seedSlot": 10,
+      "yearProposal": "2."
+    },
+    {
+      "id": "full-network",
+      "order": 11,
+      "section": "ritual",
+      "sectionOrder": 7,
+      "name": "Šest uzlů, tři barvy",
+      "description": "Dvě sousední čísla v horním řádku určují celou síť. Legenda je prázdná.",
+      "minModule": "A2",
+      "tier": 3,
+      "templates": [
+        "p6",
+        "p6-red"
+      ],
+      "mode": "mixed",
+      "nodeBlanks": [
+        4,
+        4
+      ],
+      "ruleBlanks": [
+        3,
+        3
+      ],
+      "colorBlanks": [
+        0,
+        0
+      ],
+      "strategy": "paths",
+      "unknownKeys": [
+        "n:a",
+        "n:d",
+        "n:e",
+        "n:f",
+        "r:blue",
+        "r:green",
+        "r:red"
+      ],
+      "minDepth": 3,
+      "maxDepth": 9,
+      "teaches": "Rozložit delší skok, pokračovat k dřívějším uzlům a odvodit obě úhlopříčky.",
+      "risk": "Dvě vodorovné šipky vedle sebe mohou mít odlišné hodnoty.",
+      "seedSlot": 11,
+      "yearProposal": "2.",
+      "reference": {
+        "base": 0,
+        "step": 4,
+        "module": "E2"
+      }
+    },
+    {
+      "id": "equal-steps",
+      "order": 12,
+      "section": "ritual",
+      "sectionOrder": 8,
+      "name": "Z rohu do rohu",
+      "description": "Začnu dvěma protějšími rohy. Doplním zbývající uzly a celou legendu.",
+      "minModule": "A1",
+      "tier": 3,
+      "templates": [
+        "p6",
+        "p6-red"
+      ],
+      "mode": "mixed",
+      "nodeBlanks": [
+        4,
+        4
+      ],
+      "ruleBlanks": [
+        3,
+        3
+      ],
+      "colorBlanks": [
+        0,
+        0
+      ],
+      "strategy": "paths",
+      "unknownKeys": [
+        "n:a",
+        "n:b",
+        "n:e",
+        "n:f",
+        "r:blue",
+        "r:green",
+        "r:red"
+      ],
+      "minDepth": 3,
+      "maxDepth": 9,
+      "teaches": "Objevit pět stejně velkých kroků v lomené trase mřížkou.",
+      "risk": "Šipky delšího skoku musí souhlasit s kratšími kroky.",
+      "seedSlot": 12,
+      "yearProposal": "2."
+    },
+    {
+      "id": "nodes-colors",
+      "order": 13,
+      "section": "ritual",
+      "sectionOrder": 9,
+      "name": "Mřížka s barvami",
+      "description": "Z jednoho čísla a známé legendy doplním uzly i barvu šipky.",
+      "minModule": "A1",
+      "tier": 3,
+      "templates": [
+        "ladder",
+        "ladder-blue"
+      ],
+      "mode": "mixed",
+      "nodeBlanks": [
+        5,
+        5
+      ],
+      "ruleBlanks": [
+        0,
+        0
+      ],
+      "colorBlanks": [
+        1,
+        1
+      ],
+      "strategy": "paths",
+      "minDepth": 3,
+      "maxDepth": 9,
+      "teaches": "Nejdřív odvodit konce šedého spoje ze známých vztahů.",
+      "risk": "Všech sedm šipek má pevný směr.",
+      "seedSlot": 13,
+      "yearProposal": "2.",
+      "forwardOnly": true
+    },
+    {
+      "id": "all-three",
+      "order": 14,
+      "section": "ritual",
+      "sectionOrder": 10,
+      "name": "Čtverec s tajnou barvou",
+      "description": "Znám jen dvě čísla. Kromě tří uzlů a celé legendy doplním barvu jedné šipky.",
+      "minModule": "A2",
+      "tier": 3,
+      "templates": [
+        "p5"
+      ],
+      "mode": "mixed",
+      "nodeBlanks": [
+        3,
+        3
+      ],
+      "ruleBlanks": [
+        3,
+        3
+      ],
+      "colorBlanks": [
+        1,
+        1
+      ],
+      "strategy": "paths",
+      "minDepth": 3,
+      "maxDepth": 9,
+      "teaches": "Odvodit síť bez využití utajené barvy.",
+      "risk": "Oba konce šedé šipky musejí být odvoditelné z okolních spojů.",
+      "seedSlot": 14,
+      "yearProposal": "2."
+    },
+    {
+      "id": "woven",
+      "order": 15,
+      "section": "ritual",
+      "sectionOrder": 11,
+      "name": "Devět spojů",
+      "description": "Znám dva uzly. Zjistím všechny hodnoty v legendě i čtyři čísla a obarvím tři šipky.",
+      "minModule": "A2",
+      "tier": 3,
+      "templates": [
+        "h6"
+      ],
+      "mode": "mixed",
+      "nodeBlanks": [
+        4,
+        4
+      ],
+      "ruleBlanks": [
+        2,
+        2
+      ],
+      "colorBlanks": [
+        3,
+        3
+      ],
+      "strategy": "paths",
+      "minDepth": 4,
+      "maxDepth": 9,
+      "teaches": "Rozlišit, co už lze odvodit z viditelné části sítě.",
+      "risk": "Všechny šipky včetně obou úhlopříček zůstávají na svém místě.",
+      "seedSlot": 15,
+      "yearProposal": "2."
+    },
+    {
+      "id": "build-network",
+      "order": 16,
+      "section": "ritual",
+      "sectionOrder": 12,
+      "name": "Postav kosodélník",
+      "description": "Vytvořím všechny spoje, které dovolují čísla a legenda.",
+      "minModule": "A1",
+      "tier": 3,
+      "templates": [
+        "p4",
+        "p4-blue"
+      ],
+      "mode": "connections",
+      "nodeBlanks": [
+        0,
+        0
+      ],
+      "ruleBlanks": [
+        0,
+        0
+      ],
+      "colorBlanks": [
+        0,
+        0
+      ],
+      "minDepth": 1,
+      "maxDepth": 9,
+      "teaches": "Prověřit každou dvojici uzlů a zvolit správnou barvu.",
+      "risk": "Na pořadí kliknutí nezáleží. Nevynechat ani vnitřní spoj.",
+      "seedSlot": 16,
+      "yearProposal": "2.",
+      "constructionPreset": "empty",
+      "minEdges": 5,
+      "maxEdges": 5
+    },
+    {
+      "id": "build-wide-network",
+      "order": 17,
+      "section": "ritual",
+      "sectionOrder": 13,
+      "name": "Spoj střed i vrcholy",
+      "description": "Vytvořím všechny spoje, které dovolují čísla a legenda.",
+      "minModule": "A1",
+      "tier": 3,
+      "templates": [
+        "p4-center",
+        "p4-peak"
+      ],
+      "mode": "connections",
+      "nodeBlanks": [
+        0,
+        0
+      ],
+      "ruleBlanks": [
+        0,
+        0
+      ],
+      "colorBlanks": [
+        0,
+        0
+      ],
+      "minDepth": 1,
+      "maxDepth": 9,
+      "teaches": "Prověřit každou dvojici uzlů a zvolit správnou barvu.",
+      "risk": "Na pořadí kliknutí nezáleží. Nevynechat ani vnitřní spoj.",
+      "seedSlot": 17,
+      "yearProposal": "2.",
+      "constructionPreset": "empty",
+      "minEdges": 6,
+      "maxEdges": 6
+    }
+  ],
+  "scope": "grades-1-2",
+  "source": "https://www.h-mat.cz/didakticka-prostredi/pavuciny",
+  "pythiaLesson": {
+    "title": "Pythiina škola pavučin",
+    "stages": [
+      "first-step",
+      "choose-color",
+      "backward",
+      "rungs"
+    ],
+    "flow": [
+      "demonstration",
+      "guided-practice",
+      "independent-example"
+    ],
+    "awardsRitualEnergy": false,
+    "progressionRule": "Demonstration is not an independent solve. Arithmetic-unavailable lessons stay deferred."
+  },
+  "ritualPolicy": {
+    "minimumNodes": 4,
+    "minimumEdges": 5,
+    "templatesByTier": {
+      "1": [
+        "p4",
+        "p4-blue"
+      ],
+      "2": [
+        "p4",
+        "p4-blue",
+        "p4-center",
+        "p4-peak",
+        "p4-square"
+      ],
+      "3": [
+        "p4-center",
+        "p4-peak",
+        "p4-square",
+        "h6",
+        "p5",
+        "p6",
+        "p6-red"
+      ]
+    },
+    "tutorialTemplates": [
+      "p3",
+      "p3-blue",
+      "p3-color",
+      "ladder",
+      "ladder-blue"
+    ],
+    "nodeTemplates": [
+      "ladder",
+      "ladder-blue"
+    ]
+  }
+}

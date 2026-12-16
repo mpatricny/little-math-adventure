@@ -1,0 +1,22 @@
+{
+  "shop":{
+    "source":"obchod/zbrojnice-D", "paint":"obchod/zbrojnice-dilna.png", "key":"shopD","scene":"ShopScene","asset":"new-shop-bg",
+    "elements":[
+      {"id":"opening","x":868,"y":250,"depth":-9,"width":200,"height":312,"data":{"cut":"M770 406 V188 Q770 105 869 94 Q964 105 967 188 L967 406 Z","color":"#55e4ff","lightZ":0.21,"radius":282}},
+      {"id":"tableTop","x":640,"y":563,"depth":-2,"width":1280,"height":314,"data":{"cut":"M0 406 H734 L748 408 H881 L897 407 L912 408 L926 409 H945 L961 410 L977 411 L992 409 L1015 406 H1280 V720 H0 Z"}},
+      {"id":"warmth","x":544,"y":545,"depth":-1,"width":1280,"height":720,"data":{"color":"#ffd28c","lightZ":1.08,"radius":438}},
+      {"id":"brassLamp","x":760,"y":108,"depth":-5,"width":1280,"height":720,"data":{"color":"#ffad4a","lightZ":0.55,"radius":202}},
+      {"id":"copperSheen","x":481,"y":241,"depth":-6,"width":1280,"height":720,"data":{"color":"#ffba61","lightZ":0.78,"radius":274}},
+      {"id":"lampFollow","x":640,"y":360,"depth":-0.8,"width":1280,"height":720,"data":{"color":"#ffe6b0","radius":158}}
+    ]
+  },
+  "guild":{
+    "source":"cech/cech-C","key":"hallC","scene":"GuildScene","asset":"interior-guild",
+    "elements":[
+      {"id":"opening","x":1051,"y":401,"depth":-9,"width":160,"height":268,"data":{"cut":"M971 514 L971 343 Q972 274 1051 267 Q1124 277 1130 343 L1130 515 L1116 535 L985 535 Z","color":"#69f5ff","lightZ":0.15,"radius":231}},
+      {"id":"brazierL","x":419,"y":310,"depth":-7,"width":58,"height":84,"data":{"cut":"M397 334 L391 288 L399 268 L447 268 L447 327 L441 334 Z","color":"#ff9c40","lightZ":0.79,"radius":195}},
+      {"id":"brazierR","x":860,"y":310,"depth":-7,"width":58,"height":84,"data":{"cut":"M837 334 L831 288 L840 268 L889 268 L889 327 L881 334 Z","color":"#ffac49","lightZ":0.79,"radius":188}},
+      {"id":"lampFollow","x":640,"y":360,"depth":-5,"width":1280,"height":720,"data":{"color":"#ffe6b0","radius":164}}
+    ]
+  }
+}

@@ -1,5 +1,10 @@
 import { artUrl, illustration } from './mural.js';
 
+import { wearCostume } from './costume.js';
+
+// The portable guild inlines the same atlas under an offline key.
+const boyArt = new URL('../../appearance/art/observatory-boy.webp', import.meta.url).href;
+
 const art = '/assets/ui/catacomb-observatory/';
 let shared, holders = 0, releaseTimer;
 
@@ -30,7 +35,16 @@ function createAssets() {
     await img.decode();
     return img;
   });
-  async function actor(name, stillFile, stillRect) {
+  async function actor(name, stillFile, stillRect, look) {
+    if (boyArt && look?.characterType === 'boy_knight' && name === 'knight') {
+      try {
+        const sheet = await image(boyArt);
+        if (sheet.naturalWidth !== 560 || sheet.naturalHeight !== 840) throw Error('Invalid character atlas');
+        return wearCostume(name, null, look, sheet);
+      } catch (error) {
+        console.warn('Using the painted knight', error);
+      }
+    }
     const dir = art + 'actors/' + name + '/';
     const still = image(dir + stillFile);
     const motion = once(dir + 'motion.json', async path => {
@@ -44,14 +58,15 @@ function createAssets() {
       return null;
     });
     const [keyframe, take] = await Promise.all([still, motion]);
-    return { still: keyframe, stillRect, motion: take };
+    const source = { still: keyframe, stillRect, motion: take };
+    return boyArt && look ? wearCostume(name, source, look) : source;
   }
   return {
     room: () => image(art + 'stage-room.webp'),
-    cast: () => Promise.all([
+    cast: look => Promise.all([
       image(art + 'stage-planet.webp'), image(artUrl('star-lit')),
-      actor('knight', 'canonical-cutout.png', [155,250,180,220]),
-      actor('fox', 'canonical-cutout.webp', [31,230,844.8,563.2]),
+      actor('knight', 'canonical-cutout.png', [155,250,180,220], look),
+      actor('fox', 'canonical-cutout.webp', [31,230,844.8,563.2], look),
     ]),
     mural: reward => Promise.all([illustration(reward,true), illustration(reward,false), artUrl('star-sleep'), artUrl('star-lit')].map(image)),
   };

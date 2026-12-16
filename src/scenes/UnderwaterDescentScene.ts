@@ -1,3 +1,4 @@
+import { wearLook } from '../appearance/PlayerArt';
 import { gameAudio, sfx } from '../audio/AudioDirector';
 import Phaser from 'phaser';
 import { SceneBuilder } from '../systems/SceneBuilder';
@@ -61,6 +62,7 @@ export class UnderwaterDescentScene extends Phaser.Scene {
                 })).followTravel()
                 : this.add.sprite(0, 0, cfg.idleTexture).setScale(scale);
             if (this.anims.exists(cfg.idleAnim)) sprite.play(cfg.idleAnim);
+            wearLook(sprite, player);
             const aura = this.add.ellipse(0, 0, actorHost.width, actorHost.height, 0xa6efee, 0.09).setStrokeStyle(2, 0xc5fff6, 0.4);
             root.add([aura, sprite]); return root;
         });

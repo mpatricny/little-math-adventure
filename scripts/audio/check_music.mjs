@@ -26,12 +26,14 @@ try {
         }, bytes);
         if (result.rms < 0.0001 || result.duration < 8) throw new Error(`Invalid music: ${id}`);
         checks.push({ id, ...result });
-        Object.assign(track, { duration: result.duration, loopStart: result.loopStart, loopEnd: result.loopEnd });
+        if (!track.loopMode) Object.assign(track, { duration: result.duration, loopStart: result.loopStart, loopEnd: result.loopEnd });
     }
 } finally { await browser.close(); }
 // A conservative RMS-based balance, not a LUFS mastering pass.
-const median = checks.map(c => c.rms).sort((a, b) => a - b)[Math.floor(checks.length / 2)];
-for (const check of checks) manifest.music[check.id].gain = +Math.max(0.15, Math.min(0.38, 0.27 * median / check.rms)).toFixed(3);
+// The new album has measured LUFS gains and a chosen musical seam. Keep both.
+const automatic = checks.filter(c => !manifest.music[c.id].loopMode);
+const median = automatic.map(c => c.rms).sort((a, b) => a - b)[Math.floor(automatic.length / 2)];
+for (const check of automatic) manifest.music[check.id].gain = +Math.max(0.15, Math.min(0.38, 0.27 * median / check.rms)).toFixed(3);
 await fs.writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
-await fs.writeFile('docs/audio/music-checks.json', JSON.stringify({ checkedAt: new Date().toISOString(), method: 'Chromium WebAudio decode, RMS gain balance, silence-only boundaries; 2 s runtime crossfade is not a beat-matched loop', tracks: checks }, null, 2) + '\n');
+await fs.writeFile('docs/audio/music-checks.json', JSON.stringify({ checkedAt: new Date().toISOString(), method: 'Chromium WebAudio decode. Preserve authored loops and LUFS gains. Balance remaining tracks by RMS and trim silence.', tracks: checks }, null, 2) + '\n');
 console.log(JSON.stringify(checks));

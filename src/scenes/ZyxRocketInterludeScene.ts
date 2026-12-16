@@ -1,3 +1,4 @@
+import { wearLook } from '../appearance/PlayerArt';
 import { sfx, voice, gameAudio } from '../audio/AudioDirector';
 import Phaser from 'phaser';
 import { SILVERPOND_ENABLED } from '../config/buildVariant';
@@ -10,6 +11,7 @@ import { createZyxDialogPortrait } from '../ui/ZyxDialogPortrait';
 import { ForestDirectionPrompt } from '../ui/ForestDirectionPrompt';
 import { CoopSessionManager } from '../systems/CoopSessionManager';
 import { getUnderwaterProgress } from '../systems/UnderwaterProgressSystem';
+import { embark } from '../systems/MountainExpedition';
 import { hasNextCityAccess } from '../systems/DepthCrystalProgressSystem';
 import { UnderwaterUI, waterHost } from '../ui/UnderwaterUI';
 import { fitWaterText, UnderwaterButton, waterArtwork } from '../ui/UnderwaterTheme';
@@ -106,6 +108,7 @@ export class ZyxRocketInterludeScene extends Phaser.Scene {
         if (this.anims.exists(this.machineCompleted ? playerConfig.idleAnim : playerConfig.walkAnim)) {
             player.play(this.machineCompleted ? playerConfig.idleAnim : playerConfig.walkAnim);
         }
+        wearLook(player, GameStateManager.getInstance().getPlayer());
 
         const zyxHost = this.getHost('rocketZyxHost', { x: 640, y: 595, depth: 18 });
         const zyx = this.add.sprite(
@@ -182,11 +185,13 @@ export class ZyxRocketInterludeScene extends Phaser.Scene {
         const party = [{ sprite: player, config, destination: host('depthShipPlayerHost') }];
         if (coop.isCoopActive()) {
             coop.activatePlayerB();
-            const guestConfig = getPlayerSpriteConfig(game.getPlayer().characterType);
+            const guestProfile = game.getPlayer();
+            const guestConfig = getPlayerSpriteConfig(guestProfile.characterType);
             coop.activatePlayerA();
             const destination = host('depthShipGuestHost');
             const guest = this.add.sprite(this.machineCompleted ? destination.x : player.x + 110,
                 destination.y, guestConfig.idleTexture).setOrigin(.5, 1).setFlipX(true).setDepth(destination.depth);
+            wearLook(guest, guestProfile);
             party.push({ sprite: guest, config: guestConfig, destination });
         }
         const message = waterArtwork(this, 'silverpond-fairy-title-frame', host('depthShipMessageFrame'));
@@ -210,7 +215,7 @@ export class ZyxRocketInterludeScene extends Phaser.Scene {
             const ui = new UnderwaterUI(this);
             new UnderwaterButton(this, { ...host('depthShipNextCityHost'), name: 'depthShipNextCity',
                 label: 'NOVÉ MĚSTO', fontSize: 22, onClick: () => {
-                    if (ui.modal) return;
+                    if (ui.modal || embark(this)) return;
                     ui.explain('NOVÉ MĚSTO', '🏰  ⏳', () => undefined);
                 } });
             new UnderwaterButton(this, { ...host('depthShipReturnHost'), name: 'depthShipReturn',

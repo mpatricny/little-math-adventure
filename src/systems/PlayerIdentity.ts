@@ -6,13 +6,15 @@ export const PLAYER_IDENTITY_COLORS = [
 
 export interface PlayerIdentity {
     readonly profileId: string | undefined;
+    /** Local artwork only. Omitted from the projection sent to controllers. */
+    readonly heroLook?: PlayerState['heroLook'];
     readonly name: string;
     readonly characterType: CharacterType;
     readonly number: number;
     readonly color: number;
 }
 
-export type VisiblePlayerIdentity = Omit<PlayerIdentity, 'profileId'>;
+export type VisiblePlayerIdentity = Omit<PlayerIdentity, 'profileId' | 'heroLook'>;
 
 /** Use this projection for presentation and controller messages. */
 export function visiblePlayerIdentity({ name, characterType, number, color }: PlayerIdentity): VisiblePlayerIdentity {
@@ -52,12 +54,13 @@ export function assignProfileAppearances(preferred: readonly number[], occupied:
     });
 }
 
-export function playerIdentity(player: Pick<PlayerState, 'gameplayProfileId' | 'profileAppearanceIndex' | 'name' | 'characterType'>,
+export function playerIdentity(player: Pick<PlayerState, 'gameplayProfileId' | 'profileAppearanceIndex' | 'name' | 'characterType' | 'heroLook'>,
     fallbackIndex = 0): PlayerIdentity {
     const index = isProfileAppearanceIndex(player.profileAppearanceIndex) ? player.profileAppearanceIndex
         : isProfileAppearanceIndex(fallbackIndex) ? fallbackIndex : 0;
     return {
         profileId: player.gameplayProfileId,
+        ...(player.heroLook ? { heroLook: player.heroLook } : {}),
         name: player.name || 'Hrdina',
         characterType: player.characterType ?? 'girl_knight',
         number: index + 1,

@@ -1,3 +1,4 @@
+import { outfitPortrait } from '../appearance/PlayerArt';
 import Phaser from 'phaser';
 import type { PetDefinition, PracticeTargetId, PlayerState } from '../types';
 import type { FoxAbilityId } from '../types/foxAbilities';
@@ -24,7 +25,7 @@ import { paintedText, paintedArt, craftedButton, paintedActor, PAINTED, CRAFTED,
 import { PracticeChoiceControl, type PracticeChoiceRegion } from './PracticeChoiceControl';
 import type { CatacombRewardView } from './CatacombTrialUI';
 import { retainObservatoryAssets, warmObservatory } from './observatory/assets.js';
-import { formatPracticeAccuracy, formatPracticeTime, practiceTimeLabels } from './PracticeReadinessDisplay';
+import { practiceAccuracyGoal, formatPracticeTime, practiceTimeLabels } from './PracticeReadinessDisplay';
 export { FOX_PORTRAITS, FOX_REWARD_ICONS } from './CatacombPaintedUi';
 
 const ABILITY_NAMES = { shield: 'Štít', heal: 'Léčení', strike: 'Zásah' };
@@ -136,7 +137,10 @@ export class CatacombProgressOverlay {
     private txt(parent: Phaser.GameObjects.Container, value: string, host: LearningHost, size = 24, word = true, color?: string) {
         return paintedText(this.scene, parent, host, value, size, word, color);
     }
-    private art(parent: Phaser.GameObjects.Container, key: string, host: LearningHost) { return paintedArt(this.scene, parent, key, host); }
+    private art(parent: Phaser.GameObjects.Container, key: string, host: LearningHost) {
+        const texture = FOX_HEADS.includes(key) ? outfitPortrait(this.scene, key, this.profile.player.heroLook) : key;
+        return paintedArt(this.scene, parent, texture, host);
+    }
     private local(host: LearningHost, x: number, y: number, width: number, height: number): LearningHost {
         return { ...host, x, y, width, height };
     }
@@ -239,7 +243,7 @@ export class CatacombProgressOverlay {
             const id = 'foxButton', host = this.h(id);
             const regions = this.builder.getElementDef(id)!.data!.regions as Record<string, PracticeChoiceRegion>;
             const head = FOX_HEADS[Number(getFoxJourney(this.profile.player).form) - 1];
-            const fox = this.headerControl(id, 'catacombJourney', head, () => { this.journey = true; this.render(); });
+            const fox = this.headerControl(id, 'catacombJourney', outfitPortrait(this.scene, head, this.profile.player.heroLook), () => { this.journey = true; this.render(); });
             this.headerLine(fox.surface, 'Moje liška', { ...regions.label, depth: host.depth }, 23);
         }
     }
@@ -254,7 +258,8 @@ export class CatacombProgressOverlay {
         }, active ? PAINTED.ring : 'catacomb-header-silver-ring', active);
         const diameter = host.height * .90;
         const identity = SaveSystem.getProfileIdentity(profile.player, profile.slotIndex);
-        this.art(button.surface, profile.player.characterType?.startsWith('boy') ? 'catacomb-header-hero' : 'catacomb-header-heroine',
+        const head = profile.player.characterType?.startsWith('boy') ? 'catacomb-header-hero' : 'catacomb-header-heroine';
+        this.art(button.surface, outfitPortrait(this.scene, head, identity.heroLook),
             this.local(host, 0, 0, diameter, diameter));
         button.surface.add(this.scene.add.circle(0, 0, diameter / 2, 0x071d34, 0)
             .setStrokeStyle(3, identity.color).setName('catacombOwnerColor'));
@@ -500,7 +505,7 @@ export class CatacombProgressOverlay {
             this.content.add(this.scene.add.graphics().fillStyle(0x0d3a47, 1)
                 .fillRoundedRect(badgeX - mark.width / 2, mark.y - mark.height / 2, mark.width, mark.height, 19)
                 .lineStyle(2, identity.color).strokeRoundedRect(badgeX - mark.width / 2, mark.y - mark.height / 2, mark.width, mark.height, 19));
-            this.art(this.content, playerPortrait(identity.characterType),
+            this.art(this.content, outfitPortrait(this.scene, playerPortrait(identity.characterType), identity.heroLook),
                 { ...mark, x: badgeX - 38, width: 28, height: 30 });
             const clock = practiceTimeLabels(this.shownTime(current.speedMs), this.shownTime(current.targetMs)!);
             this.txt(this.content, `${current.speedMs > max ? '› ' : ''}${clock.current}`, { ...mark, x: badgeX + 14, width: 87 }, 19, false, '#cbfff1');
@@ -519,7 +524,7 @@ export class CatacombProgressOverlay {
         } else this.renderAccuracy(current);
         this.art(this.content, 'catacomb-detail-laurels', this.h('rewardLaurels'));
         paintedActor(this.scene, this.content, this.h('rewardFox'), 'fox', this.profile.player.characterType,
-            getFoxJourney(this.profile.player).form, true);
+            getFoxJourney(this.profile.player).form, true, this.profile.player.heroLook);
         const point = selected === 'grandmaster' || selected === 'legend';
         const stat = this.h('rewardStatIcon');
         this.art(this.content, point ? CRAFTED.pawActive : 'catacomb-detail-planted-sword', point ? { ...stat, height: 63 } : stat);
@@ -563,7 +568,7 @@ export class CatacombProgressOverlay {
             .lineStyle(2, 0xffc653).strokeCircle(0, 0, radius)
             .lineStyle(2, 0x4fe9ee).strokeCircle(0, 0, radius * .7)
             .strokeCircle(0, 0, radius * .31).fillStyle(0xffe6a1).fillCircle(0, 0, 1.5));
-        this.txt(group, formatPracticeAccuracy(accuracy.value) + ' → ' + formatPracticeAccuracy(accuracy.target),
+        this.txt(group, practiceAccuracyGoal(accuracy.value, accuracy.target),
             area('label'), 20, false, accuracy.met ? '#b8fff0' : '#ffdf9a').setName('catacombAccuracyLabel');
         const track = area('track'), fill = accuracy.met ? 0x25e5d7 : 0xffbd30;
         const bar = this.scene.add.graphics().setName('catacombAccuracyTrack').setPosition(track.x, track.y)
@@ -593,8 +598,8 @@ export class CatacombProgressOverlay {
         const journey = getFoxJourney(this.profile.player), lessons = getFoxLessonProgress(this.profile.player, this.data);
         const form = Number(journey.form) - 1, next = Math.min(4, form + 1), milestones = FOX_ABILITY_CONFIG.appearanceMilestones;
         this.art(this.content, 'fox-journey-guild-crest', this.h('foxCrest'));
-        paintedActor(this.scene, this.content, this.h('now'), 'fox', this.profile.player.characterType, journey.form, true);
-        paintedActor(this.scene, this.content, this.h('upcoming'), 'fox', this.profile.player.characterType, `0${next + 1}`);
+        paintedActor(this.scene, this.content, this.h('now'), 'fox', this.profile.player.characterType, journey.form, true, this.profile.player.heroLook);
+        paintedActor(this.scene, this.content, this.h('upcoming'), 'fox', this.profile.player.characterType, `0${next + 1}`, false, this.profile.player.heroLook);
         const fox = (this.scene.cache.json.get('pets') as PetDefinition[]).find(p => p.id === CATACOMB_FOX_PET)!;
         this.art(this.content, CRAFTED.label, this.h('attackFrame'));
         this.art(this.content, CRAFTED.swords, this.h('attackIcon'));
@@ -729,16 +734,11 @@ export class CatacombProgressOverlay {
             const equip = this.button('equip', 'foxEquip', () => this.mutatePlayer(player => { if (!player.ownedPets.includes(CATACOMB_FOX_PET)) return false; player.activePet = CATACOMB_FOX_PET; return true; }), CRAFTED.label, false, this.editable);
             this.art(equip.surface, FOX_HEADS[form], this.local(this.h('equip'), -79, 0, 40, 40));
             this.txt(equip.surface, 'Vzít lišku', this.local(this.h('equip'), 22, 0, 174, 35), 22);
-        } else if (this.reward?.kind === 'rescue' && !owns) {
-            const h = this.h('equip');
-            this.art(this.content, CRAFTED.label, h);
-            this.art(this.content, FOX_HEADS[form], { ...h, x: h.x - 73, width: 42, height: 42 });
-            this.txt(this.content, 'U Pythie', { ...h, x: h.x + 22, width: 142 }, 22).setName('foxRescued');
         } else if (equipped) {
             const h = this.h('equip');
             const status = craftedButton(this.scene, this.content, h, 'foxEquipped', () => {}, CRAFTED.label, false, false);
             this.art(status.surface, FOX_HEADS[form], this.local(h, -79, 0, 40, 40));
-            this.txt(status.surface, 'V družině', this.local(h, 8, 0, 128, 30), 21);
+            this.txt(status.surface, 'V družině', this.local(h, 8, 0, 128, 30), 21).setName('foxJoined');
             this.txt(status.surface, '✓', this.local(h, 87, 0, 28, 30), 22, false, '#b7f7ed');
         }
     }

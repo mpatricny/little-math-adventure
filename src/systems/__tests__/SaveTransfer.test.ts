@@ -66,6 +66,20 @@ describe('Save transfer', () => {
             .toEqual(['Kitten', 'Mina']);
     });
 
+    it('keeps each knight’s outfit through a transfer, including a companion with an old save', () => {
+        saveSlot(0, 'Matěj');
+        saveSlot(1, 'Lili');
+        const hero = SaveSystem.load(0)!;
+        hero.player.characterType = 'boy_knight';
+        hero.player.heroLook = { characterType: 'boy_knight', hair: 4, color: 3, height: 2 };
+        SaveSystem.save(0, hero.player, hero.mathStats);
+        const bundle = SaveSystem.exportBundle()!;
+        installLocalStorage();
+        expect(SaveSystem.importBundle(bundle).ok).toBe(true);
+        expect(SaveSystem.load(0)?.player.heroLook).toEqual(hero.player.heroLook);
+        expect(SaveSystem.load(1)?.player.heroLook).toBeUndefined();
+    });
+
     it('keeps tutorial completion independent for each imported hero', () => {
         saveSlot(0, 'Ada');
         saveSlot(1, 'Filip');

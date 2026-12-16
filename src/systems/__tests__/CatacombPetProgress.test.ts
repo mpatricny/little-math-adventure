@@ -1,9 +1,29 @@
-import {describe,it,expect} from 'vitest';
+import {describe,it,expect,vi} from 'vitest';
+import { ProgressionSystem } from '../ProgressionSystem';
 import { awardCatacombFoxUpgrade, awardCatacombFoxVictory, getPetAttackPower, migrateCatacombPets, getCatacombFoxBonus, CATACOMB_FOX_PET, CATACOMB_FOX_ENEMY } from '../CatacombPetProgress';
 import type { PlayerState } from '../../types';
 import pets from '../../../public/assets/data/pets.json';
 import enemies from '../../../public/assets/data/enemies.json';
 import { CATACOMB_BANDS } from '../../data/catacombTrials';
+
+vi.mock('phaser', () => ({ default: {} }));
+
+describe('migration from amulets to ritual discoveries', () => {
+    it.each([false, true])('preserves discoveries and equips only a rescued fox (rescued=%s)', rescued => {
+        const player = ProgressionSystem.createInitialPlayer('girl_knight');
+        player.ownedPets = ['pet_slime', 'pet_porcupine', ...(rescued ? ['pet_catacomb_C'] : [])];
+        player.activePet = 'pet_slime';
+        player.pet = { id: 'pet_slime', name: 'Slizáček' };
+        ProgressionSystem.migratePlayerState(player);
+        expect(player.unlockedPets).toEqual(expect.arrayContaining(['slime_green', 'arena_level_1']));
+        expect(player.ownedPets).toEqual(rescued ? [CATACOMB_FOX_PET] : []);
+        expect(player.activePet).toBe(rescued ? CATACOMB_FOX_PET : null);
+        expect(player.pet?.id ?? null).toBe(player.activePet);
+        const restored = structuredClone(player);
+        ProgressionSystem.migratePlayerState(player);
+        expect(player).toEqual(restored);
+    });
+});
 
 describe('canonical fox and forest wolf',()=>{
  it('migrates duplicate unlocked, owned and active companions idempotently',()=>{
@@ -30,7 +50,7 @@ describe('canonical fox and forest wolf',()=>{
 describe('persistent fox training', () => {
     const fox = pets.find(pet => pet.id === CATACOMB_FOX_PET)!;
 
-    it('rescues at catalog strength and adds one point only for later wins, including before binding', () => {
+    it('rescues at catalog strength and adds one point only for later wins', () => {
         let player: Pick<PlayerState, 'catacombFoxBonus' | 'unlockedPets'> = { unlockedPets: [] };
         for (let win = 1; win <= 12; win++) {
             expect(awardCatacombFoxVictory(player)).toEqual({ petUnlocked: win === 1 });

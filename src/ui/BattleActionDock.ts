@@ -13,6 +13,7 @@ export interface BattleActionDockLayout {
 }
 export interface BattleActionDockState {
     visible: boolean; attackEnabled: boolean; actorKind: 'hero' | 'pet'; owner: FoxOwnerId;
+    ownerTexture?: string;
     identity: VisiblePlayerIdentity; potionEnabled: boolean; potionCount: number;
     attackPower: number; petTexture?: string | null; petFrame?: string | number; petId?: string | null; petDamage?: number;
     fox?: FoxAbilityPanelState;
@@ -96,7 +97,7 @@ export class BattleActionDock {
         this.powerBadge.root.setVisible(state.visible);
         this.powerBadge.text.setText(String(Math.max(0, pet ? state.petDamage ?? 0 : state.attackPower)));
         this.potionBadge.root.setVisible(state.visible); this.potionBadge.text.setText(String(Math.max(0, state.potionCount)));
-        setDockName(this.ownerName, ownerName); this.ownerPortrait.setTexture(playerPortrait(characterType));
+        setDockName(this.ownerName, ownerName); this.ownerPortrait.setTexture(state.ownerTexture ?? playerPortrait(characterType));
         this.ownerPortrait.setScale(Math.min(this.layout.portrait.width / this.ownerPortrait.width, this.layout.portrait.height / this.ownerPortrait.height));
         this.ownerMark.text.setText(String(number));
         this.ownerMark.plate.setFillStyle(dockIdentityShade(color)).setStrokeStyle(2, color);

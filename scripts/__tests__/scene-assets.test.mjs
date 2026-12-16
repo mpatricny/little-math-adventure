@@ -136,7 +136,8 @@ test('pet availability checks do not preload underwater combat sheets in either 
         .filter(([prefix]) => prefixes.has(prefix))
         .flatMap(([, motions]) => Object.values(motions).map(motion => motion.texture)));
     assert.ok(sheets.size > 0);
-    for (const scene of ['PythiaWorkshopScene', 'SilverpondPythiaWorkshopMockScene']) {
+    for (const scene of ['PythiaWorkshopScene', 'SilverpondPythiaWorkshopMockScene',
+        'CrystalForgeScene', 'SilverpondCrystalForgeMockScene']) {
         assert.deepEqual(manifest[scene].filter(key => sheets.has(key)), [], scene);
     }
 });

@@ -2,7 +2,7 @@ import { defineConfig } from 'playwright/test';
 import path from 'node:path';
 
 export default defineConfig({
-    testDir: '.', testMatch: 'build-smoke.spec.ts', workers: 1, timeout: 90_000,
+    testDir: '.', testMatch: ['build-smoke.spec.ts', 'mountain-saves.spec.ts'], workers: 1, timeout: 90_000,
     outputDir: '../../test-results/release-build', reporter: 'list',
     use: { baseURL: 'http://127.0.0.1:8031', screenshot: 'only-on-failure',
         launchOptions: { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } },

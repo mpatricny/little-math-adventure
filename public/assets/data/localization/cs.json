@@ -52,6 +52,7 @@
         },
         "screens": {
             "character_select": {
+                "name_title": "ZADEJ JMÉNO",
                 "title": "VYBER POSTAVU",
                 "girl_label": "RYTÍŘKA",
                 "boy_label": "RYTÍŘ",
@@ -61,9 +62,9 @@
         }
     },
     "buildings": {
-        "BLD_001": "PYTHYINA DÍLNA",
+        "BLD_001": "PYTHIINA DÍLNA",
         "BLD_002": "CECH",
-        "BLD_003": "KRYSTALOVÁ KOVÁRNA",
+        "BLD_003": "BRUSÍRNA",
         "BLD_004": "OBCHOD"
     },
     "items": {
@@ -148,17 +149,18 @@
     "forest_gate": {
         "forest_name": "LES VERDANT",
         "title": "🌲 VSTUP DO LESA 🌲",
-        "requirements_title": "Požadavky:",
-        "req_arena_level": "Aréna úroveň {0}+",
-        "req_supply_cost": "{0} zlatých na zásoby",
-        "req_current": "(máš {0})",
-        "stats_line": "❤️ HP: {0}/{1}  |  ⚔️ ATK: {2}  |  🪙 Zlato: {3}",
+        "requirements_title": "Na výpravu",
+        "req_rituals": "Rituály",
+        "req_legacy": "Cesta otevřená",
+        "missing_supplies": "Chybí měďáky",
+        "req_supply_cost": "Zásoby",
+        "stats_line": "❤️ {0}/{1}     ⚔️ {2}",
         "start_button": "🌲 VYRAZIT NA CESTU 🌲",
         "back_button": "← Zpět",
         "blocked_reason": "⚠️ {0}",
-        "blocked_come_back": "Vrať se, až budeš připraven!",
+        "blocked_come_back": "Zpět do vesnice",
         "debug_mode": "🔧 LADĚNÍ - Požadavky obejity",
-        "warning_low_level": "⚠️ Tvá úroveň je nízká (úr. {0}). Boje budou obtížné!",
-        "ready_message": "✅ Jsi připraven na výpravu!"
+        "warning_low_level": "⚠️ Těžký boj",
+        "ready_message": "✓ Vyrazit"
     }
 }

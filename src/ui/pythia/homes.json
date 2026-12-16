@@ -1,0 +1,81 @@
+[
+  {
+    "id": "slime-spring",
+    "pet": "pet_slime",
+    "room": "spring",
+    "hero": [218, 587, 164],
+    "residents": [
+      [1404, 529, 110],
+      [1492, 596, 90],
+      [1314, 589, 71]
+    ],
+    "reverse": true
+  },
+  {
+    "id": "fox-den",
+    "pet": "pet_catacomb_A",
+    "room": "den",
+    "hero": [1388, 648, 160],
+    "residents": [
+      [144, 632, 159],
+      [266, 651, 95]
+    ],
+    "reverse": false
+  },
+  {
+    "id": "demon-grotto",
+    "pet": "pet_demon",
+    "room": "spring",
+    "hero": [202, 596, 145],
+    "residents": [
+      [1412, 547, 133],
+      [1486, 621, 85],
+      [1328, 589, 78]
+    ],
+    "reverse": false
+  },
+  {
+    "id": "leafy-roots",
+    "pet": "pet_leafy",
+    "room": "spring",
+    "hero": [218, 598, 159],
+    "residents": [
+      [1438, 558, 134],
+      [1320, 621, 98]
+    ],
+    "reverse": true
+  },
+  {
+    "id": "porcupine-hollow",
+    "pet": "pet_porcupine",
+    "room": "pass",
+    "hero": [1377, 616, 147],
+    "residents": [
+      [159, 534, 142],
+      [263, 626, 97]
+    ],
+    "reverse": false
+  },
+  {
+    "id": "porcupine-storm",
+    "pet": "pet_porcupine2",
+    "room": "pass",
+    "hero": [1387, 638, 156],
+    "residents": [
+      [237, 555, 137],
+      [108, 634, 105]
+    ],
+    "reverse": false
+  },
+  {
+    "id": "beast-meadow",
+    "pet": "pet_beast",
+    "room": "spring",
+    "hero": [202, 606, 160],
+    "residents": [
+      [1435, 549, 144],
+      [1325, 634, 94]
+    ],
+    "reverse": true
+  }
+]

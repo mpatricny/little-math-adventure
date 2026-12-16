@@ -155,7 +155,8 @@ describe('one planetary transit per catacomb trial', () => {
         const data = history([
             { responseTimeMs: 80000 }, ...Array.from({ length: 19 }, () => ({})),
             { responseTimeMs: 32000 }, { subAtomId: 'B1' }, { correct: false },
-            { assisted: true }, { clockUncertain: true }, { context: 'underwater_bell' }, { responseTimeMs: 130000 },
+            { assisted: true }, { clockUncertain: true }, { context: 'underwater_bell' },
+            { context: 'lake', responseTimeMs: 31000 }, { responseTimeMs: 130000 },
         ]);
         const before = structuredClone(data);
         expect(getCatacombBatchRules(data, 'A1', 'lesson')).toEqual({ total: 6, required: 5, paceMs: 7000, budgetMs: 49000 });

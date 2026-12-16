@@ -1,5 +1,7 @@
 # Plán ozvučení Little Math Adventure
 
+[Kamenohrad a jeho podkresová hudba](KAMENOHRAD_SUNO.md) obsahuje zadání pro Suno, motiv hory a nástupy skladeb pro novou kapitolu.
+
 > Stav 8. 9. 2026: nahrávky schváleny a integrovány. Aktuální soubory, obsazení, spouštěče a ověření: [INTEGRATION.md](INTEGRATION.md). Níže zůstává původní plán a Suno prompty.
 
 
@@ -18,13 +20,13 @@ Pohádková výprava pro děti, laskavá magie a objevování. Souboje mají ene
 - Chyba má jemné neutrální upozornění. Žádné výsměšné tóny, výkřiky bolesti, sirény ani hlasité odpočítávání.
 - Vše generovat předem a uložit jako soubory. Ve hře nevolat ElevenLabs ani Suno. Klíče nikdy neposílat do klienta.
 - Dabing doplňuje stávající obrázky a text. Úkol musí být srozumitelný i při vypnutém zvuku.
-- Pokrýt současnou Mathorii, les a Silverpond včetně podvodních úkolů. Budoucí hory, trpasličí město a finále zatím nenahrávat.
+- Pokrýt současnou Mathorii, les a Silverpond včetně podvodních úkolů. Kapitolu Kamenohradu rozšiřuje [sedm skladeb M11–M17](KAMENOHRAD_SUNO.md).
 
 Podklady: `src/main.ts`, současné scény, `src/data/underwater-descent.json`, `public/assets/data/{encounters,forest-puzzles,underwater-puzzles}.json`, `docs/GAME_DESIGN_DOCUMENT.md`. Design dokument obsahuje i budoucí a starší návrhy; konkrétní úkoly a děj ověřovat podle runtime. Například nynější mezihra uvádí tři lodní krystaly a komiks má šest panelů.
 
 ## 2. Hudební mapa
 
-Deset témat stačí pro současnou hru. Nemusí se vygenerovat všechna hned. První čtyři k poslechu: M02, M04, M05, M08. Délky jsou cíle pro výsledný sestřih; Suno je nemusí přesně dodržet.
+Původních deset témat pokrývá cestu od menu po Silverpond. Tabulka uchovává cíle pro zadání hudby. Skutečné délky, nastavení smyček a témata M11 až M17 najdeš v [přehledu herních nahrávek](INTEGRATION.md#hudba).
 
 | ID / název souboru | Kam patří | Charakter | Cíl / priorita |
 |---|---|---|---|
@@ -44,7 +46,8 @@ Doplňující pravidla:
 - `SilverpondPythiaWorkshopMockScene` a `SilverpondCrystalForgeMockScene`: M03 s vodním ambientem. Ostatní Silverpond interiéry M08. Název Mock neznamená automaticky nepoužívanou scénu; město na tyto interiéry odkazuje.
 - `CatacombTrialScene` a `GuildExamMockScene`: M03 velmi tiše, případně pouze ambient. Žádný hudební tlak podle zbývajícího času. Konkrétní zkouškové varianty ověřit při integraci.
 - `ManaCollectionScene`: M03; při dvou hráčích stále jediný podkres.
-- `GuardianLairScene`: při rituálním puzzle zůstává M04. M06 až pro střet. Boss hudbu určovat z encounter kontextu, nikoli podle vzhledu nepřítele.
+- V `GuardianLairScene` zní nejdřív M04, při vybírání krystalů M15 a po probuzení strážce M06.
+- `In the Circle` (M15) doprovází každou pavučinu i rituál od knihy a portálů Pythie po dveře a broučí hnízdo v Kamenohradu. Předání tahu, oprava chyby i další síť stejné úlohy pokračují ve stejné skladbě.
 - `VictoryScene` i výsledkové overlaye: krátký vítězný efekt, poté hudba návratového prostředí. Samostatná dlouhá vítězná skladba není potřeba.
 - Během běžného podvodního boje M05 + velmi tichý vodní ambient. Vlastní vodní bojovou variantu zvážit až po poslechu.
 - Technické testovací a asset debug scény bez automatické hudby. Boot/loading tichý do první uživatelské interakce.

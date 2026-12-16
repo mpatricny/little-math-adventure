@@ -1,3 +1,4 @@
+import { wearLook } from '../appearance/PlayerArt';
 import { sfx } from '../audio/AudioDirector';
 import { acquirePuzzle, puzzleProfile, puzzleProgress, recordPuzzleAnswer } from '../systems/puzzles/PuzzleService';
 import { observePuzzleViewState, stopObservingPuzzleViewState } from '../ui/PuzzleViewState';
@@ -361,6 +362,7 @@ export class UnderwaterRoomScene extends Phaser.Scene {
             const target = waterHost(this.builder, 'underwaterEntryHost');
             const config = getPlayerSpriteConfig(this.player().characterType);
             const hero = this.add.sprite(target.x, target.y - 95, config.idleTexture).setScale(0.6).setDepth(target.depth);
+            wearLook(hero, this.player());
             this.tweens.add({ targets: hero, y: target.y + 65, alpha: 0, duration: 650, ease: 'Sine.easeIn' });
             this.cameras.main.fadeOut(750, 4, 43, 55);
             this.time.delayedCall(770, () => this.scene.restart({ roomId: UNDERWATER_START, entryId: 'surface' }));
@@ -399,6 +401,7 @@ export class UnderwaterRoomScene extends Phaser.Scene {
                 : this.add.sprite(0, 0, config.idleTexture).setOrigin(0.5, 1).setScale(scale);
             sprite.setData('waterArtwork', true);
             if (this.anims.exists(config.idleAnim)) sprite.play(config.idleAnim);
+            wearLook(sprite, player);
             root.add([aura, sprite]);
             // Prototype floating uses existing idle; no procedurally deformed animation frames.
             this.tweens.add({ targets: [aura, sprite], y: '-=5', duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -951,7 +954,7 @@ export class UnderwaterRoomScene extends Phaser.Scene {
         this.bellPuzzle = new UnderwaterBellPuzzle(this, this.ui, {
             challenge, notes, total, state: observePuzzleViewState(instance.state),
             solver: coop.isCoopActive() ? { texture: getPlayerSpriteConfig(this.player().characterType).idleTexture,
-                id: coop.getActivePlayer(), identity: visiblePlayerIdentity(SaveSystem.getProfileIdentity(this.player(),
+                id: coop.getActivePlayer(), heroLook: this.player().heroLook, identity: visiblePlayerIdentity(SaveSystem.getProfileIdentity(this.player(),
                     GameStateManager.getInstance().getActiveSlotIndex())) } : undefined,
             onAnswer: (correct, evidence) => {
                 this.answerPuzzle(correct, evidence.assisted);

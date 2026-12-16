@@ -1,4 +1,6 @@
-import { migrateCatacombPets } from './CatacombPetProgress';
+import { migrateMathoriaProgress, newMathoriaProgress } from './MathoriaProgress';
+import { migrateCatacombPets, hasCatacombFox, joinFox } from './CatacombPetProgress';
+import petCatalog from '../../public/assets/data/pets.json';
 import { PlayerState, CoinCurrency, DiamondInventory, DiamondType, CharacterType, Crystal, CrystalInventory, TownProgress } from '../types';
 import { CrystalSystem } from './CrystalSystem';
 import { ManaSystem } from './ManaSystem';
@@ -250,8 +252,8 @@ export class ProgressionSystem {
             potions: 0,
             hasPotionSubscription: false,
             pet: null,
-            unlockedPets: [],     // Enemy IDs defeated (unlocks purchase)
-            ownedPets: [],        // Pet IDs player owns
+            unlockedPets: [],     // Defeated species and completed arena markers
+            ownedPets: [],        // Only the rescued fox travels with the player
             activePet: null,      // Currently equipped pet ID
             arena: {
                 isActive: false,
@@ -267,10 +269,12 @@ export class ProgressionSystem {
             },
             // === CRYSTAL & MANA SYSTEM ===
             crystals: CrystalSystem.createInitialInventory(),
+            geodeForge: { version: 1, decks: {} },
             mana: ManaSystem.createInitialMana(),
             groundCrystals: [],
             defeatedBosses: [],
             // === TOWN PROGRESS ===
+            mathoriaRituals: newMathoriaProgress(),
             townProgress: createInitialTownProgress()
         };
     }
@@ -325,6 +329,18 @@ export class ProgressionSystem {
             player.attackPowerVersion = 1;
         }
         migrateCatacombPets(player);
+        // An old amulet proves a discovery, not a second travelling companion.
+        for (const pet of petCatalog.filter(p => player.ownedPets.includes(p.id))) {
+            const ids = pet.unlockedByEnemy ? [pet.unlockedByEnemy] :
+                (pet.unlockedByArenaLevels ?? [pet.unlockedByArenaLevel]).filter(Boolean).map(n => 'arena_level_' + n);
+            for (const id of ids) if (!player.unlockedPets.includes(id)) player.unlockedPets.push(id);
+        }
+        if (hasCatacombFox(player)) joinFox(player);
+        else {
+            player.ownedPets = [];
+            player.activePet = null;
+            player.pet = null;
+        }
         // Migrate: Add crystals if missing
         if (!player.crystals) {
             player.crystals = this.createInitialCrystals();
@@ -419,19 +435,18 @@ export class ProgressionSystem {
 
             // Auto-unlock buildings based on retroactive progress
             const hasArena1 = player.arena?.completedArenaLevels?.includes(1) ?? false;
-            const hasArena2 = player.arena?.completedArenaLevels?.includes(2) ?? false;
 
             if (retroWaves >= 1) player.townProgress.unlockedBuildings.push('witch');
             if (retroWaves >= 2) player.townProgress.unlockedBuildings.push('guild');
             if (retroWaves >= 3) player.townProgress.unlockedBuildings.push('shop');
             if (hasArena1) player.townProgress.unlockedBuildings.push('Crystal Forge small');
-            if (hasArena2) player.townProgress.unlockedBuildings.push('forest-exit');
 
             // Mark all retroactively unlocked buildings as revealed and visited (no NEW badges for existing players)
             player.townProgress.revealedBuildings = [...player.townProgress.unlockedBuildings];
             player.townProgress.visitedBuildings = [...player.townProgress.unlockedBuildings];
         }
 
+        migrateMathoriaProgress(player);
         return player;
     }
 }

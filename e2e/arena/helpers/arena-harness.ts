@@ -67,7 +67,7 @@ interface SaveSlotFixture {
 
 const GAME_GLOBAL = '__LITTLE_MATH_GAME__';
 
-function makeSaveSlot(
+export function makeSaveSlot(
     name: string,
     characterType: 'girl_knight' | 'boy_knight',
     arenaOverrides: Record<string, unknown> = {},
@@ -152,6 +152,8 @@ export async function openSeededGame(
     if (coop) slots.push(makeSaveSlot('Borek', 'boy_knight', playerBArenaOverrides, playerBOverrides));
 
     await page.addInitScript(({ seededSlots }) => {
+        // srcdoc overlays such as the wardrobe share the main game's storage.
+        if (window !== window.top) return;
         // A reload regression can opt into retaining the saves it just exercised.
         if (sessionStorage.getItem('lma-e2e-preserve-saves') === 'true') return;
         localStorage.clear();

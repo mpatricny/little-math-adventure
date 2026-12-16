@@ -1,3 +1,4 @@
+import { wearLook } from '../appearance/PlayerArt';
 import Phaser from 'phaser';
 import { GameStateManager } from '../systems/GameStateManager';
 import { CrystalSystem } from '../systems/CrystalSystem';
@@ -144,6 +145,7 @@ export class CrashSiteScene extends Phaser.Scene {
             const player = this.gameState.getPlayer();
             if (!player.crystals?.crystals.length) {
                 const shard = CrystalSystem.generateCrystal('shard', 1);
+                shard.mathoria = true;
                 CrystalSystem.addToInventory(player, shard);
                 this.gameState.save();
             }
@@ -235,6 +237,7 @@ export class CrashSiteScene extends Phaser.Scene {
             .setScale(1.0)
             .setDepth(10)
             .play(spriteConfig.idleAnim);
+        wearLook(this.player, player);
     }
 
     /**

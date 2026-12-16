@@ -1186,6 +1186,83 @@
       "duration": 98.05349206349206,
       "loopStart": 0,
       "loopEnd": 98.05349206349206
+    },
+    "m11_above_the_lake": {
+      "url": "/assets/audio/music/m11_above_the_lake.mp3",
+      "title": "Above the Lake",
+      "gain": 0.305,
+      "crossfade": 2,
+      "sha256": "49efedcb71302aaabeb8873d64728c759776149659df7a684a0fe6f3ca3ee05d",
+      "duration": 161.352,
+      "loopStart": 0,
+      "loopEnd": 161.352,
+      "loopMode": "circular"
+    },
+    "m12_empty_marketplace": {
+      "url": "/assets/audio/music/m12_empty_marketplace.mp3",
+      "title": "Empty Marketplace",
+      "gain": 0.33,
+      "crossfade": 2,
+      "sha256": "1376e89161012a9710916c8690a247ce88b25e870edbc377ca467a484878b71c",
+      "duration": 169.992,
+      "loopStart": 0,
+      "loopEnd": 169.992,
+      "loopMode": "circular"
+    },
+    "m13_wheel_and_rails": {
+      "url": "/assets/audio/music/m13_wheel_and_rails.mp3",
+      "title": "Wheel and Rails",
+      "gain": 0.285,
+      "crossfade": 2,
+      "sha256": "e2cc8fd06aa3826172923a92397f3765ce4a730ba9da2bcb583b9f080c6853ce",
+      "duration": 111.816,
+      "loopStart": 0,
+      "loopEnd": 111.816,
+      "loopMode": "circular"
+    },
+    "m14_blue_caverns": {
+      "url": "/assets/audio/music/m14_blue_caverns.mp3",
+      "title": "Blue Caverns",
+      "gain": 0.313,
+      "crossfade": 2.55,
+      "sha256": "57d31c4ef371deb8d0f9938e1da49f73f6d9c9a32c2a9a11ed2e51a8320c5b74",
+      "duration": 179.36,
+      "loopStart": 0,
+      "loopEnd": 173.68,
+      "loopMode": "overlap"
+    },
+    "m15_in_the_circle": {
+      "url": "/assets/audio/music/m15_in_the_circle.mp3",
+      "title": "In the Circle",
+      "gain": 0.324,
+      "crossfade": 2,
+      "sha256": "3c8c1af376fa7f837cf9f29ba39320f6de760e44ec8d62792b795c75248035ef",
+      "duration": 75.48,
+      "loopStart": 0,
+      "loopEnd": 75.48,
+      "loopMode": "circular"
+    },
+    "m16_first_descent": {
+      "url": "/assets/audio/music/m16_first_descent.mp3",
+      "title": "First Descent",
+      "gain": 0.313,
+      "crossfade": 2,
+      "sha256": "1864dcd9b777b96999db7346839f966631a9f0a0c446d8ab5239ea82b8b51c97",
+      "duration": 103.608,
+      "loopStart": 0,
+      "loopEnd": 103.608,
+      "loopMode": "circular"
+    },
+    "m17_under_the_mountain": {
+      "url": "/assets/audio/music/m17_under_the_mountain.mp3",
+      "title": "Under the Mountain",
+      "gain": 0.313,
+      "crossfade": 2,
+      "sha256": "f6690ae069f3a25b85262beefc04837ae779f8eb8cca0177be3f71a36222bf58",
+      "duration": 176.376,
+      "loopStart": 0,
+      "loopEnd": 176.376,
+      "loopMode": "circular"
     }
   }
 }

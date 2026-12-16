@@ -11,7 +11,7 @@ export type GuideToken = { texture?: string; frame?: number; value?: number; sym
 export type GuidePage = {
     id: string;
     title: string;
-    voiceId: string;
+    voiceId?: string;
     before: GuideToken[];
     after: GuideToken[];
     equation?: string;
@@ -104,7 +104,7 @@ export class VisualGuide {
             this.root.setData('ready', true);
             this.next?.setEnabled(true);
         }));
-        void gameAudio().speak(page.voiceId, this);
+        if (page.voiceId) void gameAudio().speak(page.voiceId, this);
         // Keep a stable, inspectable description of the current page for accessibility and visual QA.
         this.root.setData({ guideId: page.id, before: page.before, after: page.after });
     }

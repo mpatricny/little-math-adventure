@@ -83,7 +83,7 @@ async function petAttack(page: Page, owner: 'A' | 'B', power: number, name: stri
 }
 
 for (const renderer of ['canvas', 'webgl']) test(`fox gains +1 on repeated fluency/mastery runs, reloads and attacks: ${renderer}`, async ({ page }) => {
-    await openSeededGame(page, false, {}, {}, { ...foxOwner, catacombPetUpgrades: { A: 2, B: 4 } });
+    await openSeededGame(page, false, {}, {}, { ...foxOwner, seenGuides: ['pythia.intro.v1'], catacombPetUpgrades: { A: 2, B: 4 } });
     if (renderer === 'canvas') { await page.goto('/?renderer=canvas'); await waitForScene(page, 'MenuScene'); }
     // A1 is ready for its fluency trial; passing it makes it ready for the mastery trial.
     await page.evaluate(async () => {
@@ -132,11 +132,9 @@ for (const renderer of ['canvas', 'webgl']) test(`fox gains +1 on repeated fluen
     })).toBe(6);
     await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.MenuScene.scene.start('PythiaWorkshopScene'));
     await waitForScene(page, 'PythiaWorkshopScene');
-    expect(await page.evaluate(() => {
-        const s = (window as any).__LITTLE_MATH_GAME__.scene.keys.PythiaWorkshopScene;
-        const row = s.petRows.find((r: any) => r.pet?.id === 'pet_catacomb_A');
-        return row.container.getData('textObjects').get('1770151305912-jgyluh2pg').text.text;
-    })).toBe('⚔ 12');
+    await page.locator('.pythia-atelier #guide').click();
+    await expect(page.locator('.pythia-atelier')).toHaveAttribute('data-site', 'fox-den');
+    await expect(page.locator('#companion')).toHaveCount(0);
     await shot(page, `${renderer}-workshop`);
     await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.PythiaWorkshopScene.scene.start('TownScene'));
     await waitForScene(page, 'TownScene');

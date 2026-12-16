@@ -25,6 +25,9 @@ jobs:
             !/docs/
             /docs/**/*.md
             /docs/releases/
+            /docs/design-drafts/silverpond-passage-v4/
+            /docs/design-drafts/silverpond-light-lab/
+            /docs/design-drafts/dwarven-live-v3/
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
@@ -92,6 +95,9 @@ jobs:
             !/docs/
             /docs/**/*.md
             /docs/releases/
+            /docs/design-drafts/silverpond-passage-v4/
+            /docs/design-drafts/silverpond-light-lab/
+            /docs/design-drafts/dwarven-live-v3/
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'

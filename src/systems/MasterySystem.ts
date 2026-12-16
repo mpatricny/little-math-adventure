@@ -16,7 +16,7 @@ import { CrystalSystem } from './CrystalSystem';
 import { ProgressionSystem } from './ProgressionSystem';
 import { consumeObservation, observationKey } from '../telemetry/ProblemObservation';
 import { DailyProgressSystem } from './DailyProgressSystem';
-import { retainLearningHistory } from './LearningHistory';
+import { isArithmeticTiming, retainLearningHistory } from './LearningHistory';
 import { getCatacombReadiness, reconcilePracticeSelection } from './PracticeProgress';
 import { CoopSessionManager } from './CoopSessionManager';
 import { drawPracticeProblemKeys } from './PracticeProblems';
@@ -270,7 +270,7 @@ export class MasterySystem {
     getMedianRT(subAtomId: SubAtomId): number {
         const attempts = this.getRecentFirstAttempts(subAtomId, 20);
         const correctTimes = attempts
-            .filter(a => a.correct && a.context !== 'underwater_bell' && a.responseTimeMs <= RT_IGNORE_THRESHOLD_MS)
+            .filter(a => a.correct && isArithmeticTiming(a.context) && a.responseTimeMs <= RT_IGNORE_THRESHOLD_MS)
             .map(a => a.responseTimeMs);
 
         if (correctTimes.length === 0) return Infinity;
@@ -281,7 +281,7 @@ export class MasterySystem {
     getFormMedianRT(subAtomId: SubAtomId, form: ProblemForm): number {
         const attempts = this.getRecentFirstAttemptsForForm(subAtomId, form, 10);
         const correctTimes = attempts
-            .filter(a => a.correct && a.context !== 'underwater_bell' && a.responseTimeMs <= RT_IGNORE_THRESHOLD_MS)
+            .filter(a => a.correct && isArithmeticTiming(a.context) && a.responseTimeMs <= RT_IGNORE_THRESHOLD_MS)
             .map(a => a.responseTimeMs);
 
         if (correctTimes.length === 0) return Infinity;
@@ -293,7 +293,7 @@ export class MasterySystem {
         const record = this.data.problemRecords[problemKey];
         if (!record || record.attempts.length === 0) return Infinity;
         const correctTimes = record.attempts
-            .filter(a => a.correct && a.context !== 'underwater_bell' && a.responseTimeMs <= RT_IGNORE_THRESHOLD_MS)
+            .filter(a => a.correct && isArithmeticTiming(a.context) && a.responseTimeMs <= RT_IGNORE_THRESHOLD_MS)
             .map(a => a.responseTimeMs);
         if (correctTimes.length === 0) return Infinity;
         return correctTimes.reduce((sum, t) => sum + t, 0) / correctTimes.length;
@@ -726,12 +726,12 @@ export class MasterySystem {
             data.retryPool = data.retryPool.filter(k => k !== problemKey);
         }
 
-        // Planning, dragging and watching a water mechanism is application time, not fact retrieval latency.
-        if (context !== 'underwater_bell' && responseTimeMs > SLOW_POOL_THRESHOLD_MS && correct) {
+        // Planning, dragging and navigating a boat or watching a water mechanism is application time, not fact retrieval latency.
+        if (isArithmeticTiming(context) && responseTimeMs > SLOW_POOL_THRESHOLD_MS && correct) {
             if (!data.slowPool.includes(problemKey)) {
                 data.slowPool.push(problemKey);
             }
-        } else if (context !== 'underwater_bell' && correct && responseTimeMs <= SLOW_POOL_THRESHOLD_MS) {
+        } else if (isArithmeticTiming(context) && correct && responseTimeMs <= SLOW_POOL_THRESHOLD_MS) {
             // Remove from slow pool if answered fast enough
             data.slowPool = data.slowPool.filter(k => k !== problemKey);
         }
@@ -901,11 +901,13 @@ export class MasterySystem {
         add(data.retryPool.filter(key => this.isProblemKeyAllowed(key)).slice(0, 2));
         add(data.slowPool.filter(key => this.isProblemKeyAllowed(key)).slice(0, 2));
 
+        // Selectors reserve candidates in their input set. Only add() commits a
+        // choice here, otherwise every selected key looks like a duplicate.
         const frontier = this.getFrontierSubAtom();
-        add(this.selectCurrentProblems(frontier, targetCount - result.length, used, []));
-        add(this.selectImproveProblems(this.getCurrentBand(), targetCount - result.length, used));
-        add(this.selectReviewProblems('fluent', targetCount - result.length, used));
-        add(this.selectReviewProblems('mastery', targetCount - result.length, used));
+        add(this.selectCurrentProblems(frontier, targetCount - result.length, new Set(used), []));
+        add(this.selectImproveProblems(this.getCurrentBand(), targetCount - result.length, new Set(used)));
+        add(this.selectReviewProblems('fluent', targetCount - result.length, new Set(used)));
+        add(this.selectReviewProblems('mastery', targetCount - result.length, new Set(used)));
 
         return result.slice(0, targetCount);
     }
@@ -1371,7 +1373,7 @@ export class MasterySystem {
 
     private getScopedMedianRT(attempts: ScopedMasteryAttempt[]): number {
         const correctTimes = attempts
-            .filter(entry => entry.attempt.correct && entry.attempt.context !== 'underwater_bell' && entry.attempt.responseTimeMs <= RT_IGNORE_THRESHOLD_MS)
+            .filter(entry => entry.attempt.correct && isArithmeticTiming(entry.attempt.context) && entry.attempt.responseTimeMs <= RT_IGNORE_THRESHOLD_MS)
             .map(entry => entry.attempt.responseTimeMs);
 
         if (correctTimes.length === 0) return Infinity;

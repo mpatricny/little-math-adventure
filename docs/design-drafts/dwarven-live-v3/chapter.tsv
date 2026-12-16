@@ -1,0 +1,54 @@
+akt	id	místo	sousedé	střet	boj	práce	úloha	činnost a důsledek
+I	S00	Molo Silverpondu	L00,R01,Z00	–	0	0	–	Naloď se. U úpatí je vidět nákladní trať, daleko nad ní město. Přímý převoz po R01. Po návratu s krystalem cesta k Zyxovi.
+I	L00	Jezerní vítr	S00,R01	–	0	15	–	Plavba mřížkou z ptačího pohledu. Vlastní loď i trasa pro každé dítě. Po dosažení břehu převoz zdarma.
+I	R01	Přístaviště	L00,T01,S00	Bublinový krab	12	0	–	Uvolni molo. Bezpečný převoz odteď spojuje oba břehy a později sem přijede náklad.
+I	T01	Borový výstup	R01,F03	Mechový skřítek	10	0	W0	Vyřeš tři sítě. Ve dvou má slunce i měsíc vlastní zadání. Po každém společném kole se rozsvítí další rytina. Po třetí se kamenná vrata zasunou do skály. Za nimi se stoupá suchou soutěskou.
+I	F03	Suchá soutěska	T01,T02,T03	Kamenný muflon	16	0	–	Sleduj lišku od zavalené koleje k ohništi. Vyhrabe mosazný žeton vozky do zbrojnice. Po schodech vystup k reliéfu na začátku serpentin. K závalu se vrátíš s krumpáčem od předáka.
+I	T02	Serpentiny	F03,F01	–	0	0	Závaží	U paty schodů liška objeví reliéf hory. C01. Vyvaž dvě návěstidla, vytáhni vlajky. Odpověď od brány potvrdí, že nás předák vidí. Při sestupu vlajky zůstanou vytažené.
+I	F01	Vysoká brána	T02,F02,K00	–	0	0	–	C02. Předák svěří krumpáč síly 2. Vrať se soutěskou pro šest kusů rudy. Část železa opraví řetěz podavače, zbytek putuje do K01.
+I	T03	Hornická římsa	F03,F02	Dvě horské vosy	12	0	S1	Po střetu nastav sypač podle teček. Postav podpěry mezi různými patkami a přejdi k žíle.
+I	F02	Povrchová žíla	T03,F01	Rudný rohatý brouk	28	24	–	Po souboji se dotkni klidného roháče a vezmi jeho pečeť. Naplň vozík šesti kusy železa. Odhalený tunel vede rovnou k městské bráně.
+K	K00	Velká terasa	F01,K01,K02,K03,K05	–	0	0	–	Stojící kabina, zhaslá okna, suché koryto. Nejdřív obnov výtah. V dílně si nech vyměnit prasklou hlavici. Průchod do zbrojnice a cechu je vedlejší. Návrat s krystalem spustí C12.
+K	K01	Hornická dílna	K00,K02,K06	–	0	8	Kování	C03. Kovářka vyslechne, co se stalo s krystalem. Ze dvou kusů železa vyrob hlavici síly 3. Teprve podle Brumova plánku a ze tří kusů rudy z P01 později vykovej dvě spojky a pojistku. Čtyři výpočty na každou zakázku.
+K	K02	Zbrojnice	K00,K01,K03	–	0	0	–	Oslov zbrojířku. Podle žetonu z ohniště pozná posledního vozku. C04 i bez nákupu. Za žeton pořídíš výstroj o stupeň lepší. Po opravě krumpáče můžeš zvlášť směnit broučí pečeť za další trvalé vylepšení. Oba hráči mohou také nakupovat a nabíjet výstroj.
+K	K03	Cech a katakomby	K00,K02	–	0	0	–	Vyber trénink v katakombách, schopnost vlastní lišky či dostupnou cechovní zkoušku. Z cechu vede cesta na terasu a do zbrojnice. K výtahu jdi přes terasu.
+K	K05	Horní stanice výtahu	K00,P00,M00,N00,G00,D04	–	0	0	–	Vlevo terasa, vpravo schody na ochoz. Brum jistí porouchanou kabinu řetězem. Do hlubin vede jediná šachta. Vzdálenější zastávky půjdou vybrat až v opravené kabině.
+K	K06	Brusírna	K01	–	0	0	–	Pracovní kout. Slitinu MX a nástroj M05 spoj v mistrovský krumpáč síly 5. Další skála má pořád stejný objem.
+II	P00	Horní ochoz	K05,P01,P04,M00	–	0	0	–	Zkus zvon. Červené lanko je přimáčknuté pod kamenem. Po schodech vystoupej k Brumovi a vrať se k závalu. Na konci tě Brum dovede zpátky ke zvonu. Přivolej velké dělnice do koše, vyvaž kabinu a poprvé sjeď.
+II	P01	Zával nad tratí	P00,P02	Dva sutníci	12	24	–	Po střetu odkopej tři nánosy, které drží červené lanko zvonu pod balvanem. Tím uvolníš chodbu. Za dalších dvanáct příkladů vytěž tři kusy rudy na dvě spojky koleje a jednu pojistku brzdy.
+II	P02	Malá kaverna	P01,P03	Skalní netopýr	10	0	S2	Přesouvej po jednom horním kvádru podle plánků. Po hotové lávce už vedou koleje. Převez rudu k truhle a po střetu prohlédni její obsah. Pod dvěma ocelovými čelistmi se ukrývá netopýrek s bílou čárkou. Nalož čelisti a odtlač vozík k hlídce.
+II	P03	Překladiště	P02,P04	Kamenný hlídač	18	0	K1	Po střetu dojeď k prasklině. Vozík tu počká. Brum pošle trubkou plánek. Odnes tři kusy rudy přes lávku, zvon a terasu ke kovářce. Vrať se stejnou cestou a osaď dvě spojky. Seřaď povely k páce, přepni výhybku a vyvez čelisti s pojistkou. Předej je Brumovi jeřábem. Při návratu vozu probleskne ruda. Páka se přehodí sama. Každý hrdina se svou liškou naprogramuje vlastní cestu do strojovny.
+II	P04	Strojovna u šachty	P00,P03,P05	–	0	8	B1	Při obhlídce ukaž Brumovi prázdné držáky. Za zlomem vlevo je překladiště. Sejdi po schodech ke zvonu a podél kolejí dojdi až k čelistem. Až jeřáb vyloží náklad a dorazí i poslední dvojice, seřiď obě strany brzdy a zasuň pojistku. C05. Po návratu dělnic sejděte s Brumem ke zvonu.
+II	P05	Štola modrých stop	P04,PX	Křemenný sutník	14	24	–	Uklidni křemenného sutníka. Potom vyprosti nožku dělnice a uvolni štěrbinu. Modré stopy vedou do výklenku, kde brouci bloudí v kruhu.
+II	PX	Výklenek dělnic	P05,BX	–	0	0	–	Liška pozná roháče, který hlídal železnou žílu. Zavede vás mezi dělnicemi ke královně. Na zpáteční cestě se sem vrátí celá kolonie.
+II	BX	Hnízdo královny	PX	Královna rudoštítů	34	0	RB	Uklidni královnu rudoštítů. Pythia se zjeví u rituálního místa. Spoj pavučinu a získej znamení. Velké dělnice vyrazí přes výklenek a štolu k Brumovi. Odtud sestoupí ke zvonu.
+III	M00	Opuštěná stanice	K05,P00,M01,M03,M06,N00	–	0	0	–	Prázdné koryto a neobsazená plošina. První výprava končí vystoupením. V další etapě tu Brum předá servisní kolo k rozvodně. Voda se rozběhne při utěsnění pumpy v M02.
+III	M01	Měděný zával	M00,M02	Měděná stonožka	12	24	–	Vyzvedni pásku pro M03 a těsnění pumpy pro M02. Měděné vedení pochází z doby před havárií.
+III	M02	Čerpadlová dílna	M01,M03	Dva zelení slizové	8	8	–	Vlož těsnění a vyčisti obě vrstvy jímky. V K00 teče první voda. Světlo nalezené lampy odhaluje vstupy ke všem třem skladům.
+III	M03	Sál měchů	M02,P06,M00,MX	Sazový netopýr	12	0	K2	Oprav pás měchů, vyrovnej háky a zajisti výhybku. C06. Objevíš odstavené zásilky a zkratku na stanici. Netopýrek ukáže cestu k hnízdu. Do skladu slitiny se dá odbočit a vrátit.
+III	P06	Netopýří hnízdo	M03,M04	Netopýří královna	32	0	R1	V dolech za měchy se netopýrek od lávky ozve matce. Uklidni netopýří královnu. Pythia přinese krystaly. Dokonči lokalizační rituál. C07. První rýha v mapě ukáže směr. Výstup u pece vede k hlídce.
+III	M04	Pecní hlídka	P06,M05	Pecní strážce	32	0	–	Strážce uvolní pec a pomůže s odlitkem. Zpřístupní práci s razníky a runový nástroj.
+III	M05	Kovárna nástrojů	M04,MA	–	0	16	S3	Na hlavici vykovej přesný reliéf podle předlohy. C08. Za chladicím ochozem rozbij krumpáčem síly 4 strusku v M06. Se slitinou lze do K06.
+III	MA	Chladicí ochoz	M05,M06	Dva parní skřítci	10	0	–	Otevři odvod páry k dílnám. Ze zábradlí uvidíš městské okno a uhlíky se v něm poprvé rozžehnou.
+III	M06	Dolní rozvodna	MA,M00	Hlídač rozvodny	18	12	–	Vyčisti průchod a seřiď převod servisním kolem od Bruma. Získáš kladivo předků. Pec vytápí domy a výtah staví v síních měřičů.
+X	MX	Sklad na odstavné koleji	M03	Dva sazoví skřítci	12	16	Šifra	Volitelná číselná šifra se čtyřmi zámky se znakem hvězdy a kapky. Slitina zkrátí další těžbu po návštěvě K06. Doklad příčiny úpadku je už v M03.
+IV	N00	Spodní ochoz	K05,M00,N01,N03,N06,G00	–	0	0	–	Při první cestě z M00 nebo K05 vyvaž koš pro novou hloubku. Při dalších jízdách se brouci seřadí sami. Bezpečná zastávka. Zhaslá obytná galerie ukazuje, kam se po opravě rozsvítí cesta.
+IV	N01	Puklá stěna	N00,N02	Kamenná hlídka	14	28	–	Uvolni starý spoj kladivem a odkopej stěnu. Reliéf dokládá, že síň stála před příchodem cizího krystalu.
+IV	N02	Schodiště měřičů	N01,N03	Dvě prachové můry	12	0	S4	Obrať plán do směru výstupu a postav schody. Pod stupněm s hvězdou jsou přenosné svěrky pro optickou lavici a hlubinný most.
+IV	N03	Měřičova hlídka	N02,N04,N00,NX	Dva kamenní hlídači	18	0	–	Získej základ pro čočku, otevři schodiště k N00 a volitelný sklad NX.
+IV	N04	Optická lavice	N03,N05	–	0	16	–	Svěrkami podrž stojan při výrobě rámu. Přístroj poprvé odliší dva různé druhy pulsu. Svěrky odnes.
+IV	N05	Zasypaný archiv	N04,N06	Archivní pavouk	12	28	–	Lampou najdi záznam, odkopej sklo. Pevná archivní optika ukáže Zyxovu havárii, rozbité směrování a pozdější útoky. C09.
+IV	N06	Dolní uzel	N05,N00	Strážce čočky a můra	34	8	R2	Slož přenosnou čočku. Město má světla a je dostupný předprostor brány. V boční dutině pomoz světelným můrám. Dva sloupy vymezí oblast.
+X	NX	Horníkův sklad	N03	–	0	12	–	Odsuň polici. Trpasličí štít se hodí k přechodu hlubinou, nevyžaduje se k pokračování.
+IV	G00	Prastará brána	N00,K05,D00	–	0	0	–	Po všech osmnácti výzvách použij kolo, kladivo a čočku. Nástroje si ponecháš. Otevření C10 vede do hlubiny.
+V	D00	Práh předků	G00,D01	–	0	0	–	Mapa, pauza, vzpomínky na tři opravy a bezpečná cesta ven.
+V	D01	Síň tří řemesel	D00,D02	–	0	16	–	Kolo, kladivo a čočka pomohou opravit čtyři spoje schodiště. Vysune se schod přes průrvu.
+V	D02	Schody stráže	D01,D03	Křemenný pásovec	18	0	–	Zklidněný pásovec ukáže kotvicí body mostu v D03.
+V	D03	Most předků	D02,D04	Strážní stín	12	0	S5	Svěrky drží dočasný rám. Započítej stojící díly a dostav obě poloviny mostu. Kotvy zůstanou na místě.
+V	D04	Poslední kolej	D03,D05,K05,D07	Dvě jeskynní můry	18	0	K3	Nasedni s liškou. Jedna řada řídí vozík i jeřáb. Přes dvě mezery přejedeš s jedinou kolejnicí, kterou kleště přenesou při zastávce na druhé výhybce. V cíli přivolej kabinu Brumovým kolem a vezmi si ho zpět.
+V	D05	Kamenný splaz	D04,D06	Hlubinný sutník	12	28	–	Zajisti výdřevu, proraz nános a objev první přírodní mokrou dutinu. Stopy kolejí končí.
+V	D06	Jezírko světelných hub	D05,D07,DX	Dvě obří houby	16	8	R3	V houbové kolonii dokonči třetí měření. Síť poprvé ukáže přesnou komoru D08. Čočka a lampa odhalí DX.
+V	D07	Poslední předěl	D06,D08,D04	Hlídač a pásovec	18	0	–	Otevři plošinu do D04. Před očima se rozsvítí obrys prastrážce. Tady lze zdarma přerušit a připravit se.
+V	D08	Srdce hory	D07	Krystalový prastrážce	52	0	–	Tři fáze jednoho souboje, pak C11 a osobní vyzvednutí jediného krystalu. Město funguje dál na vodě, převodech a práci obyvatel.
+X	DX	Fosilní poklad	D06	–	0	12	–	Volitelná rukojeť jednorázově zlepší vlastní výstroj před závěrem.
+V	Z00	Zyxova loď	S00	–	0	0	–	Po návratu do města doprav poslední krystal přes známé molo. Vlož jej osobně do lodi.

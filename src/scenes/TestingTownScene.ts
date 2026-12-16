@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { GameStateManager } from '../systems/GameStateManager';
 import { SceneDebugger } from '../systems/SceneDebugger';
 import { SceneBuilder } from '../systems/SceneBuilder';
+import { wearLook } from '../appearance/PlayerArt';
 import { getPlayerSpriteConfig } from '../utils/characterUtils';
 import { WalkingSceneHud } from '../ui/WalkingSceneHud';
 
@@ -77,6 +78,7 @@ export class TestingTownScene extends Phaser.Scene {
             .setScale(0.6)
             .setDepth(10)
             .play(spriteConfig.idleAnim);
+        wearLook(this.player, playerState);
     }
 
     private setupBuildingTransitions(): void {

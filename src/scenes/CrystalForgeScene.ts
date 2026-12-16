@@ -11,7 +11,8 @@ import { Crystal } from '../types';
 import { CoopSwitchUI } from '../ui/CoopSwitchUI';
 
 /**
- * CrystalForgeScene - Player can merge or split crystals using math problems
+ * Mathoria opens the animal geode bench in ForgeView. The Silverpond subclass
+ * keeps the following operations on its independent stock.
  *
  * Basic Operations (available from start):
  * - Merge Shards: 💎 + 💎 → 💎 (a + b = ?)
@@ -99,7 +100,7 @@ export class CrystalForgeScene extends Phaser.Scene {
     // Layout constants for inventory grid
     private readonly COLS = 4;
     private readonly ROWS = 5;
-    private readonly CRYSTALS_PER_PAGE = 20;  // 4x5 grid
+    private readonly CRYSTALS_PER_PAGE = this.COLS * this.ROWS;
 
     constructor(options: CrystalForgeSceneOptions = {}) {
         const sceneKey = options.key ?? 'CrystalForgeScene';
@@ -112,6 +113,20 @@ export class CrystalForgeScene extends Phaser.Scene {
     }
 
     create(): void {
+        // Silverpond retains its separate upgrade bench and resources.
+        if (this.scene.key === 'CrystalForgeScene') {
+            const life=new AbortController();
+            this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>life.abort());
+            const petId=(this.sys.settings.data as {ritualPetId?:string})?.ritualPetId;
+            void import('../ui/forge/ForgeView').then(async ({showForge})=>{
+                if (!life.signal.aborted) await showForge(this, life.signal, petId);
+            }).catch(error=>{
+                if(life.signal.aborted)return;
+                console.error('[Brusírna]',error);
+                this.scene.start('TownScene');
+            });
+            return;
+        }
         this.captureTransientState();
 
         // Check if advanced operations are unlocked (Boss I, II, III defeated)
@@ -318,7 +333,7 @@ export class CrystalForgeScene extends Phaser.Scene {
 
     private renderInventoryCrystals(): void {
         const player = this.gameState.getPlayer();
-        const crystals = player.crystals?.crystals || [];
+        const crystals = CrystalSystem.silverpondCrystals(player);
 
         // Grid layout - 4 columns × 5 rows = 20 slots per page
         // Crystal holder: 150x150 at 0.5 scale = 75x75px
@@ -1956,7 +1971,7 @@ export class CrystalForgeScene extends Phaser.Scene {
 
         this.sceneBuilder.bindClick('NewArrow', () => {
             const player = this.gameState.getPlayer();
-            const crystals = player.crystals?.crystals || [];
+            const crystals = CrystalSystem.silverpondCrystals(player);
             const maxPage = Math.max(0, Math.ceil(crystals.length / this.CRYSTALS_PER_PAGE) - 1);
 
             if (this.crystalPage < maxPage) {
@@ -1979,12 +1994,12 @@ export class CrystalForgeScene extends Phaser.Scene {
 
     private updateInventoryArrowVisibility(): void {
         const player = this.gameState.getPlayer();
-        const crystals = player.crystals?.crystals || [];
+        const crystals = CrystalSystem.silverpondCrystals(player);
         const maxPage = Math.max(0, Math.ceil(crystals.length / this.CRYSTALS_PER_PAGE) - 1);
 
         // Get arrow elements from SceneBuilder
-        const leftArrow = this.sceneBuilder.get('NewArrow_copy');
-        const rightArrow = this.sceneBuilder.get('NewArrow');
+        const leftArrow = this.sceneBuilder.get<Phaser.GameObjects.Container>('NewArrow_copy');
+        const rightArrow = this.sceneBuilder.get<Phaser.GameObjects.Container>('NewArrow');
 
         // Hide arrows completely if inventory fits on one page
         const needsPagination = maxPage > 0;

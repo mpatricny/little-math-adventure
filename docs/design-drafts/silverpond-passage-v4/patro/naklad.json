@@ -1,0 +1,13 @@
+{
+  "elements": [
+    { "id": "loadP01", "depth": 7, "height": 64, "clearance": 78,
+      "rail": [[79,574],[1201,574]], "stop": 665, "yard": 240 },
+    { "id": "loadP02", "depth": 7, "height": 62, "clearance": 84,
+      "rail": [[88,473],[117,473],[280,488],[1000,488],[1160,473],[1195,473]],
+      "stop": 375, "reveal": [925,247,62] },
+    { "id": "loadP03", "depth": 7, "height": 64, "clearance": 78,
+      "rail": [[56,579],[817,579]], "stop": 629, "dock": 754 },
+    { "id": "jawPair", "depth": 8, "x": 29, "y": -72, "width": 24, "height": 52 },
+    { "id": "lockPin", "depth": 8, "x": 0, "y": -71, "width": 26, "height": 39 }
+  ]
+}

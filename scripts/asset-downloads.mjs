@@ -1,6 +1,8 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { mathBoardFont } from './mathboard-files.mjs';
 import { observatoryFiles } from './observatory-files.mjs';
+import { pythiaFiles } from './pythia-files.mjs';
 import sharp from 'sharp';
 import { collectSceneAssets } from './scene-assets.mjs';
 
@@ -34,12 +36,15 @@ export async function collectAssetDownloads(root, dataDir) {
     if (soundUrls.some(url => !url.startsWith('/assets/audio/'))) throw new Error('Offline audio must be a same-origin runtime asset');
     const sounds = soundUrls.map(publicUrl);
     const observatory = observatoryFiles.map(file => publicUrl('/' + file));
-    const all = [...new Set([...data.sort(), ...Object.values(images).map(v => v.url), ...sounds, ...observatory])];
+    const workshop = pythiaFiles(root).filter(file => !file.endsWith('.txt')).map(file => publicUrl('/' + file));
+    const all = [...new Set([...data.sort(), ...Object.values(images).map(v => v.url), ...sounds, ...observatory, ...workshop, publicUrl('/' + mathBoardFont)])];
     const scenes = Object.fromEntries(Object.entries(keys).map(([key, value]) => [key,
         [...(withAudio[key] ?? []).filter(id => audio.assets[id]).map(id => publicUrl(audio.assets[id].url)), ...value.map(id => images[id].url)]]));
     for (const key of ['FoxLessonScene', 'CatacombTrialScene']) {
         if (scenes[key]) scenes[key] = [...new Set([...scenes[key], ...observatory])];
     }
+    if (scenes.PythiaWorkshopScene) scenes.PythiaWorkshopScene.push(...workshop.filter(url => !url.includes('/forge/') || /\/(gem[03]|mill)\.webp$/.test(url)));
+    if (scenes.CrystalForgeScene) scenes.CrystalForgeScene.push(...workshop.filter(url => url.includes('/forge/') || /idle-|purse|mana|arrow-light|loop-light|play-light|\.woff2$/.test(url)));
     return { images, sceneKeys: keys, scenes, all };
 }
 

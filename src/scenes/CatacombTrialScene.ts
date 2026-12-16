@@ -7,6 +7,7 @@ import { SceneBuilder } from '../systems/SceneBuilder';
 import { CatacombTrialUI, type CatacombRewardView } from '../ui/CatacombTrialUI';
 import type { FoxRewardArrival } from '../ui/CatacombProgressOverlay';
 import { awardCatacombFoxVictory, getPetAttackPower, hasCatacombFox, CATACOMB_FOX_PET } from '../systems/CatacombPetProgress';
+import { foxFind } from '../systems/forge/GeodeSystem';
 import { admitFoxSpeedTrial, catacombProgress, completeFoxSpeedTrial, type FoxSpeedStage, type FoxTrialAdmission } from '../systems/CatacombProgress';
 import { CatacombBatch, catacombBatchGoal, getCatacombBatchRules } from '../systems/CatacombBatch';
 import { getCatacombReadiness, type CatacombChallenge } from '../systems/PracticeProgress';
@@ -71,6 +72,7 @@ export class CatacombTrialScene extends Phaser.Scene {
         this.sceneBuilder.get<Phaser.GameObjects.Image>('catacombBattleBackground')?.setVisible(false);
         const ownsFox = hasCatacombFox(this.owner.player);
         this.round = new ObservatoryRound(this, this.sceneBuilder, rules, problems, speedStage ? 'rune' : ownsFox ? 'attack' : 'rescue', {
+            look: this.owner.player.heroLook,
             telemetryContext: this.args.examType === 'fluency_challenge' ? 'fluency' : 'mastery_challenge',
             onAnswer: answer => this.recordAnswer(answer),
             onResolve: batch => this.resolve(batch, problems),
@@ -141,7 +143,8 @@ export class CatacombTrialScene extends Phaser.Scene {
             const before = getPetAttackPower(fox, player);
             if (!applyChallenge().stateChanged) return null;
             const { petUnlocked } = awardCatacombFoxVictory(player);
-            return { kind: petUnlocked ? 'rescue' : 'attack', before, after: getPetAttackPower(fox, player) };
+            const find = petUnlocked ? foxFind(player, data) : undefined;
+            return { kind: petUnlocked ? 'rescue' : 'attack', before, after: getPetAttackPower(fox, player), find };
         });
         return this.reward !== null;
     }

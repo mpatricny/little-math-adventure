@@ -24,18 +24,29 @@ Vizuálně prohlédnuto v `artifacts/silverpond/`: `story-desktop-webgl-{crystal
 |---|---|---|---|
 | m01_starfall | Starlit Storybook.mp3 | Menu, výběr postavy, komiks | 3:18 |
 | m02_mathoria | The Village Path.mp3 | Mathoria, obchod, cech, aréna před bojem | 1:48 |
-| m03_crystal_workshop | Gathering Numbers.mp3 | Pythia, kovárna, krystalový stroj, mana a zkoušky | 0:49 |
-| m04_forest | Dappled Discovery.mp3 | Lesní místnosti a puzzle, doupě před probuzením | 2:03 |
+| m03_crystal_workshop | Gathering Numbers.mp3 | Dílna Pythie, kovárna, krystalový stroj, mana a zkoušky | 0:49 |
+| m04_forest | Dappled Discovery.mp3 | Lesní místnosti a puzzle, doupě před rituálem | 2:03 |
 | m05_battle | Number Hero March.mp3 | Běžné souboje | 0:20 |
 | m06_guardian | The Guardian's Watch.mp3 | Boss a probuzení strážce | 1:28 |
 | m07_rest | Campfire Rest.mp3 | Odpočinek a hospoda | 2:00 |
 | m08_silverpond | Pearlescent Lake.mp3 | Silverpond nad hladinou | 1:43 |
 | m09_underwater | Calm Blue Depths.mp3 | Podvodní průzkum, puzzle a sestup | 2:12 |
 | m10_zyx_hope | Little Repair.mp3 | Zyx u lodi, lesní krystal, příběhové odměny | 1:38 |
+| m11_above_the_lake | Above the Lake.wav | Od vylodění přes výstup až k bráně a zpět se zásilkou | 2:41 |
+| m12_empty_marketplace | Empty Marketplace.wav | Terasa, obchody a procházení městem | 2:50 |
+| m13_wheel_and_rails | Wheel and Rails.wav | Stroje, oprava dráhy, vozík, vážení | 1:52 |
+| m14_blue_caverns | Blue Caverns.mp3 | Štoly, šachta a dolní stanice | 2:54 |
+| m15_in_the_circle | In the Circle.wav | Pavučiny, kniha, portály, rituály a hnízdo královny | 1:15 |
+| m16_first_descent | First Descent.wav | První zazvonění a jízda výtahem | 1:44 |
+| m17_under_the_mountain | Under the Mountain.wav | Průzkum hlubokých kaveren | 2:56 |
 
-Originály z Downloads byly zkopírovány beze změny do `public/assets/audio/music`. SHA-256, délky, tiché okraje a vyrovnané hlasitosti jsou v `public/assets/data/audio.json` a `music-checks.json`. Neznámé údaje (Suno URL a zvolený tarif konkrétní generace) nejsou domyšlené.
+M01 až M10 jsou původní MP3. U M11 až M17 uvádí tabulka zaokrouhlenou délku herního kola. Šest WAV prošlo jedním převodem do MP3. Dozvuk poslední fráze je přimíchaný přes začátek přímo v datech. U Blue Caverns se zachovaly komprimované zvukové rámce. Poslední hlasitý akord ustoupí nové frázi, která nastoupí v čase 171,13 s. Původní nahrávky ve Stažených zůstávají beze změny. [Záznam o zpracování](kamenohrad-stopy.json) obsahuje kontrolní součty zdrojů, délky a měření hlasitosti. Kontrolní součty herních kopií jsou v `public/assets/data/audio.json`.
 
-Hudba se streamuje přes HTMLAudio a míchá přes Web Audio GainNode. Při změně tématu a na konci skladby se prolíná 2 sekundy. Stejné téma pokračuje při přechodu mezi místnostmi. Odstraňují se pouze tiché okraje pomocí metadat, soubory zůstávají původní. Toto je atmosférický přechod, nikoli střih přesně na hudební takt. Krátký 20sekundový bojový track se opakuje často; pro pozdější delší variantu stačí nahradit soubor a obnovit metadata.
+Hudba se přehrává přes HTMLAudio a Web Audio. Načítá se až při vstupu do prostředí. Běžné přechody mezi skladbami trvají zhruba dvě sekundy. Souvislé smyčky používají jediný přehrávač i při předání úlohy. Změna místnosti v témže prostředí hudbu nepřeruší. V Kamenohradu drží přehrávač společný rámec Průchodu nebo Výpravy. Při řeči stáhne hudbu na 29 % a po poslední replice ji pozvolna vrátí. Pauza, otočení na výšku i přepnutí do jiné karty zastaví čas skladby.
+
+V dílně Pythie hraje M03. Kniha a každý portál přepnou na M15 až do návratu k mapě nebo do dílny. V doupěti přechází M04 při výběru krystalů na M15 a probuzený strážce přebírá M06. Všech pět místností s označením W nebo R v plánu hory má M15 od vstupu do odchodu včetně bojů. Jsou to T01, BX, P06, N06 a D06. Další síť vložená do jiné místnosti dostane M15 po dobu samotné úlohy. [Herní smyčky a původní zadání](KAMENOHRAD_SUNO.md) popisují jednotlivá místa.
+
+V [balíčku pro výtvarnou kontrolu](../design-drafts/silverpond-light-lab/local/Vystup.zip) je každá hudební stopa uložená jednou v `pribeh/zvuk`. Při přímém otevření HTML z disku používá přehrávač prvek audio s řízením hlasitosti. Zdroj z disku může Web Audio kvůli místnímu původu ztišit. Při spuštění přes server se zvuk směšuje přes Web Audio včetně nahrávání průchodu.
 
 ## Řeč a efekty
 
@@ -66,7 +77,8 @@ Celkem může znít nejvýše 8 krátkých efektů současně; stejné efekty ma
 - `public/assets/data/audio.json`: produkční ID a soubory, gainy a metadata.
 - `public/assets/audio/sfx`, `ambience`, `voice/cs`: schválené WAV kopie s rezervou proti špičkám. Žádná další ztrátová komprese.
 - `public/assets/audio/incoming/elevenlabs`, `previews`: archiv generací a poslechu; Vite je vyloučí z výsledného `dist`.
-- `scripts/audio/check_music.mjs`: znovu analyzuje hudbu a aktualizuje gainy a hranice, potřebuje Chromium z Playwright.
+- Příkaz `node scripts/audio/kamenohrad.mjs /cesta/ke/skladbam` připraví M11 až M17 pomocí FFmpeg. Příkaz `node scripts/audio/kamenohrad.mjs --sync` pouze srovná soubory Průchodu s hlavní hrou. Po změně skladeb je potřeba znovu sestavit stránky včetně `revize/hudba/hudba.mjs`.
+- Skript `scripts/audio/check_music.mjs` znovu analyzuje hudbu přes Chromium. Ruční úpravy smyček M11 až M17 zachová.
 - `elevenlabs-generated.json`, `elevenlabs-batch.json`, `technical-checks.json`, `LISTEN.md`: původ, prompty, modely, kredity, poslechové zdroje.
 
 Hra během přehrávání nepoužívá API ani tajný token. Přidáním audia nevznikla potřeba databázové migrace.

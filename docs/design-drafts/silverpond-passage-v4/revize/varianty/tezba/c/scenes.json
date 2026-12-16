@@ -1,0 +1,11 @@
+{
+ "id":"F03-zaval-C",
+ "inherits":"../a/scenes.json",
+ "elements":[
+  {"id":"track","x":134,"y":663,"width":90,"depth":3},
+  {"id":"cart","x":110,"y":680,"width":136,"depth":4,"slots":[[-35,4],[0,3],[35,4],[-18,-14],[17,-14],[0,-32]]},
+  {"id":"crew","depth":5,"reach":[274,588],"one":[[278,661,108],[221,682,53]],"two":[[565,670,105],[651,683,53]]},
+  {"id":"portraitRemaining","x":365,"y":62,"width":422,"depth":6},
+  {"id":"portraitStrength","x":417,"y":709,"width":353,"depth":6}
+ ]
+}

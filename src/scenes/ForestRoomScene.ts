@@ -1,9 +1,10 @@
+import { wearLook } from '../appearance/PlayerArt';
 import { sfx } from '../audio/AudioDirector';
 import Phaser from 'phaser';
 import { GameStateManager } from '../systems/GameStateManager';
 import { JourneySystem } from '../systems/JourneySystem';
 import { getPlayerSpriteConfig } from '../utils/characterUtils';
-import { CoopSessionManager } from '../systems/CoopSessionManager';
+import { forestPartner } from '../appearance/ForestPartner';
 import { createEncounterCatalog, type EncounterCatalog } from '../systems/EncounterCatalog';
 import type { EnemyDefinition } from '../types';
 import { WalkingSceneHud } from '../ui/WalkingSceneHud';
@@ -111,7 +112,7 @@ export class ForestRoomScene extends Phaser.Scene {
     private encounterCatalog!: EncounterCatalog;
 
     private player!: Phaser.GameObjects.Sprite;
-    private playerBSprite: Phaser.GameObjects.Sprite | null = null;
+    private partner?: ReturnType<typeof forestPartner>;
     private objectSprites: Map<string, Phaser.GameObjects.Container> = new Map();
     private exitZones: Phaser.GameObjects.Zone[] = [];
 
@@ -355,27 +356,14 @@ export class ForestRoomScene extends Phaser.Scene {
             .setScale(1.0)
             .setDepth(10)
             .play(spriteConfig.idleAnim);
+        wearLook(this.player, player);
 
         // Flip based on entry direction
         if (this.fromDirection === 'right') {
             this.player.setFlipX(true);
         }
 
-        // Co-op: show Player B sprite behind Player A
-        const coop = CoopSessionManager.getInstance();
-        if (coop.isCoopActive()) {
-            coop.activatePlayerB();
-            const playerB = this.gameState.getPlayer();
-            const spriteBConfig = getPlayerSpriteConfig(playerB.characterType);
-            this.playerBSprite = this.add.sprite(spawnX - 30, spawnY + 10, spriteBConfig.idleTexture)
-                .setScale(0.9)
-                .setDepth(9)
-                .play(spriteBConfig.idleAnim);
-            if (this.fromDirection === 'right') {
-                this.playerBSprite.setFlipX(true);
-            }
-            coop.activatePlayerA();
-        }
+        this.partner = forestPartner(this, this.player);
     }
 
     private createObjects(): void {
@@ -844,7 +832,7 @@ export class ForestRoomScene extends Phaser.Scene {
         this.player.play(spriteConfig.walkAnim);
 
         // Co-op: Player B follows
-        this.walkPlayerBFollow(targetX, targetY, dx, duration);
+        this.partner?.follow(targetX, targetY, duration);
 
         const tween = this.tweens.add({
             targets: this.player,
@@ -857,7 +845,7 @@ export class ForestRoomScene extends Phaser.Scene {
                 const aggroEnemy = this.checkAggroProximity();
                 if (aggroEnemy) {
                     tween.stop();
-                    this.stopPlayerBWalk();
+                    this.partner?.stop();
                     this.player.play(spriteConfig.idleAnim);
                     this.isWalking = false;
                     this.input.enabled = true;
@@ -877,55 +865,6 @@ export class ForestRoomScene extends Phaser.Scene {
                 this.checkExitZones();
             }
         });
-    }
-
-    private playerBWalkTween: Phaser.Tweens.Tween | null = null;
-
-    private walkPlayerBFollow(targetX: number, targetY: number, dx: number, duration: number): void {
-        if (!this.playerBSprite) return;
-
-        const coop = CoopSessionManager.getInstance();
-        if (!coop.isCoopActive()) return;
-
-        coop.activatePlayerB();
-        const spriteBConfig = getPlayerSpriteConfig(this.gameState.getPlayer().characterType);
-        coop.activatePlayerA();
-
-        this.playerBSprite.setFlipX(dx < 0);
-
-        // Player B follows slightly behind
-        const offsetX = dx < 0 ? 30 : -30;
-
-        this.time.delayedCall(150, () => {
-            if (!this.playerBSprite) return;
-            this.playerBSprite.play(spriteBConfig.walkAnim);
-            this.playerBWalkTween = this.tweens.add({
-                targets: this.playerBSprite,
-                x: targetX + offsetX,
-                y: targetY + 10,
-                duration: Math.max(duration - 150, 100),
-                ease: 'Linear',
-                onComplete: () => {
-                    this.playerBSprite?.play(spriteBConfig.idleAnim);
-                    this.playerBWalkTween = null;
-                }
-            });
-        });
-    }
-
-    private stopPlayerBWalk(): void {
-        if (!this.playerBSprite) return;
-        if (this.playerBWalkTween) {
-            this.playerBWalkTween.stop();
-            this.playerBWalkTween = null;
-        }
-        const coop = CoopSessionManager.getInstance();
-        if (coop.isCoopActive()) {
-            coop.activatePlayerB();
-            const spriteBConfig = getPlayerSpriteConfig(this.gameState.getPlayer().characterType);
-            coop.activatePlayerA();
-            this.playerBSprite.play(spriteBConfig.idleAnim);
-        }
     }
 
     /**

@@ -1,3 +1,4 @@
+import { isHeroPortrait } from '../appearance/PlayerArt';
 import Phaser from 'phaser';
 import { identityColorCss, type VisiblePlayerIdentity } from '../systems/PlayerIdentity';
 import {
@@ -837,10 +838,7 @@ export class CharacterBookOverlay {
         }
         const sourceImage = sourceFrame.source.image as CanvasImageSource;
         const heroPortrait = kind === 'hero'
-            && (
-                sourceTexture === 'town-hud-heroine-portrait'
-                || sourceTexture === 'town-hud-hero-portrait'
-            );
+            && isHeroPortrait(sourceTexture);
         const cropX = kind === 'hero' && !heroPortrait
             ? Math.round(sourceFrame.cutWidth * 0.15)
             : 0;

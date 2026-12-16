@@ -1,3 +1,4 @@
+import { isolateDevProfile } from '../e2e/helpers/isolated-dev-profile.ts';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -5,11 +6,11 @@ import { chromium } from 'playwright';
 // Local saves only; mock the optional account service, so no DB migration is needed.
 const baseUrl = process.argv[2] ?? 'http://127.0.0.1:8001';
 const scenes = JSON.parse(readFileSync(new URL('../public/assets/data/scenes.json', import.meta.url))).scenes;
-const host = (scene, id) => scenes[scene].ui.find(element => element.id === id);
+const host = (scene, id) => [...scenes[scene].ui, ...scenes[scene].elements].find(element => element.id === id);
 const nameHost = host('CharacterSelectNewScene', 'characterNameInputHost');
 const output = new URL('../artifacts/mobile-layout/', import.meta.url).pathname;
 mkdirSync(output, { recursive: true });
-const browser = await chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch({ headless: true, args: ['--mute-audio', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const profiles = [
     ['phone-webgl', { width: 915, height: 359 }, true, false],
     ['phone-canvas', { width: 915, height: 359 }, true, true],
@@ -19,13 +20,17 @@ const profiles = [
 const near = (actual, expected, message) => assert.ok(Math.abs(actual - expected) < 1, `${message}: ${actual} vs ${expected}`);
 
 try {
+    if (process.argv[3]) assert.ok(profiles.some(([name]) => name === process.argv[3]), 'Unknown viewport');
     for (const [name, viewport, mobile, canvasRenderer] of profiles) {
+        if (process.argv[3] && process.argv[3] !== name) continue;
         const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 2 : 1 });
         try {
             const page = await context.newPage();
+            const wardrobe = page.frameLocator('#characterWardrobe');
+            const nextLook = wardrobe.locator('button[data-key="go"]');
             const errors = [];
             page.on('pageerror', error => { errors.push(error.message); console.error(`${name}: ${error.message}`); });
-            await page.route('**/v1/me', route => route.fulfill({ status: 401, contentType: 'application/json', body: '{}' }));
+            await isolateDevProfile(page);
             await page.goto(`${baseUrl}/?renderer=${canvasRenderer ? 'canvas' : 'webgl'}`);
             const waitScene = key => page.waitForFunction(key => window.__LITTLE_MATH_GAME__?.scene.isActive(key), key, { timeout: 60_000 });
             const settled = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -63,7 +68,7 @@ try {
             assert.equal(await page.evaluate(() => window.__LITTLE_MATH_GAME__.renderer.type), canvasRenderer ? 1 : 2);
             await checkAlignment();
             await capture('menu');
-            await tap(host('MenuScene', 'btnNewGameNoSave'));
+            await tap(host('MenuScene', 'btnNewGame'));
             await waitScene('CharacterSelectNewScene');
             const input = page.locator('#characterNameInput');
             await input.waitFor();
@@ -114,9 +119,22 @@ try {
                 assert.equal(await input.inputValue(), 'Anežka123456');
                 await capture('rotated-back');
             }
-            await tap({ x: 743, y: 290 });
-            await capture('boy-selected');
             await tap(host('CharacterSelectNewScene', 'Green_button'));
+            const boy = wardrobe.locator('button[data-key="characterType"][data-index="1"]');
+            if (mobile) await boy.tap(); else await boy.click();
+            assert.equal(await boy.getAttribute('aria-pressed'), 'true');
+            const frame = await page.locator('#characterWardrobe').boundingBox();
+            const sizes = await wardrobe.locator('button').evaluateAll(buttons => buttons.map(button => {
+                const b = button.getBoundingClientRect();
+                return [button.dataset.key, b.left / innerWidth, b.top / innerHeight,
+                    b.width / innerWidth, b.height / innerHeight];
+            }));
+            for (const [label, x, y, width, height] of sizes) {
+                assert.ok(Math.min(width * frame.width, height * frame.height) >= 43.99, label + ' tap target');
+                assert.ok(x >= 0 && y >= 0 && x + width <= 1 && y + height <= 1, label + ' stays on screen');
+            }
+            await capture('boy-selected');
+            if (mobile) await nextLook.tap(); else await nextLook.click();
             assert.equal(await page.evaluate(() => localStorage.getItem('littleMathAdventure_slot_0')), null, 'character step keeps a draft');
             await waitScene('BandSelectScene');
             assert.equal(await input.count(), 0, 'scene shutdown removes the HTML input');
@@ -128,8 +146,10 @@ try {
             assert.equal(await input.inputValue(), 'Anežka123456', 'difficulty return preserves the name');
             assert.equal(await page.evaluate(() => window.__LITTLE_MATH_GAME__.scene.keys.CharacterSelectNewScene.selectedCharacter), 'boy_knight');
             await checkAlignment();
+            await boy.waitFor();
+            assert.equal(await boy.getAttribute('aria-pressed'), 'true');
             await capture('difficulty-return');
-            await tap(host('CharacterSelectNewScene', 'Green_button'));
+            if (mobile) await nextLook.tap(); else await nextLook.click();
             await input.waitFor({ state: 'detached' });
             await waitScene('BandSelectScene');
             await tap({ x: 640, y: 630 });

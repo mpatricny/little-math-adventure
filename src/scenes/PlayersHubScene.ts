@@ -1,3 +1,5 @@
+import { mountWardrobe } from '../appearance/Wardrobe';
+import { editAppearance } from '../appearance/ProfileWardrobe';
 import Phaser from 'phaser';
 import { SceneBuilder } from '../systems/SceneBuilder';
 import { SaveSystem } from '../systems/SaveSystem';
@@ -28,6 +30,7 @@ export class PlayersHubScene extends Phaser.Scene {
     private masteryMapOverlay?: MasteryMapOverlay;
     private foxPanel?: CatacombProgressOverlay;
     private entry: PlayersHubInit = {};
+    private closeWardrobe?: () => void;
     private unsubscribeSaves?: () => void;
 
     constructor(key = 'MenuNewScene', private readonly coopMode = false) { super({ key }); }
@@ -67,6 +70,7 @@ export class PlayersHubScene extends Phaser.Scene {
             this.refreshProfiles(); this.render();
         });
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+            this.closeWardrobe?.(); this.closeWardrobe = undefined;
             this.unsubscribeSaves?.(); this.unsubscribeSaves = undefined;
             this.input.keyboard?.off('keydown-ESC', back); this.input.keyboard?.off('keydown-ENTER', enter);
             this.dailyProgressOverlay?.destroy(); this.masteryMapOverlay?.destroy(); this.modalRoot?.destroy();
@@ -77,7 +81,7 @@ export class PlayersHubScene extends Phaser.Scene {
         if (!this.profiles.some(p => p.slotIndex === this.currentSlotIndex)) this.currentSlotIndex = this.profiles[0]?.slotIndex ?? -1;
     }
     private get selected(): LearningProfileSnapshot | undefined { return this.profiles.find(p => p.slotIndex === this.currentSlotIndex); }
-    private overlayVisible(): boolean { return !!(this.foxPanel?.root.visible || this.dailyProgressOverlay?.getIsVisible() || this.masteryMapOverlay?.getIsVisible()); }
+    private overlayVisible(): boolean { return !!(this.closeWardrobe || this.foxPanel?.root.visible || this.dailyProgressOverlay?.getIsVisible() || this.masteryMapOverlay?.getIsVisible()); }
     private goBack(): void {
         if (this.overlayVisible()) return;
         if (this.deletingSlot !== null) { this.closeDelete(); return; }
@@ -149,7 +153,20 @@ export class PlayersHubScene extends Phaser.Scene {
         const panel = learningHost(this.sceneBuilder, 'summary');
         learningCard(this, this.content, panel.x, panel.y, panel.width, panel.height, true);
         const portrait = learningHost(this.sceneBuilder, 'summaryPortrait');
-        learningPortrait(this, this.content, portrait.x, portrait.y, identity.characterType, portrait.width, identity);
+        const face = learningPortrait(this, this.content, portrait.x, portrait.y, identity.characterType, portrait.width, identity);
+        if (!CoopSessionManager.getInstance().isCoopActive()) {
+            face.setInteractive({ useHandCursor: true }).setName('playerWardrobe').on('pointerup', () => {
+                if (this.overlayVisible() || this.deletingSlot !== null || this.selected !== profile) return;
+                const edit = editAppearance(profile.slotIndex, profile.player);
+                if (!edit) return;
+                this.closeWardrobe = mountWardrobe(this, this.sceneBuilder, edit.draft, result => {
+                    this.closeWardrobe = undefined;
+                    if (!result) return;
+                    edit.commit(result);
+                    this.refreshProfiles(); this.render();
+                });
+            });
+        }
         const name = learningHost(this.sceneBuilder, 'summaryName');
         learningText(this, this.content, name.x, name.y, identity.name, 25)
             .setWordWrapWidth(name.width, true).setName('hubSelectedName');
@@ -219,7 +236,8 @@ export class PlayersHubScene extends Phaser.Scene {
         this.modalRoot.add(this.add.rectangle(0, 0, 1280, 720, 0x0b2026, 0.8).setInteractive());
         learningCard(this, this.modalRoot, 0, 0, origin.width, origin.height);
         learningText(this, this.modalRoot, 0, -125, 'Smazat hráče?', 28);
-        learningPortrait(this, this.modalRoot, 0, -35, this.selected.player.characterType, 115);
+        learningPortrait(this, this.modalRoot, 0, -35, this.selected.player.characterType, 115,
+            SaveSystem.getProfileIdentity(this.selected.player, this.selected.slotIndex));
         learningText(this, this.modalRoot, 0, 40, this.selected.player.name, 23).setWordWrapWidth(420, true);
         new LearningButton(this, this.modalRoot, learningHost(this.sceneBuilder, 'deleteCancel'), 'hubDeleteCancel', 'ZPĚT', '←', () => this.closeDelete());
         new LearningButton(this, this.modalRoot, learningHost(this.sceneBuilder, 'deleteConfirm'), 'hubDeleteConfirm', 'SMAZAT', '⌫', () => this.confirmDelete());

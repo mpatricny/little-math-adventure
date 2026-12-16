@@ -144,7 +144,8 @@ export function ensureComparisonChapter(data: MasteryData): void {
         data.comparisonChapter = migrateComparisonChapterState(undefined, a2Ready, beyondIntroBand);
     } else if (prior.status === 'locked' && (a2Ready || beyondIntroBand)) {
         data.comparisonChapter = migrateComparisonChapterState(prior, a2Ready, beyondIntroBand);
-    } else if (prior.stages.some(progress => progress.introVersionSeen === undefined || progress.symbolAnswers === undefined)) {
+    } else if (!Array.isArray(prior.stages) || prior.stages.length !== COMPARISON_STAGES.length ||
+        prior.stages.some(progress => progress.introVersionSeen === undefined || progress.symbolAnswers === undefined)) {
         data.comparisonChapter = migrateComparisonChapterState(prior, a2Ready, beyondIntroBand);
     }
 }

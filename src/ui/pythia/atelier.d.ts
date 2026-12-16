@@ -1,0 +1,31 @@
+import type { WorkshopVisit } from './WorkshopVisit';
+import type { AtelierArt } from './art';
+import type { WorkshopLayout } from './WorkshopLayout';
+import type { RitualSite } from '../../systems/puzzles/RitualNetwork';
+import type { NumberWebRound } from '../../systems/puzzles/NumberWebSession';
+
+export interface AtelierElements {
+    root: HTMLElement;
+    sheet: HTMLCanvasElement;
+    backdrop: HTMLCanvasElement;
+    targets: HTMLElement;
+    accelerated: boolean;
+    signal: AbortSignal;
+    hide: boolean;
+}
+export interface WorkshopActions {
+    town(): void;
+    ritualPetId?: string;
+    forge(petId?: string): void;
+    switchPlayer(): void;
+}
+export function openAtelier(
+    view: AtelierElements,
+    visit: WorkshopVisit,
+    art: AtelierArt,
+    layout: WorkshopLayout,
+    actions: WorkshopActions & {
+        webMusic?(active: boolean): void;
+        ritual(site: RitualSite, round: NumberWebRound, close: () => void): void;
+    },
+): (time: number) => void;

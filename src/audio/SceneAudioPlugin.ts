@@ -22,8 +22,22 @@ const greetings: Record<string, string> = {
     ZyxCrystalMachineScene: 'vo.machine.numbers',
 };
 
+// A lesson or a ritual lives inside a scene. Retain its cue when the
+// settings overlay releases the scene and clear it on scene shutdown.
+const cue = 'music:scene-cue';
+export const circleMusic = 'm15_in_the_circle';
+export function sceneCue(scene: Phaser.Scene, id?: string): void {
+    scene.events.emit(cue, id);
+}
+
 export class SceneAudioPlugin extends Phaser.Plugins.ScenePlugin {
     private lastStep = 0;
+    private cueId?: string;
+    private changeCue(id?: string): void {
+        if (this.cueId === id) return;
+        this.cueId = id;
+        this.score();
+    }
     boot(): void {
         this.systems!.events.on(Phaser.Scenes.Events.CREATE, this.created, this);
         this.systems!.events.on(Phaser.Scenes.Events.SHUTDOWN, this.shutdown, this);
@@ -34,6 +48,7 @@ export class SceneAudioPlugin extends Phaser.Plugins.ScenePlugin {
         const scene = this.scene!; const key = scene.sys.settings.key;
         if (key === 'AudioSettingsScene') return;
         const audio = gameAudio();
+        scene.events.on(cue, this.changeCue, this);
         this.score();
         audio.preload(['ui.confirm', 'math.correct', 'math.retry', 'combat.hit', 'combat.swing', 'combat.block']);
         scene.input.on('gameobjectdown', this.clicked, this);
@@ -44,7 +59,7 @@ export class SceneAudioPlugin extends Phaser.Plugins.ScenePlugin {
         const scene = this.scene!, key = scene.sys.settings.key;
         if (key === 'AudioSettingsScene') return;
         const audio = gameAudio();
-        const track = sceneMusic(key, Boolean((scene as unknown as { isBoss?: boolean }).isBoss));
+        const track = this.cueId ?? sceneMusic(key, Boolean((scene as unknown as { isBoss?: boolean }).isBoss));
         audio.setMusic(track);
         const ambient = key.startsWith('Underwater') || (key === 'BattleScene' && (scene as unknown as { returnScene?: string }).returnScene === 'UnderwaterRoomScene')
             ? 'amb.underwater' : /Silverpond/.test(key) ? 'amb.lake' : /Camp|Tavern/.test(key) ? 'amb.fire'
@@ -66,6 +81,8 @@ export class SceneAudioPlugin extends Phaser.Plugins.ScenePlugin {
     private clicked(): void { sfx(this.scene!, 'ui.confirm'); }
     private paused(): void { gameAudio().cancel(this.scene!); }
     private shutdown(): void {
+        this.scene?.events.off(cue, this.changeCue, this);
+        this.cueId = undefined;
         this.scene?.input?.off('gameobjectdown', this.clicked, this);
         this.scene?.events.off('update', this.footsteps, this);
         if (this.scene) gameAudio().cancel(this.scene);

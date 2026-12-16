@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { COPPER_COIN_FRAME, COPPER_COIN_TEXTURE } from '../ui/CoinArt';
 import { GameStateManager } from '../systems/GameStateManager';
 import { JourneySystem, JourneyConfig } from '../systems/JourneySystem';
 import { ProgressionSystem } from '../systems/ProgressionSystem';
@@ -75,7 +76,7 @@ export class ForestAdventureStartScene extends Phaser.Scene {
         // Set scroll title text
         this.setupScrollTitle();
 
-        // Check requirements (arena + gold only, level is no longer blocking)
+        // A new journey needs the same route as the village, plus supplies.
         const check = this.journeySystem.canStartJourney(this.journeyConfig);
         const canStart = check.canStart || this.debugMode;
 
@@ -86,7 +87,7 @@ export class ForestAdventureStartScene extends Phaser.Scene {
         if (canStart) {
             this.createLevelWarningOrReady();
         } else {
-            this.createBlockedMessage(check.reason || '');
+            this.createBlockedMessage(this.t(check.reason === 'rituals' ? 'forest_gate.req_rituals' : 'forest_gate.missing_supplies'));
         }
 
         // Setup arrow click (start journey)
@@ -104,7 +105,7 @@ export class ForestAdventureStartScene extends Phaser.Scene {
         // Debug indicator
         if (this.debugMode) {
             this.add.text(640, 680, this.t('forest_gate.debug_mode'), {
-                fontSize: '16px',
+                resolution: 2, fontSize: '20px',
                 fontFamily: 'Arial, sans-serif',
                 color: '#ffff00',
                 fontStyle: 'italic'
@@ -125,79 +126,56 @@ export class ForestAdventureStartScene extends Phaser.Scene {
         }
     }
 
-    /**
-     * Render requirements and player stats inside the black frame.
-     * Frame center is read from the scene editor element definition.
-     */
+    /** The two rows use the same counters as the map and the workshop.
+     * Each editor host occupies its own band inside the frame's safe inset. */
     private createFrameContent(allMet: boolean): void {
         const player = this.gameState.getPlayer();
-        const req = this.journeyConfig!.requirements;
+        const route = this.journeySystem.getForestRoute();
+        const balance = ProgressionSystem.getTotalCoinValue(player.coins);
+        const price = this.journeyConfig!.requirements.supplyCost;
+        const host = (id: string) => this.sceneBuilder.get<Phaser.GameObjects.Container>(id)!;
+        const centered = (id: string, value: string, size: number, color: string) => {
+            const row = host(id);
+            this.add.text(row.x, row.y, value, {
+                resolution: 2, fontSize: size + 'px', fontFamily: 'Georgia, serif', color, fontStyle: 'bold',
+            }).setOrigin(0.5).setDepth(row.depth);
+        };
 
-        // Get frame position from scene builder
-        const frameDef = this.sceneBuilder.getElementDef('Black-frmae-Forest');
-        const frameX = frameDef?.x ?? 485;
-        const frameY = frameDef?.y ?? 411;
-
-        // Calculate total gold
-        const totalGold = player.coins ? ProgressionSystem.getTotalCoinValue(player.coins) : 0;
-
-        // Requirements title
-        this.add.text(frameX, frameY - 120, this.t('forest_gate.requirements_title'), {
-            fontSize: '24px',
-            fontFamily: 'Georgia, serif',
-            color: '#a8e6cf',
-            fontStyle: 'bold'
-        }).setOrigin(0.5).setDepth(10);
-
-        // Requirements list
+        centered('forestTripTitle', this.t('forest_gate.requirements_title'), 31, '#a8e6cf');
         const requirements = [
             {
-                label: this.t('forest_gate.req_arena_level', req.arenaLevel),
-                met: (player.arena?.arenaLevel ?? 0) >= req.arenaLevel || this.debugMode,
-                current: this.t('forest_gate.req_current', player.arena?.arenaLevel ?? 0)
+                id: 'forestTripRoute',
+                label: this.t(route.legacy ? 'forest_gate.req_legacy' : 'forest_gate.req_rituals'),
+                met: route.open || this.debugMode,
+                current: route.legacy ? '🌲' : route.count + ' / ' + route.total,
             },
             {
-                label: this.t('forest_gate.req_supply_cost', req.supplyCost),
-                met: totalGold >= req.supplyCost || this.debugMode,
-                current: this.t('forest_gate.req_current', totalGold)
-            }
+                id: 'forestTripSupplies',
+                label: this.t('forest_gate.req_supply_cost'),
+                met: balance >= price || this.debugMode,
+                current: balance + ' / ' + price,
+            },
         ];
 
-        requirements.forEach((r, index) => {
-            const y = frameY - 60 + index * 50;
-            const icon = r.met ? '✅' : '❌';
-            const color = r.met ? '#88ff88' : '#ff8888';
-
-            this.add.text(frameX - 220, y, `${icon} ${r.label}`, {
-                fontSize: '20px',
-                fontFamily: 'Arial, sans-serif',
-                color: color
-            }).setOrigin(0, 0.5).setDepth(10);
-
-            this.add.text(frameX + 130, y, r.current, {
-                fontSize: '18px',
-                fontFamily: 'Arial, sans-serif',
-                color: '#aaaaaa',
-                fontStyle: 'italic'
-            }).setOrigin(0, 0.5).setDepth(10);
-        });
-
-        // Player stats line
-        this.add.text(frameX, frameY + 60, this.t('forest_gate.stats_line', player.hp, player.maxHp, player.attack, totalGold), {
-            fontSize: '20px',
-            fontFamily: 'Arial, sans-serif',
-            color: '#ffffff'
-        }).setOrigin(0.5).setDepth(10);
-
-        // Blocked message below stats if not met
-        if (!allMet) {
-            this.add.text(frameX, frameY + 120, this.t('forest_gate.blocked_come_back'), {
-                fontSize: '18px',
-                fontFamily: 'Arial, sans-serif',
-                color: '#aaaaaa',
-                fontStyle: 'italic'
-            }).setOrigin(0.5).setDepth(10);
+        for (const {id, label, met, current} of requirements) {
+            const row = host(id);
+            const width = this.sceneBuilder.getElementDef(id)!.width!;
+            const left = row.x - width / 2;
+            const color = met ? '#a8f4ad' : '#ff9e92';
+            const style = { resolution: 2, fontSize: '26px', fontFamily: 'Arial, sans-serif', color, fontStyle: 'bold' };
+            this.add.text(left, row.y, met ? '✓' : '✕', style).setOrigin(0, 0.5).setDepth(row.depth);
+            if (id === 'forestTripSupplies') {
+                const coin = this.add.image(left + 62, row.y, COPPER_COIN_TEXTURE, COPPER_COIN_FRAME).setDepth(row.depth);
+                coin.setScale(Math.min(45 / coin.width, 45 / coin.height));
+            } else {
+                this.add.text(left + 62, row.y, '🕸', { ...style, fontSize: '36px' }).setOrigin(0.5).setDepth(row.depth);
+            }
+            this.add.text(left + 99, row.y, label, style).setOrigin(0, 0.5).setDepth(row.depth);
+            this.add.text(left + width, row.y, current, style).setOrigin(1, 0.5).setDepth(row.depth);
         }
+
+        centered('forestTripStats', this.t('forest_gate.stats_line', player.hp, player.maxHp, player.attack), 24, '#ffffff');
+        if (!allMet) centered('forestTripHint', this.t('forest_gate.blocked_come_back'), 20, '#edddb8');
     }
 
     /**
@@ -205,13 +183,13 @@ export class ForestAdventureStartScene extends Phaser.Scene {
      */
     private createLevelWarningOrReady(): void {
         const player = this.gameState.getPlayer();
-        const banner = this.sceneBuilder.get<Phaser.GameObjects.Image>('label with diamonds');
+        const banner = this.sceneBuilder.get<Phaser.GameObjects.Image>('crystal-banner');
         const bannerX = banner?.x ?? 1024;
         const bannerY = banner?.y ?? 252;
 
         if (player.level < LOW_LEVEL_THRESHOLD) {
-            this.add.text(bannerX, bannerY - 5, this.t('forest_gate.warning_low_level', player.level), {
-                fontSize: '16px',
+            this.add.text(bannerX, bannerY, this.t('forest_gate.warning_low_level', player.level), {
+                resolution: 2, fontSize: '20px',
                 fontFamily: 'Arial, sans-serif',
                 color: '#ffcc44',
                 fontStyle: 'bold',
@@ -221,8 +199,8 @@ export class ForestAdventureStartScene extends Phaser.Scene {
                 align: 'center'
             }).setOrigin(0.5).setDepth(10);
         } else {
-            this.add.text(bannerX, bannerY - 5, this.t('forest_gate.ready_message'), {
-                fontSize: '16px',
+            this.add.text(bannerX, bannerY, this.t('forest_gate.ready_message'), {
+                resolution: 2, fontSize: '20px',
                 fontFamily: 'Arial, sans-serif',
                 color: '#88ff88',
                 fontStyle: 'bold',
@@ -233,12 +211,12 @@ export class ForestAdventureStartScene extends Phaser.Scene {
     }
 
     private createBlockedMessage(reason: string): void {
-        const banner = this.sceneBuilder.get<Phaser.GameObjects.Image>('label with diamonds');
+        const banner = this.sceneBuilder.get<Phaser.GameObjects.Image>('crystal-banner');
         const bannerX = banner?.x ?? 1024;
         const bannerY = banner?.y ?? 252;
 
-        this.add.text(bannerX, bannerY - 5, this.t('forest_gate.blocked_reason', reason), {
-            fontSize: '16px',
+        this.add.text(bannerX, bannerY, this.t('forest_gate.blocked_reason', reason), {
+            resolution: 2, fontSize: '20px',
             fontFamily: 'Arial, sans-serif',
             color: '#ff8888',
             fontStyle: 'bold',
@@ -253,6 +231,7 @@ export class ForestAdventureStartScene extends Phaser.Scene {
         if (!this.journeyConfig) return;
         if (this.resumeTownVisit()) return;
 
+        if (!this.debugMode && !this.journeySystem.canStartJourney(this.journeyConfig).canStart) return;
         const roomsData = this.cache.json.get('forestRooms');
 
         if (roomsData && roomsData.startRoom) {

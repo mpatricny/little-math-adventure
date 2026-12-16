@@ -97,6 +97,22 @@ export async function handleRequest(request, env, fetcher = fetch) {
     response.headers.set('Cache-Control', 'no-store');
     return response;
   }
+  // The trip uses relative nested frames, and verifies a room's filename
+  // and fragment before accepting progress. Keep the .html URL visible,
+  // even when Static Assets canonicalises it to an extensionless path.
+  if (url.pathname.startsWith('/hra/kamenohrad/')) {
+    const path = url.pathname.slice('/hra'.length);
+    let response = await env.ASSETS.fetch(remapRequest(request, path));
+    if (path.endsWith('.html')) {
+      if ([301, 302, 307, 308].includes(response.status) && response.headers.get('Location')) {
+        const to = new URL(response.headers.get('Location'), request.url);
+        if (to.origin === url.origin && to.pathname.startsWith('/kamenohrad/'))
+          response = await env.ASSETS.fetch(remapRequest(request, to.pathname));
+      }
+      return withDocumentHeaders(response, env);
+    }
+    return response;
+  }
   if (url.pathname.startsWith('/hra/')) {
     const assetPath = url.pathname.slice('/hra'.length);
     const response = await env.ASSETS.fetch(remapRequest(request, assetPath));

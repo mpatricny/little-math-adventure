@@ -169,6 +169,7 @@ describe('underwater exploration state', () => {
         const problem = ProblemDatabase.getInstance().getProblemsForForm('A1', 'missing_part')[0];
         mastery.recordSolve(problem.key, true, 3000, 'battle');
         mastery.recordSolve(problem.key, true, 19000, 'underwater_bell');
+        mastery.recordSolve(problem.key, true, 15000, 'lake');
         expect(mastery.getMedianRT('A1')).toBe(3000);
         expect(mastery.getFormMedianRT('A1', 'missing_part')).toBe(3000);
         expect(mastery.getAverageRT(problem.key)).toBe(3000);

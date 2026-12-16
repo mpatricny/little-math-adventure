@@ -44,8 +44,14 @@ export function collectSceneAssets(root, dataDir = path.join(root, 'public/asset
     function sourceGraph(filename, visited = new Set()) {
         if (visited.has(filename) || !existsSync(filename)) return [];
         visited.add(filename);
+        // The forge prices first-clear rewards and the ritual book indexes rescued
+        // species. Their full catalogs are arithmetic inputs, not battle artwork.
+        // The two workshop views load their own illustrated portraits.
+        if (filename.startsWith(path.join(root, 'src/systems/forge/')) ||
+            filename === path.join(root, 'src/systems/puzzles/Pythia.ts') ||
+            filename === path.join(root, 'src/systems/puzzles/RitualNetwork.ts')) return [];
         // Debug inventories and progress-only actor IDs do not describe visual dependencies.
-        if (filename.startsWith(path.join(root, 'src/types')) || filename.startsWith(path.join(root, 'src/loading')) || /SceneDebugger|DebugOverlay|SceneAssetPlugin|GameStateManager|MasterySystem|ProgressionSystem|SilverpondProgressSystem|DepthCrystalProgressSystem|UnderwaterProgressSystem|JourneySystem|PlacementInitializer|CatacombPetProgress|PetCatalog|ForestCrystalProgression|CrystalSystem/.test(filename)) return [];
+        if (filename.startsWith(path.join(root, 'src/types')) || filename.startsWith(path.join(root, 'src/loading')) || /SceneDebugger|DebugOverlay|SceneAssetPlugin|GameStateManager|MasterySystem|ProgressionSystem|MathoriaProgress|SilverpondProgressSystem|DepthCrystalProgressSystem|UnderwaterProgressSystem|JourneySystem|PlacementInitializer|CatacombPetProgress|PetCatalog|ForestCrystalProgression|CrystalSystem/.test(filename)) return [];
         if (filename.endsWith('.json')) {
             const dataName = path.basename(filename);
             if (existsSync(path.join(dataDir, dataName))) return [load(dataName)];

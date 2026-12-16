@@ -5,7 +5,6 @@
     "nameCs": "Zelený les",
     "requirements": {
       "minLevel": 7,
-      "arenaLevel": 2,
       "supplyCost": 50
     },
     "stages": [

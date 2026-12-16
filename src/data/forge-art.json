@@ -1,0 +1,20 @@
+{
+  "tile0": "tile0.webp",
+  "tile1": "tile1.webp",
+  "tile3": "tile3.webp",
+  "raw0": "raw0.webp",
+  "raw3": "raw3.webp",
+  "gem0": "gem0.webp",
+  "gem3": "gem3.webp",
+  "wood": "wood.webp",
+  "woodLit": "woodLit.webp",
+  "journal": "journal.webp",
+  "mill": "mill.webp",
+  "wall": "wall.webp",
+  "slate": "slate.webp",
+  "wheel": "wheel.webp",
+  "bench": "bench.webp",
+  "arm": "arm.webp",
+  "handle": "handle.webp",
+  "gem2": "gem2.webp"
+}

@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "lastCatalogArena": 2,
+  "roundsPerPlayer": 3,
+  "manaCost": 4,
+  "practiceMana": 1,
+  "mapSize": {
+    "width": 1672,
+    "height": 941
+  },
+  "convergence": {
+    "x": 818,
+    "y": 430
+  },
+  "forestGate": {
+    "x": 1274,
+    "y": 451
+  },
+  "forestTarget": {
+    "x": 1556,
+    "y": 179,
+    "enemyId": "verdant_guardian"
+  },
+  "sites": [
+    {
+      "id": "slime-spring",
+      "petId": "pet_slime",
+      "name": "Tichý pramen",
+      "biome": "spring",
+      "prop": 0,
+      "color": "#77e4df",
+      "map": {
+        "x": 582,
+        "y": 655
+      }
+    },
+    {
+      "id": "demon-grotto",
+      "petId": "pet_demon",
+      "name": "Houbová jeskyňka",
+      "biome": "mushrooms",
+      "prop": 1,
+      "color": "#d2afff",
+      "map": {
+        "x": 264,
+        "y": 220
+      }
+    },
+    {
+      "id": "porcupine-hollow",
+      "petId": "pet_porcupine",
+      "name": "Trnitá houština",
+      "biome": "thorns",
+      "prop": 2,
+      "color": "#efd485",
+      "map": {
+        "x": 447,
+        "y": 417
+      }
+    },
+    {
+      "id": "beast-meadow",
+      "petId": "pet_beast",
+      "name": "Květná louka",
+      "biome": "flowers",
+      "prop": 3,
+      "color": "#ffc4df",
+      "map": {
+        "x": 931,
+        "y": 729
+      }
+    },
+    {
+      "id": "leafy-roots",
+      "petId": "pet_leafy",
+      "name": "Kořenová mýtina",
+      "biome": "roots",
+      "prop": 4,
+      "color": "#c2f19b",
+      "map": {
+        "x": 726,
+        "y": 210
+      }
+    },
+    {
+      "id": "porcupine-storm",
+      "petId": "pet_porcupine2",
+      "name": "Hromový pahorek",
+      "biome": "storm",
+      "prop": 5,
+      "color": "#add9ff",
+      "map": {
+        "x": 1108,
+        "y": 548
+      }
+    },
+    {
+      "id": "fox-den",
+      "petId": "pet_catacomb_A",
+      "name": "Runové doupě",
+      "biome": "runes",
+      "prop": 6,
+      "color": "#ffdb91",
+      "map": {
+        "x": 1083,
+        "y": 152
+      }
+    }
+  ],
+  "regionId": "mathoria",
+  "landmarks": [
+    {
+      "id": "mathoria",
+      "name": "Mathoria",
+      "x": 279,
+      "y": 713
+    },
+    {
+      "id": "crash",
+      "name": "Zyxova raketa",
+      "x": 166,
+      "y": 492
+    }
+  ]
+}

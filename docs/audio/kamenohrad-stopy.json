@@ -1,0 +1,107 @@
+[
+  {
+    "id": "m11_above_the_lake",
+    "file": "Above the Lake.wav",
+    "sourceSha256": "c4a80a3a66e4c47dbc1d8c558242f5357d5b894bd0b7bfb2bea7ba1c7fe2dd56",
+    "input": {
+      "duration": 162.96,
+      "lufs": -15.5,
+      "peak": -3.3
+    },
+    "bytes": 3409581,
+    "duration": 161.352,
+    "lufs": -15.5,
+    "peak": -3.2,
+    "overlapSeconds": 1.608
+  },
+  {
+    "id": "m12_empty_marketplace",
+    "file": "Empty Marketplace.wav",
+    "sourceSha256": "8c458d9e59e94f3075eea58628190072cf0f078ead73416d1e70b1b962446faa",
+    "input": {
+      "duration": 172.68,
+      "lufs": -16.9,
+      "peak": -4.6
+    },
+    "bytes": 3198621,
+    "duration": 169.992,
+    "lufs": -16.9,
+    "peak": -4.6,
+    "overlapSeconds": 2.688
+  },
+  {
+    "id": "m13_wheel_and_rails",
+    "file": "Wheel and Rails.wav",
+    "sourceSha256": "d6ef14e5c8baaad47eb83d19b32354532897f49b93423876a9162fc04912941d",
+    "input": {
+      "duration": 113.6,
+      "lufs": -14.9,
+      "peak": -3.2
+    },
+    "bytes": 2420013,
+    "duration": 111.816,
+    "lufs": -14.9,
+    "peak": -3.1,
+    "overlapSeconds": 1.784
+  },
+  {
+    "id": "m14_blue_caverns",
+    "file": "Blue Caverns.mp3",
+    "sourceSha256": "619908230f49b0ed206dadb05bb674bdba3983de964eb4d69b682b9132495c00",
+    "input": {
+      "duration": 179.36,
+      "lufs": -15.7,
+      "peak": -3.6
+    },
+    "bytes": 4255869,
+    "duration": 179.36,
+    "lufs": -15.7,
+    "peak": -3.6,
+    "overlapSeconds": 2.55
+  },
+  {
+    "id": "m15_in_the_circle",
+    "file": "In the Circle.wav",
+    "sourceSha256": "bb39acdae937c2588028f13fd77eb18b76c864c39045d368feab0fbc2aafc93f",
+    "input": {
+      "duration": 77.6,
+      "lufs": -16,
+      "peak": -3.3
+    },
+    "bytes": 1705197,
+    "duration": 75.48,
+    "lufs": -16,
+    "peak": -3.1,
+    "overlapSeconds": 2.12
+  },
+  {
+    "id": "m16_first_descent",
+    "file": "First Descent.wav",
+    "sourceSha256": "b6510e2697e2f61e2ab96ee604763858cfb5cf81ce42afe9f019867e8113ebe4",
+    "input": {
+      "duration": 105,
+      "lufs": -15.7,
+      "peak": -3
+    },
+    "bytes": 2201805,
+    "duration": 103.608,
+    "lufs": -15.7,
+    "peak": -3.1,
+    "overlapSeconds": 1.392
+  },
+  {
+    "id": "m17_under_the_mountain",
+    "file": "Under the Mountain.wav",
+    "sourceSha256": "3ce00a4e45fbf555de5de76f4718c7a231b49d6d140b8ec6c57ee9f826bd2026",
+    "input": {
+      "duration": 178,
+      "lufs": -15.7,
+      "peak": -3.8
+    },
+    "bytes": 3505773,
+    "duration": 176.376,
+    "lufs": -15.7,
+    "peak": -3.9,
+    "overlapSeconds": 1.624
+  }
+]

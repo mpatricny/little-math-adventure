@@ -1,3 +1,4 @@
+import { wearLook } from '../appearance/PlayerArt';
 import Phaser from 'phaser';
 import { gameAudio, voice } from '../audio/AudioDirector';
 import { MathoriaNarration } from '../audio/MathoriaNarration';
@@ -375,6 +376,7 @@ export class ForestCrystalRewardScene extends Phaser.Scene {
             .setDepth(playerHost.depth)
             .setAlpha(0);
         if (this.anims.exists(playerConfig.idleAnim)) player.play(playerConfig.idleAnim);
+        wearLook(player, GameStateManager.getInstance().getPlayer());
 
         const exitHost = this.getHost('rocketExitHost', { x: 1135, y: 560, depth: 70 });
         const exit = this.createExitPrompt(exitHost, () => {

@@ -1,8 +1,7 @@
 import Phaser from 'phaser';
 
 /** Keep canvas, native inputs and pointer coordinates in one viewport. */
-export function setupGameViewport(game: Phaser.Game): void {
-    const container = document.getElementById('game-container');
+export function setupGameViewport(game: Phaser.Game, container = document.getElementById('game-container')): void {
     if (!container) return;
 
     const viewport = window.visualViewport;
@@ -49,6 +48,11 @@ export function setupGameViewport(game: Phaser.Game): void {
     const schedule = () => {
         if (!frame) frame = window.requestAnimationFrame(update);
     };
+    // In a nested battle the frame can settle a layout pass after the
+    // orientation event. Even if Phaser already cached the new parent bounds,
+    // refresh the display and input transform together on the next frame.
+    const hostObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
+    hostObserver?.observe(container);
     const onFocus = (event: FocusEvent) => {
         if (event.target instanceof HTMLInputElement && container.contains(event.target)) {
             editingSize = {
@@ -71,6 +75,7 @@ export function setupGameViewport(game: Phaser.Game): void {
     window.addEventListener('resize', schedule);
     window.addEventListener('orientationchange', schedule);
     window.addEventListener('pageshow', schedule);
+    window.screen?.orientation?.addEventListener?.('change', schedule);
     document.addEventListener('visibilitychange', onVisible);
     document.addEventListener('fullscreenchange', schedule);
     viewport?.addEventListener('resize', schedule);
@@ -79,10 +84,12 @@ export function setupGameViewport(game: Phaser.Game): void {
     container.addEventListener('focusout', onBlur);
     game.events.once(Phaser.Core.Events.READY, onReady);
     game.events.once(Phaser.Core.Events.DESTROY, () => {
+        hostObserver?.disconnect();
         window.cancelAnimationFrame(frame);
         window.removeEventListener('resize', schedule);
         window.removeEventListener('orientationchange', schedule);
         window.removeEventListener('pageshow', schedule);
+        window.screen?.orientation?.removeEventListener?.('change', schedule);
         document.removeEventListener('visibilitychange', onVisible);
         document.removeEventListener('fullscreenchange', schedule);
         viewport?.removeEventListener('resize', schedule);

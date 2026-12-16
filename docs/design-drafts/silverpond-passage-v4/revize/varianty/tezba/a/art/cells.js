@@ -1,0 +1,1 @@
+export const cells={"tile":320,"meta":{"walk":{"start":0,"count":16,"base":291.3738019169329,"visible":256.61341853035145,"flip":1,"span":1},"trot":{"start":16,"count":8,"base":263.36196319018404,"visible":181.98773006134968,"flip":-1,"span":1},"fox":{"start":24,"count":10,"base":300,"visible":248,"flip":-1,"span":1}}};

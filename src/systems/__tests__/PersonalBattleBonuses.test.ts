@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { MasteryData, MathProblem, MathStats, PlayerState, ProblemForm, SubAtomId } from '../../types';
+import { ProblemDatabase } from '../ProblemDatabase';
 import { MasteryMigration } from '../MasteryMigration';
 import { createInitialComparisonChapterState, generateComparisonReviewProblems, recordComparisonAttempt } from '../ComparisonLearningSystem';
 import { retainLearningHistory } from '../LearningHistory';
@@ -61,13 +62,28 @@ describe('personal battle bonuses', () => {
         history(data, Array(15).fill(500));
         expect(session.answer(evidence())).toMatchObject({ baselineMs: 1900, damage: 1 });
     });
+    it.each(['compare_equation_vs_number', 'compare_equation_vs_equation'] as const)(
+        'uses the recorded form for a short comparison key (%s)', (form) => {
+            const data = fresh();
+            const definition = ProblemDatabase.getInstance().getProblemsForForm('B2', form)[0];
+            expect(definition).toBeDefined();
+            history(data, Array(5).fill(2000), 'B2', definition.form);
+            const other = form === 'compare_equation_vs_number' ? 'compare_equation_vs_equation' : 'compare_equation_vs_number';
+            history(data, Array(5).fill(9000), 'B2', other);
+            const session = new PersonalBattleBonuses(data);
+            const problem = { ...evidence().problem, masteryKey: definition.key };
+            expect(session.answer(evidence({ problem, responseTimeMs: 1000 }))).toMatchObject({ baselineMs: 2000, damage: 1 });
+            expect(session.answer(evidence({ problem, responseTimeMs: 2000 }))).toMatchObject({ baselineMs: 2000, damage: 0 });
+            expect(session.answer(evidence({ problem, responseTimeMs: 2500 }))).toMatchObject({ baselineMs: 2000, damage: 0 });
+        });
     it('requires five valid independent samples and never falls back to a fixed time', () => {
         const data = fresh(); const record = history(data, [2000, 2000, 2000, 2000, 0, NaN, PERSONAL_BONUS_CONFIG.maximumReferenceTimeMs + 1]);
-        history(data, [2000, 2000, 2000, 2000]).attempts.slice(-4).forEach((a, i) => {
+        history(data, [2000, 2000, 2000, 2000, 2000]).attempts.slice(-5).forEach((a, i) => {
             if (i === 0) a.correct = false;
             if (i === 1) a.assisted = true;
             if (i === 2) a.synthetic = true;
             if (i === 3) a.context = 'underwater_bell';
+            if (i === 4) a.context = 'lake';
         });
         expect(new PersonalBattleBonuses(data).answer(evidence({ responseTimeMs: 1 })).damage).toBe(0);
         record.attempts.push({ timestamp: 100, sequenceIndex: 100, responseTimeMs: 2000, correct: true, context: 'battle' });

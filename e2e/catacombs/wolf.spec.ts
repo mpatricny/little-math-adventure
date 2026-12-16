@@ -1,9 +1,9 @@
 import {test,expect,openSeededGame,waitForScene} from '../arena/helpers/arena-harness';
 import {clickGamePoint,nextBattleControl} from '../helpers/battle-controls';
 
-test('first forest wolf victory makes the single wolf available in the workshop',async({page})=>{
+test('forest wolf drops material without appearing as a ritual or companion',async({page})=>{
     // Extra health isolates liberation from combat balance; all answers use real controls.
-    await openSeededGame(page,false,{}, {},{hp:100,maxHp:100});
+    await openSeededGame(page,false,{}, {},{hp:100,maxHp:100,seenGuides:['pythia.intro.v1']});
     await page.evaluate(()=>{
         const game=(window as any).__LITTLE_MATH_GAME__;
         game.scene.keys.MenuScene.scene.start('BattleScene',{encounterId:'forest-room-edge-wolf',returnScene:'PythiaWorkshopScene'});
@@ -19,10 +19,11 @@ test('first forest wolf victory makes the single wolf available in the workshop'
     await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('littleMathAdventure_slot_0')!).player.unlockedPets)).toContain('forest_wolf');
     await page.evaluate(()=>{const game=(window as any).__LITTLE_MATH_GAME__;game.scene.getScenes(true).at(-1).scene.start('PythiaWorkshopScene');});
     await waitForScene(page,'PythiaWorkshopScene');
-    const wolves=await page.evaluate(()=>{
-        const s=(window as any).__LITTLE_MATH_GAME__.scene.keys.PythiaWorkshopScene;
-        return s.getSortedUnlockedPets(s.cache.json.get('pets'),s.gameState.getPlayer()).filter((p:any)=>p.animPrefix==='wolf').map((p:any)=>p.id);
-    });
-    expect(wolves).toEqual(['pet_wolf']);
-    await page.screenshot({path:'artifacts/catacombs/workshop-wolf.png'});
+    await page.locator('.pythia-atelier #guide').click();
+    await expect(page.getByRole('button',{name:'Lesní vlk'})).toHaveCount(0);
+    await expect(page.locator('.pythia-atelier #home')).toHaveCount(0);
+    const player = await page.evaluate(()=>JSON.parse(localStorage.getItem('littleMathAdventure_slot_0')!).player);
+    expect(player.ownedPets).toEqual([]);
+    expect(player.crystals.crystals[0]).toMatchObject({tier:'shard',mathoria:true,value:1});
+    await page.screenshot({path:'artifacts/catacombs/book-wolf.png'});
 });

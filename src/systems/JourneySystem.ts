@@ -1,6 +1,8 @@
 import { GameStateManager } from './GameStateManager';
 import { ProgressionSystem } from './ProgressionSystem';
 import { CoopSessionManager } from './CoopSessionManager';
+import { SaveSystem } from './SaveSystem';
+import { forestRoute } from './MathoriaProgress';
 
 /**
  * Journey encounter types
@@ -36,7 +38,6 @@ export interface JourneyConfig {
     nameCs: string;
     requirements: {
         minLevel: number;
-        arenaLevel: number;
         supplyCost: number;
     };
     stages: JourneyStage[];
@@ -122,36 +123,21 @@ export class JourneySystem {
     }
     private previewPuzzles: Record<string, import('../types/puzzles').PuzzleInstance> = {};
 
-    /**
-     * Calculate total gold from coin currency
-     */
-    private getTotalGold(player: { coins?: { gold?: number; silver?: number; copper?: number } }): number {
-        return (player.coins?.gold ?? 0) * 10 +
-               (player.coins?.silver ?? 0) * 5 +
-               (player.coins?.copper ?? 0);
+    getForestRoute() {
+        const coop = CoopSessionManager.getInstance();
+        const partner = coop.isCoopActive() ? SaveSystem.readSnapshot(
+            coop.getActivePlayer() === 'A' ? coop.getPlayerBSlotIndex() : coop.getPlayerASlotIndex()
+        )?.player : undefined;
+        return forestRoute(this.gameState.getPlayer(), partner);
     }
 
-    /**
-     * Check if player meets journey requirements
-     */
-    canStartJourney(config: JourneyConfig): { canStart: boolean; reason?: string } {
-        const player = this.gameState.getPlayer();
-        const totalGold = this.getTotalGold(player);
-
-        if ((player.arena?.arenaLevel ?? 0) < config.requirements.arenaLevel) {
-            return {
-                canStart: false,
-                reason: `Arena level ${config.requirements.arenaLevel} required`
-            };
+    /** Access and supplies are independent. A camp return bypasses both checks. */
+    canStartJourney(config: JourneyConfig): { canStart: boolean; reason?: 'rituals' | 'supplies' } {
+        if (config.id === 'verdant_forest' && !this.getForestRoute().open) {
+            return { canStart: false, reason: 'rituals' };
         }
-
-        if (totalGold < config.requirements.supplyCost) {
-            return {
-                canStart: false,
-                reason: `${config.requirements.supplyCost} gold required for supplies`
-            };
-        }
-
+        const total = ProgressionSystem.getTotalCoinValue(this.gameState.getPlayer().coins);
+        if (total < config.requirements.supplyCost) return { canStart: false, reason: 'supplies' };
         return { canStart: true };
     }
 
@@ -516,6 +502,7 @@ export class JourneySystem {
      * Start a room-based journey (no stages/encounters, uses rooms instead)
      */
     startRoomJourney(journeyId: string, startRoom: string, debugMode = false): boolean {
+        if (journeyId === 'verdant_forest' && !debugMode && !this.getForestRoute().open) return false;
         // For room-based journeys, we don't need JourneyConfig with stages
         // Just initialize the state with room tracking
         this.currentJourney = {

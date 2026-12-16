@@ -9,6 +9,7 @@ import { PracticeChoiceControl, practiceArt, practiceCheck, practiceLabel, type 
 export interface PracticeChoicePlayer {
     owner: PracticePlayer;
     identity: VisiblePlayerIdentity;
+    portrait?: string;
     overview: PracticeOverview;
 }
 export interface ConfirmedPracticeChoice { owner: PracticePlayer; mode: LearningMode; targetId?: PracticeTargetId }
@@ -182,7 +183,7 @@ export class PracticeChoiceOverlay {
         const h = this.h('Portrait' + suffix), regions = h.regions!;
         const group = this.scene.add.container(h.x, h.y).setDepth(h.depth).setName('practiceChoicePortrait' + player.identity.number);
         const rim = this.scene.add.graphics().setName('rim');
-        const portrait = practiceArt(this.scene, playerPortrait(player.identity.characterType), regions.picture);
+        const portrait = practiceArt(this.scene, player.portrait ?? playerPortrait(player.identity.characterType), regions.picture);
         const badge = this.scene.add.graphics().fillStyle(0x173247).fillCircle(regions.number.x, regions.number.y, regions.number.width / 2)
             .lineStyle(2, player.identity.color).strokeCircle(regions.number.x, regions.number.y, regions.number.width / 2);
         const number = practiceLabel(this.scene, String(player.identity.number), regions.number, 21).setData('practiceWord', false);

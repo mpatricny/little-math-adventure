@@ -34,3 +34,16 @@ export function devSaveRollbackReasons(current, candidate) {
     if (!advances && candidate.timestamp < current.timestamp) reasons.push('olderTimestamp');
     return [...new Set(reasons)];
 }
+
+// The two transports validate the same persisted, plain JSON save before applying a batch.
+const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const profileId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{8,100}$/.test(value)
+    && !['__proto__', 'prototype', 'constructor'].includes(value);
+export function validDevSave(save) {
+    if (!record(save) || !record(save.player) || !record(save.mathStats) || !Number.isFinite(save.timestamp)) return false;
+    const player = save.player, stats = save.mathStats;
+    return typeof player.name === 'string' && player.name.length <= 100 && profileId(player.gameplayProfileId)
+        && ['level', 'hp', 'maxHp', 'attack', 'defense'].every(key => Number.isFinite(player[key]))
+        && Number.isFinite(stats.totalAttempts) && Number.isFinite(stats.correctAnswers)
+        && Array.isArray(stats.recentResults) && record(stats.problemStats);
+}

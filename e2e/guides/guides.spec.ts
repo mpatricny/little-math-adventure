@@ -3,7 +3,7 @@ import { test, expect, openSeededGame, waitForScene } from '../arena/helpers/are
 const KEY = '__LITTLE_MATH_GAME__';
 const frame = (page: Page) => page.evaluate(key => new Promise<void>(resolve => (window as any)[key].events.once('poststep', () => resolve())), KEY);
 async function at(page: Page, x: number, y: number) {
-    const box = (await page.locator('#game-container canvas').boundingBox())!;
+    const box = (await page.locator('#game-container > canvas').boundingBox())!;
     return { x: box.x + x * box.width / 1280, y: box.y + y * box.height / 720 };
 }
 async function tap(page: Page, x: number, y: number) {
@@ -50,6 +50,8 @@ async function unchangedPlayer(page: Page) {
     return page.evaluate(async () => {
         const { GameStateManager } = await import('/src/systems/GameStateManager.ts');
         const state = GameStateManager.getInstance(), p = structuredClone(state.getPlayer()); delete p.seenGuides;
+        // Acknowledging a guide saves the slot, which checkpoints the running clock.
+        delete p.playTime;
         return { player: p, stats: state.getMathStats() };
     });
 }

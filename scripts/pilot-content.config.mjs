@@ -16,7 +16,7 @@ export const PILOT_SCENE_KEYS = Object.freeze([
 ]);
 
 export const PILOT_LAYOUT_KEYS = Object.freeze([
-  ...PILOT_SCENE_KEYS, 'WalkingHudOverlay', 'LearningMapOverlay', 'LearningPanelLayout', 'DailyProgressLayout', 'PlayersHubLayout', 'AudioControlHosts', 'AncientForestScene',
+  ...PILOT_SCENE_KEYS, 'PythiaAtelier', 'GeodeWorkshop', 'WalkingHudOverlay', 'LearningMapOverlay', 'LearningPanelLayout', 'DailyProgressLayout', 'PlayersHubLayout', 'WardrobeLayout', 'AudioControlHosts', 'AncientForestScene',
   'CatacombProgressOverlay', 'PracticeChoiceOverlay', 'MathBoardArtLayout', 'MathBoardComparisonLayout',
   'ComparisonFeedbackLayout', 'PictureDialogOverlay', 'RendererRecoveryOverlay', 'SceneLoadingOverlay',
   'UnderwaterChestReward', 'UnderwaterRevelation', 'UnderwaterGlowGrotto', 'UnderwaterDepthGate',
@@ -39,6 +39,7 @@ export const PILOT_DATA_FILES = Object.freeze([
   'forest-journey.json', 'forest-rooms.json', 'forest-puzzles.json', 'ui-layouts.json',
   'ui-text-presets.json', 'localization/index.json', 'localization/cs.json',
   'localization/en.json', 'puzzles/tuning.json', 'puzzles/words.json',
+  'puzzles/number-webs.json', 'puzzles/number-web-progression.json', 'puzzles/ritual-sites.json',
 ]);
 
 // Browser screenshots used by the lightweight landing page are published without

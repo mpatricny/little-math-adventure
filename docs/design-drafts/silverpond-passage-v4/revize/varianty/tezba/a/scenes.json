@@ -1,0 +1,13 @@
+{
+ "width":1360,"height":765,
+ "elements":[
+  {"id":"opening","x":0,"y":0,"width":1360,"height":765,"depth":0},
+  {"id":"lamp","x":470,"y":349,"depth":2},
+  {"id":"seam","x":220,"y":200,"depth":3},
+  {"id":"remaining","x":991,"y":98,"width":578,"depth":6},
+  {"id":"strength","x":991,"y":646,"width":461,"depth":6},
+  {"id":"book","x":586,"y":188,"width":806,"depth":7},
+  {"id":"crew","depth":5,"one":[[233,666,96],[111,675,58]],"two":[[532,671,98],[651,676,57]]},
+  {"id":"gorgeCrew","depth":6,"one":[[297,639,80],[223,656,46]],"two":[[461,672,85],[549,676,49]]}
+ ]
+}

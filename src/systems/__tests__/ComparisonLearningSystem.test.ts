@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import type { MasteryData } from '../../types';
 import {
     applyComparisonExamResult,
     createInitialComparisonChapterState,
+    ensureComparisonChapter,
     generateComparisonExamProblems,
     generateComparisonTrainingProblems,
     migrateComparisonChapterState,
@@ -9,6 +11,19 @@ import {
 } from '../ComparisonLearningSystem';
 
 describe('comparison learning chapter', () => {
+    it('restores a status-only chapter when returning to town with an advanced profile', () => {
+        const data = {
+            subAtoms: { A2: { state: 'secure' } },
+            bands: { H: { state: 'training' } },
+            comparisonChapter: { status: 'complete' },
+        } as unknown as MasteryData;
+        ensureComparisonChapter(data);
+        expect(data.comparisonChapter).toEqual(createInitialComparisonChapterState('complete'));
+        const restored = data.comparisonChapter;
+        ensureComparisonChapter(data);
+        expect(data.comparisonChapter).toBe(restored);
+    });
+
     it('balances ten catacomb questions in every rotation without dropping a relation', () => {
         const state = createInitialComparisonChapterState('complete');
         for (let rotation = 0; rotation < 3; rotation++) {

@@ -1,3 +1,4 @@
+import { isHeroPortrait } from '../appearance/PlayerArt';
 import Phaser from 'phaser';
 import { identityColorCss, type VisiblePlayerIdentity } from '../systems/PlayerIdentity';
 
@@ -338,10 +339,7 @@ export class TownHud {
         const sourceImage = sourceFrame.source.image as CanvasImageSource;
         const isHero = kind === 'hero';
         const isReusableHeroPortrait = isHero
-            && (
-                sourceTexture === 'town-hud-heroine-portrait'
-                || sourceTexture === 'town-hud-hero-portrait'
-            );
+            && isHeroPortrait(sourceTexture);
         const cropX = isHero && !isReusableHeroPortrait
             ? Math.round(sourceFrame.cutWidth * 0.15)
             : 0;

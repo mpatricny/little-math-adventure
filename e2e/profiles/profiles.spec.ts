@@ -290,10 +290,18 @@ test('empty hub creates a player, maximum accepted name fits, full hub disables 
     });
     const box = (await page.locator('canvas').boundingBox())!;
     await page.mouse.click(box.x + confirm.x * box.width / 1280, box.y + confirm.y * box.height / 720, { delay: 70 });
+    const wardrobe = page.frameLocator('#characterWardrobe');
+    const boy = wardrobe.locator('[data-key="characterType"][data-index="1"]');
+    await boy.click();
+    await expect(boy).toHaveAttribute('aria-pressed', 'true');
+    await wardrobe.locator('[data-key="hair"][data-index="4"]').click();
+    expect(await page.evaluate(() => localStorage.getItem('littleMathAdventure_slot_0'))).toBeNull();
+    await wardrobe.locator('[data-key="go"]').click();
     await waitForScene(page, 'BandSelectScene');
     await clickNamed(page, 'band-A'); await clickNamed(page, 'band-confirm');
     await waitForScene(page, 'ComicScene');
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('littleMathAdventure_slot_0')!).player.name)).toBe('Maxmilián123');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('littleMathAdventure_slot_0')!).player))
+        .toMatchObject({ name: 'Maxmilián123', characterType: 'boy_knight', heroLook: { characterType: 'boy_knight', hair: 4 } });
     await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.ComicScene.scene.start('MenuNewScene'));
     await waitForScene(page, 'MenuNewScene');
     await capture(page, 'artifacts/ui-refresh-v2/profiles/hub-one.png');

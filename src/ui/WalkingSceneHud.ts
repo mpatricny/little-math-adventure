@@ -1,3 +1,4 @@
+import { outfitPortrait } from '../appearance/PlayerArt';
 import Phaser from 'phaser';
 import { SceneBuilder } from '../systems/SceneBuilder';
 import { GameStateManager } from '../systems/GameStateManager';
@@ -232,7 +233,7 @@ export class WalkingSceneHud {
             level: player.level,
             hp: player.hp,
             maxHp: player.maxHp,
-            portraitTexture: playerPortrait(identity.characterType),
+            portraitTexture: outfitPortrait(this.scene, playerPortrait(identity.characterType), player.heroLook),
             swordTexture: sword?.spriteKey,
             swordFrame: sword?.iconFrame ?? null,
             swordBonus: sword?.damageMultiplier ?? 0,
@@ -247,7 +248,7 @@ export class WalkingSceneHud {
             ],
             potionCount: player.potions,
             petName: pet?.name ?? 'Bez mazlíčka',
-            petTexture: pet?.spriteKey ?? null,
+            petTexture: pet ? outfitPortrait(this.scene, pet.spriteKey, player.heroLook) : null,
             petAttack: pet ? getPetAttackPower(pet, player) : 0,
             preparationKind: preparation.kind
                 ?? (player.equippedShield && !player.equippedWeapon ? 'shield' : 'sword'),

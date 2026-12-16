@@ -1,5 +1,8 @@
+import { followTownFox, hasWalkingFox } from '../appearance/TownFox';
+import { wearLook } from '../appearance/PlayerArt';
 import Phaser from 'phaser';
 import { DEV_TOOLS_ENABLED } from '../config/buildVariant';
+import { SaveSystem } from '../systems/SaveSystem';
 import { GameStateManager } from '../systems/GameStateManager';
 import { SceneDebugger } from '../systems/SceneDebugger';
 import { SceneBuilder } from '../systems/SceneBuilder';
@@ -12,7 +15,7 @@ import { PlacementInitializer } from '../systems/PlacementInitializer';
 import { LocalizationService } from '../systems/LocalizationService';
 import { uiTemplateLoader } from '../systems/UiTemplateLoader';
 import { getPlayerSpriteConfig } from '../utils/characterUtils';
-import { Crystal, PlayerState, TownProgress, BandId, EnemyDefinition } from '../types';
+import { PlayerState, TownProgress, BandId, EnemyDefinition } from '../types';
 import { CoopSessionManager } from '../systems/CoopSessionManager';
 import { createEncounterCatalog, EncounterCatalog } from '../systems/EncounterCatalog';
 import {
@@ -21,7 +24,10 @@ import {
 import { getArenaChoiceOptions } from '../systems/ArenaChoiceSystem';
 import { WalkingSceneHud } from '../ui/WalkingSceneHud';
 import { recoverTownPlayers } from '../systems/TownRecoverySystem';
+import { canVisitForest, syncForestExit } from '../systems/MathoriaProgress';
 import { hasGuildNews } from '../systems/GuildNotices';
+
+const townPartnerGap = 78;
 
 /** Building unlock order — condition checked against player state */
 const BUILDING_UNLOCK_CONFIG: {
@@ -40,7 +46,9 @@ export class TownScene extends Phaser.Scene {
     private sceneBuilder!: SceneBuilder;
     private debugger!: SceneDebugger;
     private player!: Phaser.GameObjects.Sprite;
+    private travellingPets = false;
     private playerBSprite?: Phaser.GameObjects.Sprite;
+    private partnerConfig?: ReturnType<typeof getPlayerSpriteConfig>;
     private debugArrow?: Phaser.GameObjects.Container;
     private debugPanel?: Phaser.GameObjects.Container;
     private isDebugMode: boolean = false;
@@ -83,8 +91,12 @@ export class TownScene extends Phaser.Scene {
             gameState.save();
         }
 
+        syncForestExit(player);
         // Apply building visibility (hides locked buildings, detects new unlocks)
-        const newlyUnlocked = this.applyBuildingVisibility(player);
+        // Read the partner without swapping slots. A swap reloads A and leaves the
+        // building reveals, badge and return position on an obsolete object.
+        const partner = coop.isCoopActive() ? SaveSystem.readSnapshot(coop.getPlayerBSlotIndex())?.player : undefined;
+        const newlyUnlocked = this.applyBuildingVisibility(player, partner);
 
         // Spawn the player character with dynamic sprite based on selection
         const playerSpawn = this.sceneBuilder.getZone('playerSpawn');
@@ -108,18 +120,25 @@ export class TownScene extends Phaser.Scene {
             .setScale(0.6)
             .setDepth(5)
             .play(spriteConfig.idleAnim);
+        wearLook(this.player, player);
 
-        // Co-op: spawn Player B behind Player A
-        if (coop.isCoopActive()) {
-            coop.activatePlayerB();
-            const playerB = gameState.getPlayer();
-            const spriteBConfig = getPlayerSpriteConfig(playerB.characterType);
-            this.playerBSprite = this.add.sprite(playerX - 70, playerY, spriteBConfig.idleTexture)
+        this.playerBSprite = undefined;
+        this.partnerConfig = undefined;
+        // A rescued fox needs the outer lane even at the leftmost guild gate.
+        this.travellingPets = hasWalkingFox(player) || hasWalkingFox(partner);
+        if (partner) {
+            const spriteBConfig = getPlayerSpriteConfig(partner.characterType);
+            this.partnerConfig = spriteBConfig;
+            const space = player.heroLook || partner.heroLook ? 82 : 70;
+            const partnerX = this.travellingPets || playerX < 124 ? playerX + space : playerX - space;
+            this.playerBSprite = this.add.sprite(partnerX, playerY, spriteBConfig.idleTexture)
                 .setScale(0.55)
-                .setDepth(4)
+                .setDepth(this.player.depth + .1)
                 .play(spriteBConfig.idleAnim);
-            coop.activatePlayerA();
+            wearLook(this.playerBSprite, partner);
+            followTownFox(this.playerBSprite, partner, 1);
         }
+        followTownFox(this.player, player, -1);
 
         // Override building click handlers with walk animation
         this.setupBuildingTransitions();
@@ -142,11 +161,11 @@ export class TownScene extends Phaser.Scene {
             guildNotification.setVisible(isGuildRevealed && hasGuildNews());
         }
 
-        // Show forest exit if Arena Level 2 is complete
+        // Show the exit once every ritual site has been awakened
         this.createForestExit();
 
         // Show Zyx guides + NEW badges for unlocked-but-not-visited buildings
-        this.showPersistentGuides(player);
+        this.showPersistentGuides(gameState.getPlayer());
 
         // Play unlock animation for any newly unlocked buildings
         if (newlyUnlocked.length > 0) {
@@ -448,8 +467,8 @@ export class TownScene extends Phaser.Scene {
             p.townProgress.totalWavesCompleted = 20;
             p.townProgress.wavesAfterForgeUnlock = 5;
             const allBuildingIds = BUILDING_UNLOCK_CONFIG.map(c => c.buildingId);
-            p.townProgress.unlockedBuildings = [...allBuildingIds, 'forest-exit'];
-            p.townProgress.revealedBuildings = [...allBuildingIds, 'forest-exit'];
+            p.townProgress.unlockedBuildings = [...allBuildingIds];
+            p.townProgress.revealedBuildings = [...allBuildingIds];
             if (!p.unlockedPets.includes('pink_beast')) p.unlockedPets.push('pink_beast');
             if (!p.arena.completedArenaLevels.includes(1)) p.arena.completedArenaLevels.push(1);
             if (!p.arena.completedArenaLevels.includes(2)) p.arena.completedArenaLevels.push(2);
@@ -619,7 +638,8 @@ export class TownScene extends Phaser.Scene {
                     targets: [this.player, this.playerBSprite].filter(Boolean),
                     alpha: 0,
                     duration: 300,
-                    onComplete: () => this.scene.start(targetScene)
+                    // A visit from the village must not replay a previous invitation from Pythia.
+                    onComplete: () => this.scene.start(targetScene, {})
                 });
             }
         });
@@ -734,7 +754,7 @@ export class TownScene extends Phaser.Scene {
      * Only one building is revealed at a time to prevent multiple Zyx guides.
      * Returns list of building IDs that were newly revealed this frame.
      */
-    private applyBuildingVisibility(player: PlayerState): string[] {
+    private applyBuildingVisibility(player: PlayerState, partner?: PlayerState): string[] {
         const tp = player.townProgress!;
 
         // Step 1: Update unlockedBuildings (conditions met)
@@ -746,10 +766,8 @@ export class TownScene extends Phaser.Scene {
             // Co-op keeps Guild available because the shared mana-collection mode lives there
             if (config.buildingId === 'guild' && coop.isCoopActive()) {
                 conditionMet = true;
-            } else if (!conditionMet && coop.isCoopActive()) {
-                coop.activatePlayerB();
-                conditionMet = config.condition(GameStateManager.getInstance().getPlayer());
-                coop.activatePlayerA();
+            } else if (!conditionMet && partner) {
+                conditionMet = config.condition(partner);
             }
 
             if (conditionMet && !tp.unlockedBuildings.includes(config.buildingId)) {
@@ -963,9 +981,21 @@ export class TownScene extends Phaser.Scene {
             .setDepth(host?.depth ?? 50)
             .play('zyx-idle');
 
-        // Gentle floating animation
+        // A four-member party can occupy the guide's entire doorstep. Warn
+        // them from above while they pass and settle back on the same host.
+        const floatClear = () => {
+            if (!this.travellingPets) return;
+            const gap = Math.min(Math.abs(this.player.x - zyx.x),
+                this.playerBSprite ? Math.abs(this.playerBSprite.x - zyx.x) : Infinity);
+            const clearance = this.player.displayHeight;
+            const rise = Phaser.Math.Clamp((clearance * 1.8 - gap) / (clearance * .7), 0, 1) * clearance;
+            zyx.y -= rise;
+            const badge = this.newBadges.get(buildingId);
+            if (badge) badge.y = badge.getData('groundY') - rise;
+        };
         this.tweens.add({
             targets: zyx,
+            onUpdate: floatClear,
             y: zyx.y - 8,
             duration: 1200,
             yoyo: true,
@@ -985,6 +1015,7 @@ export class TownScene extends Phaser.Scene {
         const host = this.sceneBuilder.get<Phaser.GameObjects.Container>(buildingId + 'BadgeHost');
         const badge = this.add.container(host?.x ?? buildingX + 40, host?.y ?? buildingY - 60);
         badge.setDepth(host?.depth ?? 55);
+        badge.setData('groundY', badge.y);
 
         const circle = this.add.circle(0, 0, 18, 0xff2222);
         const text = this.add.text(0, 0, '!', {
@@ -1018,7 +1049,7 @@ export class TownScene extends Phaser.Scene {
         const player = GameStateManager.getInstance().getPlayer();
         if (!player.townProgress) return;
 
-        if (!player.townProgress.visitedBuildings.includes(buildingId)) {
+        if ((buildingId !== 'forest-exit' || canVisitForest(player)) && !player.townProgress.visitedBuildings.includes(buildingId)) {
             player.townProgress.visitedBuildings.push(buildingId);
         }
 
@@ -1028,7 +1059,8 @@ export class TownScene extends Phaser.Scene {
             const current = coop.getActivePlayer();
             if (current === 'A') coop.activatePlayerB(); else coop.activatePlayerA();
             const otherPlayer = GameStateManager.getInstance().getPlayer();
-            if (otherPlayer.townProgress && !otherPlayer.townProgress.visitedBuildings.includes(buildingId)) {
+            if (otherPlayer.townProgress && (buildingId !== 'forest-exit' || canVisitForest(otherPlayer))
+                && !otherPlayer.townProgress.visitedBuildings.includes(buildingId)) {
                 otherPlayer.townProgress.visitedBuildings.push(buildingId);
             }
             GameStateManager.getInstance().save();
@@ -1053,26 +1085,28 @@ export class TownScene extends Phaser.Scene {
     }
 
     /**
-     * Show forest exit arrow if Arena Level 2 is complete.
+     * A suspended expedition can always return to its existing waypoint.
      * Uses the "arrow forest" template element from scenes.json.
      */
     private createForestExit(): void {
         const player = GameStateManager.getInstance().getPlayer();
-        const hasArena2 = player.arena?.completedArenaLevels?.includes(2) ?? false;
-        const hasCampReturn = JourneySystem.getInstance().getTownReturnWaypoint('verdant_forest') !== null;
-        if (!hasArena2 && !hasCampReturn) return;
+        const journey = JourneySystem.getInstance();
+        if (!journey.getForestRoute().open && !journey.getTownReturnWaypoint('verdant_forest')) {
+            this.sceneBuilder.get<Phaser.GameObjects.Container>('arrow forest')?.setVisible(false).disableInteractive();
+            return;
+        }
 
-        // Ensure it's tracked as unlocked and revealed
-        if (!player.townProgress!.unlockedBuildings.includes('forest-exit')) {
-            player.townProgress!.unlockedBuildings.push('forest-exit');
+        // A partner's map can take us to the forest together. Only mark a
+        // permanent solo unlock on a player who has their own route.
+        if (canVisitForest(player)) {
+            const town = player.townProgress!;
+            if (!town.unlockedBuildings.includes('forest-exit')) town.unlockedBuildings.push('forest-exit');
+            if (!town.revealedBuildings.includes('forest-exit')) town.revealedBuildings.push('forest-exit');
+            GameStateManager.getInstance().save();
         }
-        if (!player.townProgress!.revealedBuildings.includes('forest-exit')) {
-            player.townProgress!.revealedBuildings.push('forest-exit');
-        }
-        GameStateManager.getInstance().save();
 
         // The "arrow forest" element is created by SceneBuilder from scenes.json
-        const arrowElement = this.sceneBuilder.get('arrow forest');
+        const arrowElement = this.sceneBuilder.get<Phaser.GameObjects.Container>('arrow forest');
         if (!arrowElement) return;
 
         arrowElement.setVisible(true);
@@ -1096,7 +1130,12 @@ export class TownScene extends Phaser.Scene {
         this.player.setFlipX(false);
         this.player.play(spriteConfig.walkAnim);
 
-        const targetX = 1300;
+        // Keep the walk running through the last footfall. A trailing fox
+        // fits inside one player frame, while a second knight can be behind
+        // even on an earlier save that hasn't recruited a fox yet.
+        const guest = this.playerBSprite;
+        const tail = guest && guest.x < this.player.x ? townPartnerGap + guest.displayWidth * guest.originX : 0;
+        const targetX = this.scale.width + Math.ceil(Math.max(this.player.displayWidth, tail));
         const duration = (Math.abs(targetX - this.player.x) / 350) * 1000;
 
         // Player B follows
@@ -1113,43 +1152,25 @@ export class TownScene extends Phaser.Scene {
         });
     }
 
-    /**
-     * Co-op: Make Player B follow Player A to a target position.
-     * Player B walks with a 200ms delay and stays offset behind A.
-     */
+    /** Keep both players visible until they fade through the same doorway. */
     private walkPlayerBFollow(targetX: number, duration: number): void {
-        if (!this.playerBSprite) return;
-
-        const coop = CoopSessionManager.getInstance();
-        if (!coop.isCoopActive()) return;
-
-        // Get Player B's walk animation
-        coop.activatePlayerB();
-        const spriteBConfig = getPlayerSpriteConfig(
-            GameStateManager.getInstance().getPlayer().characterType
-        );
-        coop.activatePlayerA();
-
-        // Walk to the same target (building entrance) — both arrive at the same spot
-        this.playerBSprite.setFlipX(targetX < this.playerBSprite.x);
-
-        // B starts 200ms later, walks slightly faster to catch up
-        this.time.delayedCall(200, () => {
-            if (!this.playerBSprite) return;
-            this.playerBSprite.play(spriteBConfig.walkAnim);
-
-            // Slightly shorter duration so B arrives at roughly the same time as A
-            const bDuration = Math.max(duration - 200, 100);
-
-            this.tweens.add({
-                targets: this.playerBSprite,
-                x: targetX,
-                duration: bDuration,
-                ease: 'Linear',
-                onComplete: () => {
-                    this.playerBSprite?.play(spriteBConfig.idleAnim);
-                }
-            });
+        const guest = this.playerBSprite, config = this.partnerConfig;
+        if (!guest || !config || duration < 1) return;
+        // Play the cached guest animation without switching the active save.
+        const towardGuest = (guest.x - this.player.x) * (targetX - this.player.x) > 0;
+        const delay = towardGuest ? 0 : Math.min(120, duration * .18);
+        const exit = targetX > this.scale.width || targetX < 0;
+        let x = targetX + (guest.x < this.player.x ? -townPartnerGap : townPartnerGap);
+        if (x < 43 || x > this.scale.width - 43) x = 2 * targetX - x;
+        if (exit) x = targetX + Math.sign(guest.x - this.player.x) * townPartnerGap;
+        if (Math.abs(guest.x - x) < 1) return;
+        const y = guest.y;
+        guest.setFlipX(x < guest.x);
+        this.tweens.add({
+            targets: guest, x, delay, duration: duration - delay, ease: 'Linear',
+            onStart: () => guest.play(config.walkAnim, true),
+            onUpdate: () => { guest.y = y - Math.max(0, 1 - Math.abs(guest.x - this.player.x) / townPartnerGap) * 18; },
+            onComplete: () => { guest.y = y; guest.play(config.idleAnim, true); },
         });
     }
 
@@ -1160,18 +1181,18 @@ export class TownScene extends Phaser.Scene {
         const gameState = GameStateManager.getInstance();
         const player = gameState.getPlayer();
 
-        if (!player.groundCrystals || player.groundCrystals.length === 0) return;
-
         // Remove old container if exists
         if (this.groundCrystalsContainer) {
             this.groundCrystalsContainer.destroy();
+            this.groundCrystalsContainer = undefined;
         }
+        if (!player.groundCrystals?.length) return;
 
         // Create container for ground crystals at bottom of screen
         const startX = 500;
         const startY = 650;
-        this.groundCrystalsContainer = this.add.container(startX, startY);
-        this.groundCrystalsContainer.setDepth(50);
+        const ground = this.add.container(startX, startY).setDepth(50);
+        this.groundCrystalsContainer = ground;
 
         // Label
         const label = this.add.text(0, -40, '💎 Krystaly na zemi:', {
@@ -1182,7 +1203,7 @@ export class TownScene extends Phaser.Scene {
             stroke: '#000000',
             strokeThickness: 2
         }).setOrigin(0.5);
-        this.groundCrystalsContainer.add(label);
+        ground.add(label);
 
         // Display each ground crystal
         player.groundCrystals.forEach((crystal, index) => {
@@ -1211,7 +1232,7 @@ export class TownScene extends Phaser.Scene {
             }).setOrigin(0.5);
 
             crystalContainer.add([bg, emoji, value]);
-            this.groundCrystalsContainer.add(crystalContainer);
+            ground.add(crystalContainer);
 
             // Make clickable
             bg.setInteractive({ useHandCursor: true })
@@ -1263,7 +1284,7 @@ export class TownScene extends Phaser.Scene {
             this.showGroundCrystals();
         } else {
             // Inventory full - show message
-            this.showToast('Inventář plný! Zajdi do kovárny.');
+            this.showToast('Plný batoh');
         }
     }
 

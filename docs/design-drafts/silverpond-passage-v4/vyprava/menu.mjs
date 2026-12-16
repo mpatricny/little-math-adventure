@@ -1,0 +1,15 @@
+import {build} from 'esbuild';
+import {readFile,writeFile,rename} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+const file=f=>fileURLToPath(new URL(f,import.meta.url));
+const json=async key=>JSON.parse(await readFile(file('../../../../public/assets/data/'+key+'.json'),'utf8'));
+const scene=(await json('scenes')).scenes.BattleScene;
+const hosts=Object.fromEntries([...scene.elements,...scene.ui].filter(e=>/^(?:pauseButton|battlePause.*Host)$/.test(e.id)).map(e=>[e.id,e]));
+const texture=(await json('textures')).images['battle-hud-pause-v1'];
+const icon='data:image/png;base64,'+(await readFile(file('../../../../public/assets/'+(texture.path??texture)))).toString('base64');
+const bundle=await build({entryPoints:[file('menu.js')],target:'es2021',format:'iife',bundle:true,write:false,charset:'utf8',minify:true,define:{TRIP_HOSTS:JSON.stringify(hosts),TRIP_ICON:JSON.stringify(icon)}});
+const entry=file('../Vyprava.html');
+const target=process.env.VYPRAVA_MENU||entry;
+const text=(await readFile(entry,'utf8')).replace(/<script id="tripMenuBundle">[\s\S]*?<\/script>\n/,'');
+await writeFile(target+'.tmp',text.replace('</body>',()=>'<script id="tripMenuBundle">'+bundle.outputFiles[0].text+'</script>\n</body>'));
+await rename(target+'.tmp',target);

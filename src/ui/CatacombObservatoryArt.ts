@@ -1,3 +1,4 @@
+import type { HeroLook } from '../appearance/appearance.js';
 import Phaser from 'phaser';
 import type { SceneBuilder } from '../systems/SceneBuilder';
 import { createStage } from './observatory/stage.js';
@@ -32,7 +33,7 @@ export class CatacombObservatoryArt {
     private destroyed = false;
     private time = 0;
 
-    constructor(scene: Phaser.Scene, builder: SceneBuilder, reward: ObservatoryReward, count: number) {
+    constructor(scene: Phaser.Scene, builder: SceneBuilder, reward: ObservatoryReward, count: number, look?: HeroLook) {
         this.scene = scene;
         this.world = layout(builder,'observatoryWorld',1440,900);
         this.wall = layout(builder,'observatoryMural',300,225);
@@ -54,6 +55,7 @@ export class CatacombObservatoryArt {
         let firstActor: Phaser.GameObjects.Image | undefined;
         this.stage = createStage(null, {
             canvas: light.canvas,
+            look,
             paintActor: (name, [x, y, w, h], draw) => {
                 // Use the take's fixed bounds for every frame. Blinking only
                 // repaints the knight; it never uploads the fox or the room.

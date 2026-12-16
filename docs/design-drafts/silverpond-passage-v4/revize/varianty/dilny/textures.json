@@ -1,0 +1,396 @@
+{
+  "images": {
+    "km-map": {
+      "path": "vrstvy/map.webp",
+      "width": 624,
+      "height": 174
+    },
+    "km-calendar": {
+      "path": "vrstvy/calendar.webp",
+      "width": 624,
+      "height": 174
+    },
+    "km-sword": {
+      "path": "vrstvy/sword.webp",
+      "width": 624,
+      "height": 174
+    },
+    "km-shield": {
+      "path": "vrstvy/shield.webp",
+      "width": 624,
+      "height": 174
+    },
+    "km-buy": {
+      "path": "vrstvy/buy.webp",
+      "width": 624,
+      "height": 174
+    },
+    "km-exam": {
+      "path": "vrstvy/exam.webp",
+      "width": 624,
+      "height": 174
+    },
+    "km-switch": {
+      "path": "vrstvy/switch.webp",
+      "width": 624,
+      "height": 174
+    },
+    "km-plate": {
+      "path": "vrstvy/plate.webp",
+      "width": 624,
+      "height": 174
+    },
+    "km-sword-depth": {
+      "path": "vrstvy/sword-depth.webp",
+      "width": 214,
+      "height": 248
+    },
+    "km-sword-amber": {
+      "path": "vrstvy/sword-amber.webp",
+      "width": 214,
+      "height": 248
+    },
+    "km-sword-star": {
+      "path": "vrstvy/sword-star.webp",
+      "width": 212,
+      "height": 248
+    },
+    "km-sword-iron": {
+      "path": "vrstvy/sword-iron.webp",
+      "width": 213,
+      "height": 248
+    },
+    "km-shield-depth": {
+      "path": "vrstvy/shield-depth.webp",
+      "width": 194,
+      "height": 248
+    },
+    "km-shield-amber": {
+      "path": "vrstvy/shield-amber.webp",
+      "width": 196,
+      "height": 248
+    },
+    "km-shield-star": {
+      "path": "vrstvy/shield-star.webp",
+      "width": 194,
+      "height": 248
+    },
+    "km-shield-iron": {
+      "path": "vrstvy/shield-iron.webp",
+      "width": 196,
+      "height": 248
+    },
+    "km-copper": {
+      "path": "vrstvy/copper.webp",
+      "width": 195,
+      "height": 198
+    },
+    "km-silver": {
+      "path": "vrstvy/silver.webp",
+      "width": 195,
+      "height": 198
+    },
+    "km-gold": {
+      "path": "vrstvy/gold.webp",
+      "width": 195,
+      "height": 198
+    },
+    "km-bag": {
+      "path": "vrstvy/bag.webp",
+      "width": 166,
+      "height": 198
+    },
+    "km-back": {
+      "path": "vrstvy/back.webp",
+      "width": 196,
+      "height": 198
+    },
+    "km-paw": {
+      "path": "vrstvy/paw.webp",
+      "width": 196,
+      "height": 198
+    },
+    "km-sun": {
+      "path": "vrstvy/sun.webp",
+      "width": 196,
+      "height": 198
+    },
+    "km-moon": {
+      "path": "vrstvy/moon.webp",
+      "width": 196,
+      "height": 198
+    },
+    "km-hooks": {
+      "path": "vrstvy/hooks.webp",
+      "width": 414,
+      "height": 147
+    },
+    "km-order": {
+      "path": "vrstvy/order.webp",
+      "width": 352,
+      "height": 414
+    },
+    "km-books": {
+      "path": "vrstvy/books.webp",
+      "width": 414,
+      "height": 286
+    },
+    "km-flags": {
+      "path": "vrstvy/flags.webp",
+      "width": 414,
+      "height": 348
+    },
+    "km-lantern": {
+      "path": "vrstvy/lantern.webp",
+      "width": 253,
+      "height": 414
+    },
+    "km-crystals": {
+      "path": "vrstvy/crystals.webp",
+      "width": 270,
+      "height": 414
+    }
+  },
+  "sources": [
+    {
+      "id": "km-map",
+      "sheet": "buttons",
+      "left": 125,
+      "top": 65,
+      "width": 1200,
+      "height": 334
+    },
+    {
+      "id": "km-calendar",
+      "sheet": "buttons",
+      "left": 1395,
+      "top": 65,
+      "width": 1200,
+      "height": 334
+    },
+    {
+      "id": "km-sword",
+      "sheet": "buttons",
+      "left": 125,
+      "top": 424,
+      "width": 1200,
+      "height": 334
+    },
+    {
+      "id": "km-shield",
+      "sheet": "buttons",
+      "left": 1395,
+      "top": 424,
+      "width": 1200,
+      "height": 334
+    },
+    {
+      "id": "km-buy",
+      "sheet": "buttons",
+      "left": 125,
+      "top": 783,
+      "width": 1200,
+      "height": 334
+    },
+    {
+      "id": "km-exam",
+      "sheet": "buttons",
+      "left": 1395,
+      "top": 783,
+      "width": 1200,
+      "height": 334
+    },
+    {
+      "id": "km-switch",
+      "sheet": "buttons",
+      "left": 125,
+      "top": 1142,
+      "width": 1200,
+      "height": 334
+    },
+    {
+      "id": "km-plate",
+      "sheet": "buttons",
+      "left": 1395,
+      "top": 1142,
+      "width": 1200,
+      "height": 334
+    },
+    {
+      "id": "km-sword-depth",
+      "sheet": "items",
+      "left": 77,
+      "top": 82,
+      "width": 529,
+      "height": 612
+    },
+    {
+      "id": "km-sword-amber",
+      "sheet": "items",
+      "left": 758,
+      "top": 81,
+      "width": 529,
+      "height": 614
+    },
+    {
+      "id": "km-sword-star",
+      "sheet": "items",
+      "left": 1444,
+      "top": 81,
+      "width": 525,
+      "height": 615
+    },
+    {
+      "id": "km-sword-iron",
+      "sheet": "items",
+      "left": 2119,
+      "top": 82,
+      "width": 528,
+      "height": 614
+    },
+    {
+      "id": "km-shield-depth",
+      "sheet": "items",
+      "left": 96,
+      "top": 837,
+      "width": 488,
+      "height": 624
+    },
+    {
+      "id": "km-shield-amber",
+      "sheet": "items",
+      "left": 774,
+      "top": 835,
+      "width": 494,
+      "height": 626
+    },
+    {
+      "id": "km-shield-star",
+      "sheet": "items",
+      "left": 1456,
+      "top": 836,
+      "width": 488,
+      "height": 625
+    },
+    {
+      "id": "km-shield-iron",
+      "sheet": "items",
+      "left": 2133,
+      "top": 836,
+      "width": 494,
+      "height": 625
+    },
+    {
+      "id": "km-copper",
+      "sheet": "tokens",
+      "left": 115,
+      "top": 154,
+      "width": 511,
+      "height": 520
+    },
+    {
+      "id": "km-silver",
+      "sheet": "tokens",
+      "left": 775,
+      "top": 154,
+      "width": 511,
+      "height": 520
+    },
+    {
+      "id": "km-gold",
+      "sheet": "tokens",
+      "left": 1434,
+      "top": 154,
+      "width": 512,
+      "height": 520
+    },
+    {
+      "id": "km-bag",
+      "sheet": "tokens",
+      "left": 2115,
+      "top": 135,
+      "width": 468,
+      "height": 557
+    },
+    {
+      "id": "km-back",
+      "sheet": "tokens",
+      "left": 94,
+      "top": 860,
+      "width": 554,
+      "height": 561
+    },
+    {
+      "id": "km-paw",
+      "sheet": "tokens",
+      "left": 753,
+      "top": 860,
+      "width": 555,
+      "height": 561
+    },
+    {
+      "id": "km-sun",
+      "sheet": "tokens",
+      "left": 1412,
+      "top": 860,
+      "width": 555,
+      "height": 561
+    },
+    {
+      "id": "km-moon",
+      "sheet": "tokens",
+      "left": 2072,
+      "top": 860,
+      "width": 554,
+      "height": 561
+    },
+    {
+      "id": "km-hooks",
+      "sheet": "props",
+      "left": 145,
+      "top": 307,
+      "width": 717,
+      "height": 254
+    },
+    {
+      "id": "km-order",
+      "sheet": "props",
+      "left": 1110,
+      "top": 102,
+      "width": 511,
+      "height": 601
+    },
+    {
+      "id": "km-books",
+      "sheet": "props",
+      "left": 1855,
+      "top": 190,
+      "width": 705,
+      "height": 487
+    },
+    {
+      "id": "km-flags",
+      "sheet": "props",
+      "left": 143,
+      "top": 827,
+      "width": 721,
+      "height": 606
+    },
+    {
+      "id": "km-lantern",
+      "sheet": "props",
+      "left": 1196,
+      "top": 822,
+      "width": 374,
+      "height": 613
+    },
+    {
+      "id": "km-crystals",
+      "sheet": "props",
+      "left": 2034,
+      "top": 854,
+      "width": 368,
+      "height": 564
+    }
+  ]
+}

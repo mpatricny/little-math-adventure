@@ -1,0 +1,70 @@
+{
+  "tile": 320,
+  "W": 1920,
+  "meta": {
+    "walk": {
+      "start": 0,
+      "count": 16,
+      "base": 291.3738019169329,
+      "visible": 256.61341853035145,
+      "flip": 1,
+      "span": 1
+    },
+    "trot": {
+      "start": 16,
+      "count": 8,
+      "base": 263.36196319018404,
+      "visible": 181.98773006134968,
+      "flip": -1,
+      "span": 1
+    },
+    "fox": {
+      "start": 24,
+      "count": 10,
+      "base": 300,
+      "visible": 248,
+      "flip": -1,
+      "span": 1
+    },
+    "ready": {
+      "start": 34,
+      "count": 1,
+      "base": 289.648,
+      "visible": 264.74666666666667,
+      "flip": 1,
+      "span": 1
+    },
+    "oar": {
+      "start": 35,
+      "count": 1,
+      "base": 286.096,
+      "visible": 257.49333333333334,
+      "flip": 1,
+      "span": 1
+    },
+    "fairy": {
+      "start": 0,
+      "count": 15,
+      "base": 302.5,
+      "visible": 270,
+      "flip": -1,
+      "span": 1
+    },
+    "gift": {
+      "start": 15,
+      "count": 8,
+      "base": 302.5,
+      "visible": 270,
+      "flip": -1,
+      "span": 1
+    },
+    "skiff": {
+      "start": 28,
+      "count": 1,
+      "base": 493.3614457831325,
+      "visible": 349.32530120481925,
+      "flip": 1,
+      "span": 2
+    }
+  }
+}

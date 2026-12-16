@@ -7,6 +7,7 @@ import itemsJson from '../../public/assets/data/items.json';
 import petsJson from '../../public/assets/data/pets.json';
 import preparation from '../data/preparation.json';
 import { getPlayerAttackDamageMultipliers } from '../systems/CombatAttackSystem';
+import { phaseHealth } from '../systems/BossPhaseHealing';
 import { damageBonusWouldHelp, resolveDamageAfterDefense } from '../systems/CombatDamageSystem';
 import { applyProblemComplexityDamage } from '../systems/ProblemComplexity';
 import { calculateShieldAnswerBlock } from '../systems/ShieldBlockSystem';
@@ -155,7 +156,11 @@ export function simulateCombatEncounter(
         phasesCompleted++;
         if (phaseIndex === boss.phases.length - 1) return false;
         const percent = phase()?.healPercent ?? 0;
-        players.forEach((player, i) => { if (hp[i] > 0) heal(i, Math.floor(player.maxHp * percent / 100)); });
+        players.forEach((player, i) => {
+            const next = phaseHealth(hp[i], player.maxHp, percent);
+            healing[i] += next - hp[i];
+            hp[i] = next;
+        });
         phaseIndex++;
         tidalAttacks = players.map(() => 0);
         setBoss();

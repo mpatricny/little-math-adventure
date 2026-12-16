@@ -395,7 +395,7 @@ The Crystal Forge uses **mathematical magic** - players must solve equations to 
 | Use | Requirement |
 |-----|-------------|
 | Bind Pet (see Pet System) | **Amulet** with exact value matching pet |
-| Unlock Forest | 💠 with any value (resonance) |
+| Unlock Forest | Awaken all seven homes with a matching crystal, three webs per child and 4 mana per home |
 | Unlock Silverpond | 🔮 with any value (resonance) |
 | Complete Grand Equation | ⭐ Core (unique, from Final Boss) |
 
@@ -490,7 +490,7 @@ This connects **combat** (earning crystals), **crafting** (math in forge), and *
 ### Binding Ceremony Flow
 
 ```
-1. Defeat creature in battle → freed creature appears in Pythia's "Waiting" section
+1. Defeat creature in battle → freed creature appears in Pythia's book
 2. Player visits Pythia's Hut, sees the creature with its required amulet value
 3. If player has the exact amulet:
    a. Player selects creature
@@ -517,19 +517,18 @@ This connects **combat** (earning crystals), **crafting** (math in forge), and *
 
 ### Witch Hut (Pythia's Hut)
 
-**Owner:** Pythia
-**Functions:**
-- Pet binding ceremony (with amulets)
-- Bestiary viewing
-- Potion purchases (subscription system)
-- Hint system for amulet crafting
+See [Pythia in Act One](PYTHIA_ACT_ONE.md) for the creature list, saved progress,
+co-op rules and [in-game views](pythia-act-one-runtime.jpg).
 
-**Visual:** Cozy witch cottage interior with potions, hanging herbs, bubbling cauldron, soft candlelight. Ritual circle in center for binding ceremony.
-
-**UI Sections:**
-- Left: Bestiary / Waiting creatures
-- Center: Ritual circle with amulet slot
-- Right: Selected creature details + required amulet
+- Visit the potion shelf to buy a potion for 5 copper.
+- Solve a personal number web in the open book to earn 1 mana.
+- Open the creature book to see rescued species, their crystals and their homes.
+- Enter a home with its cut crystal and 4 mana. Each child solves three
+  personal number webs. In co-op the portal opener goes first, then both children
+  alternate until all six webs are correct. A mistake keeps the same turn.
+- Each success lights a segment of the circle. Only the final success raises
+  the beam and spends the opener's 4 mana. The crystal stays in the inventory.
+  All seven beams reveal the way into the forest.
 
 ### Crystal Forge
 
@@ -644,7 +643,7 @@ Each arena level contains 5 waves with unique enemy compositions:
 | # | Region | Levels | Unlock Requirement | Theme | Math Focus |
 |---|--------|--------|-------------------|-------|------------|
 | 1 | **Mathoria** (Village) | 1-10 | Start | Green meadows, cozy town | Addition ≤10 |
-| 2 | **Verdant Forest** | 7-15 | Arena 2 + 💠 | Dense magical forest | Addition/Subtraction ≤15 |
+| 2 | **Verdant Forest** | 7-15 | All seven Mathoria rituals | Dense magical forest | Addition/Subtraction ≤15 |
 | 3 | **Silverpond** | 12-20 | Forest Boss + 🔮 | Lake, underwater ruins | Multiplication ≤5×5 |
 | 4 | **Iron Mountains** | 18-25 | Silverpond Boss | Rocky highlands, peaks | Division introduced |
 | 5 | **Dwarven City** | 22-28 | Mountains Boss | Underground city | Mixed operations |
@@ -723,11 +722,9 @@ Each arena level contains 5 waves with unique enemy compositions:
 
 *Full balance data in FOREST_DESIGN.md*
 
-**Entry Requirements:**
-- Level 7+
-- Arena 2 complete
-- Journey Supplies (50 coins)
-- 💠 Fragment (for resonance)
+**Entry requirements**
+- One complete map of the seven Mathoria ritual sites, including in co-op.
+- Journey supplies for a new expedition cost 50 copper. Returning to a saved camp is free.
 
 **Enemies:**
 

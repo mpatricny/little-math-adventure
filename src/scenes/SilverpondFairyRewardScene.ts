@@ -1,3 +1,4 @@
+import { wearLook } from '../appearance/PlayerArt';
 import Phaser from 'phaser';
 import { SceneBuilder } from '../systems/SceneBuilder';
 import { StorySystem } from '../systems/StorySystem';
@@ -75,6 +76,7 @@ export class SilverpondFairyRewardScene extends Phaser.Scene {
         const sprite = this.add.sprite(h.x, h.y, config.idleTexture).setOrigin(0.5, 1).setDepth(h.depth);
         this.contain(sprite, h);
         if (this.anims.exists(config.idleAnim)) sprite.play(config.idleAnim);
+        wearLook(sprite, GameStateManager.getInstance().getPlayer());
         return sprite;
     }
 

@@ -1,13 +1,12 @@
+import type { CharacterDraft } from '../appearance/CharacterDraft';
+import { mountWardrobe } from '../appearance/Wardrobe';
 import Phaser from 'phaser';
 import { SceneBuilder } from '../systems/SceneBuilder';
 import { CharacterType, BandId } from '../types';
-import { getPlayerSpriteConfig } from '../utils/characterUtils';
 
-interface CharacterSelectData {
+interface CharacterSelectData extends Partial<CharacterDraft> {
     slotIndex?: number;
-    characterName?: string;
-    selectedCharacter?: CharacterType;
-    /** Returned from BandSelectScene */
+    /** Name, then appearance. Neither step creates a save before the band is confirmed. */
     selectedBand?: BandId;
 }
 
@@ -21,12 +20,10 @@ export class CharacterSelectNewScene extends Phaser.Scene {
     private targetSlotIndex: number = 0;
     private characterName: string = 'Hrdina';
     private selectedBand?: BandId;
+    private heroLook?: CharacterDraft['heroLook'];
+    private closeWardrobe?: () => void;
+    private leaving = false;
 
-    // Sprites and frame layer references
-    private girlPreview!: Phaser.GameObjects.Sprite;
-    private boyPreview!: Phaser.GameObjects.Sprite;
-    private leftFrame?: Phaser.GameObjects.Image;
-    private rightFrame?: Phaser.GameObjects.Image;
     private nameInputElement: Phaser.GameObjects.DOMElement | null = null;
 
     constructor() {
@@ -39,6 +36,8 @@ export class CharacterSelectNewScene extends Phaser.Scene {
         this.selectedCharacter = data.selectedCharacter ?? 'girl_knight';
         // Preserve band selection when returning from BandSelectScene
         this.selectedBand = data.selectedBand;
+        this.heroLook = data.heroLook;
+        this.leaving = false;
     }
 
     create(): void {
@@ -51,145 +50,28 @@ export class CharacterSelectNewScene extends Phaser.Scene {
         // Build the scene from JSON
         this.sceneBuilder.buildScene('CharacterSelectNewScene');
 
-        // Create character previews inside the frames
-        this.createCharacterPreviews();
-
-        // Create name input over the Text 4 area
+        this.showParty();
         this.createNameInput();
-
-
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.shutdown, this);
+        // Coming back from the third step resumes the outfit, not the name.
+        if (this.heroLook) this.confirmSelection();
     }
 
-    private createCharacterPreviews(): void {
-        // Access frame layers from the CharacterNew template container
-        const characterContainer = this.sceneBuilder.get<Phaser.GameObjects.Container>('CharacterNew');
-        const layerObjects = characterContainer?.getData('layerObjects') as
-            Map<string, Phaser.GameObjects.Image> | undefined;
-
-        // Frame layer IDs from CharacterNew template
-        this.leftFrame = layerObjects?.get('1769720600506-f7j78jt2b') as Phaser.GameObjects.Image | undefined;
-        this.rightFrame = layerObjects?.get('1769720697747-ny4v9kkg6') as Phaser.GameObjects.Image | undefined;
-
-        // Disable template-built-in hover/pressed on frame layers (we handle it ourselves)
-        this.leftFrame?.disableInteractive();
-        this.rightFrame?.disableInteractive();
-
-        // Frame centers in screen coordinates
-        // Template 500x500 at (638, 378), origin (0.5, 0.5), offset (-250, -250)
-        // Left frame: bounds(20, 38, 248, 248) → center (532, 290)
-        // Right frame: bounds(231, 38, 248, 248) → center (743, 290)
-        const girlX = 532;
-        const girlY = 290;
-        const boyX = 743;
-        const boyY = 290;
-
-        const girlConfig = getPlayerSpriteConfig('girl_knight');
-        const boyConfig = getPlayerSpriteConfig('boy_knight');
-        const characterScale = 0.85;
-
-        // Create character sprites (non-interactive — zones handle input)
-        this.girlPreview = this.add.sprite(girlX, girlY, girlConfig.idleTexture)
-            .setScale(characterScale)
-            .setDepth(20)
-            .play(girlConfig.idleAnim);
-
-        this.boyPreview = this.add.sprite(boyX, boyY, boyConfig.idleTexture)
-            .setScale(characterScale)
-            .setDepth(20)
-            .play(boyConfig.idleAnim);
-
-        // Interactive zones covering entire frame areas for consistent hover/click
-        const frameSize = 248;
-        this.setupFrameZone(girlX, girlY, frameSize, 'girl_knight');
-        this.setupFrameZone(boyX, boyY, frameSize, 'boy_knight');
-
-        // Apply initial selection visuals
-        this.updateSelectionVisuals();
-    }
-
-    private setupFrameZone(x: number, y: number, size: number, type: CharacterType): void {
-        const zone = this.add.zone(x, y, size, size)
-            .setInteractive({ useHandCursor: true })
-            .setDepth(21);
-
-        zone.on('pointerover', () => this.onFrameHover(type));
-        zone.on('pointerout', () => this.onFrameHoverOut(type));
-        zone.on('pointerdown', () => this.selectCharacter(type));
-    }
-
-    private onFrameHover(type: CharacterType): void {
-        const frame = type === 'girl_knight' ? this.leftFrame : this.rightFrame;
-        const sprite = type === 'girl_knight' ? this.girlPreview : this.boyPreview;
-
-        // Scale up sprite
-        this.tweens.killTweensOf(sprite);
-        this.tweens.add({
-            targets: sprite,
-            scaleX: 0.92,
-            scaleY: 0.92,
-            duration: 150,
-            ease: 'Power2.easeOut'
-        });
-
-        // Apply hover glow to frame via postFX
-        if (frame && (frame as any).postFX) {
-            (frame as any).postFX.clear();
-            if (type === this.selectedCharacter) {
-                // Selected + hover: intensified golden glow
-                (frame as any).postFX.addGlow(0xffd700, 3, 0, false);
-                (frame as any).postFX.addColorMatrix().brightness(1.3);
-            } else {
-                // Non-selected hover: subtle yellow glow
-                (frame as any).postFX.addGlow(0xffff00, 1.5, 0, false);
-                (frame as any).postFX.addColorMatrix().brightness(1.2);
+    private showParty(): void {
+        const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        for (const [id, motion] of [
+            ['nameGirl', 'knight-idle'], ['nameBoy', 'boy-knight-idle'], ['nameFox', 'companion-fox-01-idle'],
+        ]) {
+            const actor = this.sceneBuilder.get<Phaser.GameObjects.Sprite>(id);
+            if (!still && this.anims.exists(motion)) actor?.play(motion);
+            const shadow = this.sceneBuilder.get<Phaser.GameObjects.Container>(id + 'Shadow');
+            const area = this.sceneBuilder.getElementDef(id + 'Shadow');
+            if (!shadow || !area?.width || !area.height) continue;
+            const ground = this.add.graphics().setPosition(shadow.x, shadow.y).setDepth(shadow.depth);
+            for (let i = 0; i < 10; i++) {
+                const scale = 1 - i * .06;
+                ground.fillStyle(0x190f1b, .069).fillEllipse(0, 0, area.width * scale, area.height * scale);
             }
-        }
-    }
-
-    private onFrameHoverOut(type: CharacterType): void {
-        const frame = type === 'girl_knight' ? this.leftFrame : this.rightFrame;
-        const sprite = type === 'girl_knight' ? this.girlPreview : this.boyPreview;
-
-        // Scale down sprite
-        this.tweens.killTweensOf(sprite);
-        this.tweens.add({
-            targets: sprite,
-            scaleX: 0.85,
-            scaleY: 0.85,
-            duration: 150,
-            ease: 'Power2.easeOut'
-        });
-
-        // Restore frame: clear then re-apply selection glow if needed
-        if (frame && (frame as any).postFX) {
-            (frame as any).postFX.clear();
-            if (type === this.selectedCharacter) {
-                this.applySelectedGlow(frame);
-            }
-        }
-    }
-
-    private updateSelectionVisuals(): void {
-        // Clear both frames
-        if (this.leftFrame && (this.leftFrame as any).postFX) {
-            (this.leftFrame as any).postFX.clear();
-        }
-        if (this.rightFrame && (this.rightFrame as any).postFX) {
-            (this.rightFrame as any).postFX.clear();
-        }
-
-        // Apply golden glow to selected frame
-        const selectedFrame = this.selectedCharacter === 'girl_knight' ? this.leftFrame : this.rightFrame;
-        if (selectedFrame) {
-            this.applySelectedGlow(selectedFrame);
-        }
-    }
-
-    private applySelectedGlow(frame: Phaser.GameObjects.Image): void {
-        if ((frame as any).postFX) {
-            (frame as any).postFX.addGlow(0xffd700, 2, 0, false);
-            (frame as any).postFX.addColorMatrix().brightness(1.15);
         }
     }
 
@@ -208,7 +90,7 @@ export class CharacterSelectNewScene extends Phaser.Scene {
         input.setAttribute('aria-label', 'Jméno');
         input.style.cssText = `
             box-sizing: border-box;
-            width: ${layout?.width ?? 216}px;
+            width: ${layout?.width ?? 295}px;
             height: ${layout?.height ?? 90}px;
             font: 28px Arial, sans-serif;
             text-align: center;
@@ -219,10 +101,22 @@ export class CharacterSelectNewScene extends Phaser.Scene {
             outline: none;
             caret-color: #ffd700;
         `;
-        this.nameInputElement = this.add.dom(host?.x ?? 641, host?.y ?? 538, input)
+        this.nameInputElement = this.add.dom(host?.x ?? 640, host?.y ?? 530, input)
             .setDepth(host?.depth ?? 100);
 
-        input.addEventListener('input', () => { this.characterName = input.value; });
+        const measure = document.createElement('canvas').getContext('2d');
+        const fit = () => {
+            if (!measure) return;
+            let size = 30;
+            while (size > 16) {
+                measure.font = size + 'px Arial, sans-serif';
+                if (measure.measureText(input.value).width <= (layout?.width ?? 295) - 20) break;
+                size--;
+            }
+            input.style.fontSize = size + 'px';
+        };
+        fit();
+        input.addEventListener('input', () => { this.characterName = input.value; fit(); });
         // Replacing the default name needs one tap, not a long-press selection.
         input.addEventListener('focus', () => {
             if (input.value === 'Hrdina') input.select();
@@ -231,29 +125,47 @@ export class CharacterSelectNewScene extends Phaser.Scene {
             event.stopPropagation();
             if (event.key === 'Enter' && !event.isComposing) {
                 event.preventDefault();
-                // "Done" closes the keyboard; the framed play button starts play.
+                // Dismiss the keyboard without submitting a partially typed name.
                 input.blur();
             }
         });
     }
 
-    private selectCharacter(type: CharacterType): void {
-        this.selectedCharacter = type;
-        this.updateSelectionVisuals();
+    private confirmSelection(): void {
+        if (this.leaving || this.closeWardrobe) return;
+        const draft: CharacterDraft = {
+            characterName: this.characterName.trim() || 'Hrdina',
+            selectedCharacter: this.selectedCharacter,
+            heroLook: this.heroLook,
+        };
+        const input = this.nameInputElement?.node;
+        // Retain the filled name while the portraits and first pose decode.
+        if (input instanceof HTMLInputElement) { input.blur(); input.inert = true; }
+        this.closeWardrobe = mountWardrobe(this, this.sceneBuilder, draft, (result, returned) => {
+            this.closeWardrobe = undefined;
+            if (result) this.chooseBand(result);
+            else {
+                if (returned) {
+                    this.heroLook = returned.heroLook;
+                    this.selectedCharacter = returned.selectedCharacter;
+                }
+                if (input instanceof HTMLInputElement) input.inert = false;
+            }
+        });
     }
 
-    private confirmSelection(): void {
+    private chooseBand(characterDraft: CharacterDraft): void {
+        this.leaving = true;
         this.scene.start('BandSelectScene', {
             slotIndex: this.targetSlotIndex,
             selectedBand: this.selectedBand,
-            characterDraft: {
-                characterName: this.characterName.trim() || 'Hrdina',
-                selectedCharacter: this.selectedCharacter,
-            },
+            characterDraft,
         });
     }
 
     shutdown(): void {
+        this.closeWardrobe?.();
+        this.closeWardrobe = undefined;
         if (this.nameInputElement) {
             // Phaser may already have destroyed the display list on shutdown.
             if (this.nameInputElement.node instanceof HTMLInputElement) this.nameInputElement.node.blur();

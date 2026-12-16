@@ -1,0 +1,76 @@
+{
+  "viewport": { "width": 1280, "height": 720 },
+  "painting": { "width": 2720, "height": 1530 },
+  "elements": [
+    { "id": "interior", "x": 640, "y": 360, "depth": -10 },
+    { "id": "nextExamProgressHost", "x": 222, "y": 351, "width": 244, "height": 148, "depth": 30 },
+    { "id": "nextExamTitleHost", "x": 222, "y": 297, "width": 226, "height": 30, "depth": 31 },
+    { "id": "nextExamBarHost", "x": 222, "y": 325, "width": 207, "height": 13, "depth": 31 },
+    { "id": "nextExamTargetHost", "x": 222, "y": 356, "width": 224, "height": 46, "depth": 32 },
+    { "id": "nextExamValueHost", "x": 222, "y": 399, "width": 162, "height": 37, "depth": 32 },
+
+    { "id": "zyxGuide", "x": 149, "y": 582, "scaleX": 0.36, "scaleY": 0.36, "depth": 20 },
+    { "id": "silverpondQuestZyxHitHost", "x": 149, "y": 521, "width": 136, "height": 136, "depth": 91 },
+    { "id": "zyxPathsHost", "x": 299, "y": 520, "width": 156, "height": 80, "depth": 94 },
+
+    { "id": "challengePanelHost", "x": 640, "y": 348, "width": 214, "height": 202, "depth": 30,
+      "data": { "together": {
+        "sun":   { "x": -33, "y": -53, "width": 54, "height": 54 },
+        "moon":  { "x": 33, "y": -53, "width": 54, "height": 54 },
+        "title": { "x": 0, "y": 0, "width": 185, "height": 34 },
+        "path":  { "x": 0, "y": 47, "width": 170, "height": 48 }
+      } }
+    },
+    { "id": "challengeKindHost", "x": 640, "y": 270, "width": 129, "height": 29, "depth": 31 },
+    { "id": "challengeTitleHost", "x": 640, "y": 307, "width": 205, "height": 33, "depth": 31 },
+    { "id": "challengePreviewHost", "x": 640, "y": 354, "width": 203, "height": 53, "depth": 31 },
+    { "id": "challengeRequirementHost", "x": 640, "y": 403, "width": 145, "height": 34, "depth": 31 },
+    { "id": "challengeActionHost", "x": 640, "y": 514, "width": 216, "height": 78, "depth": 42,
+      "data": { "regions": {
+        "ready": { "x": 26, "y": -1, "width": 116, "height": 29 },
+        "locked": { "x": 0, "y": -1, "width": 174, "height": 26 }
+      } }
+    },
+    { "id": "archiveBooksHost", "asset": "ui.containers.empty", "x": 853, "y": 520, "width": 118, "height": 79, "depth": 23 },
+
+    { "id": "catacombDoorHost", "x": 1052, "y": 475, "width": 204, "height": 256, "depth": 28 },
+    { "id": "catacombLabelHost", "x": 1052, "y": 268, "width": 204, "height": 158, "depth": 33,
+      "data": { "regions": {
+        "paw": { "x": 7, "y": -32, "width": 68, "height": 68 },
+        "title": { "x": 3, "y": 22, "width": 145, "height": 26 },
+        "status": { "x": 3, "y": 48, "width": 126, "height": 20 }
+      } }
+    },
+    { "id": "learningButtonHost", "x": 380, "y": 649, "width": 288, "height": 81, "depth": 60,
+      "data": { "regions": { "label": { "x": 35, "y": -1, "width": 158, "height": 35 } } }
+    },
+    { "id": "dailyProgressButtonHost", "x": 702, "y": 649, "width": 288, "height": 81, "depth": 60,
+      "data": { "regions": { "label": { "x": 35, "y": -1, "width": 158, "height": 35 } } }
+    },
+    { "id": "coopSwitchHost", "x": 1060, "y": 649, "width": 288, "height": 81, "depth": 80,
+      "data": { "regions": {
+        "identity": { "x": 57, "y": -1, "width": 116, "height": 32 },
+        "seal": { "x": -25, "y": 0, "width": 40, "height": 40 },
+        "swap": { "x": -102, "y": 0, "width": 53, "height": 43 }
+      } }
+    },
+    { "id": "toastHost", "x": 640, "y": 581, "width": 480, "height": 42, "depth": 150 }
+  ],
+  "ui": [
+    { "id": "backButton", "x": 83, "y": 649, "scale": 0.56, "depth": 80 }
+  ],
+  "artwork": [
+    { "id": "wall", "host": "interior", "maps": ["normal", "depth", "emission"] },
+    { "id": "progress", "host": "nextExamProgressHost" },
+    { "id": "exam", "host": "challengePanelHost" },
+    { "id": "examSeal", "host": "challengeActionHost", "states": ["ready", "locked", "together"] },
+    { "id": "books", "host": "archiveBooksHost" },
+    { "id": "paths", "host": "zyxPathsHost", "states": ["available", "attention"] },
+    { "id": "tunnel", "host": "catacombDoorHost", "states": ["training", "invitation"] },
+    { "id": "paw", "host": "catacombLabelHost" },
+    { "id": "chart", "host": "learningButtonHost" },
+    { "id": "calendar", "host": "dailyProgressButtonHost" },
+    { "id": "portraits", "host": "coopSwitchHost", "states": ["first", "second"] },
+    { "id": "return", "host": "backButton" }
+  ]
+}

@@ -4,7 +4,7 @@ export const CATACOMB_FOX_ENEMY = 'catacomb_creature_A';
 export const CATACOMB_FOX_PET = 'pet_catacomb_A';
 
 type FoxProgress = Pick<PlayerState, 'catacombFoxBonus' | 'catacombPetUpgrades'>;
-type FoxOwnership = Pick<PlayerState, 'unlockedPets'> & Partial<Pick<PlayerState, 'ownedPets'>>;
+type FoxOwnership = Pick<PlayerState, 'unlockedPets'> & Partial<Pick<PlayerState, 'ownedPets' | 'activePet' | 'pet'>>;
 
 function nonNegativeInteger(value: number): number {
     return Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
@@ -41,10 +41,17 @@ export function hasCatacombFox(player: FoxOwnership): boolean {
     return player.unlockedPets.includes(CATACOMB_FOX_ENEMY) || player.ownedPets?.includes(CATACOMB_FOX_PET) === true;
 }
 
-/** First rescue unlocks the catalog-strength fox; subsequent runs train it, even before binding. */
+/** The rescue itself gives the only companion. No catalyst or purchase is involved. */
+export function joinFox(player: FoxOwnership): void {
+    player.ownedPets = [CATACOMB_FOX_PET];
+    player.activePet = CATACOMB_FOX_PET;
+    player.pet = { id: CATACOMB_FOX_PET, name: 'Runová liška' };
+}
+
 export function awardCatacombFoxVictory(player: FoxProgress & FoxOwnership): { petUnlocked: boolean } {
     const petUnlocked = !hasCatacombFox(player);
     if (!player.unlockedPets.includes(CATACOMB_FOX_ENEMY)) player.unlockedPets.push(CATACOMB_FOX_ENEMY);
+    if (petUnlocked || !player.ownedPets?.includes(CATACOMB_FOX_PET)) joinFox(player);
     if (!petUnlocked) awardCatacombFoxUpgrade(player);
     return { petUnlocked };
 }

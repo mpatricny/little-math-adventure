@@ -1,0 +1,26 @@
+{
+ "elements":[
+  {"id":"plate","asset":"floor","x":640,"y":360,"width":1280,"height":720,"depth":11},
+  {"id":"soloA","asset":"crew","x":640,"y":285,"width":140,"height":140,"depth":13},
+  {"id":"deskClerk","asset":"armorer","x":869,"y":429,"width":262,"height":307,"depth":11,"counter":406},
+  {"id":"deskLamp","asset":"shopTop","x":759,"y":110,"width":147,"height":147,"depth":10},
+  {"id":"deskA","asset":"crew","x":337,"y":158,"width":140,"height":140,"depth":13},
+  {"id":"duoA","asset":"crew","x":272,"y":224,"width":146,"height":146,"depth":13},
+  {"id":"duoB","asset":"crew","x":1104,"y":224,"width":146,"height":146,"depth":13},
+  {"id":"soloToken","asset":"scarab","x":640,"y":467,"width":127,"height":127,"depth":17},
+  {"id":"duoToken","asset":"scarab","x":639,"y":485,"width":142,"height":142,"depth":17},
+  {"id":"soloSword","asset":"sword-depth","x":355,"y":520,"width":213,"height":311,"depth":14},
+  {"id":"soloShield","asset":"shield-depth","x":925,"y":520,"width":213,"height":311,"depth":14},
+  {"id":"leftSword","asset":"sword-depth","x":228,"y":520,"width":173,"height":300,"depth":14},
+  {"id":"leftShield","asset":"shield-depth","x":427,"y":520,"width":173,"height":300,"depth":14},
+  {"id":"rightSword","asset":"sword-depth","x":853,"y":520,"width":173,"height":300,"depth":14},
+  {"id":"rightShield","asset":"shield-depth","x":1052,"y":520,"width":173,"height":300,"depth":14},
+  {"id":"sealReturn","asset":"tile","x":1203,"y":74,"width":105,"height":105,"depth":18},
+  {"id":"sealConfirm","asset":"tile","x":640,"y":638,"width":112,"height":112,"depth":18},
+  {"id":"gift","asset":"scarab","x":98,"y":101,"width":109,"height":109,"depth":18},
+  {"id":"heroA","asset":"crew","x":393,"y":586,"height":109,"depth":15},
+  {"id":"foxA","asset":"crew","x":298,"y":592,"height":60,"depth":16},
+  {"id":"heroB","asset":"crew","x":580,"y":624,"height":108,"depth":17},
+  {"id":"foxB","asset":"crew","x":488,"y":632,"height":62,"depth":18}
+ ]
+}

@@ -1,3 +1,4 @@
+import { outfitPortrait } from '../appearance/PlayerArt';
 import Phaser from 'phaser';
 import type { MathProblem, PracticeTargetId } from '../types';
 import type { FoxAbilityId } from '../types/foxAbilities';
@@ -66,6 +67,7 @@ export class FoxLessonScene extends Phaser.Scene {
         this.round = new ObservatoryRound(this, this.builder,
             getCatacombBatchRules(this.owner.data, this.args.targetId, 'lesson', this.queue),
             this.queue, this.args.ability, {
+                look: this.owner.player.heroLook,
                 onAnswer: answer => {
                     if (!this.owner.isCurrent()) { this.leave(); return; }
                     this.answers.push({ problemKey: this.key(answer.problem), correct: answer.correct, assisted: answer.assisted });
@@ -116,7 +118,7 @@ export class FoxLessonScene extends Phaser.Scene {
         this.back(); this.drawOwner();
         paintedArt(this, this.ui, PAINTED.title, this.h('title'));
         paintedText(this, this.ui, this.h('title'), 'Ještě jednou', 34);
-        paintedActor(this, this.actors, this.h('retryFox'), 'fox', this.owner.player.characterType, getFoxJourney(this.owner.player).form, true);
+        paintedActor(this, this.actors, this.h('retryFox'), 'fox', this.owner.player.characterType, getFoxJourney(this.owner.player).form, true, this.owner.player.heroLook);
         const goal = this.h('retryGoal');
         const step = goal.width / FOX_LESSON_QUESTIONS;
         for (let i = 0; i < FOX_LESSON_QUESTIONS; i++) {
@@ -132,7 +134,8 @@ export class FoxLessonScene extends Phaser.Scene {
     }
     private drawOwner(): void {
         const h = this.h('owner');
-        paintedArt(this, this.ui, this.owner.player.characterType.startsWith('boy') ? 'town-hud-hero-portrait' : 'town-hud-heroine-portrait', h);
+        const key = this.owner.player.characterType.startsWith('boy') ? 'town-hud-hero-portrait' : 'town-hud-heroine-portrait';
+        paintedArt(this, this.ui, outfitPortrait(this, key, this.owner.player.heroLook), h);
         paintedArt(this, this.ui, PAINTED.ring, { ...h, width: h.width + 6, height: h.height + 6 });
         paintedText(this, this.ui, this.h('ownerName'), this.owner.player.name, 22);
     }
@@ -142,8 +145,8 @@ export class FoxLessonScene extends Phaser.Scene {
     }
     private showDemo(): void {
         this.phase = 'demo'; this.actors.removeAll(true);
-        this.hero = paintedActor(this, this.actors, this.h('hero'), 'hero', this.owner.player.characterType);
-        this.fox = paintedActor(this, this.actors, this.h('fox'), 'fox', this.owner.player.characterType, getFoxJourney(this.owner.player).form, true);
+        this.hero = paintedActor(this, this.actors, this.h('hero'), 'hero', this.owner.player.characterType, '01', false, this.owner.player.heroLook);
+        this.fox = paintedActor(this, this.actors, this.h('fox'), 'fox', this.owner.player.characterType, getFoxJourney(this.owner.player).form, true, this.owner.player.heroLook);
         this.enemy = paintedActor(this, this.actors, this.h('enemy'), 'slime');
         this.heroHp = this.args.ability === 'heal' ? 2 : 3; this.enemyHp = 3;
         // The real effect system runs against a sandbox actor set. Only the completed lesson is persisted.

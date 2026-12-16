@@ -6,9 +6,13 @@
 
 | Requirement | Value | Rationale |
 |-------------|-------|-----------|
-| Player Level | 7+ | After Arena 2 completion |
-| Arena 2 Complete | Yes | Unlocks forest gate |
-| Journey Supplies | 1 | Consumed on entry (50 coins) |
+| Mathoria rituals | 7 of 7 | All seven beams reveal the guardian and open the village exit |
+| Journey supplies | 50 copper | Charged on a new expedition, free return to a saved camp |
+
+Level 7 is the starting point for the simulation below. The game checks the
+[ritual map](PYTHIA_ACT_ONE.md) for admission. Arena 2 provides access to
+Bodlina and fragment crafting. Finishing that arena alone leaves the gate shut.
+Older saves that already visited the forest keep access.
 
 ## Completion Rates (Simulated)
 

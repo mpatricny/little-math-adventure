@@ -4,6 +4,7 @@ import { MasteryMigration } from './MasteryMigration';
 import { ProgressionSystem } from './ProgressionSystem';
 import { SaveSystem } from './SaveSystem';
 import { checkpointLocalPlayTime } from './LocalPlayTimeBridge';
+import { sanitizeLook, type HeroLook } from '../appearance/appearance.js';
 import { createInitialComparisonChapterState, ensureComparisonChapter } from './ComparisonLearningSystem';
 
 /** Deferred level sync — called after GameStateManager is fully constructed */
@@ -253,7 +254,7 @@ export class GameStateManager {
      * @param characterName Character name for new game (defaults to 'Hrdina')
      * @param slotIndex Optional slot index (uses active slot if not provided)
      */
-    reset(characterType: CharacterType = 'girl_knight', characterName: string = 'Hrdina', slotIndex?: number): void {
+    reset(characterType: CharacterType = 'girl_knight', characterName: string = 'Hrdina', slotIndex?: number, look?: HeroLook): void {
         // Use provided slot or active slot
         const targetSlot = slotIndex ?? this.activeSlotIndex;
 
@@ -266,6 +267,7 @@ export class GameStateManager {
         checkpointLocalPlayTime();
         this.player = ProgressionSystem.createInitialPlayer(characterType);
         this.player.name = characterName;
+        if (look) this.player.heroLook = sanitizeLook({ ...look, characterType }, 0, characterType);
         this.mathStats = this.createInitialMathStats();
 
         // Set active slot and save

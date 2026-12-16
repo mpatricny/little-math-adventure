@@ -1,3 +1,7 @@
+import { SaveSystem } from '../systems/SaveSystem';
+import { CoopSessionManager } from '../systems/CoopSessionManager';
+import { followTownFox } from '../appearance/TownFox';
+import { wearLook } from '../appearance/PlayerArt';
 import Phaser from 'phaser';
 import { DEV_TOOLS_ENABLED } from '../config/buildVariant';
 import { SceneBuilder } from '../systems/SceneBuilder';
@@ -9,7 +13,7 @@ import { shouldBackfillLakeFairyReward } from '../systems/SilverpondProgressSyst
 import { hasUnseenSilverpondQuest } from '../systems/SilverpondQuestProgress';
 import { needsDepthCrystalShipReturn, hasNextCityAccess } from '../systems/DepthCrystalProgressSystem';
 import { UnderwaterButton } from '../ui/UnderwaterTheme';
-import { getPlayerSpriteConfig } from '../utils/characterUtils';
+import { getPlayerSpriteConfig, type PlayerSpriteConfig } from '../utils/characterUtils';
 import { canEnterUnderwater } from '../systems/UnderwaterProgressSystem';
 import { MedievalActionButton } from '../ui/MedievalActionButton';
 import { recoverTownPlayers } from '../systems/TownRecoverySystem';
@@ -75,7 +79,7 @@ const DOORS: DoorConfig[] = [
 export class SilverpondTownMockScene extends Phaser.Scene {
     atmosphere?: SilverpondTownAtmosphere;
     private sceneBuilder!: SceneBuilder;
-    private player!: Phaser.GameObjects.Sprite;
+    private walkers: { actor: Phaser.GameObjects.Sprite; config: PlayerSpriteConfig; floor: number }[] = [];
     private walkingHud!: WalkingSceneHud;
     private toast?: Phaser.GameObjects.Text;
     private doorGlows = new Map<string, Phaser.GameObjects.Graphics>();
@@ -145,21 +149,20 @@ export class SilverpondTownMockScene extends Phaser.Scene {
     }
 
     private createPlayer(): void {
-        const spawn = this.sceneBuilder.getZone('playerSpawn');
-        if (!spawn) {
-            throw new Error('SilverpondTownMockScene is missing the playerSpawn zone');
-        }
-
-        const playerConfig = getPlayerSpriteConfig(
-            GameStateManager.getInstance().getPlayer().characterType,
-        );
-        this.player = this.add.sprite(spawn.x, spawn.y, playerConfig.idleTexture, 0)
-            .setOrigin(0.5, 1)
-            .setScale(0.44)
-            .setDepth(18);
-
-        if (this.anims.exists(playerConfig.idleAnim)) {
-            this.player.play(playerConfig.idleAnim);
+        const coop = CoopSessionManager.getInstance();
+        const guest = coop.isCoopActive() ? SaveSystem.readSnapshot(coop.getPlayerBSlotIndex())?.player : undefined;
+        this.walkers = [];
+        for (const [index, player] of [GameStateManager.getInstance().getPlayer(), guest].entries()) {
+            if (!player) continue;
+            const spawn = this.sceneBuilder.getZone(index ? 'playerBSpawn' : 'playerSpawn');
+            if (!spawn) throw new Error('Missing Silverpond player spawn ' + index);
+            const config = getPlayerSpriteConfig(player.characterType);
+            const actor = this.add.sprite(spawn.x, spawn.y, config.idleTexture, 0)
+                .setOrigin(0.5, 1).setScale(0.44).setDepth(18 - index);
+            if (this.anims.exists(config.idleAnim)) actor.play(config.idleAnim);
+            wearLook(actor, player);
+            followTownFox(actor, player, index ? -1 : 1, x => this.roadHeight(x));
+            this.walkers.push({ actor, config, floor: spawn.y });
         }
     }
 
@@ -263,30 +266,47 @@ export class SilverpondTownMockScene extends Phaser.Scene {
         });
     }
 
-    private walkToDestination(config: DoorConfig, targetX: number): void {
-        this.tweens.killTweensOf(this.player);
-        this.player.setFlipX(targetX < this.player.x);
+    private roadHeight(x: number): number {
+        const bend = this.sceneBuilder.getZone('arenaWalkBend')!;
+        const gate = this.sceneBuilder.getZone('arenaWalkEnd')!;
+        return (gate.y - bend.y) * Phaser.Math.Clamp((x - bend.x) / Math.max(1, gate.x - bend.x), 0, 1);
+    }
 
-        const distance = Math.abs(targetX - this.player.x);
-        this.tweens.add({
-            targets: this.player,
-            x: Phaser.Math.Clamp(targetX, 55, 1225),
-            duration: Phaser.Math.Clamp(distance * 1.5, 260, 900),
-            ease: 'Sine.easeInOut',
-            onComplete: () => {
-                this.player.setFlipX(false);
-                this.showToast(config.message);
-                this.flashDoor(config.hostId);
-
-                if (config.destinationScene) {
-                    this.input.enabled = false;
-                    this.cameras.main.fadeOut(280, 8, 30, 35);
-                    this.time.delayedCall(300, () => {
-                        this.scene.start(config.destinationScene);
-                    });
-                }
-            },
-        });
+    private walkToDestination(door: DoorConfig, targetX: number): void {
+        // Leave the two walking lanes parallel. Changing direction never swaps
+        // which child owns an actor or a save slot.
+        const party = this.walkers;
+        const split = party.length > 1 ? 35 : 0;
+        // At the raised portal the first child stops on the threshold. Leave
+        // the outside edge of the road clear for the fox beside them.
+        const middle = Math.min(targetX, this.sceneBuilder.getZone('arenaWalkEnd')!.x - split);
+        const targets = party.map((_, i) => Phaser.Math.Clamp(middle + (i ? -split : split), 55, 1225));
+        const distance = Math.max(...party.map(({ actor }, i) => Math.abs(actor.x - targets[i])));
+        const duration = Phaser.Math.Clamp(distance * 1.5, 260, 900);
+        let arrived = 0;
+        for (const [i, { actor, config, floor }] of party.entries()) {
+            this.tweens.killTweensOf(actor);
+            actor.setFlipX(targets[i] < actor.x);
+            if (this.anims.exists(config.walkAnim)) actor.play(config.walkAnim, true);
+            this.tweens.add({
+                targets: actor, x: targets[i], duration, ease: 'Sine.easeInOut',
+                onUpdate: () => {
+                    actor.y = floor + this.roadHeight(actor.x);
+                },
+                onComplete: () => {
+                    actor.setFlipX(false);
+                    if (this.anims.exists(config.idleAnim)) actor.play(config.idleAnim);
+                    if (++arrived < party.length) return;
+                    this.showToast(door.message);
+                    this.flashDoor(door.hostId);
+                    if (door.destinationScene) {
+                        this.input.enabled = false;
+                        this.cameras.main.fadeOut(280, 8, 30, 35);
+                        this.time.delayedCall(300, () => this.scene.start(door.destinationScene));
+                    }
+                },
+            });
+        }
     }
 
     private flashDoor(hostId: string): void {

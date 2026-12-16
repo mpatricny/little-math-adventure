@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { collectAssetDownloads } from '../asset-downloads.mjs';
 import { collectSceneAssets } from '../scene-assets.mjs';
 import { collectPilotContent, preparePilotPublic, publicFilePath } from '../pilot-content.mjs';
 import { PILOT_SCENE_KEYS } from '../pilot-content.config.mjs';
@@ -35,6 +36,20 @@ test('public build includes the playable story, without development scenes or me
   const menu = json('scenes.json').scenes.MenuScene;
   for (const element of [...menu.elements, ...menu.ui]) assert.doesNotMatch(element.id, /^btn(Silverpond|Underwater|ComparisonTest)/);
   for (const name of ['pets.json', 'items.json']) assert.deepEqual(json(name), original(name));
+});
+
+test('first-act workshop retains the editor layout, web catalog, homes and separately loaded art', () => {
+  const scene = json('scenes.json').scenes.PythiaAtelier;
+  assert.ok(scene.elements.find(o => o.id === 'atelier')?.data.map);
+  for (const name of ['number-webs', 'number-web-progression', 'ritual-sites']) {
+    const file = 'puzzles/' + name + '.json';
+    assert.deepEqual(json(file), original(file));
+  }
+  const surfaces = JSON.parse(readFileSync(path.join(rootDir, 'src/data/pythia-art.json'), 'utf8'));
+  for (const name of Object.values(surfaces)) assert.ok(content.report.mediaFiles.includes('assets/ui/pythia/' + name), name);
+  for (const { petId } of json('puzzles/ritual-sites.json').sites) {
+    for (const key of [petId, 'idle-' + petId, 'relief-' + petId, petId + '-0', petId + '-1']) assert.ok(surfaces[key], key);
+  }
 });
 
 test('runtime scene registration and packaged pilot scope stay in sync', () => {
@@ -174,7 +189,7 @@ test('victory keeps shared frames and both continue-button states despite histor
   assert.ok(!content.report.sourceFiles.includes('src/scenes/TestingTownScene.ts'));
 });
 
-test('generated build leaves original catalogs and copied media unchanged', () => {
+test('generated build keeps the MathBoard font offline and leaves source catalogs and media unchanged', async () => {
   const temporary = mkdtempSync(path.join(os.tmpdir(), 'cislokraj-pilot-content-test-'));
   const publicDir = path.join(temporary, 'pilot-public');
   const watched = [...content.metadata.keys()].map(name => path.join(rootDir, 'public/assets/data', name))
@@ -188,6 +203,9 @@ test('generated build leaves original catalogs and copied media unchanged', () =
     assert.ok(existsSync(path.join(temporary, 'pilot-content-report.json')));
     assert.ok(!existsSync(path.join(publicDir, 'pilot-content-report.json')));
     assert.deepEqual(JSON.parse(readFileSync(path.join(publicDir, 'assets/data/textures.json'), 'utf8')), json('textures.json'));
+    const downloads = await collectAssetDownloads(rootDir, path.join(publicDir, 'assets/data'));
+    assert.ok(downloads.all.includes('/assets/ui/mathboard-v4/Gelasio.ttf'));
+    assert.ok(!downloads.all.includes('/assets/ui/mathboard-v4/Gelasio-OFL.txt'));
     // Generated media must not be hardlinked to the editor's original.
     writeFileSync(path.join(publicDir, media), 'generated-only mutation');
     for (const [filename, digest] of before) assert.equal(hash(filename), digest, filename);
