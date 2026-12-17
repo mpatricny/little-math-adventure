@@ -1,5 +1,6 @@
 import { wearLook } from '../appearance/PlayerArt';
 import { sfx, voice } from '../audio/AudioDirector';
+import { chapterSpeech } from '../audio/ChapterSpeech';
 import { acquirePuzzle, recordPuzzleAnswer } from '../systems/puzzles/PuzzleService';
 import { bridgePuzzle, isCurrentBridgePuzzle } from '../systems/puzzles/PuzzleCatalog';
 import type { PuzzleInstance } from '../types/puzzles';
@@ -894,6 +895,12 @@ export class ForestRiddleScene extends Phaser.Scene {
 
         // 5. Spawn enemy after a delay if room has one (blocks path forward)
         const hasEnemyObj = this.roomData?.objects?.some(o => o.type === 'enemy');
+        const bankX = this.player.x;
+        chapterSpeech(this, 'h06', {
+            delay: hasEnemyObj && !this.mushroomDefeated ? 5550 : 800,
+            afterEffects: ['puzzle.solved', 'puzzle.stone_move'],
+            valid: () => !this.isWalking && this.player.x === bankX && bankX < this.bridgeBlockX,
+        });
         if (hasEnemyObj) {
             this.time.delayedCall(2000, () => {
                 if (!this.mushroomDefeated) {

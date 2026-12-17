@@ -3859,7 +3859,1608 @@
       "status": "generated_not_listened",
       "integrated": true,
       "sha256": "ab23d87076506f3f851de12840b2a916aa57239ce54dd4da5831788978f8d8c1"
+    },
+    {
+      "id": "vo.h02.girl",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "cgSgspJ2msm6clMCkdW9",
+      "role": "Rytířka",
+      "text": "Spíš?",
+      "trigger": "Spíš?",
+      "model_id": "eleven_v3",
+      "script": "[whispers] Spíš?",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.h02.girl.mp3",
+      "request": {
+        "text": "[whispers] Spíš?",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:44:58.779817+00:00",
+      "reported_credit_cost": "6",
+      "bytes": 33061,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "0cd6a4ba72ec53ad9570d701f1743ab70cbfa43c06dcf84a777eec2eac5ded76"
+    },
+    {
+      "id": "vo.h02.fox",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "FGY2WhTYpPnrIDTdsKH5",
+      "role": "Runová liška",
+      "text": "Už dávno.",
+      "trigger": "Spíš?",
+      "model_id": "eleven_v3",
+      "script": "[sleepy] [whispers] Už dávno.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.h02.fox.mp3",
+      "request": {
+        "text": "[sleepy] [whispers] Už dávno.",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:45:02.640158+00:00",
+      "reported_credit_cost": "12",
+      "bytes": 41838,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "7c4be22d614060ec8e602b5e8c255570199bfe6ca2b987a5b03fdea67a77c473"
+    },
+    {
+      "id": "vo.h03.boy",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+      "role": "Rytíř",
+      "text": "Poznáváš se?",
+      "trigger": "Podobizna",
+      "model_id": "eleven_v3",
+      "script": "[curious] Poznáváš se?",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.h03.boy.mp3",
+      "request": {
+        "text": "[curious] Poznáváš se?",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:45:06.065204+00:00",
+      "reported_credit_cost": "9",
+      "bytes": 20105,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "7e2e310307974455238a8c705a1ce4c8d47da06f8af8ba88323b65ecc0289e2c"
+    },
+    {
+      "id": "vo.h03.fox",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "FGY2WhTYpPnrIDTdsKH5",
+      "role": "Runová liška",
+      "text": "Uši jo.",
+      "trigger": "Podobizna",
+      "model_id": "eleven_v3",
+      "script": "[thoughtful] Uši jo.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.h03.fox.mp3",
+      "request": {
+        "text": "[thoughtful] Uši jo.",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:45:09.293701+00:00",
+      "reported_credit_cost": "8",
+      "bytes": 29300,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "8318adfb15c6f1a0c9b847efce97dacae439fe26f0005b1521dbab5aa2c9896c"
+    },
+    {
+      "id": "vo.h01.girl",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "cgSgspJ2msm6clMCkdW9",
+      "role": "Rytířka",
+      "text": "Moje liška!",
+      "trigger": "Moje liška",
+      "model_id": "eleven_v3",
+      "script": "[excited] Moje liška!",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.h01.girl.mp3",
+      "request": {
+        "text": "[excited] Moje liška!",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:46:05.231444+00:00",
+      "reported_credit_cost": "8",
+      "bytes": 30554,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "a3d07cb4823d1d8e525a60da2471e323b4d5e2f75d6969bd9a0aa5ca7214076e"
+    },
+    {
+      "id": "vo.h01.boy",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+      "role": "Rytíř",
+      "text": "Moje liška!",
+      "trigger": "Moje liška",
+      "model_id": "eleven_v3",
+      "script": "[excited] Moje liška!",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.h01.boy.mp3",
+      "request": {
+        "text": "[excited] Moje liška!",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:46:08.864028+00:00",
+      "reported_credit_cost": "8",
+      "bytes": 30554,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "8634052d2833083ace4df736f045833fc11fefd17f0f39b3e6d63765b8140680"
+    },
+    {
+      "id": "vo.h01.fox",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "FGY2WhTYpPnrIDTdsKH5",
+      "role": "Runová liška",
+      "text": "Můj člověk!",
+      "trigger": "Moje liška",
+      "model_id": "eleven_v3",
+      "script": "[happy] Můj člověk!",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.h01.fox.mp3",
+      "request": {
+        "text": "[happy] Můj člověk!",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:46:12.249264+00:00",
+      "reported_credit_cost": "8",
+      "bytes": 24284,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "6f7a257c4b15856383e57479461d24b4359a5ac031a4743e75f794277ea901a8"
+    },
+    {
+      "id": "vo.h02.boy",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+      "role": "Rytíř",
+      "text": "Spíš?",
+      "trigger": "Spíš?",
+      "model_id": "eleven_v3",
+      "script": "[whispers] Spíš?",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.h02.boy.mp3",
+      "request": {
+        "text": "[whispers] Spíš?",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:46:15.978461+00:00",
+      "reported_credit_cost": "6",
+      "bytes": 38077,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "cd10938f02d7290ec7796e13c9c4a562356ccbfd752c6e86ac895f5ee08ab4fc"
+    },
+    {
+      "id": "vo.h03.girl",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "cgSgspJ2msm6clMCkdW9",
+      "role": "Rytířka",
+      "text": "Poznáváš se?",
+      "trigger": "Podobizna",
+      "model_id": "eleven_v3",
+      "script": "[curious] Poznáváš se?",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.h03.girl.mp3",
+      "request": {
+        "text": "[curious] Poznáváš se?",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:46:19.093918+00:00",
+      "reported_credit_cost": "9",
+      "bytes": 18851,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "d5c2366c3596c3b731c493c3b2e3a28c7da7c57c06c4392bf4c9b15a77a62dde"
+    },
+    {
+      "id": "vo.h04.fox",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "FGY2WhTYpPnrIDTdsKH5",
+      "role": "Runová liška",
+      "text": "Pššt…",
+      "trigger": "Potichu",
+      "model_id": "eleven_v3",
+      "script": "[shushes] Pššt…",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.h04.fox.mp3",
+      "request": {
+        "text": "[shushes] Pššt…",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:46:22.472771+00:00",
+      "reported_credit_cost": "6",
+      "bytes": 16343,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "2286564753fddb00e3bf8fa51874db8232d15ed4e423efa783551a9840ae7d69"
+    },
+    {
+      "id": "vo.h04.girl",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "cgSgspJ2msm6clMCkdW9",
+      "role": "Rytířka",
+      "text": "Hurá!",
+      "trigger": "Potichu",
+      "model_id": "eleven_v3",
+      "script": "[whispers excitedly] Hurá!",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.h04.girl.mp3",
+      "request": {
+        "text": "[whispers excitedly] Hurá!",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:46:25.829031+00:00",
+      "reported_credit_cost": "10",
+      "bytes": 21358,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "0fd27f85d791ae914ada3cf868f8058154ca6367d1cc8d195a66c8f6e2eba689"
+    },
+    {
+      "id": "vo.h04.boy",
+      "phase": "companions-outtake",
+      "kind": "voice",
+      "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+      "role": "Rytíř",
+      "text": "Hurá!",
+      "trigger": "Potichu",
+      "model_id": "eleven_v3",
+      "script": "[whispers excitedly] Hurá!",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.h04.boy.mp3",
+      "request": {
+        "text": "[whispers excitedly] Hurá!",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:46:29.150522+00:00",
+      "reported_credit_cost": "10",
+      "bytes": 17597,
+      "status": "replaced_after_listening",
+      "integrated": false
+    },
+    {
+      "id": "vo.h05.girl",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "cgSgspJ2msm6clMCkdW9",
+      "role": "Rytířka",
+      "text": "Kolik má asi zubů?",
+      "trigger": "Zuby",
+      "model_id": "eleven_v3",
+      "script": "[curious] Kolik má asi zubů?",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.h05.girl.mp3",
+      "request": {
+        "text": "[curious] Kolik má asi zubů?",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:46:32.671380+00:00",
+      "reported_credit_cost": "11",
+      "bytes": 28046,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "9d33836090b473b5c6d97173df42856afd36e695cf089b163098584194f826ab"
+    },
+    {
+      "id": "vo.h05.boy",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+      "role": "Rytíř",
+      "text": "Kolik má asi zubů?",
+      "trigger": "Zuby",
+      "model_id": "eleven_v3",
+      "script": "[curious] Kolik má asi zubů?",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.h05.boy.mp3",
+      "request": {
+        "text": "[curious] Kolik má asi zubů?",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:46:36.078963+00:00",
+      "reported_credit_cost": "11",
+      "bytes": 29300,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "eda25efb5cb0e677107eaf196beac6ec95f43dd4202798549a4c989dffcd152e"
+    },
+    {
+      "id": "vo.h05.fox",
+      "phase": "companions-outtake",
+      "kind": "voice",
+      "voice_id": "FGY2WhTYpPnrIDTdsKH5",
+      "role": "Runová liška",
+      "text": "Odsud je nespočítám. A blíž nejdu.",
+      "trigger": "Zuby",
+      "model_id": "eleven_v3",
+      "script": "Odsud je nespočítám. [short pause] A blíž nejdu.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.h05.fox.mp3",
+      "request": {
+        "text": "Odsud je nespočítám. [short pause] A blíž nejdu.",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:46:40.238066+00:00",
+      "reported_credit_cost": "19",
+      "bytes": 62318,
+      "status": "replaced_after_listening",
+      "integrated": false
+    },
+    {
+      "id": "vo.h06.girl",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "cgSgspJ2msm6clMCkdW9",
+      "role": "Rytířka",
+      "text": "Drží!",
+      "trigger": "Zkouška mostu",
+      "model_id": "eleven_v3",
+      "script": "[relieved] Drží!",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.h06.girl.mp3",
+      "request": {
+        "text": "[relieved] Drží!",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:46:43.624304+00:00",
+      "reported_credit_cost": "6",
+      "bytes": 21358,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "b4f64c606ebf65c02e0627f53a09c3c8caa8a1d1e00a87839eb21353ed7cfce9"
+    },
+    {
+      "id": "vo.h06.boy",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+      "role": "Rytíř",
+      "text": "Drží!",
+      "trigger": "Zkouška mostu",
+      "model_id": "eleven_v3",
+      "script": "[relieved] Drží!",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.h06.boy.mp3",
+      "request": {
+        "text": "[relieved] Drží!",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:46:47.154113+00:00",
+      "reported_credit_cost": "6",
+      "bytes": 39331,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "3d2a21e0fd365261fc94605a605f1871db2258c6c5f8faf44350be5d7171fa7e"
+    },
+    {
+      "id": "vo.h06.fox",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "FGY2WhTYpPnrIDTdsKH5",
+      "role": "Runová liška",
+      "text": "Zatím na něm nikdo nestojí.",
+      "trigger": "Zkouška mostu",
+      "model_id": "eleven_v3",
+      "script": "[matter-of-fact] Zatím na něm nikdo nestojí.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.h06.fox.mp3",
+      "request": {
+        "text": "[matter-of-fact] Zatím na něm nikdo nestojí.",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:46:50.791151+00:00",
+      "reported_credit_cost": "18",
+      "bytes": 34315,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "64133e4e3e9a71524b41ea63a09c2b417e9a9468988568899310a305a8d3dfcd"
+    },
+    {
+      "id": "vo.s01.fox",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "FGY2WhTYpPnrIDTdsKH5",
+      "role": "Runová liška",
+      "text": "Já ti pohlídám boty.",
+      "trigger": "Boty",
+      "model_id": "eleven_v3",
+      "script": "[warmly] Já ti pohlídám boty.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.s01.fox.mp3",
+      "request": {
+        "text": "[warmly] Já ti pohlídám boty.",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:46:54.307925+00:00",
+      "reported_credit_cost": "12",
+      "bytes": 33061,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "0cbaff53d53bb3493099f4691fdb4ffe6b153f2fbd56a2bafbae8bab0b1b6ac8"
+    },
+    {
+      "id": "vo.s01.girl",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "cgSgspJ2msm6clMCkdW9",
+      "role": "Rytířka",
+      "text": "Vždyť je mám na sobě.",
+      "trigger": "Boty",
+      "model_id": "eleven_v3",
+      "script": "[confused] Vždyť je mám na sobě.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.s01.girl.mp3",
+      "request": {
+        "text": "[confused] Vždyť je mám na sobě.",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:46:58.087946+00:00",
+      "reported_credit_cost": "13",
+      "bytes": 25538,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "0211c77379f7bac6ba050d901b04e784d7047781261d01a37fefc1d0e0396902"
+    },
+    {
+      "id": "vo.s01.tail.girl",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "cgSgspJ2msm6clMCkdW9",
+      "role": "Rytířka",
+      "text": "Aha.",
+      "trigger": "Boty",
+      "model_id": "eleven_v3",
+      "script": "[softly] Aha.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.s01.tail.girl.mp3",
+      "request": {
+        "text": "[softly] Aha.",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:47:01.267952+00:00",
+      "reported_credit_cost": "5",
+      "bytes": 23030,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "5643ca1028924f465ce20ce1536115a8915ea1267974f6bf42de169fc4bc65bd"
+    },
+    {
+      "id": "vo.s02.in.fox",
+      "phase": "companions",
+      "kind": "voice",
+      "role": "Runová liška",
+      "text": "Nádech",
+      "trigger": "Nádech",
+      "model_id": "eleven_text_to_sound_v2",
+      "prompt": "One natural human female breath, a single clearly audible deep inhalation then holding the breath, inhale only. Close dry studio recording. No words, no music, no background.",
+      "duration_seconds": 1.2,
+      "loop": false,
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.s02.in.fox.mp3",
+      "request": {
+        "text": "One natural human female breath, a single clearly audible deep inhalation then holding the breath, inhale only. Close dry studio recording. No words, no music, no background.",
+        "model_id": "eleven_text_to_sound_v2",
+        "duration_seconds": 1.2,
+        "loop": false,
+        "prompt_influence": 0.3
+      },
+      "created_at": "2026-12-17T11:47:04.570230+00:00",
+      "reported_credit_cost": "12",
+      "bytes": 20105,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "b074068b7bd43a27e8ac3186e0e3b7c575227a2c640647afbaac772a7ef624ad"
+    },
+    {
+      "id": "vo.s02.boy",
+      "phase": "companions-outtake",
+      "kind": "voice",
+      "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+      "role": "Rytíř",
+      "text": "Vždyť ty zůstáváš tady.",
+      "trigger": "Nádech",
+      "model_id": "eleven_v3",
+      "script": "[confused] Vždyť ty zůstáváš tady.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.s02.boy.mp3",
+      "request": {
+        "text": "[confused] Vždyť ty zůstáváš tady.",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:47:08.383935+00:00",
+      "reported_credit_cost": "14",
+      "bytes": 31807,
+      "status": "replaced_after_listening",
+      "integrated": false
+    },
+    {
+      "id": "vo.s02.out.fox",
+      "phase": "companions-outtake",
+      "kind": "voice",
+      "role": "Runová liška",
+      "text": "Výdech",
+      "trigger": "Nádech",
+      "model_id": "eleven_text_to_sound_v2",
+      "prompt": "One natural human female breath, a single clearly audible gentle relieved exhale, breathing out only. Close dry studio recording. No words, no music, no background.",
+      "duration_seconds": 1.2,
+      "loop": false,
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.s02.out.fox.mp3",
+      "request": {
+        "text": "One natural human female breath, a single clearly audible gentle relieved exhale, breathing out only. Close dry studio recording. No words, no music, no background.",
+        "model_id": "eleven_text_to_sound_v2",
+        "duration_seconds": 1.2,
+        "loop": false,
+        "prompt_influence": 0.3
+      },
+      "created_at": "2026-12-17T11:47:11.741284+00:00",
+      "reported_credit_cost": "12",
+      "bytes": 20105,
+      "status": "replaced_after_listening",
+      "integrated": false
+    },
+    {
+      "id": "vo.s03.girl",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "cgSgspJ2msm6clMCkdW9",
+      "role": "Rytířka",
+      "text": "Já se ho jenom dotkla.",
+      "trigger": "Ještě jednou",
+      "model_id": "eleven_v3",
+      "script": "[quietly] Já se ho jenom dotkla.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.s03.girl.mp3",
+      "request": {
+        "text": "[quietly] Já se ho jenom dotkla.",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:47:15.476462+00:00",
+      "reported_credit_cost": "13",
+      "bytes": 36823,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "ab78d1d3c78ddaf4c199a9f5bc36cd7ae9ea4d6da4adcebce9a1f5f12df8fab6"
+    },
+    {
+      "id": "vo.s03.boy",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+      "role": "Rytíř",
+      "text": "Já se ho jenom dotkl.",
+      "trigger": "Ještě jednou",
+      "model_id": "eleven_v3",
+      "script": "[quietly] Já se ho jenom dotkl.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.s03.boy.mp3",
+      "request": {
+        "text": "[quietly] Já se ho jenom dotkl.",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:47:19.016352+00:00",
+      "reported_credit_cost": "12",
+      "bytes": 36823,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "2e27e10277cf39123cefa1cb992cd700d52a280e3f356b021b20b2f30785237c"
+    },
+    {
+      "id": "vo.s04.girl",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "cgSgspJ2msm6clMCkdW9",
+      "role": "Rytířka",
+      "text": "On mě sleduje?",
+      "trigger": "Oči",
+      "model_id": "eleven_v3",
+      "script": "[curious] On mě sleduje?",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.s04.girl.mp3",
+      "request": {
+        "text": "[curious] On mě sleduje?",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:47:22.464768+00:00",
+      "reported_credit_cost": "10",
+      "bytes": 39331,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "9d1ce8d3c2cfe881eda810d265e757dc8c4a98777a6c38c21e821f8bdebb5c8b"
+    },
+    {
+      "id": "vo.s04.boy",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+      "role": "Rytíř",
+      "text": "On mě sleduje?",
+      "trigger": "Oči",
+      "model_id": "eleven_v3",
+      "script": "[curious] On mě sleduje?",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.s04.boy.mp3",
+      "request": {
+        "text": "[curious] On mě sleduje?",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:47:25.782422+00:00",
+      "reported_credit_cost": "10",
+      "bytes": 20105,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "3c86b34c5fdec19453686a0ced9f8efb026f4e68de013b0b7d533b0f329273af"
+    },
+    {
+      "id": "vo.s04.dragon",
+      "phase": "companions-outtake",
+      "kind": "voice",
+      "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+      "role": "Strážce hlubin",
+      "text": "Jo.",
+      "trigger": "Oči",
+      "model_id": "eleven_v3",
+      "script": "[warmly] Jo.",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.s04.dragon.mp3",
+      "request": {
+        "text": "[warmly] Jo.",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:47:29.036583+00:00",
+      "reported_credit_cost": "5",
+      "bytes": 16343,
+      "status": "replaced_after_listening",
+      "integrated": false
+    },
+    {
+      "id": "vo.p01",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Vidíš tu kapku? Slizáček bydlí u pramene.",
+      "trigger": "První stránka Pythiiny knihy se Slizáčkem a obrázkem pramene",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.p01.mp3",
+      "request": {
+        "text": "Vidíš tu kapku? Slizáček bydlí u pramene.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:47:31.541854+00:00",
+      "reported_credit_cost": "16",
+      "bytes": 38077,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "8e12dfc2d5f2a1f095d86a724078073ed7854dbd1f9fe3f59744987472795b22"
+    },
+    {
+      "id": "vo.p02",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Sečti dva sousedy. Výsledek patří pod ně.",
+      "trigger": "Ukázka brusu, při spojení dvou horních políček se spodním",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.p02.mp3",
+      "request": {
+        "text": "Sečti dva sousedy. Výsledek patří pod ně.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:47:34.084000+00:00",
+      "reported_credit_cost": "16",
+      "bytes": 38913,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "5113595b387325fb67cdfca3511a5799323cac053c8c7810a182ce26b9aad6ed"
+    },
+    {
+      "id": "vo.p03",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Teď otevři knížku s tlapkou.",
+      "trigger": "První hotový brus, když šipka ukáže na knihu. Alternativa k H03",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.p03.mp3",
+      "request": {
+        "text": "Teď otevři knížku s tlapkou.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:47:36.556509+00:00",
+      "reported_credit_cost": "11",
+      "bytes": 29300,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "3e4757247399a537c4fb8edae5031fc828bc226e185a88596f3e6e9b26caa51a"
+    },
+    {
+      "id": "vo.p04",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Stejná šipka, stejný skok.",
+      "trigger": "Ukázka v knize, při druhém pohybu po stejném druhu šipky",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.p04.mp3",
+      "request": {
+        "text": "Stejná šipka, stejný skok.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:47:39.195213+00:00",
+      "reported_credit_cost": "10",
+      "bytes": 28464,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "acc8d5a6ab44aa96f03b0baa2a49ef5d8cedd793901c42f18c337fbc8d8b9355"
+    },
+    {
+      "id": "vo.p05",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Dva kousky. Dohromady pořád stejně.",
+      "trigger": "Oba menší dílky po rozdělení přistanou v zásobě",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.p05.mp3",
+      "request": {
+        "text": "Dva kousky. Dohromady pořád stejně.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:47:41.731460+00:00",
+      "reported_credit_cost": "14",
+      "bytes": 44346,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "834ac049789d79e68896f1220f2b8fa364b044dda970addc2ef07e0fe09124c1"
+    },
+    {
+      "id": "vo.p06",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "FGY2WhTYpPnrIDTdsKH5",
+      "role": "Runová liška",
+      "text": "Schovej se za mě!",
+      "trigger": "V lekci štítu se po dotyku opravdu objeví ochranný štít",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.p06.mp3",
+      "request": {
+        "text": "Schovej se za mě!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:47:44.156845+00:00",
+      "reported_credit_cost": "7",
+      "bytes": 20523,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "e799bc38b21ca51f702ad3664b7eedb1295eb853083965960d9c5cb0708941cb"
+    },
+    {
+      "id": "vo.p07",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "FGY2WhTYpPnrIDTdsKH5",
+      "role": "Runová liška",
+      "text": "Ukaž, kde to bolí.",
+      "trigger": "V ukázce léčení liška skutečně doplní život",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.p07.mp3",
+      "request": {
+        "text": "Ukaž, kde to bolí.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:47:46.628180+00:00",
+      "reported_credit_cost": "7",
+      "bytes": 22612,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "912b7f8b31e6fd2be32702f4c63d27e90924e79c3878c0bbfd195aaaf0d68519"
+    },
+    {
+      "id": "vo.p08",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Tady je! Strážce lesa.",
+      "trigger": "Na mapě probuzených domovů se poprvé odhalí strážce",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.p08.mp3",
+      "request": {
+        "text": "Tady je! Strážce lesa.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:47:49.092800+00:00",
+      "reported_credit_cost": "9",
+      "bytes": 30972,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "bff9039d6d209d09bf59de41b7b76894b1334fdb0c29983f14025c0b2e7e454b"
+    },
+    {
+      "id": "vo.p09.girl",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "cgSgspJ2msm6clMCkdW9",
+      "role": "Rytířka",
+      "text": "Co když to zrcátko otočím?",
+      "trigger": "První otevření Cesty světla, paprsek právě dopadl na zrcátko",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.p09.girl.mp3",
+      "request": {
+        "text": "Co když to zrcátko otočím?",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:47:51.544167+00:00",
+      "reported_credit_cost": "10",
+      "bytes": 27210,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "7d65d6fd74d652a75a639bea458f6e76c8dc03c49eecd2933b2bec18206f377f"
+    },
+    {
+      "id": "vo.p09.boy",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+      "role": "Rytíř",
+      "text": "Co když to zrcátko otočím?",
+      "trigger": "První otevření Cesty světla, paprsek právě dopadl na zrcátko",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.p09.boy.mp3",
+      "request": {
+        "text": "Co když to zrcátko otočím?",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:47:54.031641+00:00",
+      "reported_credit_cost": "10",
+      "bytes": 30972,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "b922d4fc7f5a7270d541acf57f458996befa4c227462858137508ef11a711a05"
+    },
+    {
+      "id": "vo.p10.girl",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "cgSgspJ2msm6clMCkdW9",
+      "role": "Rytířka",
+      "text": "Svítí i ta poslední!",
+      "trigger": "Paprsek dorazil do druhé mušle a svítí všechny perly",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.p10.girl.mp3",
+      "request": {
+        "text": "Svítí i ta poslední!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:47:56.571783+00:00",
+      "reported_credit_cost": "8",
+      "bytes": 24284,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "5a249a41964e6ea756d49dc71409821ee1ec66349e45b99cd00bf5757c060129"
+    },
+    {
+      "id": "vo.p10.boy",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+      "role": "Rytíř",
+      "text": "Svítí i ta poslední!",
+      "trigger": "Paprsek dorazil do druhé mušle a svítí všechny perly",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.p10.boy.mp3",
+      "request": {
+        "text": "Svítí i ta poslední!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:47:59.293583+00:00",
+      "reported_credit_cost": "8",
+      "bytes": 29300,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "0983636febb2e8515bbd05d8680032f51c48b93298e52bed6c8e55a200617538"
+    },
+    {
+      "id": "vo.p11.girl",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "cgSgspJ2msm6clMCkdW9",
+      "role": "Rytířka",
+      "text": "Obě pečeti! Zpátky k bráně.",
+      "trigger": "Po získání druhé pečeti jsou obě vidět vedle sebe",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.p11.girl.mp3",
+      "request": {
+        "text": "Obě pečeti! Zpátky k bráně.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:48:01.766067+00:00",
+      "reported_credit_cost": "11",
+      "bytes": 34315,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "4883c3bb225e3134164dfd713834c539af865065f9db9454b3e354dac8fc8fee"
+    },
+    {
+      "id": "vo.p11.boy",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+      "role": "Rytíř",
+      "text": "Obě pečeti! Zpátky k bráně.",
+      "trigger": "Po získání druhé pečeti jsou obě vidět vedle sebe",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.p11.boy.mp3",
+      "request": {
+        "text": "Obě pečeti! Zpátky k bráně.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:48:04.376214+00:00",
+      "reported_credit_cost": "11",
+      "bytes": 35987,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "825a5d1c797da500a5510a5e1e67aa3735594d4a88467667cc1d2206e28d575e"
+    },
+    {
+      "id": "vo.p12",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Tudy! Místo pro krystal už mám.",
+      "trigger": "Po vynoření se na Zyxově lodi prvně rozsvítí průlez s modrým krystalem",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.p12.mp3",
+      "request": {
+        "text": "Tudy! Místo pro krystal už mám.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:48:06.966501+00:00",
+      "reported_credit_cost": "12",
+      "bytes": 34315,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "6eb2502b1b9e0c6791a0167b7c214177024ae6e3fa921635261d3fdd07aa3762"
+    },
+    {
+      "id": "vo.p13",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Dva ze tří! Už to tu zase hučí!",
+      "trigger": "Po instalaci druhého krystalu, až se rozběhne energie ve stroji",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.p13.mp3",
+      "request": {
+        "text": "Dva ze tří! Už to tu zase hučí!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:48:09.540277+00:00",
+      "reported_credit_cost": "12",
+      "bytes": 33897,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "7f722f5521a0ddfdac12840dd580545a3b45041394daf7f59ae49b431a81a411"
+    },
+    {
+      "id": "vo.u01",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Krokodýl chce větší jablko.",
+      "trigger": "Jedno velké a jedno malé jablko, tlama se otáčí",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.u01.mp3",
+      "request": {
+        "text": "Krokodýl chce větší jablko.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:48:12.132612+00:00",
+      "reported_credit_cost": "11",
+      "bytes": 32225,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "a1c7f781f5e19fe626964e0ae000848d610944680c3af66829eb1ca568225149"
+    },
+    {
+      "id": "vo.u02",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Obě jsou stejně velká.",
+      "trigger": "Dvě stejně velká jablka, právě se objeví rovná se",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.u02.mp3",
+      "request": {
+        "text": "Obě jsou stejně velká.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:48:14.642684+00:00",
+      "reported_credit_cost": "9",
+      "bytes": 25538,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "3e64135f4f02853a00205c101eeb785760fc40f61e37a4210babb8b72ac7c3b7"
+    },
+    {
+      "id": "vo.u03",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Teď chce víc kousků.",
+      "trigger": "Dvě skupiny stejně velkých kusů, tlama se otevře",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.u03.mp3",
+      "request": {
+        "text": "Teď chce víc kousků.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:48:17.108398+00:00",
+      "reported_credit_cost": "8",
+      "bytes": 25538,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "3f9a0b940a2463e3ecda2db1d1128c74ead364204362b35ff35fc9da3d241efe"
+    },
+    {
+      "id": "vo.u04",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Každý má kamaráda. Je jich stejně.",
+      "trigger": "Párování stejně početných skupin po jednom",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.u04.mp3",
+      "request": {
+        "text": "Každý má kamaráda. Je jich stejně.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:48:19.793073+00:00",
+      "reported_credit_cost": "14",
+      "bytes": 39749,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "c4351655eff1b6156134027b523770d9b71c98036e84afb72c3de37f14e1f184"
+    },
+    {
+      "id": "vo.u05",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Číslo říká, kolik jich je.",
+      "trigger": "První zobrazení čísla vedle každé skupiny",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.u05.mp3",
+      "request": {
+        "text": "Číslo říká, kolik jich je.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:48:22.234214+00:00",
+      "reported_credit_cost": "10",
+      "bytes": 34315,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "1d7354387c9b8ff26d8e2bad7a00fd2a8a4449333bc504b2bf6f4f08cab1c27f"
+    },
+    {
+      "id": "vo.u06",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Otevřená strana míří k většímu číslu.",
+      "trigger": "Samotná čísla, tlama se změní ve znak",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.u06.mp3",
+      "request": {
+        "text": "Otevřená strana míří k většímu číslu.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:48:24.738809+00:00",
+      "reported_credit_cost": "15",
+      "bytes": 38913,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "acd02bec77a7c503406a8ae7ec7e243c9a5b9feb9c3b417dbe8f9b11c9fd64ea"
+    },
+    {
+      "id": "vo.u07",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Stejná čísla. Rovná se.",
+      "trigger": "Dvě stejná čísla, objeví se znak rovnosti",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.u07.mp3",
+      "request": {
+        "text": "Stejná čísla. Rovná se.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:48:27.233361+00:00",
+      "reported_credit_cost": "9",
+      "bytes": 31390,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "906c894bd44bfae772acd9af4bbd6ff48bc40ece272e45757d263b09bd547a8e"
+    },
+    {
+      "id": "vo.lake.thanks",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "ULC9TU2vv6WOHN6tKxNv",
+      "role": "Jezerní víla",
+      "text": "Děkuji za záchranu! Jsem zase volná.",
+      "trigger": "Víla, příchod a poděkování",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.lake.thanks.mp3",
+      "request": {
+        "text": "Děkuji za záchranu! Jsem zase volná.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:48:30.101302+00:00",
+      "reported_credit_cost": "14",
+      "bytes": 41003,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "73b54770fe4902f282cfbe4d6ed90e35ec077dadb4db462092c77f0847b41d02"
+    },
+    {
+      "id": "vo.lake.scale",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "ULC9TU2vv6WOHN6tKxNv",
+      "role": "Jezerní víla",
+      "text": "Tahle kouzelná šupina umožňuje dýchat pod vodou.",
+      "trigger": "Víla, předání šupiny a obrázková ukázka",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.lake.scale.mp3",
+      "request": {
+        "text": "Tahle kouzelná šupina umožňuje dýchat pod vodou.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:48:32.672971+00:00",
+      "reported_credit_cost": "19",
+      "bytes": 51034,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "234cb845e8daf2f3cc4b6baecbfdbb4e9552ab4c5692e1d838398ca5890bde0c"
+    },
+    {
+      "id": "vo.lake.dive",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "ULC9TU2vv6WOHN6tKxNv",
+      "role": "Jezerní víla",
+      "text": "Cesta do hlubin je otevřená!",
+      "trigger": "Víla, potvrzené přijetí daru",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.lake.dive.mp3",
+      "request": {
+        "text": "Cesta do hlubin je otevřená!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:48:35.171008+00:00",
+      "reported_credit_cost": "11",
+      "bytes": 35151,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "d18166d9069368c6a878446fbc96be3f5f194639aaf92caa16bfdfec4e6ea7fc"
+    },
+    {
+      "id": "vo.h04.boy.take2",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+      "role": "Rytíř",
+      "text": "Hurá!",
+      "trigger": "Potichu",
+      "model_id": "eleven_v3",
+      "script": "[whispers] Hurá.",
+      "asset_id": "vo.h04.boy",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.h04.boy.take2.mp3",
+      "request": {
+        "text": "[whispers] Hurá.",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:49:37.205806+00:00",
+      "reported_credit_cost": "6",
+      "bytes": 31807,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "50e1a33942760db331fa652e38a1da26f9006bafad92dea5089179d4546c717c"
+    },
+    {
+      "id": "vo.h05.fox.take2",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "FGY2WhTYpPnrIDTdsKH5",
+      "role": "Runová liška",
+      "text": "Odsud je nespočítám. A blíž nejdu.",
+      "trigger": "Zuby",
+      "model_id": "eleven_multilingual_v2",
+      "script": "Odsud je nespočítám… A blíž nejdu.",
+      "asset_id": "vo.h05.fox",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.h05.fox.take2.mp3",
+      "request": {
+        "text": "Odsud je nespočítám… A blíž nejdu.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:49:39.760720+00:00",
+      "reported_credit_cost": "14",
+      "bytes": 41838,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "3f3ecba8e9da049125efb4d2442029d6bc01d5913fe173e1a76947f320e1762f"
+    },
+    {
+      "id": "vo.s02.boy.take2",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+      "role": "Rytíř",
+      "text": "Vždyť ještě nejsme ve vodě.",
+      "trigger": "Nádech",
+      "model_id": "eleven_v3",
+      "script": "[amused] Vždyť ještě nejsme ve vodě.",
+      "asset_id": "vo.s02.boy",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.s02.boy.take2.mp3",
+      "request": {
+        "text": "[amused] Vždyť ještě nejsme ve vodě.",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:49:43.381620+00:00",
+      "reported_credit_cost": "14",
+      "bytes": 29300,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "8496d326b196e6ae6f824b5863a388b30bd92a9344b8718c2d9f8be9b1b2bc9a"
+    },
+    {
+      "id": "vo.s02.out.fox.take2",
+      "phase": "companions",
+      "kind": "voice",
+      "role": "Runová liška",
+      "text": "Uf.",
+      "trigger": "Nádech",
+      "model_id": "eleven_v3",
+      "voice_id": "FGY2WhTYpPnrIDTdsKH5",
+      "script": "[sighs with relief] Uf.",
+      "asset_id": "vo.s02.out.fox",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.s02.out.fox.take2.mp3",
+      "request": {
+        "text": "[sighs with relief] Uf.",
+        "model_id": "eleven_v3",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:49:47.017531+00:00",
+      "reported_credit_cost": "9",
+      "bytes": 16343,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "c3aeb75ef7fc7f37863ec401c42d7797b1997a4438d722f5ab9d546aaada0700"
+    },
+    {
+      "id": "vo.s04.dragon.take2",
+      "phase": "companions",
+      "kind": "voice",
+      "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+      "role": "Strážce hlubin",
+      "text": "Jo.",
+      "trigger": "Oči",
+      "model_id": "eleven_multilingual_v2",
+      "script": "Jó.",
+      "asset_id": "vo.s04.dragon",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.s04.dragon.take2.mp3",
+      "request": {
+        "text": "Jó.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T11:49:49.438949+00:00",
+      "reported_credit_cost": "1",
+      "bytes": 12163,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "74ec595e755c8d76f3e2c15452c99faaa00d92eada4ee4d18d783c542102c578"
     }
   ],
-  "in_flight": null
+  "in_flight": null,
+  "rejected_requests": [
+    {
+      "id": "vo.s02.in.fox",
+      "started_at": "2026-12-17T11:45:11.305837+00:00",
+      "model": "eleven_v3",
+      "status": 400,
+      "note": "Bare breath tag rejected. No file or matching history entry. Replaced with nonverbal sound design."
+    }
+  ]
 }

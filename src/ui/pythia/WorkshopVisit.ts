@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { outfitTexture } from '../../appearance/appearance.js';
 import type { Artwork } from './scenery';
+import { chapterSpeech } from '../../audio/ChapterSpeech';
 import { sfx } from '../../audio/AudioDirector';
 import { GameStateManager } from '../../systems/GameStateManager';
 import { CoopSessionManager } from '../../systems/CoopSessionManager';
@@ -101,6 +102,13 @@ export class WorkshopVisit {
     }
     sound(id: string) {
         sfx(this.scene, id);
+    }
+    speak(cue: 'h02' | 'h04' | 'p01' | 'p04' | 'p08', delay: number, valid: () => boolean) {
+        if (this.scene.scene.key === 'SilverpondPythiaWorkshopMockScene') return;
+        chapterSpeech(this.scene, cue, {
+            delay, valid: () => this.current() && valid(),
+            afterEffects: cue === 'h04' ? ['puzzle.solved'] : undefined,
+        });
     }
     private current() {
         return this.game.getPlayer() === this.player && this.game.getActiveSlotIndex() === this.slot;

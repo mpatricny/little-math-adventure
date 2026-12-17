@@ -18,14 +18,23 @@ BASE = 'https://api.elevenlabs.io'
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--generate', action='store_true', help='Without this flag, only inspect the batch locally.')
-    parser.add_argument('--phase', choices=['pilot', 'P0', 'P1', 'P2', 'voice', 'playtest', 'story', 'mathoria', 'practice'], default='pilot')
+    parser.add_argument('--phase', choices=['pilot', 'P0', 'P1', 'P2', 'voice', 'playtest', 'story', 'mathoria', 'practice', 'companions'], default='pilot')
+    parser.add_argument('--only', nargs='+', help='Limit generation to these IDs within the phase.')
     parser.add_argument('--max-credits', type=int, default=3000, help='Conservative batch estimate cap; never enables overage.')
     parser.add_argument('--doppler-config', help='Explicitly authorized RemoteExam configuration. Otherwise use ELEVENLABS_API_KEY environment variable.')
     args = parser.parse_args()
     batch = json.loads((ROOT / 'docs/audio/elevenlabs-batch.json').read_text())
     items = [i for i in batch['items'] if i['phase'] == args.phase]
+    if args.only:
+        items = [i for i in items if i['id'] in args.only]
+        if {i['id'] for i in items} != set(args.only):
+            raise RuntimeError('Unknown ID for this phase.')
+    def reserve_for(item):
+        if item['kind'] == 'voice' and 'prompt' not in item:
+            return len(item.get('script', item['text'])) * 2
+        return int(item['duration_seconds'] * 40 + 1)
     # Sound pricing is model/account dependent: conservative estimate checked against quota.
-    estimate = sum(len(i['text']) * 2 if i['kind'] == 'voice' else int(i['duration_seconds'] * 40 + 1) for i in items)
+    estimate = sum(map(reserve_for, items))
     print(json.dumps({'phase': args.phase, 'items': len(items), 'estimated_credit_reserve': estimate, 'cap': args.max_credits}))
     if not args.generate:
         print('Local inspection only. No requests made and no audio generated.')
@@ -83,12 +92,12 @@ def main():
         # Subscription counters can lag and repeated polling is rate limited.
         # Account for response costs locally against the conservative batch reserve.
         used = locally_accounted_cost
-        reserve = len(item['text']) * 2 if item['kind'] == 'voice' else int(item['duration_seconds'] * 40 + 1)
+        reserve = reserve_for(item)
         if used + reserve > args.max_credits or remaining - used < reserve:
             raise RuntimeError('Reached batch budget or included-credit reserve; stopping.')
-        if item['kind'] == 'voice':
+        if item['kind'] == 'voice' and 'prompt' not in item:
             path = '/v1/text-to-speech/' + item['voice_id'] + '?output_format=mp3_44100_128'
-            body = {'text': item['text'], 'model_id': item['model_id'], 'language_code': 'cs', 'voice_settings': {'stability': 0.5, 'similarity_boost': 0.75}}
+            body = {'text': item.get('script', item['text']), 'model_id': item['model_id'], 'language_code': 'cs', 'voice_settings': {'stability': 0.5, 'similarity_boost': 0.75}}
         else:
             path = '/v1/sound-generation?output_format=mp3_44100_128'
             body = {'text': item['prompt'], 'model_id': 'eleven_text_to_sound_v2', 'duration_seconds': item['duration_seconds'], 'loop': item['loop'], 'prompt_influence': 0.3}

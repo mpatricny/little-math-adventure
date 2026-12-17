@@ -3,6 +3,11 @@ import type { PetDefinition, PlayerState } from '../types';
 export const CATACOMB_FOX_ENEMY = 'catacomb_creature_A';
 export const CATACOMB_FOX_PET = 'pet_catacomb_A';
 
+/** Audio and underwater scenes need the equipped companion, not the town artwork. */
+export function hasActiveFox(profile?: Pick<PlayerState, 'ownedPets' | 'activePet'>): boolean {
+    return profile?.activePet === CATACOMB_FOX_PET && profile.ownedPets?.includes(CATACOMB_FOX_PET) === true;
+}
+
 type FoxProgress = Pick<PlayerState, 'catacombFoxBonus' | 'catacombPetUpgrades'>;
 type FoxOwnership = Pick<PlayerState, 'unlockedPets'> & Partial<Pick<PlayerState, 'ownedPets' | 'activePet' | 'pet'>>;
 

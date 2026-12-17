@@ -1357,6 +1357,8 @@ export function openAtelier(view, visit, assets, layout, actions) {
     cancelEdit();
     lesson.demo();
     phase = { kind: 'demo', start: now };
+    const example = phase;
+    visit.speak('p04', demoStep * 1000, () => phase === example && !pending);
     drawTargets();
   }
   function practiceTargets() {
@@ -1554,6 +1556,7 @@ export function openAtelier(view, visit, assets, layout, actions) {
     actions.webMusic?.(page === 'learn' || page === 'reward');
     root.dataset.site = destination.id;
     if (page === 'room') {
+      visit.speak('h02', 1350, () => page === 'room' && !pending && !root.inert);
       target('leave', 'Do vesnice', layout.back, actions.town);
       if (visit.forgeOpen) target('toForge', 'Brusírna', layout.forge, () => actions.forge());
       if (visit.readers.length === 2) target('switch', 'Vyměnit hráče', layout.switch, actions.switchPlayer);
@@ -1602,6 +1605,9 @@ export function openAtelier(view, visit, assets, layout, actions) {
     }
     command('close', 'Zavřít knihu', closeBook);
     if (page === 'guide') {
+      if (destination.id === 'slime-spring' && entries[selected]) {
+        visit.speak('p01', 380, () => page === 'guide' && destination.id === 'slime-spring' && !pending && !entering && !inRitual);
+      }
       const turn = (step) => {
         selected = (selected + step + entries.length) % entries.length;
         destination = entries[selected];
@@ -1684,6 +1690,9 @@ export function openAtelier(view, visit, assets, layout, actions) {
         // The last pair can be several boards newer than the one we entered with.
         const awakened = network.awakenedSiteIds.includes(destination.id);
         arrived = awakened ? performance.now() / 1000 : -100;
+        if (awakened && network.forestCrystalLocated) {
+          visit.speak('p08', 1250, () => page === 'map' && !pending && !inRitual);
+        }
         if (awakened) visit.sound(network.forestCrystalLocated ? 'reward.milestone' : 'reward.crystal');
         go('map');
       });

@@ -1,5 +1,6 @@
 import { wearLook } from '../appearance/PlayerArt';
 import { MathoriaNarration } from '../audio/MathoriaNarration';
+import { chapterSpeech, stopChapterSpeech } from '../audio/ChapterSpeech';
 import { arenaAnnouncement } from '../systems/MathoriaFeedback';
 import { VisualGuide, hasSeenGuide } from '../ui/VisualGuide';
 import { actorPortraitKey } from '../loading/actor-portraits';
@@ -455,7 +456,13 @@ export class ArenaScene extends Phaser.Scene {
         });
         const announce = () => {
             if (narrationAllowed && this.cityId === 'mathoria' && this.sys.isActive()) {
-                void this.narration?.play(arenaAnnouncement(this.currentWave, this.enemyDefs, isFullyPerfect));
+                const narration = this.narration;
+                void narration?.play(arenaAnnouncement(this.currentWave, this.enemyDefs, isFullyPerfect)).then(() => {
+                    if (narrationAllowed && narration === this.narration && !isFullyPerfect && this.sys.isActive()
+                        && this.enemyDefs.length === 1 && this.enemyDefs[0].id === 'pink_beast') {
+                        chapterSpeech(this, 'h05', { delay: 650, valid: () => narrationAllowed && this.input.enabled });
+                    }
+                });
             }
         };
         // A short settling interval also debounces rapid arrow selection/restarts.
@@ -951,6 +958,7 @@ export class ArenaScene extends Phaser.Scene {
     }
 
     private startBattle(): void {
+        stopChapterSpeech(this);
         this.narration?.cancel();
         const battleBackgroundTexture = this.battleBackgroundTextures?.[this.arenaLevel]
             ?? this.battleBackgroundTexture;
@@ -977,6 +985,7 @@ export class ArenaScene extends Phaser.Scene {
     }
 
     private leaveArena(): void {
+        stopChapterSpeech(this);
         this.narration?.cancel();
         const coop = CoopSessionManager.getInstance();
         if (this.isCoopPreview()) {

@@ -167,6 +167,8 @@ export interface PlayerState {
     storyProgress?: StoryProgress;     // Track story milestones for visual storytelling
     /** Visual guides confirmed or explicitly dismissed, independently persisted for each hero. */
     seenGuides?: string[];
+    /** Optional voice milestones. Old saves have no recorded lines. */
+    chapterVoices?: { heard: string[]; lastExchange?: number };
     underwaterProgress?: import('./underwater').UnderwaterProgress;
     // === TOWN PROGRESS ===
     townProgress?: TownProgress;       // Track building unlocks and progressive town growth

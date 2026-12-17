@@ -10,7 +10,7 @@ function stacks(s) {
   }
   return [...values].sort(([a], [b]) => a - b).map(([value, ids]) => ({ value, ids }));
 }
-export function attachBench({ root, art, controls, pictures, scene, model, actions, signal, blind }) {
+export function attachBench({ root, art, controls, pictures, scene, model, actions, signal, blind, speak }) {
   const s = model.state;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const v = {
@@ -137,6 +137,8 @@ export function attachBench({ root, art, controls, pictures, scene, model, actio
     if (model.reshape(o.inputs, outputs)) {
       v.op = null;
       v.flash = { time: performance.now() / 1000, values: outputs, kind: o.kind };
+      const effect = v.flash;
+      if (o.kind === 'split') speak?.('split', () => v.flash === effect && !v.op && v.bagOpen && !v.demo && !v.finish);
       refresh();
     }
   }
@@ -284,6 +286,10 @@ export function attachBench({ root, art, controls, pictures, scene, model, actio
       v.bad = result.wrong[0];
     } else {
       v.finish = model.settle(picking());
+      if (v.finish) {
+        const stamp = v.stamp;
+        speak?.('finished', () => !!v.finish && v.stamp === stamp, picking().id);
+      }
     }
     refresh();
   }
@@ -393,6 +399,7 @@ export function attachBench({ root, art, controls, pictures, scene, model, actio
       () => {
         v.demo = true;
         v.stamp = performance.now() / 1000;
+        speak?.('demo', () => v.demo);
         refresh();
       },
       !!v.op,

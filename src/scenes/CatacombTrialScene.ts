@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { chapterSpeech } from '../audio/ChapterSpeech';
 import type { MathProblem, PetDefinition, PracticeTargetId } from '../types';
 import { MathEngine } from '../systems/MathEngine';
 import { MasterySystem } from '../systems/MasterySystem';
@@ -171,6 +172,9 @@ export class CatacombTrialScene extends Phaser.Scene {
                 retryAvailable,
                 ...(next ? { lesson: { ability: next.ability, start: () => this.scene.start('FoxLessonScene', next) } } : {}),
             });
+        if (reward?.kind === 'rescue') chapterSpeech(this, 'h01', {
+            afterEffects: ['reward.victory'], valid: () => this.owner.isCurrent(),
+        });
     }
 
     private leave(foxReward?: FoxRewardArrival): void { this.scene.start(this.args.returnScene ?? 'GuildScene', { foxReward }); }

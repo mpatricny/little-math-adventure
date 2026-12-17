@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { PlayerState } from '../types';
-import { CATACOMB_FOX_PET } from '../systems/CatacombPetProgress';
+import { hasActiveFox } from '../systems/CatacombPetProgress';
 import { wearLook } from './PlayerArt';
 import posesUrl from './art/town-fox.webp?url';
 
@@ -13,7 +13,7 @@ let loading: Promise<HTMLImageElement> | undefined;
 type Owner = Pick<PlayerState, 'ownedPets' | 'activePet' | 'heroLook' | 'characterType'>;
 
 export function hasWalkingFox(profile?: Owner): boolean {
-    return profile?.activePet === CATACOMB_FOX_PET && profile.ownedPets?.includes(CATACOMB_FOX_PET) === true;
+    return hasActiveFox(profile);
 }
 
 // The eight running and ten idle poses were registered together on the pier.

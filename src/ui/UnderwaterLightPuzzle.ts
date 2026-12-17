@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { chapterSpeech } from '../audio/ChapterSpeech';
 import type { SceneBuilder } from '../systems/SceneBuilder';
 import { traceUnderwaterLight, underwaterLightHint, type LightChallenge } from '../systems/UnderwaterLightPuzzle';
 import { bindPuzzleViewState } from './PuzzleViewState';
@@ -77,6 +78,8 @@ export class UnderwaterLightPuzzle {
         const surface = new UnderwaterPuzzleSurface(scene, ui, 'UnderwaterLight');
         this.builder = surface.builder;
         const { modal } = surface;
+        const opened = scene.time.now;
+        let touched = false;
         surface.label('lightTitleHost', 'Cesta světla', 22);
         const beamHost = surface.host('lightBoardHost');
         const beam = scene.add.graphics().setDepth(beamHost.depth);
@@ -122,6 +125,7 @@ export class UnderwaterLightPuzzle {
             root.on('pointerdown', (pointer: Phaser.Input.Pointer) => { pressed = pointer.id; });
             root.on('pointerup', (pointer: Phaser.Input.Pointer) => {
                 if (this.solved || pointer.id !== pressed) return;
+                touched = true;
                 pressed = undefined;
                 const allowed = challenge.allowedTurns ?? [0, 1, 2, 3];
                 this.turns[index] = allowed[(allowed.indexOf(this.turns[index]) + 1) % allowed.length];
@@ -179,6 +183,9 @@ export class UnderwaterLightPuzzle {
             const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             if (!reducedMotion) surface.tween({ targets: target, scale: target.scale * 1.4, duration: 220, yoyo: true, ease: 'Sine.easeInOut' });
             showLightResult(surface, target, reward === 'blessing', reducedMotion);
+            if (touched && scene.time.now - opened > 4500) {
+                chapterSpeech(scene, 'p10', { afterEffects: ['puzzle.solved'], valid: () => ui.modal === modal });
+            }
             // Use the existing footer and enamel arrow for the sole next action.
             const next = ui.button(this.builder, 'lightRunHost', 'HOTOVO', () => {
                 next.setState('disabled');
@@ -197,6 +204,11 @@ export class UnderwaterLightPuzzle {
             trySave();
         };
         draw();
+        if (!this.solved && !this.assisted && this.turns.every((t, i) => t === challenge.initial[i])) {
+            chapterSpeech(scene, 'p09', {
+                delay: 380, valid: () => ui.modal === modal && !touched && !this.assisted && !this.solved,
+            });
+        }
         modal.sort('depth');
     }
 }

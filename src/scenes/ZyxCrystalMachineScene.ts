@@ -1,4 +1,5 @@
 import { sfx, voice } from '../audio/AudioDirector';
+import { chapterSpeech } from '../audio/ChapterSpeech';
 import { acquirePuzzle, puzzleProgress, recordPuzzleAnswer } from '../systems/puzzles/PuzzleService';
 import { sumPuzzle } from '../systems/puzzles/PuzzleCatalog';
 import { GameStateManager } from '../systems/GameStateManager';
@@ -511,6 +512,7 @@ export class ZyxCrystalMachineScene extends Phaser.Scene {
         this.phase = 'activated';
         if (!this.depthCrystal) voice(this, 'vo.machine.done');
         sfx(this, 'machine.activate');
+        if (this.depthCrystal) chapterSpeech(this, 'p13', { delay: 650, valid: () => this.phase === 'activated' });
         this.setTitle(this.depthCrystal ? '2 ZE 3 HOTOVO!' : '1 ZE 3 HOTOVO!').setColor('#9cf0a1');
         this.actionLabel.setText('VEN');
         this.questSlotGlow.setAlpha(0.65);

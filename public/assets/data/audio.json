@@ -1084,6 +1084,446 @@
       "duration": 2.2291156462585033,
       "text": "Můžeš zkusit zkoušku v katakombách!",
       "voice": "Zyx"
+    },
+    "vo.h02.girl": {
+      "url": "/assets/audio/voice/cs/vo.h02.girl.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 0.8968707482993197,
+      "text": "Spíš?",
+      "voice": "Rytířka"
+    },
+    "vo.h02.fox": {
+      "url": "/assets/audio/voice/cs/vo.h02.fox.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.4311337868480725,
+      "text": "Už dávno.",
+      "voice": "Runová liška"
+    },
+    "vo.h03.boy": {
+      "url": "/assets/audio/voice/cs/vo.h03.boy.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.1343310657596373,
+      "text": "Poznáváš se?",
+      "voice": "Rytíř"
+    },
+    "vo.h03.fox": {
+      "url": "/assets/audio/voice/cs/vo.h03.fox.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 0.91281179138322,
+      "text": "Uši jo.",
+      "voice": "Runová liška"
+    },
+    "vo.h01.girl": {
+      "url": "/assets/audio/voice/cs/vo.h01.girl.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.6800907029478458,
+      "text": "Moje liška!",
+      "voice": "Rytířka"
+    },
+    "vo.h01.boy": {
+      "url": "/assets/audio/voice/cs/vo.h01.boy.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.815827664399093,
+      "text": "Moje liška!",
+      "voice": "Rytíř"
+    },
+    "vo.h01.fox": {
+      "url": "/assets/audio/voice/cs/vo.h01.fox.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.2540816326530613,
+      "text": "Můj člověk!",
+      "voice": "Runová liška"
+    },
+    "vo.h02.boy": {
+      "url": "/assets/audio/voice/cs/vo.h02.boy.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 0.8046712018140589,
+      "text": "Spíš?",
+      "voice": "Rytíř"
+    },
+    "vo.h03.girl": {
+      "url": "/assets/audio/voice/cs/vo.h03.girl.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.0470521541950113,
+      "text": "Poznáváš se?",
+      "voice": "Rytířka"
+    },
+    "vo.h04.fox": {
+      "url": "/assets/audio/voice/cs/vo.h04.fox.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 0.6219274376417233,
+      "text": "Pššt…",
+      "voice": "Runová liška"
+    },
+    "vo.h04.girl": {
+      "url": "/assets/audio/voice/cs/vo.h04.girl.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 0.6803174603174603,
+      "text": "Hurá!",
+      "voice": "Rytířka"
+    },
+    "vo.h05.girl": {
+      "url": "/assets/audio/voice/cs/vo.h05.girl.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.5382312925170067,
+      "text": "Kolik má asi zubů?",
+      "voice": "Rytířka"
+    },
+    "vo.h05.boy": {
+      "url": "/assets/audio/voice/cs/vo.h05.boy.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.6835600907029478,
+      "text": "Kolik má asi zubů?",
+      "voice": "Rytíř"
+    },
+    "vo.h06.girl": {
+      "url": "/assets/audio/voice/cs/vo.h06.girl.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 0.841609977324263,
+      "text": "Drží!",
+      "voice": "Rytířka"
+    },
+    "vo.h06.boy": {
+      "url": "/assets/audio/voice/cs/vo.h06.boy.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.862403628117914,
+      "text": "Drží!",
+      "voice": "Rytíř"
+    },
+    "vo.h06.fox": {
+      "url": "/assets/audio/voice/cs/vo.h06.fox.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.8505668934240362,
+      "text": "Zatím na něm nikdo nestojí.",
+      "voice": "Runová liška"
+    },
+    "vo.s01.fox": {
+      "url": "/assets/audio/voice/cs/vo.s01.fox.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.5321541950113378,
+      "text": "Já ti pohlídám boty.",
+      "voice": "Runová liška"
+    },
+    "vo.s01.girl": {
+      "url": "/assets/audio/voice/cs/vo.s01.girl.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.5164172335600907,
+      "text": "Vždyť je mám na sobě.",
+      "voice": "Rytířka"
+    },
+    "vo.s01.tail.girl": {
+      "url": "/assets/audio/voice/cs/vo.s01.tail.girl.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 0.8204081632653061,
+      "text": "Aha.",
+      "voice": "Rytířka"
+    },
+    "vo.s02.in.fox": {
+      "url": "/assets/audio/voice/cs/vo.s02.in.fox.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.1485714285714286,
+      "text": "Nádech",
+      "voice": "Runová liška"
+    },
+    "vo.s03.girl": {
+      "url": "/assets/audio/voice/cs/vo.s03.girl.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.9335374149659863,
+      "text": "Já se ho jenom dotkla.",
+      "voice": "Rytířka"
+    },
+    "vo.s03.boy": {
+      "url": "/assets/audio/voice/cs/vo.s03.boy.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.952108843537415,
+      "text": "Já se ho jenom dotkl.",
+      "voice": "Rytíř"
+    },
+    "vo.s04.girl": {
+      "url": "/assets/audio/voice/cs/vo.s04.girl.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.3830839002267574,
+      "text": "On mě sleduje?",
+      "voice": "Rytířka"
+    },
+    "vo.s04.boy": {
+      "url": "/assets/audio/voice/cs/vo.s04.boy.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.1210884353741497,
+      "text": "On mě sleduje?",
+      "voice": "Rytíř"
+    },
+    "vo.p01": {
+      "url": "/assets/audio/voice/cs/vo.p01.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.30843537414966,
+      "text": "Vidíš tu kapku? Slizáček bydlí u pramene.",
+      "voice": "Pythia"
+    },
+    "vo.p02": {
+      "url": "/assets/audio/voice/cs/vo.p02.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.1568934240362814,
+      "text": "Sečti dva sousedy. Výsledek patří pod ně.",
+      "voice": "Pythia"
+    },
+    "vo.p03": {
+      "url": "/assets/audio/voice/cs/vo.p03.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.7340589569160998,
+      "text": "Teď otevři knížku s tlapkou.",
+      "voice": "Pythia"
+    },
+    "vo.p04": {
+      "url": "/assets/audio/voice/cs/vo.p04.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.7182766439909296,
+      "text": "Stejná šipka, stejný skok.",
+      "voice": "Pythia"
+    },
+    "vo.p05": {
+      "url": "/assets/audio/voice/cs/vo.p05.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.689342403628118,
+      "text": "Dva kousky. Dohromady pořád stejně.",
+      "voice": "Pythia"
+    },
+    "vo.p06": {
+      "url": "/assets/audio/voice/cs/vo.p06.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.071360544217687,
+      "text": "Schovej se za mě!",
+      "voice": "Runová liška"
+    },
+    "vo.p07": {
+      "url": "/assets/audio/voice/cs/vo.p07.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.1388208616780044,
+      "text": "Ukaž, kde to bolí.",
+      "voice": "Runová liška"
+    },
+    "vo.p08": {
+      "url": "/assets/audio/voice/cs/vo.p08.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.6128571428571428,
+      "text": "Tady je! Strážce lesa.",
+      "voice": "Pythia"
+    },
+    "vo.p09.girl": {
+      "url": "/assets/audio/voice/cs/vo.p09.girl.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.4563945578231292,
+      "text": "Co když to zrcátko otočím?",
+      "voice": "Rytířka"
+    },
+    "vo.p09.boy": {
+      "url": "/assets/audio/voice/cs/vo.p09.boy.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.673219954648526,
+      "text": "Co když to zrcátko otočím?",
+      "voice": "Rytíř"
+    },
+    "vo.p10.girl": {
+      "url": "/assets/audio/voice/cs/vo.p10.girl.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.2730612244897959,
+      "text": "Svítí i ta poslední!",
+      "voice": "Rytířka"
+    },
+    "vo.p10.boy": {
+      "url": "/assets/audio/voice/cs/vo.p10.boy.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.5401814058956915,
+      "text": "Svítí i ta poslední!",
+      "voice": "Rytíř"
+    },
+    "vo.p11.girl": {
+      "url": "/assets/audio/voice/cs/vo.p11.girl.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.9161678004535148,
+      "text": "Obě pečeti! Zpátky k bráně.",
+      "voice": "Rytířka"
+    },
+    "vo.p11.boy": {
+      "url": "/assets/audio/voice/cs/vo.p11.boy.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.9972108843537415,
+      "text": "Obě pečeti! Zpátky k bráně.",
+      "voice": "Rytíř"
+    },
+    "vo.p12": {
+      "url": "/assets/audio/voice/cs/vo.p12.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.8903401360544219,
+      "text": "Tudy! Místo pro krystal už mám.",
+      "voice": "Zyx"
+    },
+    "vo.p13": {
+      "url": "/assets/audio/voice/cs/vo.p13.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.8882766439909298,
+      "text": "Dva ze tří! Už to tu zase hučí!",
+      "voice": "Zyx"
+    },
+    "vo.u01": {
+      "url": "/assets/audio/voice/cs/vo.u01.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.784671201814059,
+      "text": "Krokodýl chce větší jablko.",
+      "voice": "Zyx"
+    },
+    "vo.u02": {
+      "url": "/assets/audio/voice/cs/vo.u02.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.3671201814058958,
+      "text": "Obě jsou stejně velká.",
+      "voice": "Zyx"
+    },
+    "vo.u03": {
+      "url": "/assets/audio/voice/cs/vo.u03.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.3663038548752835,
+      "text": "Teď chce víc kousků.",
+      "voice": "Zyx"
+    },
+    "vo.u04": {
+      "url": "/assets/audio/voice/cs/vo.u04.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.267165532879819,
+      "text": "Každý má kamaráda. Je jich stejně.",
+      "voice": "Zyx"
+    },
+    "vo.u05": {
+      "url": "/assets/audio/voice/cs/vo.u05.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.9729705215419502,
+      "text": "Číslo říká, kolik jich je.",
+      "voice": "Zyx"
+    },
+    "vo.u06": {
+      "url": "/assets/audio/voice/cs/vo.u06.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.2385714285714284,
+      "text": "Otevřená strana míří k většímu číslu.",
+      "voice": "Zyx"
+    },
+    "vo.u07": {
+      "url": "/assets/audio/voice/cs/vo.u07.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.7375056689342403,
+      "text": "Stejná čísla. Rovná se.",
+      "voice": "Zyx"
+    },
+    "vo.lake.thanks": {
+      "url": "/assets/audio/voice/cs/vo.lake.thanks.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.208299319727891,
+      "text": "Děkuji za záchranu! Jsem zase volná.",
+      "voice": "Jezerní víla"
+    },
+    "vo.lake.scale": {
+      "url": "/assets/audio/voice/cs/vo.lake.scale.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.88875283446712,
+      "text": "Tahle kouzelná šupina umožňuje dýchat pod vodou.",
+      "voice": "Jezerní víla"
+    },
+    "vo.lake.dive": {
+      "url": "/assets/audio/voice/cs/vo.lake.dive.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.034625850340136,
+      "text": "Cesta do hlubin je otevřená!",
+      "voice": "Jezerní víla"
+    },
+    "vo.h04.boy": {
+      "url": "/assets/audio/voice/cs/vo.h04.boy.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 0.9127210884353741,
+      "text": "Hurá!",
+      "voice": "Rytíř"
+    },
+    "vo.h05.fox": {
+      "url": "/assets/audio/voice/cs/vo.h05.fox.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.3604308390022677,
+      "text": "Odsud je nespočítám. A blíž nejdu.",
+      "voice": "Runová liška"
+    },
+    "vo.s02.boy": {
+      "url": "/assets/audio/voice/cs/vo.s02.boy.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.732312925170068,
+      "text": "Vždyť ještě nejsme ve vodě.",
+      "voice": "Rytíř"
+    },
+    "vo.s02.out.fox": {
+      "url": "/assets/audio/voice/cs/vo.s02.out.fox.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 0.9371428571428572,
+      "text": "Uf.",
+      "voice": "Runová liška"
+    },
+    "vo.s04.dragon": {
+      "url": "/assets/audio/voice/cs/vo.s04.dragon.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 0.4899773242630385,
+      "text": "Jo.",
+      "voice": "Strážce hlubin"
     }
   },
   "music": {

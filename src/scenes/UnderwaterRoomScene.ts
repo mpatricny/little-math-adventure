@@ -1,4 +1,5 @@
 import { wearLook } from '../appearance/PlayerArt';
+import { chapterSpeech } from '../audio/ChapterSpeech';
 import { sfx } from '../audio/AudioDirector';
 import { acquirePuzzle, puzzleProfile, puzzleProgress, recordPuzzleAnswer } from '../systems/puzzles/PuzzleService';
 import { observePuzzleViewState, stopObservingPuzzleViewState } from '../ui/PuzzleViewState';
@@ -54,7 +55,7 @@ import { MermaidSprite, hasMermaidForm } from '../ui/MermaidSprite';
 import { needsDepthCrystalShipReturn } from '../systems/DepthCrystalProgressSystem';
 import { createEnemyRankBadge } from '../ui/EnemyRankBadge';
 
-type EntryData = { preview?: boolean; fromSurface?: boolean; roomId?: string; entryId?: string; battleLost?: boolean; resumeX?: number; arriving?: boolean; guardianFreed?: boolean };
+type EntryData = { preview?: boolean; fromSurface?: boolean; roomId?: string; entryId?: string; battleLost?: boolean; resumeX?: number; arriving?: boolean; guardianFreed?: boolean; firstDive?: boolean; heardBoots?: boolean };
 
 /** First playable slice. The graph and stable progress IDs can grow without replacing saves. */
 export class UnderwaterRoomScene extends Phaser.Scene {
@@ -189,6 +190,13 @@ export class UnderwaterRoomScene extends Phaser.Scene {
             this.rest();
         }
         this.createParty();
+        if (this.entry.firstDive) {
+            const boots = this.entry.heardBoots && this.party[0]?.list.some(child => child instanceof MermaidSprite);
+            // The first half-second includes the room's noninteractive fade-in.
+            if (boots) chapterSpeech(this, 's01.tail', {
+                delay: 500, valid: () => !this.transitioning && !this.ui.modal && !this.hud?.isBookOpen() && !this.hud?.isMenuOpen(),
+            });
+        }
         this.createWaterEffects();
         const title = this.ui.text('titleHost', this.room.name, 24);
         this.tweens.add({
@@ -365,7 +373,9 @@ export class UnderwaterRoomScene extends Phaser.Scene {
             wearLook(hero, this.player());
             this.tweens.add({ targets: hero, y: target.y + 65, alpha: 0, duration: 650, ease: 'Sine.easeIn' });
             this.cameras.main.fadeOut(750, 4, 43, 55);
-            this.time.delayedCall(770, () => this.scene.restart({ roomId: UNDERWATER_START, entryId: 'surface' }));
+            this.time.delayedCall(770, () => this.scene.restart({
+                roomId: UNDERWATER_START, entryId: 'surface', firstDive: true, heardBoots: this.entry.heardBoots,
+            }));
         };
         this.ui.open('POD HLADINU');
         const hands = new SceneBuilder(this);
@@ -543,7 +553,11 @@ export class UnderwaterRoomScene extends Phaser.Scene {
             this.eachPlayer(player => {
                 const lit = getUnderwaterProgress(player).litHubSeals ??= [];
                 if (!lit.includes(kind)) lit.push(kind);
-            }); done();
+            });
+            if (this.player().underwaterProgress?.litHubSeals?.length === 2) {
+                chapterSpeech(this, 'p11', { valid: () => !this.transitioning && !this.ui.modal && !this.activePuzzle });
+            }
+            done();
         })));
         openings.forEach(exit => jobs.push(done => {
             const open = () => {
@@ -938,6 +952,7 @@ export class UnderwaterRoomScene extends Phaser.Scene {
             this.bellHotspot?.pulse();
             this.bellMotion?.ring();
             sfx(this,'water.bell');
+            chapterSpeech(this, 's03', { delay: 1350, valid: () => !this.busy() && !this.activePuzzle });
             const bell = waterHost(this.builder, 'bellHost');
             waterRipple(this, bell.x, bell.y, bell.depth);
             return;
@@ -1139,10 +1154,24 @@ export class UnderwaterRoomScene extends Phaser.Scene {
             }
             // Phaser flips the currently sampled frame, not the full spritesheet.
             // A small dead zone keeps him from twitching when the hero swims beneath him.
+            let side: boolean | undefined;
+            let answered = false;
+            let heardQuestion = false;
+            const canTalk = () => !this.busy() && !this.activePuzzle && crystal.visible && !this.player().underwaterProgress?.depthCrystalClaimed;
             const faceHero = () => {
                 const dx = (this.party[0]?.x ?? crystalHost.x) - guardian.x;
                 if (Math.abs(dx) > 32) {
-                    guardian.setFlipX(dx > 0);
+                    const right = dx > 0;
+                    guardian.setFlipX(right);
+                    const turned = side !== undefined && side !== right;
+                    side = right;
+                    if (!turned || answered || this.tweens.isTweening(guardian) || !canTalk()) return;
+                    if (heardQuestion) {
+                        answered = true;
+                        chapterSpeech(this, 's04.dragon', { delay: 280, valid: canTalk });
+                    } else {
+                        chapterSpeech(this, 's04', { valid: canTalk, complete: () => { heardQuestion = true; } });
+                    }
                 }
             };
             faceHero();

@@ -301,6 +301,9 @@ export function playRitual(
     badEdges = result.badEdges;
     feedbackUntil = clock + 5;
     if (result.correct) {
+      if (result.ritualCompletedNow && site.id === 'fox-den') {
+        visit.speak('h04', 940, () => !stage.hidden && round.rewarded && demoAt === null);
+      }
       turn = webTurn(round);
       pending = result.nextRound;
       transfer = drag = null;

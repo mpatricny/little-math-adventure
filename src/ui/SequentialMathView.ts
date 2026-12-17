@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { chapterSpeech, comparisonCue } from '../audio/ChapterSpeech';
 import type { AnswerChoiceIndex } from '../remote/types';
 import { ComparisonStageId, MathProblem } from '../types';
 import { SceneBuilder } from '../systems/SceneBuilder';
@@ -229,16 +230,19 @@ export class SequentialMathView {
         this.later(correct ? 100 : 600, () => this.illustrate(!correct, () => this.later(correct ? 500 : 900, done)));
     }
 
+    private stopDemoVoice?: () => void;
     playDemo(stage: ComparisonStageId, done: () => void): void {
         this.cancel();
         const examples = createComparisonDemoProblems(stage);
         const pace = stage === 'size_crocodile' ? comparisonConfig.firstIntroDurationScale : 1;
         const next = (index: number): void => {
-            if (index >= examples.length) { done(); return; }
+            if (index >= examples.length) { this.stopDemoVoice?.(); done(); return; }
             this.showQuestion(examples[index], () => undefined);
             this.setEnabled(false);
             this.heading.setText(stage.startsWith('expression') ? 'Spočítej a porovnej' : 'Krokodýl má hlad');
             this.demo.setVisible(false);
+            const cue = comparisonCue(stage, index);
+            if (cue) this.stopDemoVoice = chapterSpeech(this.scene, cue, { delay: 730 * pace });
             this.later(800 * pace, () => {
                 if (stage.startsWith('expression')) this.showArithmeticHint();
                 this.illustrate(true, () => this.later(950 * pace, () => next(index + 1)), pace);
@@ -299,12 +303,15 @@ export class SequentialMathView {
     }
 
     setPaused(paused: boolean): void {
+        if (paused) this.stopDemoVoice?.();
         this.paused = paused;
         this.timers.forEach(timer => { timer.paused = paused; });
         this.tweens.forEach(tween => paused ? tween.pause() : tween.resume());
     }
 
     cancel(): void {
+        this.stopDemoVoice?.();
+        this.stopDemoVoice = undefined;
         this.generation++;
         this.timers.forEach(timer => timer.remove(false)); this.timers.clear();
         this.tweens.forEach(tween => tween.stop()); this.tweens.clear();

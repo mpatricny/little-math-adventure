@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 import { createHash } from 'node:crypto';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const phase = process.argv[2] ?? 'playtest';
-if (!['playtest', 'story', 'mathoria', 'practice'].includes(phase)) throw new Error('Unsupported voice phase: ' + phase);
+if (!['playtest', 'story', 'mathoria', 'practice', 'companions'].includes(phase)) throw new Error('Unsupported voice phase: ' + phase);
 const reportPath = path.join(root, 'docs/audio/elevenlabs-generated.json');
 const report = JSON.parse(await fs.readFile(reportPath, 'utf8'));
 const manifestPath = path.join(root, 'public/assets/data/audio.json');
@@ -17,13 +17,24 @@ try {
     const page = await browser.newPage();
     for (const asset of report.assets.filter(asset => asset.phase === phase)) {
         const base64 = (await fs.readFile(path.join(root, asset.file))).toString('base64');
-        const check = await page.evaluate(async base64 => {
+        const id = asset.asset_id ?? asset.id;
+        const check = await page.evaluate(async ({ base64, companion, id }) => {
             const context = new OfflineAudioContext(1, 1, 44100);
             const source = await context.decodeAudioData(Uint8Array.from(atob(base64), c => c.charCodeAt(0)).buffer);
-            const samples = source.getChannelData(0);
+            let samples = source.getChannelData(0);
+            // Timing is authored between the takes, not in the model's blank
+            // lead/tail. Preserve breaths, sibilants and all internal pauses.
+            if (companion) {
+                const first = samples.findIndex(x => Math.abs(x) > 0.009);
+                let end = samples.length;
+                while (end && Math.abs(samples[end - 1]) < 0.009) end--;
+                if (first >= 0) samples = samples.subarray(Math.max(0, first - 3087), end + 5292);
+            }
             let peak = 0, squares = 0;
             for (const value of samples) { peak = Math.max(peak, Math.abs(value)); squares += value * value; }
-            const gain = Math.min(1, 0.7 / Math.max(0.0001, peak));
+            const rms = Math.sqrt(squares / samples.length);
+            const target = id.includes('.in.fox') ? 0.035 : /vo\.(h02|h04|s03|s02\.out)/.test(id) ? 0.05 : 0.078;
+            const gain = Math.min(companion ? Math.min(3, target / rms) : 1, 0.7 / Math.max(0.0001, peak));
             const buffer = new ArrayBuffer(44 + samples.length * 2), view = new DataView(buffer);
             const str = (offset, text) => [...text].forEach((c, i) => view.setUint8(offset + i, c.charCodeAt(0)));
             str(0, 'RIFF'); view.setUint32(4, buffer.byteLength - 8, true); str(8, 'WAVE'); str(12, 'fmt ');
@@ -37,16 +48,16 @@ try {
             }
             const bytes = new Uint8Array(buffer); let binary = '';
             for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-            return { wav: btoa(binary), duration: source.duration, peak, gain, rms: Math.sqrt(squares / samples.length) };
-        }, base64);
+            return { wav: btoa(binary), duration: samples.length / source.sampleRate, peak, gain, rms };
+        }, { base64, companion: phase === 'companions', id });
         if (check.rms < 0.0001 || check.duration < 0.3) throw new Error(`Empty voice: ${asset.id}`);
-        const url = `/assets/audio/voice/cs/${asset.id}.wav`;
+        const url = `/assets/audio/voice/cs/${id}.wav`;
         await fs.writeFile(path.join(root, 'public', url), Buffer.from(check.wav, 'base64'));
         delete check.wav;
-        manifest.assets[asset.id] = { url, kind: 'voice', gain: 0.85, duration: check.duration, text: asset.text, voice: asset.role };
+        manifest.assets[id] = { url, kind: 'voice', gain: 0.85, duration: check.duration, text: asset.text, voice: asset.role };
         asset.integrated = true;
         asset.sha256 = createHash('sha256').update(await fs.readFile(path.join(root, asset.file))).digest('hex');
-        checks.push({ id: asset.id, ...check, pronunciationReview: 'pending' });
+        checks.push({ id, ...check, pronunciationReview: 'pending' });
     }
 } finally { await browser.close(); }
 // Keep old triggers compatible while removing the inaccurate legacy lines.

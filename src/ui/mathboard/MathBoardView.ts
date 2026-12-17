@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { chapterSpeech, comparisonCue } from '../../audio/ChapterSpeech';
 import type { AnswerChoiceIndex } from '../../remote/types';
 import type { MathProblem, ComparisonStageId } from '../../types';
 import type { MathBoardPresentation } from '../MathBoard';
@@ -386,10 +387,15 @@ export class MathBoardView implements MathBoardPresentation {
       this.motion.later(1800, done);
     });
   }
+  private stopDemoVoice?: () => void;
   playDemo(stage:ComparisonStageId,done:()=>void){
     this.cancel();const examples=createComparisonDemoProblems(stage);let i=0;
-    const next=()=>{if(i===examples.length){this.teaching=false;done();return;}
+    const next=()=>{if(i===examples.length){this.stopDemoVoice?.();this.teaching=false;done();return;}
       this.showQuestion(examples[i++],()=>{});this.teaching=true;this.setEnabled(false);this.demo.root.setVisible(false);
+      const cue = comparisonCue(stage, i - 1);
+      if (cue && this.mode !== 'exam' && this.mode !== 'catacomb') {
+        this.stopDemoVoice = chapterSpeech(this.scene, cue, { delay: cue === 'u06' ? 270 : 590 });
+      }
       this.source.setVisible(false);this.counter.setVisible(false);this.increment.removeAll(true);this.increment.add(icon(this.scene,'play',38));
       this.motion.later(stage==='size_crocodile'?1000:750,()=>this.illustrate(()=>this.motion.later(650,next)));
     };next();
@@ -430,8 +436,10 @@ export class MathBoardView implements MathBoardPresentation {
   tickTimer(ratio:number){const h=this.h('timer');this.timer.clear().fillStyle(0x76542e,.3).fillRoundedRect(-h.width/2,-4,h.width,8,4);
     this.timer.fillStyle(ratio>.25?0x4e8878:0xb97138).fillRoundedRect(-h.width/2,-4,Math.max(0,ratio)*h.width,8,4);}
   setWordsHidden(_hidden:boolean){} // The entire player-facing canvas already uses pictures and numerals only.
-  setPaused(on:boolean){this.paused=on;this.motion.pause(on);this.resetSurfaces();}
+  setPaused(on:boolean){if(on)this.stopDemoVoice?.();this.paused=on;this.motion.pause(on);this.resetSurfaces();}
   cancel(){
+    this.stopDemoVoice?.();
+    this.stopDemoVoice=undefined;
     this.motion.cancel();this.pending=null;
     // Phaser may destroy the display list before the board's shutdown listener.
     // Text.setShadow redraws its canvas, so never touch an already destroyed Text.

@@ -1,0 +1,445 @@
+{
+  "method": "Offline Web Audio decode; peak normalized to at most 0.7",
+  "assets": [
+    {
+      "id": "vo.h02.girl",
+      "duration": 0.8968707482993197,
+      "peak": 0.2777794599533081,
+      "gain": 0.9289416185170555,
+      "rms": 0.053824695764863074,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.h02.fox",
+      "duration": 1.4311337868480725,
+      "peak": 0.41119384765625,
+      "gain": 0.9325781008534367,
+      "rms": 0.05361481247977317,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.h03.boy",
+      "duration": 1.1343310657596373,
+      "peak": 0.5313577651977539,
+      "gain": 1.0698158606414088,
+      "rms": 0.07290974350785476,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.h03.fox",
+      "duration": 0.91281179138322,
+      "peak": 0.5333251953125,
+      "gain": 0.702001197233496,
+      "rms": 0.11111092161578756,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.h01.girl",
+      "duration": 1.6800907029478458,
+      "peak": 0.38665771484375,
+      "gain": 0.8444325174058793,
+      "rms": 0.09236972569414809,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.h01.boy",
+      "duration": 1.815827664399093,
+      "peak": 0.6936246752738953,
+      "gain": 0.5198436995029447,
+      "rms": 0.15004510023797674,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.h01.fox",
+      "duration": 1.2540816326530613,
+      "peak": 0.6272774338722229,
+      "gain": 0.5689843930437536,
+      "rms": 0.13708636116140707,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.h02.boy",
+      "duration": 0.8046712018140589,
+      "peak": 0.10785241425037384,
+      "gain": 2.854534994003079,
+      "rms": 0.017515987754587698,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.h03.girl",
+      "duration": 1.0470521541950113,
+      "peak": 0.696096658706665,
+      "gain": 0.7946152323319193,
+      "rms": 0.09816071581096819,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.h04.fox",
+      "duration": 0.6219274376417233,
+      "peak": 0.334869384765625,
+      "gain": 0.8754137628931027,
+      "rms": 0.057115848664245336,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.h04.girl",
+      "duration": 0.6803174603174603,
+      "peak": 0.3571276068687439,
+      "gain": 0.8501375164680948,
+      "rms": 0.058814014240573136,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.h05.girl",
+      "duration": 1.5382312925170067,
+      "peak": 0.531951904296875,
+      "gain": 0.8397955452670681,
+      "rms": 0.09287974964810605,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.h05.boy",
+      "duration": 1.6835600907029478,
+      "peak": 0.322265625,
+      "gain": 1.6141973064764947,
+      "rms": 0.04832123042644651,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.h06.girl",
+      "duration": 0.841609977324263,
+      "peak": 0.491180419921875,
+      "gain": 1.1631450411078934,
+      "rms": 0.0670595645799299,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.h06.boy",
+      "duration": 1.862403628117914,
+      "peak": 0.2603534162044525,
+      "gain": 1.9515172398071123,
+      "rms": 0.03996890132915736,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.h06.fox",
+      "duration": 1.8505668934240362,
+      "peak": 0.7530517578125,
+      "gain": 0.7502345548712609,
+      "rms": 0.1039674852265165,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.s01.fox",
+      "duration": 1.5321541950113378,
+      "peak": 0.7979369759559631,
+      "gain": 0.773818967861668,
+      "rms": 0.10079876978919401,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.s01.girl",
+      "duration": 1.5164172335600907,
+      "peak": 0.6620685458183289,
+      "gain": 0.687256784786053,
+      "rms": 0.11349469619900784,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.s01.tail.girl",
+      "duration": 0.8204081632653061,
+      "peak": 0.65318763256073,
+      "gain": 1.0232351779499465,
+      "rms": 0.07622881003394855,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.s02.in.fox",
+      "duration": 1.1485714285714286,
+      "peak": 1,
+      "gain": 0.22256783242284556,
+      "rms": 0.15725542913813909,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.s03.girl",
+      "duration": 1.9335374149659863,
+      "peak": 0.29581591486930847,
+      "gain": 1.1379244328307605,
+      "rms": 0.04393964885314693,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.s03.boy",
+      "duration": 1.952108843537415,
+      "peak": 0.1185644119977951,
+      "gain": 1.8725188857044748,
+      "rms": 0.02670200038126137,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.s04.girl",
+      "duration": 1.3830839002267574,
+      "peak": 0.25064852833747864,
+      "gain": 1.3502759011456842,
+      "rms": 0.057765972075646495,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.s04.boy",
+      "duration": 1.1210884353741497,
+      "peak": 0.18603515625,
+      "gain": 2.2719553381965825,
+      "rms": 0.03433166078956214,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.p01",
+      "duration": 2.30843537414966,
+      "peak": 0.652557373046875,
+      "gain": 1.0434160457565431,
+      "rms": 0.07475445707128744,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.p02",
+      "duration": 2.1568934240362814,
+      "peak": 0.8096923828125,
+      "gain": 0.8181161191206168,
+      "rms": 0.09534098910536229,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.p03",
+      "duration": 1.7340589569160998,
+      "peak": 0.7589038014411926,
+      "gain": 0.9223830460075023,
+      "rms": 0.0812027377515779,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.p04",
+      "duration": 1.7182766439909296,
+      "peak": 0.6664937138557434,
+      "gain": 1.0349734182618837,
+      "rms": 0.07536425440857393,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.p05",
+      "duration": 2.689342403628118,
+      "peak": 0.78021240234375,
+      "gain": 0.8971915825706015,
+      "rms": 0.0805341233186623,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.p06",
+      "duration": 1.071360544217687,
+      "peak": 0.7677846550941467,
+      "gain": 0.8442209877733854,
+      "rms": 0.0923928700300656,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.p07",
+      "duration": 1.1388208616780044,
+      "peak": 0.7610095739364624,
+      "gain": 0.9078853145244369,
+      "rms": 0.08591393511068907,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.p08",
+      "duration": 1.6128571428571428,
+      "peak": 0.843780517578125,
+      "gain": 0.8295996238561972,
+      "rms": 0.07675691365599277,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.p09.girl",
+      "duration": 1.4563945578231292,
+      "peak": 0.490951269865036,
+      "gain": 1.1678888860017096,
+      "rms": 0.06678717550522681,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.p09.boy",
+      "duration": 1.673219954648526,
+      "peak": 0.5459456443786621,
+      "gain": 1.1311071009688403,
+      "rms": 0.06895898711376647,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.p10.girl",
+      "duration": 1.2730612244897959,
+      "peak": 0.6740317940711975,
+      "gain": 0.997059827811176,
+      "rms": 0.07823000969884798,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.p10.boy",
+      "duration": 1.5401814058956915,
+      "peak": 0.44843897223472595,
+      "gain": 1.0528403067196737,
+      "rms": 0.07408530952146389,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.p11.girl",
+      "duration": 1.9161678004535148,
+      "peak": 0.8021180033683777,
+      "gain": 0.8726895507399808,
+      "rms": 0.08309730217917483,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.p11.boy",
+      "duration": 1.9972108843537415,
+      "peak": 0.625030517578125,
+      "gain": 1.0964710122871322,
+      "rms": 0.07113731154396828,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.p12",
+      "duration": 1.8903401360544219,
+      "peak": 0.6805016994476318,
+      "gain": 0.8956786026993312,
+      "rms": 0.08708480895371315,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.p13",
+      "duration": 1.8882766439909298,
+      "peak": 0.85894775390625,
+      "gain": 0.8149506146521708,
+      "rms": 0.07990884807312197,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.u01",
+      "duration": 1.784671201814059,
+      "peak": 0.5540330410003662,
+      "gain": 1.1697543853066061,
+      "rms": 0.0666806647444671,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.u02",
+      "duration": 1.3671201814058958,
+      "peak": 0.5699942111968994,
+      "gain": 1.0379181903300279,
+      "rms": 0.07515043163006736,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.u03",
+      "duration": 1.3663038548752835,
+      "peak": 0.7614368200302124,
+      "gain": 0.9193146188704471,
+      "rms": 0.08227124513657484,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.u04",
+      "duration": 2.267165532879819,
+      "peak": 0.676300048828125,
+      "gain": 1.0350435449663824,
+      "rms": 0.06845038966253866,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.u05",
+      "duration": 1.9729705215419502,
+      "peak": 0.5321817398071289,
+      "gain": 0.963639943802966,
+      "rms": 0.08094309550118498,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.u06",
+      "duration": 2.2385714285714284,
+      "peak": 0.56591796875,
+      "gain": 1.2369283865401206,
+      "rms": 0.06110455787149149,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.u07",
+      "duration": 1.7375056689342403,
+      "peak": 0.8825342655181885,
+      "gain": 0.7931703360990615,
+      "rms": 0.08881025818398552,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.lake.thanks",
+      "duration": 2.208299319727891,
+      "peak": 0.7840576171875,
+      "gain": 0.8927915304374903,
+      "rms": 0.07358140014758063,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.lake.scale",
+      "duration": 2.88875283446712,
+      "peak": 0.487579345703125,
+      "gain": 1.067345038100472,
+      "rms": 0.07307852401582782,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.lake.dive",
+      "duration": 2.034625850340136,
+      "peak": 0.8992888927459717,
+      "gain": 0.5601819382190224,
+      "rms": 0.13924047649230564,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.h04.boy",
+      "duration": 0.9127210884353741,
+      "peak": 0.15643787384033203,
+      "gain": 2.036446479356243,
+      "rms": 0.024552572585067836,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.h05.fox",
+      "duration": 2.3604308390022677,
+      "peak": 0.7556383013725281,
+      "gain": 0.9263691355090554,
+      "rms": 0.08075928203996997,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.s02.boy",
+      "duration": 1.732312925170068,
+      "peak": 0.54449462890625,
+      "gain": 0.7359971892155163,
+      "rms": 0.10597866560215881,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.s02.out.fox",
+      "duration": 0.9371428571428572,
+      "peak": 0.4537186920642853,
+      "gain": 0.8017636524504819,
+      "rms": 0.062362517740959925,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.s04.dragon",
+      "duration": 0.4899773242630385,
+      "peak": 0.599029541015625,
+      "gain": 0.9107166127126943,
+      "rms": 0.08564683998424746,
+      "pronunciationReview": "listened_locally"
+    }
+  ]
+}

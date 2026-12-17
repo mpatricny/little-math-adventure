@@ -1,4 +1,5 @@
 import { outfitPortrait } from '../appearance/PlayerArt';
+import { chapterSpeech } from '../audio/ChapterSpeech';
 import Phaser from 'phaser';
 import type { MathProblem, PracticeTargetId } from '../types';
 import type { FoxAbilityId } from '../types/foxAbilities';
@@ -206,12 +207,18 @@ export class FoxLessonScene extends Phaser.Scene {
         }
         this.phase = 'effect'; this.drawDemo();
         const ability = this.args.ability;
-        if (ability === 'shield') this.effects.syncShield('A', this.hero, result.effect.after);
+        if (ability === 'shield') {
+            this.effects.syncShield('A', this.hero, result.effect.after);
+            chapterSpeech(this, 'p06', { valid: () => this.owner.isCurrent() });
+        }
         this.effects.play(ability, 'A', this.fox, ability === 'strike' ? this.enemy : this.hero, result.effect.amount, () => {
             if (ability === 'shield') this.demonstrateBlock();
             else this.finishDemo();
         }, () => {
-            if (ability === 'heal') this.heroHp = result.effect.after;
+            if (ability === 'heal') {
+                this.heroHp = result.effect.after;
+                chapterSpeech(this, 'p07', { valid: () => this.owner.isCurrent() });
+            }
             if (ability === 'strike') this.enemyHp = result.effect.after;
             if (ability !== 'shield') {
                 this.drawDemo();

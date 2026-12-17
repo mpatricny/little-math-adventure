@@ -129,7 +129,7 @@ export class SilverpondFairyRewardScene extends Phaser.Scene {
             duration: 850, delay: 250, ease: 'Cubic.easeOut' });
         this.tweens.add({ targets: [this.titleFrame, this.title], alpha: 1, duration: 430, delay: 650 });
         this.tweens.add({ targets: [this.dialogueFrame, this.dialogue], alpha: 1, duration: 430, delay: 1000 });
-        this.time.delayedCall(1000, () => voice(this, 'vo.fairy.thanks'));
+        this.time.delayedCall(1000, () => voice(this, 'vo.lake.thanks'));
         this.tweens.add({ targets: this.actionButton.root, alpha: 1, duration: 300, delay: 1300,
             onComplete: () => this.actionButton.setEnabled(true) });
     }
@@ -154,7 +154,7 @@ export class SilverpondFairyRewardScene extends Phaser.Scene {
     }
 
     private revealRewardCard(): void {
-        voice(this, 'vo.fairy.scale');
+        voice(this, 'vo.lake.scale');
         const symbol = this.host('fairyRewardSymbolHost');
         const targetScale = Math.min(symbol.width / this.rewardScale.width, symbol.height / this.rewardScale.height);
         this.rewardScale.setVisible(true).setAlpha(1)
@@ -198,7 +198,7 @@ export class SilverpondFairyRewardScene extends Phaser.Scene {
         this.tweens.add({ targets: this.giftMotion, x: to.x, y: to.y,
             duration: 780, ease: 'Cubic.easeInOut', onComplete: () => {
                 this.rewardTitle.setText('MŮŽEŠ POD VODU');
-                voice(this, 'vo.fairy.dive');
+                voice(this, 'vo.lake.dive');
                 this.tweens.add({ targets: this.completionCheck, alpha: 1, duration: 300 });
                 this.revealAction();
             } });

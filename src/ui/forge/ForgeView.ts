@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { SceneBuilder } from '../../systems/SceneBuilder';
 import { GameStateManager } from '../../systems/GameStateManager';
 import { CoopSessionManager } from '../../systems/CoopSessionManager';
+import { canHear, chapterSpeech } from '../../audio/ChapterSpeech';
+import { CATACOMB_FOX_PET } from '../../systems/CatacombPetProgress';
 import { forgeSession } from '../../systems/forge/ForgeSession';
 import manifest from '../../data/forge-art.json';
 import common from '../../data/pythia-art.json';
@@ -38,6 +40,7 @@ export async function showForge(scene: Phaser.Scene, signal: AbortSignal, petId?
     const save = () => {
         if (active()) game.save();
     };
+    const lake = scene.scene.key === 'SilverpondCrystalForgeMockScene';
     const model = forgeSession(current, mastery, save);
     const pictures: Record<string, HTMLImageElement> = {};
     const load = async (name: string, url: string) => {
@@ -83,6 +86,15 @@ export async function showForge(scene: Phaser.Scene, signal: AbortSignal, petId?
         scene: { get: read },
         model,
         signal,
+        speak(event, shown, id) {
+            if (lake) return;
+            const valid = () => active() && !root.inert && shown();
+            if (event === 'demo') chapterSpeech(scene, 'p02', { delay: 860, valid });
+            else if (event === 'split') chapterSpeech(scene, 'p05', { delay: 750, valid });
+            else if (id === CATACOMB_FOX_PET && canHear(current, 'h03')) {
+                chapterSpeech(scene, 'h03', { delay: 1790, valid });
+            } else chapterSpeech(scene, 'p03', { delay: 1750, valid });
+        },
         blind: scene.registry.get('hidePythiaWords') === true,
         actions: {
             petId,

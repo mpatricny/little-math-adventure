@@ -1,4 +1,5 @@
 import { wearLook } from '../appearance/PlayerArt';
+import { chapterSpeech, stopChapterSpeech } from '../audio/ChapterSpeech';
 import { sfx, voice, gameAudio } from '../audio/AudioDirector';
 import Phaser from 'phaser';
 import { SILVERPOND_ENABLED } from '../config/buildVariant';
@@ -237,6 +238,7 @@ export class ZyxRocketInterludeScene extends Phaser.Scene {
         hit.on('pointerover', () => { pulse.pause(); glow.setAlpha(1); symbol.setAlpha(1); });
         hit.on('pointerout', () => { pulse.resume(); symbol.setAlpha(.9); });
         hit.once('pointerup', () => {
+            stopChapterSpeech(this);
             hit.disableInteractive();
             sfx(this, 'ui.confirm');
             party.forEach((actor, index) => {
@@ -252,7 +254,11 @@ export class ZyxRocketInterludeScene extends Phaser.Scene {
             this.tweens.add({ targets: actor.sprite, x: actor.destination.x, y: actor.destination.y,
                 duration: 1300, ease: 'Sine.easeInOut', onComplete: () => {
                     if (this.anims.exists(actor.config.idleAnim)) actor.sprite.play(actor.config.idleAnim);
-                    if (!index) { showMessage(); hit.setInteractive({ useHandCursor: true }); }
+                    if (!index) {
+                        showMessage();
+                        hit.setInteractive({ useHandCursor: true });
+                        chapterSpeech(this, 'p12');
+                    }
                 } });
         });
     }

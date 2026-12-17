@@ -1,4 +1,5 @@
 import { SaveSystem } from '../systems/SaveSystem';
+import { chapterSpeech, stopChapterSpeech } from '../audio/ChapterSpeech';
 import { CoopSessionManager } from '../systems/CoopSessionManager';
 import { followTownFox } from '../appearance/TownFox';
 import { wearLook } from '../appearance/PlayerArt';
@@ -120,6 +121,20 @@ export class SilverpondTownMockScene extends Phaser.Scene {
         DOORS.forEach((config) => this.createDoorInteraction(config));
         this.createGuildNotification();
         if (canEnterUnderwater(gameState.getPlayer())) {
+            let heardBoots = false;
+            const player = gameState.getPlayer();
+            if (!player.underwaterProgress?.introSeen) {
+                // Give the existing town greeting and the fox artwork time to finish.
+                this.time.delayedCall(3350, () => {
+                    if (!this.children.getByName('townFox') || gameState.getPlayer() !== player) return;
+                    const cue = player.characterType === 'boy_knight' ? 's02' : 's01';
+                    chapterSpeech(this, cue, {
+                        valid: () => this.input.enabled && !this.walkingHud.isBookOpen() && !this.walkingHud.isMenuOpen()
+                            && !this.walkers.some(({ actor }) => this.tweens.isTweening(actor)),
+                        complete: () => { heardBoots = cue === 's01'; },
+                    });
+                });
+            }
             const host = this.requireHost('underwaterEntryHost');
             new MedievalActionButton(this, {
                 ...host, label: '↓ PONOŘIT SE', layout: 'text', accent: 0x76e7df, labelFontSize: 20,
@@ -127,7 +142,7 @@ export class SilverpondTownMockScene extends Phaser.Scene {
                 onClick: () => {
                     if (!this.input.enabled) return;
                     this.input.enabled = false;
-                    this.scene.start('UnderwaterRoomScene', { fromSurface: true });
+                    this.scene.start('UnderwaterRoomScene', { fromSurface: true, heardBoots: heardBoots && gameState.getPlayer() === player });
                 },
             });
         }
@@ -273,6 +288,7 @@ export class SilverpondTownMockScene extends Phaser.Scene {
     }
 
     private walkToDestination(door: DoorConfig, targetX: number): void {
+        stopChapterSpeech(this);
         // Leave the two walking lanes parallel. Changing direction never swaps
         // which child owns an actor or a save slot.
         const party = this.walkers;
