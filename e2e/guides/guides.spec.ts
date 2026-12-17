@@ -172,6 +172,15 @@ async function expectConfirmationInside(page: Page, sceneKey: string, name: stri
 test('other production explanations retain their pictures and share the acknowledgement', async ({ page }, info) => {
     await seed(page);
     for (const [sceneKey, id] of [['ArenaScene', 'arena.free.v1'], ['PythiaWorkshopScene', 'pythia.intro.v1']] as const) {
+        if (sceneKey === 'PythiaWorkshopScene') await page.evaluate(async () => {
+            const { GameStateManager } = await import('/src/systems/GameStateManager.ts');
+            const { finishedGem } = await import('/src/systems/forge/GeodeSystem.ts');
+            const { residents, RITUAL_MANA } = await import('/src/systems/puzzles/Pythia.ts');
+            const p = GameStateManager.getInstance().getPlayer();
+            p.mana = RITUAL_MANA;
+            p.unlockedPets.push('slime_green');
+            p.crystals = { crystals: [finishedGem(residents[0].petId, 5)], maxCapacity: 60 };
+        });
         await start(page, sceneKey); await waitGuide(page, id, true);
         await page.screenshot({ path: `artifacts/ui-refresh/guides/${info.project.name}-${sceneKey}.png` });
         const before = await unchangedPlayer(page); await finish(page, id); expect(await unchangedPlayer(page)).toEqual(before);

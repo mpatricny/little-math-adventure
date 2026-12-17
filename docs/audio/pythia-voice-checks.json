@@ -1,0 +1,253 @@
+{
+  "method": "Offline Web Audio decode; peak normalized to at most 0.7",
+  "assets": [
+    {
+      "id": "vo.pythia.school.hello",
+      "duration": 4.32875283446712,
+      "peak": 0.638031005859375,
+      "gain": 0.8704512359035805,
+      "rms": 0.08960869579216729,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.welcome",
+      "duration": 3.0343083900226757,
+      "peak": 0.581787109375,
+      "gain": 0.8188744506591725,
+      "rms": 0.09525269708587444,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.book",
+      "duration": 5.435192743764173,
+      "peak": 0.7855464220046997,
+      "gain": 0.8178570297347661,
+      "rms": 0.0953711922306221,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.bottle",
+      "duration": 2.84265306122449,
+      "peak": 0.652485728263855,
+      "gain": 0.9207318699896083,
+      "rms": 0.08471521682081053,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.fox",
+      "duration": 3.376530612244898,
+      "peak": 0.5146484375,
+      "gain": 1.0037518948101554,
+      "rms": 0.07770844608443059,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.later",
+      "duration": 4.052879818594104,
+      "peak": 0.501953125,
+      "gain": 0.967995760425884,
+      "rms": 0.0805788653099914,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.forge",
+      "duration": 4.7405442176870745,
+      "peak": 0.465118408203125,
+      "gain": 0.9977952664943748,
+      "rms": 0.07817234919748914,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.mana",
+      "duration": 4.365646258503402,
+      "peak": 0.6972563862800598,
+      "gain": 0.7804358227555057,
+      "rms": 0.09994415649015612,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.portal",
+      "duration": 4.400113378684807,
+      "peak": 0.670827329158783,
+      "gain": 0.8031140988609277,
+      "rms": 0.09712194084331095,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.map",
+      "duration": 3.1091156462585032,
+      "peak": 0.7026581764221191,
+      "gain": 0.9255340610468746,
+      "rms": 0.08427566664783136,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.start",
+      "duration": 2.379546485260771,
+      "peak": 0.5813165903091431,
+      "gain": 0.8444763665896711,
+      "rms": 0.0923649294236555,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.one",
+      "duration": 3.4046485260770973,
+      "peak": 0.6623126864433289,
+      "gain": 1.0569025995244858,
+      "rms": 0.06854509738376925,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.two",
+      "duration": 3.9941043083900225,
+      "peak": 0.6030152440071106,
+      "gain": 0.8404967460908107,
+      "rms": 0.09280226290319578,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.three",
+      "duration": 2.7754648526077097,
+      "peak": 0.635345458984375,
+      "gain": 1.1017628128152168,
+      "rms": 0.0698250476833009,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.direct",
+      "duration": 3.403174603174603,
+      "peak": 0.739105224609375,
+      "gain": 0.8051324130043969,
+      "rms": 0.09687847457157837,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.double",
+      "duration": 2.516077097505669,
+      "peak": 0.833038330078125,
+      "gain": 0.7918241611323628,
+      "rms": 0.09850671882562242,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.turn",
+      "duration": 2.942925170068027,
+      "peak": 0.6768798828125,
+      "gain": 1.034156898106402,
+      "rms": 0.06762741888138042,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.changed",
+      "duration": 3.262517006802721,
+      "peak": 0.53607177734375,
+      "gain": 1.1907890160063466,
+      "rms": 0.06550278760682177,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.legend",
+      "duration": 2.9279138321995464,
+      "peak": 0.5765556693077087,
+      "gain": 1.0912031678571796,
+      "rms": 0.07148073090107533,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.blue",
+      "duration": 3.0121768707482994,
+      "peak": 0.5784783363342285,
+      "gain": 0.8238131435936715,
+      "rms": 0.09468166489763102,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.check",
+      "duration": 3.6966666666666668,
+      "peak": 0.5521103739738464,
+      "gain": 0.8869186832029298,
+      "rms": 0.08794492829750589,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.tap",
+      "duration": 3.1645351473922902,
+      "peak": 0.5277260541915894,
+      "gain": 0.9456821641654625,
+      "rms": 0.08248014285944874,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.forward",
+      "duration": 3.1815192743764173,
+      "peak": 0.6060975790023804,
+      "gain": 0.8892250255210997,
+      "rms": 0.08771682955536568,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.back",
+      "duration": 3.1635600907029477,
+      "peak": 0.7162389159202576,
+      "gain": 0.8516483152895866,
+      "rms": 0.09158710068425087,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.inside",
+      "duration": 4.80249433106576,
+      "peak": 0.655364990234375,
+      "gain": 0.7818349332593384,
+      "rms": 0.09976530426292302,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.pair",
+      "duration": 3.10249433106576,
+      "peak": 0.796539306640625,
+      "gain": 0.8059568174135407,
+      "rms": 0.09677937864005658,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.equal",
+      "duration": 4.658775510204082,
+      "peak": 0.6877346038818359,
+      "gain": 0.8255970940735674,
+      "rms": 0.09447707672412128,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.grid",
+      "duration": 4.08671201814059,
+      "peak": 0.7991576790809631,
+      "gain": 0.8140681107811755,
+      "rms": 0.09581507857512268,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.repeat",
+      "duration": 3.436553287981859,
+      "peak": 0.7227393388748169,
+      "gain": 0.9331174836762929,
+      "rms": 0.08359076039674648,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.middle",
+      "duration": 2.5034240362811793,
+      "peak": 0.543304443359375,
+      "gain": 0.8993804788528181,
+      "rms": 0.08672636535261574,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.pythia.school.solve",
+      "duration": 3.3224489795918366,
+      "peak": 0.6127506494522095,
+      "gain": 0.8505288944182525,
+      "rms": 0.09170764275251424,
+      "pronunciationReview": "listened_locally"
+    }
+  ]
+}

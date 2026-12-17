@@ -16,8 +16,7 @@ export interface WebProgressStage {
     constructionPreset?:'one-missing'|'empty'; minEdges?:number; maxEdges?:number;
 }
 export const WEB_PROGRESS_STAGES = progression.stages as WebProgressStage[];
-// A palette exercise has the same place in the walkthrough but its alternative
-// tasks require different arithmetic. Keep their tuning and notes independent.
+// Alternative tasks can require different arithmetic. Keep their tuning and notes independent.
 export function stageForShape(stage: WebProgressStage, shape?: string) {
     if (shape && stage.variants && Object.hasOwn(stage.variants, shape)) {
         return { ...stage, ...stage.variants[shape], templates: [shape], tuningId: stage.id + '/' + shape };
@@ -74,6 +73,12 @@ export function readWebReviewDocument(value: unknown): { overrides: Record<strin
     if (!isRecord(input)) throw new Error('Neplatný profil návrhu.');
     const review = { ...defaultWebReview(), ...input };
     const overrides = { ...value.overrides };
+    // Older review files can still point at the retired palette lesson.
+    if (review.selected === 'choose-color') review.selected = 'first-step';
+    for (const key of ['stageSeeds', 'shapes'] as const) {
+        if (isRecord(review[key])) review[key] = Object.fromEntries(Object.entries(review[key]).filter(([id]) => id !== 'choose-color'));
+    }
+    for (const id of Object.keys(overrides)) if (id === 'choose-color' || id.startsWith('choose-color/')) delete overrides[id];
     if (value.version === 1) {
         // Old exports included defaults for *every* card. Preserve deliberate notes and
         // changes, but don't pin redesigned exercises to the former default tier or shape.
@@ -83,7 +88,7 @@ export function readWebReviewDocument(value: unknown): { overrides: Record<strin
         if (removed.has(review.selected)) review.selected = review.section === 'pythia' ? 'first-step' : 'small-network';
         if (isRecord(review.stageSeeds)) review.stageSeeds = Object.fromEntries(Object.entries(review.stageSeeds).filter(([id]) => !removed.has(id)));
         const earlierShapes: Record<string, string[]> = {
-            'first-step':['intro'], branches:['fork'], 'choose-color':['fork','fork-swapped'], backward:['intro'], 'one-color':['intro'],
+            'first-step':['intro'], branches:['fork'], backward:['intro'], 'one-color':['intro'],
             'small-network':['diamond','diamond-swapped'], 'equal-ends':['equal-ends'], 'nodes-colors':['diamond','diamond-swapped'],
             'rule-in-network':['diamond','diamond-swapped'], 'equal-steps':['equal-chain'], 'all-three':['diamond','diamond-swapped','b','d'],
             ...Object.fromEntries(['full-network','several-colors','mixed','few-anchors'].map(id=>[id,['a','b','c','d']])),
@@ -111,10 +116,6 @@ export function readWebReviewDocument(value: unknown): { overrides: Record<strin
         if (isRecord(review.shapes)) review.shapes = Object.fromEntries(Object.entries(review.shapes).filter(([id,shape]) =>
             !retired.includes(id) && !(stageFor(id) && oldShapes.includes(shape))));
         for (const id of retired) delete overrides[id];
-        for (const [old, current] of [['turn','p3-color'],['legend-values','p4-center']]) {
-            const key = 'choose-color/' + old;
-            if (Object.hasOwn(overrides,key)) { overrides['choose-color/' + current] = overrides[key]; delete overrides[key]; }
-        }
         // The centered square moved up from P2. Retain the note from old full exports.
         for (const id of ['equal-steps','full-network']) {
             const old = overrides[id];
@@ -123,7 +124,7 @@ export function readWebReviewDocument(value: unknown): { overrides: Record<strin
     }
     if (validateWebProgressOverrides(overrides).length) throw new Error('Neplatné přiřazení.');
     // Older documents retain their chosen type; infer its newly introduced section.
-    if (input.section === undefined && typeof input.selected === 'string') review.section = stageFor(input.selected)?.section ?? review.section;
+    if (input.section === undefined && typeof input.selected === 'string') review.section = stageFor(review.selected)?.section ?? review.section;
     if (!WEB_PROGRESS_MODULES.includes(review.module) || typeof review.secure !== 'boolean' || ![1, 2, 3].includes(review.experience)
         || !['pythia','ritual','all'].includes(review.section) || !validSeed(review.seed) || !stageFor(review.selected) || !isRecord(review.stageSeeds) || !isRecord(review.shapes)) throw new Error('Neplatný profil návrhu.');
     if (Object.entries(review.stageSeeds).some(([id, seed]) => !stageFor(id) || !validSeed(seed))) throw new Error('Neplatný výběr příkladu.');

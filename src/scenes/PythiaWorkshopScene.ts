@@ -1,4 +1,4 @@
-import { RITUAL_MANA } from '../systems/puzzles/Pythia';
+import { residents, ritualAccess, RITUAL_MANA } from '../systems/puzzles/Pythia';
 import { VisualGuide, hasSeenGuide } from '../ui/VisualGuide';
 import Phaser from 'phaser';
 import { GameStateManager } from '../systems/GameStateManager';
@@ -66,7 +66,9 @@ export class PythiaWorkshopScene extends Phaser.Scene {
     }
 
     private needsWelcome(): boolean {
-        return this.showGuides && !hasSeenGuide(this.gameState.getPlayer(), 'pythia.intro.v1');
+        const player = this.gameState.getPlayer();
+        return this.showGuides && !hasSeenGuide(player, 'pythia.intro.v1')
+            && residents.some(site => ritualAccess(player, site).ready);
     }
 
     private welcome(done?: () => void): void {

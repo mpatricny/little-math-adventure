@@ -5451,6 +5451,812 @@
       "status": "listened_locally",
       "integrated": true,
       "sha256": "74ec595e755c8d76f3e2c15452c99faaa00d92eada4ee4d18d783c542102c578"
+    },
+    {
+      "id": "vo.pythia.school.hello",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Vítej v mé dílně! Zatím si tu můžeš zkoušet pavučiny a koupit lektvar.",
+      "trigger": "Příchod před odemčením brusírny",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.hello.mp3",
+      "request": {
+        "text": "Vítej v mé dílně! Zatím si tu můžeš zkoušet pavučiny a koupit lektvar.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:49:10.662670+00:00",
+      "reported_credit_cost": "28",
+      "bytes": 73185,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "626e98006a94f718b68830087f8499971a483f415b9510cb49e6ee5cb0ea9f09"
+    },
+    {
+      "id": "vo.pythia.school.welcome",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Vítej v mé dílně! Ukážu ti, co tu všechno najdeš.",
+      "trigger": "Příchod po odemčení brusírny",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.welcome.mp3",
+      "request": {
+        "text": "Vítej v mé dílně! Ukážu ti, co tu všechno najdeš.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:49:13.294036+00:00",
+      "reported_credit_cost": "20",
+      "bytes": 53123,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "a2ba4deb4b56e42d8ae60d0e4f5d5ee63981377d257cdcfc1046fdce02b586fb"
+    },
+    {
+      "id": "vo.pythia.school.book",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "V knížce vlevo dole jsou kouzelné pavučiny. Za každou, kterou vyřešíš, získáš manu.",
+      "trigger": "Kniha vlevo",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.book.mp3",
+      "request": {
+        "text": "V knížce vlevo dole jsou kouzelné pavučiny. Za každou, kterou vyřešíš, získáš manu.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:49:15.992555+00:00",
+      "reported_credit_cost": "33",
+      "bytes": 91576,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "7cb673081d4d0c62b96a3c71f2a382df9fc70b287aaf2dad69fb114dacddfbec"
+    },
+    {
+      "id": "vo.pythia.school.bottle",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Tady si za pět měďáků můžeš koupit léčivý lektvar.",
+      "trigger": "Lahvička",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.bottle.mp3",
+      "request": {
+        "text": "Tady si za pět měďáků můžeš koupit léčivý lektvar.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:49:18.605336+00:00",
+      "reported_credit_cost": "20",
+      "bytes": 49362,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "f3a299731cb5b91ab1e784a80189f0fe2d913e68a262eae6880ea9d6ad67b463"
+    },
+    {
+      "id": "vo.pythia.school.fox",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Ťukni na lišku a prohlédni si zvířátka, která už znáš.",
+      "trigger": "Spící liška",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.fox.mp3",
+      "request": {
+        "text": "Ťukni na lišku a prohlédni si zvířátka, která už znáš.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:49:21.181193+00:00",
+      "reported_credit_cost": "22",
+      "bytes": 57721,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "c0b44701c60fa125358b2cdced6772113ecb912407e2ee8b0a181d577eb35c76"
+    },
+    {
+      "id": "vo.pythia.school.later",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Kotlík ti ukáže mapu. Zvířecí rituály se ti otevřou až později.",
+      "trigger": "Mapa před odemčením",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.later.mp3",
+      "request": {
+        "text": "Kotlík ti ukáže mapu. Zvířecí rituály se ti otevřou až později.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:49:23.837730+00:00",
+      "reported_credit_cost": "25",
+      "bytes": 69424,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "3e757c1716c6a4a5f07ae79c47471b264f2f706b7fc3aaa29161664c9493c306"
+    },
+    {
+      "id": "vo.pythia.school.forge",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "V brusírně vybrus krystal pro zvířátko. Pak spolu probudíme jeho domov.",
+      "trigger": "Zpřístupněná brusírna",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.forge.mp3",
+      "request": {
+        "text": "V brusírně vybrus krystal pro zvířátko. Pak spolu probudíme jeho domov.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:49:26.466037+00:00",
+      "reported_credit_cost": "28",
+      "bytes": 79873,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "d5f5c38c42e082f474f8b5ac2e32e9119f30b19904c6c18a12c915b5b4d4695c"
+    },
+    {
+      "id": "vo.pythia.school.mana",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Na rituál potřebujeme čtyři body many. Další manu získáš v knížce.",
+      "trigger": "Chybí mana",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.mana.mp3",
+      "request": {
+        "text": "Na rituál potřebujeme čtyři body many. Další manu získáš v knížce.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:49:29.131459+00:00",
+      "reported_credit_cost": "26",
+      "bytes": 74439,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "f2382361f18f14ecbb978e00e28e32870e07c4e2766758f8448ddf8288a029f0"
+    },
+    {
+      "id": "vo.pythia.school.portal",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Už máš krystal i dost many! Ťukni na kotlík a vyber na mapě domov zvířátka.",
+      "trigger": "Zpřístupněný rituál",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.portal.mp3",
+      "request": {
+        "text": "Už máš krystal i dost many! Ťukni na kotlík a vyber na mapě domov zvířátka.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:49:31.748419+00:00",
+      "reported_credit_cost": "30",
+      "bytes": 74439,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "55245d903857d56e3c58a0316c35c4ce806a07fadf0c33006f9c3ea6acd9d1df"
+    },
+    {
+      "id": "vo.pythia.school.map",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Kotlík ti ukáže mapu. Uvidíš na ní domovy zvířátek.",
+      "trigger": "Mapa pro vracející se hráče",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.map.mp3",
+      "request": {
+        "text": "Kotlík ti ukáže mapu. Uvidíš na ní domovy zvířátek.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:49:34.521048+00:00",
+      "reported_credit_cost": "20",
+      "bytes": 54377,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "58fc63673b295c47f571a5cd3917abb09b1759f1a126f7801cdc77712cecb62e"
+    },
+    {
+      "id": "vo.pythia.school.start",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Zkusíme pavučinu? Ťukni na otevřenou knížku.",
+      "trigger": "Závěr prohlídky",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.start.mp3",
+      "request": {
+        "text": "Zkusíme pavučinu? Ťukni na otevřenou knížku.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:49:37.048645+00:00",
+      "reported_credit_cost": "18",
+      "bytes": 40585,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "95d2a9af902cee5b415a010a52b9fb6d9eaabe011b551e6cd0e01af4947c4148"
+    },
+    {
+      "id": "vo.pythia.school.one",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Začneme u jedničky. Podívej se, kam míří červená šipka.",
+      "trigger": "Ukázka trojúhelníku, počátek",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.one.mp3",
+      "request": {
+        "text": "Začneme u jedničky. Podívej se, kam míří červená šipka.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:49:39.733177+00:00",
+      "reported_credit_cost": "22",
+      "bytes": 58139,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "6bf2c42be899c02c0d88b4ee9d413245c05c6ad18ef5b39bf0a2acd74616f583"
+    },
+    {
+      "id": "vo.pythia.school.two",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Dole vidíš, že červená přidá jednu. K jedné přidám jednu. Mám dvě.",
+      "trigger": "První krok",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.two.mp3",
+      "request": {
+        "text": "Dole vidíš, že červená přidá jednu. K jedné přidám jednu. Mám dvě.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:49:42.325617+00:00",
+      "reported_credit_cost": "26",
+      "bytes": 67752,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "54264577d65a4090f87462b9d5c068aeeae5bb7dd529ff742d608bde9eee9b2d"
+    },
+    {
+      "id": "vo.pythia.school.three",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Zase červená. Přidám ještě jednu a jsem na třech.",
+      "trigger": "Druhý krok",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.three.mp3",
+      "request": {
+        "text": "Zase červená. Přidám ještě jednu a jsem na třech.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:49:44.842315+00:00",
+      "reported_credit_cost": "20",
+      "bytes": 48526,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "7051e2a1c95cea1fad129cded073c06096272b0fc9277f84e94113da40e11a54"
+    },
+    {
+      "id": "vo.pythia.school.direct",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Modrá vede z jedničky rovnou na trojku. O kolik jsme poskočili?",
+      "trigger": "Přímá cesta",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.direct.mp3",
+      "request": {
+        "text": "Modrá vede z jedničky rovnou na trojku. O kolik jsme poskočili?",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:49:47.431341+00:00",
+      "reported_credit_cost": "25",
+      "bytes": 58975,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "157c30af50c43f99618b0440a2311e523d1f6ebaa60827eee28c81f5d9339247"
+    },
+    {
+      "id": "vo.pythia.school.double",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "O dvě! Proto k modré šipce doplním dvojku.",
+      "trigger": "Součet skoků",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.double.mp3",
+      "request": {
+        "text": "O dvě! Proto k modré šipce doplním dvojku.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:49:49.986209+00:00",
+      "reported_credit_cost": "17",
+      "bytes": 44764,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "2e0a4a91599c8f1941e94922c103d688fcb1473bca48c9ea4b6063958282d8d0"
+    },
+    {
+      "id": "vo.pythia.school.turn",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Teď ty. Začni u dvojky a jdi po červené šipce.",
+      "trigger": "První cvičení od dvojky",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.turn.mp3",
+      "request": {
+        "text": "Teď ty. Začni u dvojky a jdi po červené šipce.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:49:52.558089+00:00",
+      "reported_credit_cost": "18",
+      "bytes": 51034,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "95de9fed0463e351de923358df304e3b3b066d8bb5ca8f15bb79a924c2919954"
+    },
+    {
+      "id": "vo.pythia.school.changed",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Podívej, teď je u červené dvojka. Jak velký skok teď uděláš?",
+      "trigger": "Změna hodnoty",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.changed.mp3",
+      "request": {
+        "text": "Podívej, teď je u červené dvojka. Jak velký skok teď uděláš?",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:49:55.134376+00:00",
+      "reported_credit_cost": "24",
+      "bytes": 56885,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "1f5c1cea5f11b8425a195310fc599df3cc80393be3ee1c97e2b4c038403c2ba5"
+    },
+    {
+      "id": "vo.pythia.school.legend",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Podívej se dolů. Číslo u šipky říká, kolik přidáš.",
+      "trigger": "Nápověda pro hodnotu šipky",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.legend.mp3",
+      "request": {
+        "text": "Podívej se dolů. Číslo u šipky říká, kolik přidáš.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:49:57.660086+00:00",
+      "reported_credit_cost": "20",
+      "bytes": 51452,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "6a167beaeffeddbe33680f022e1acdbac2563003667a0cdb20d3f7429e052f64"
+    },
+    {
+      "id": "vo.pythia.school.blue",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Kolik jsme přidali po obou červených šipkách dohromady?",
+      "trigger": "Nápověda pro modrou zkratku",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.blue.mp3",
+      "request": {
+        "text": "Kolik jsme přidali po obou červených šipkách dohromady?",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:50:00.194916+00:00",
+      "reported_credit_cost": "22",
+      "bytes": 52287,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "dfdeec19b6b78c03ed58803379e3a35e8121bf31491e7ec18720170b0f99de65"
+    },
+    {
+      "id": "vo.pythia.school.check",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Podívej se na šipku s křížkem. Zkus ten skok ještě jednou.",
+      "trigger": "Pomoc po chybě",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.check.mp3",
+      "request": {
+        "text": "Podívej se na šipku s křížkem. Zkus ten skok ještě jednou.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:50:02.841231+00:00",
+      "reported_credit_cost": "23",
+      "bytes": 62736,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "5e396890d43f1880b8ab3e9dcf48698b48602fc0fb642de1b49dd6be97ba14b7"
+    },
+    {
+      "id": "vo.pythia.school.tap",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Ťukni na prázdné kolečko a vyber číslo na druhé stránce.",
+      "trigger": "Začátek práce s knihou",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.tap.mp3",
+      "request": {
+        "text": "Ťukni na prázdné kolečko a vyber číslo na druhé stránce.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:50:05.488102+00:00",
+      "reported_credit_cost": "22",
+      "bytes": 54377,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "a11ba2feb8b76356e1986867274c5503038fe1694700cb7c557f3d6c9ee560bb"
+    },
+    {
+      "id": "vo.pythia.school.forward",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Po směru šipky přičítáme. Dole najdeme, kolik přidat.",
+      "trigger": "Směr šipky",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.forward.mp3",
+      "request": {
+        "text": "Po směru šipky přičítáme. Dole najdeme, kolik přidat.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:50:08.124133+00:00",
+      "reported_credit_cost": "21",
+      "bytes": 56049,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "0806a9f291ba8d26adf91a15d347427b765815ac481c8638f95555bd73938456"
+    },
+    {
+      "id": "vo.pythia.school.back",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Teď jdeme proti šipce. Stejný skok proto odečteme.",
+      "trigger": "Opačný směr",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.back.mp3",
+      "request": {
+        "text": "Teď jdeme proti šipce. Stejný skok proto odečteme.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:50:10.717473+00:00",
+      "reported_credit_cost": "20",
+      "bytes": 55213,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "5fc6cded17058f3450407f8e302a0ecaae92545339bc8bd891300d24337c546f"
+    },
+    {
+      "id": "vo.pythia.school.inside",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Podívej se na dvě čísla uvnitř. O kolik se liší? Tak velký je skok mezi nimi.",
+      "trigger": "Čísla uvnitř",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.inside.mp3",
+      "request": {
+        "text": "Podívej se na dvě čísla uvnitř. O kolik se liší? Tak velký je skok mezi nimi.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:50:13.368688+00:00",
+      "reported_credit_cost": "31",
+      "bytes": 80709,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "1a5d98274617ec865d1e299c0e04c50059adde001bcaf25bf350eb3ba049cca9"
+    },
+    {
+      "id": "vo.pythia.school.pair",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Tahle šipka vede stejně daleko jako dva malé skoky dohromady.",
+      "trigger": "Cesta ze dvou skoků",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.pair.mp3",
+      "request": {
+        "text": "Tahle šipka vede stejně daleko jako dva malé skoky dohromady.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:50:15.924615+00:00",
+      "reported_credit_cost": "24",
+      "bytes": 54377,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "2affb9f44cf4e167d243e9b6f10a01c76169c3d4398ebb2ca836a171c155df6b"
+    },
+    {
+      "id": "vo.pythia.school.equal",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Od prvního čísla k poslednímu vedou tři stejně velké skoky. Kolik přidá jeden?",
+      "trigger": "Rozdělení cesty",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.equal.mp3",
+      "request": {
+        "text": "Od prvního čísla k poslednímu vedou tři stejně velké skoky. Kolik přidá jeden?",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:50:18.835166+00:00",
+      "reported_credit_cost": "31",
+      "bytes": 79037,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "cd95acd5cf0076f5e58d989da59b27f39a7a3a4e7feb57b4d96d77058ac921ad"
+    },
+    {
+      "id": "vo.pythia.school.grid",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "V mřížce se podívej nejdřív dolů. Každý druh šipky má svůj skok.",
+      "trigger": "Mřížka s legendou",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.grid.mp3",
+      "request": {
+        "text": "V mřížce se podívej nejdřív dolů. Každý druh šipky má svůj skok.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:50:21.469870+00:00",
+      "reported_credit_cost": "26",
+      "bytes": 66498,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "70182ce80b3b5196b4b9cf330544f6a012bd275df47f70f64c1256245325b7f8"
+    },
+    {
+      "id": "vo.pythia.school.repeat",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Stejná šipka jako před chvílí. Uděláme stejně velký skok.",
+      "trigger": "Stejné pravidlo",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.repeat.mp3",
+      "request": {
+        "text": "Stejná šipka jako před chvílí. Uděláme stejně velký skok.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:50:24.006527+00:00",
+      "reported_credit_cost": "23",
+      "bytes": 56049,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "34a524a5f4f4a35fd7d3a53f47a60db9f74093051dfaee844ae43b05c2fd424c"
+    },
+    {
+      "id": "vo.pythia.school.middle",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Najdi šipku, která spojuje dvě známá čísla.",
+      "trigger": "Nápověda pro vnitřní čísla",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.middle.mp3",
+      "request": {
+        "text": "Najdi šipku, která spojuje dvě známá čísla.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:50:26.607819+00:00",
+      "reported_credit_cost": "17",
+      "bytes": 44346,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "a87c7ed5c510f65e9d4d6c2babbd365ff6f4f0164ad5337461f74b357cf516f7"
+    },
+    {
+      "id": "vo.pythia.school.solve",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Zkus to teď na nové pavučině. Sleduj, kam vede šipka.",
+      "trigger": "Vedená práce",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.pythia.school.solve.mp3",
+      "request": {
+        "text": "Zkus to teď na nové pavučině. Sleduj, kam vede šipka.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-17T12:50:29.390074+00:00",
+      "reported_credit_cost": "21",
+      "bytes": 56885,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "346edb9750c71565f364d7e3343ce55a34a84ea41e3ad1dc62359938a5fd59c7"
     }
   ],
   "in_flight": null,

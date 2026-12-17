@@ -25,7 +25,7 @@ V Pythiině dílně je liška stočená na posteli vpravo. Dítě si chvíli pro
 **Hráč** *(šeptem)* „Spíš?“<br>
 **Liška** *(po půlvteřině, se zavřenýma očima)* „Už dávno.“
 
-Liška odpoví téměř ze spaní. Potom už je slyšet jen pokoj. Spustit až po záchraně lišky a jen pokud je součástí výpravy. Při otevření knihy nebo odchodu konec.
+Liška odpoví téměř ze spaní. Potom už je slyšet jen pokoj. Spustit až po záchraně lišky a jen pokud je součástí výpravy. Na první návštěvě má přednost [Pythiina prohlídka dílny](../PYTHIA_ACT_ONE.md#první-návštěva-dílny-a-škola-pavučin). Při otevření knihy nebo odchodu konec.
 
 ### H03 · Podobizna ★
 
@@ -127,7 +127,7 @@ Každá věta se váže na konkrétní obraz nebo potvrzenou událost. Při pře
 | P01 | První stránka Pythiiny knihy se Slizáčkem a obrázkem pramene | Pythia | „Vidíš tu kapku? Slizáček bydlí u pramene.“ |
 | P02 | Ukázka brusu, při spojení dvou horních políček se spodním | Pythia | „Sečti dva sousedy. Výsledek patří pod ně.“ |
 | P03 | Hotový brus, když šipka ukáže na knihu a nehraje H03 | Pythia | „Teď otevři knížku s tlapkou.“ |
-| P04 | Ukázka v knize, při druhém pohybu po stejném druhu šipky | Pythia | „Stejná šipka, stejný skok.“ |
+| P04 | Původní krátkou ukázku v knize nahradil postupný výklad `vo.pythia.school.*` | Pythia | „Stejná šipka, stejný skok.“ |
 | P05 | Oba menší dílky po rozdělení přistanou v zásobě | Pythia | „Dva kousky. Dohromady pořád stejně.“ |
 | P06 | V lekci štítu se po dotyku opravdu objeví ochranný štít | Liška | „Schovej se za mě!“ |
 | P07 | V ukázce léčení liška skutečně doplní život | Liška | „Ukaž, kde to bolí.“ |

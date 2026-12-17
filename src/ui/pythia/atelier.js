@@ -1,6 +1,8 @@
 import { boardMark } from '../forge/markers.js';
 import { webgl } from './attic.js';
 import { BookLesson, coverWeb } from './BookLesson';
+import { TeachingSequence, workshopTour } from './Teaching';
+import { teachingHand } from './TeachingHand';
 import { keys } from './number-pad';
 import { LESSON_MANA, RITUAL_MANA, POTION_COPPER, residents } from '../../systems/puzzles/Pythia';
 import { RITUAL_MAP } from '../../systems/puzzles/RitualNetwork';
@@ -41,6 +43,20 @@ export function openAtelier(view, visit, assets, layout, actions) {
       sites.findIndex((s) => !awakened(s)),
     );
   const focus = sites.findIndex(s => s.petId === actions.ritualPetId);
+  const tour = focus < 0 && workshopTour(visit, sites);
+  let tourSequence = tour ? new TeachingSequence(tour.steps) : null;
+  const tourSpot = () => {
+    const step = tourSequence?.step;
+    if (step?.line === 'hello') return tourSequence.elapsed < 3.2 ? 'learn' : 'potion';
+    return step?.spot;
+  };
+  function finishTour() {
+    if (!tourSequence) return;
+    tourSequence = null;
+    visit.silence();
+    visit.rememberTour(tour.seen);
+  }
+  signal.addEventListener('abort', () => visit.silence(), { once: true });
   if (focus >= 0) selected = focus;
   let destination = sites[selected] || allSites[0];
   let status = visit.access(destination);
@@ -635,7 +651,8 @@ export function openAtelier(view, visit, assets, layout, actions) {
       }
       strokeArrow(a, b, rule, dense ? 36 : 39, dense ? 0.68 : 1);
       if (failed || trace === i) {
-        const f = still ? 0.5 : 0.27 + 0.46 * frac((time - badAt) * 1.3);
+        const progress = frac((time - badAt) * (failed ? 1.3 : 0.6));
+        const f = still ? 0.5 : 0.27 + 0.46 * (options.reverse ? 1 - progress : progress);
         gleam(a[0] + f * (b[0] - a[0]), a[1] + f * (b[1] - a[1]), 9, failed ? '#ff8e4a' : '#ffe267');
         if (failed)
           at((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, () => {
@@ -665,41 +682,20 @@ export function openAtelier(view, visit, assets, layout, actions) {
       } else pen('+' + values[key], x - 18, y, values[key] > 9 ? 21 : 25, col);
     }
   }
-  // A self-contained demonstration selects a field before typing each digit.
-  // It only reads the demonstration puzzle. The child's answers stay untouched.
-  const demoStep = 2.25,
-    demoLength = demoStep * 3 + 1;
-  function exampleAt(t) {
-    const task = lesson.demoTask;
-    const view = { task, answers: {}, trace: null };
-    task.unknowns.forEach((key, i) => {
-      const dt = t - i * demoStep;
-      if (dt < 0) return;
-      const value = task.solution[key];
-      if (dt >= demoStep) {
-        view.answers[key] = value;
-        return;
-      }
-      view.active = key;
-      view.trace = i;
-      const digits = String(value);
-      for (let j = 0; j < digits.length; j++) {
-        const u = dt - 0.52 - 0.61 * j;
-        if (u >= 0) {
-          view.answers[key] = Number(digits.slice(0, j + 1));
-          view.preview = view.answers[key];
-          if (u < 0.5) view.pressed = Number(digits[j]);
-        }
-      }
+  // The ritual hand points at the same anchors as the real hit targets.
+  function pointAt(x, y) {
+    const press = still ? 0 : Math.max(0, Math.sin(time * 4)) * 5;
+    at(x + 12, Math.min(H - 32, y + 31 + press), () => {
+      c.scale(0.72, 0.72);
+      teachingHand(c, 0, 0);
     });
-    return view;
   }
   function web() {
     const demo = phase?.kind === 'demo',
       done = page === 'reward' || phase?.kind === 'correct';
     const flying = flightOfInk && now - flightOfInk.start < 0.26 ? flightOfInk : null;
     const view = demo
-      ? exampleAt(elapsed())
+      ? phase.sequence.frame(lesson.demoTask, lesson.max)
       : {
           task: lesson.puzzle,
           answers: lesson.answers,
@@ -764,7 +760,7 @@ export function openAtelier(view, visit, assets, layout, actions) {
       pen('+' + LESSON_MANA, mx + 15, my, 23);
     }
     c.save();
-    const confirm = demo ? elapsed() >= 3 * demoStep : lesson.ready;
+    const confirm = demo ? view.confirm : lesson.ready;
     if (!confirm) c.globalAlpha *= 0.31;
     const [kind, x, y, w] = layout.buttons.submit;
     const miss = !demo && now - badAt < 0.43;
@@ -814,6 +810,17 @@ export function openAtelier(view, visit, assets, layout, actions) {
     if (correct && !still) c.globalAlpha = 1 - Math.max(0, (t - 0.2) / 0.28);
     displayPad(view);
     c.restore();
+    if (correct || pending || drag?.moved) return;
+    if (phase?.kind === 'demo') {
+      if (view.confirm) pointAt(...layout.buttons.submit.slice(1, 3));
+      else if (view.pressed !== undefined) pointAt(...pad().find(k => k.value === view.pressed).xy);
+      else if (view.active && view.preview === undefined) {
+        const [x, y] = pointFor(view.task, view.active);
+        pointAt(x - (view.active.startsWith('r:') && !view.task.unknowns.includes(view.active) ? 18 : 0), y);
+      }
+    } else if (lesson.pointer) pointAt(...pointFor(view.task, lesson.pointer));
+    else if (lesson.ready && lesson.round.study?.phase === 'guided' && !lesson.badEdges.length)
+      pointAt(...layout.buttons.submit.slice(1, 3));
   }
 
   // Portal artboard. Seven foreground cutouts are placed on the existing V6 region.
@@ -1355,10 +1362,8 @@ export function openAtelier(view, visit, assets, layout, actions) {
       return;
     }
     cancelEdit();
-    lesson.demo();
-    phase = { kind: 'demo', start: now };
-    const example = phase;
-    visit.speak('p04', demoStep * 1000, () => phase === example && !pending);
+    visit.silence();
+    phase = { kind: 'demo', start: now, sequence: lesson.demo() };
     drawTargets();
   }
   function practiceTargets() {
@@ -1481,7 +1486,7 @@ export function openAtelier(view, visit, assets, layout, actions) {
   const elapsed = () => (phase ? now - phase.start : 0);
   const light = (id) => lights[id]?.amount || 0;
   function updateInk(dt) {
-    const active = pending?.id || down || keyboard || hover;
+    const active = pending?.id || down || keyboard || tourSpot() || hover;
     if (active && !lights[active]) lights[active] = { since: time, amount: 0 };
     for (const [id, s] of Object.entries(lights)) {
       const focus = id === active;
@@ -1530,6 +1535,8 @@ export function openAtelier(view, visit, assets, layout, actions) {
     };
     el.onclick = () => {
       if (el.disabled || pending || inRitual || entering || revealFrom || signal.aborted || !el.isConnected) return;
+      if (page === 'room') finishTour();
+      if (page === 'learn') visit.silence();
       lights[id] = { since: time, amount: 1 };
       down = '';
       if (immediate) action();
@@ -1556,7 +1563,7 @@ export function openAtelier(view, visit, assets, layout, actions) {
     actions.webMusic?.(page === 'learn' || page === 'reward');
     root.dataset.site = destination.id;
     if (page === 'room') {
-      visit.speak('h02', 1350, () => page === 'room' && !pending && !root.inert);
+      if (!tourSequence) visit.speak('h02', 1350, () => page === 'room' && !pending && !root.inert);
       target('leave', 'Do vesnice', layout.back, actions.town);
       if (visit.forgeOpen) target('toForge', 'Brusírna', layout.forge, () => actions.forge());
       if (visit.readers.length === 2) target('switch', 'Vyměnit hráče', layout.switch, actions.switchPlayer);
@@ -1651,6 +1658,7 @@ export function openAtelier(view, visit, assets, layout, actions) {
   }
   function go(name) {
     if (signal.aborted || inRitual || entering) return;
+    visit.silence();
     if (name === 'map' && (page === 'room' || page === 'guide')) returnFromMap = page;
     if (name === 'learn' && (page === 'map' || page === 'room')) studyOrigin = page;
     if (name === 'guide' && entries[selected]) destination = entries[selected];
@@ -1662,9 +1670,16 @@ export function openAtelier(view, visit, assets, layout, actions) {
       else if (lesson.pupil.completed && page !== 'learn') lesson.next();
     }
     page = name;
-    if (page === 'learn') visit.focus(lesson.round, lesson.pupil.ownerId);
+    const fromDemo = phase?.kind === 'demo';
     phase = null;
     failed = false;
+    if (page === 'learn') {
+      if (!fromDemo && lesson.automaticDemo) {
+        demonstrate();
+        return;
+      }
+      lesson.beginPractice();
+    }
     drawTargets();
     targets.inert = !!revealFrom;
   }
@@ -1705,7 +1720,7 @@ export function openAtelier(view, visit, assets, layout, actions) {
       targets.inert = false;
     }
   }
-  function tick(clock) {
+  function tick(clock, initial = false) {
     if (signal.aborted || inRitual) return;
     const dt = Math.max(0.001, Math.min(0.2, clock - now));
     now = clock;
@@ -1716,9 +1731,13 @@ export function openAtelier(view, visit, assets, layout, actions) {
       run();
       if (signal.aborted || inRitual) return;
     }
-    if (phase) {
-      const limit = phase.kind === 'correct' ? 1.41 : demoLength;
-      if (elapsed() >= limit) go(phase.kind === 'correct' ? 'reward' : 'learn');
+    if (!initial && !pending && !document.hidden) {
+      if (tourSequence && !tourSequence.advance(dt, visit)) finishTour();
+      if (phase?.kind === 'demo') {
+        if (!phase.sequence.advance(dt, visit)) go('learn');
+      } else if (phase?.kind === 'correct') {
+        if (elapsed() >= 1.41) go('reward');
+      } else if (page === 'learn') lesson.wait(dt);
     }
     updateInk(dt);
     c.setTransform(sheet.width / W, 0, 0, sheet.height / H, 0, 0);
@@ -1747,6 +1766,12 @@ export function openAtelier(view, visit, assets, layout, actions) {
     } else if (page === 'room') {
       attic();
       roomMarks();
+      const spot = tourSpot();
+      if (spot) {
+        const [x, y, , h] = spot === 'toForge' ? layout.forge : room.actions[spot];
+        // The entire plume opens the map. Point at the actual cauldron below it.
+        pointAt(x, spot === 'travel' ? y + h * 0.3 : y);
+      }
     } else {
       background();
       ({ learn: practice, guide, potion: shop, reward })[page]();
@@ -1788,6 +1813,6 @@ export function openAtelier(view, visit, assets, layout, actions) {
     { signal },
   );
   drawTargets();
-  tick(now);
+  tick(now, true);
   return tick;
 }

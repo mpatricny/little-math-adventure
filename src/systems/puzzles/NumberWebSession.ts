@@ -36,9 +36,12 @@ interface WebPair {
     siteId: string;
     owners: Record<string, OwnedWeb>;
 }
+export type BookStage = 'first-step' | 'backward' | 'rungs';
+export type BookPhase = 'guided' | 'independent' | 'variation';
 export interface NumberWebRound extends WebPair {
     version: 1;
     rewarded: boolean;
+    study?: { stage: BookStage; phase: BookPhase; shown?: boolean };
     /** Present only at a creature's home. A book exercise is still one independent web. */
     series?: { id: string; order: string[]; previous: WebPair[] };
 }

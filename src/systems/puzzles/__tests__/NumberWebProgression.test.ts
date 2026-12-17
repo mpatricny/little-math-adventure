@@ -125,7 +125,7 @@ describe('author progression catalog', () => {
                 if (!e.puzzle || isWebConstruction(e.puzzle)) continue;
                 const p = e.puzzle;
                 expect(Object.values(p.givens).every(v=>v<=e.profile.max)).toBe(true);
-                if (['choose-color','rungs','nodes-colors'].includes(e.stageId)) continue;
+                if (['rungs','nodes-colors'].includes(e.stageId)) continue;
                 expect(Object.keys(p.givens), e.stageId).toHaveLength(p.maximum === undefined ? 2 : 1);
                 expect(Object.keys(p.givens).every(k=>k.startsWith('n:'))).toBe(true);
                 const cut = structuredClone(p);
@@ -142,7 +142,7 @@ describe('author progression catalog', () => {
             expect(novice.find(e => e.stageId === id)?.cause, id).toBe('arithmetic');
         }
         const available = webProgressExamples('A2', true, 1, 7);
-        expect(available.filter(e => e.availableNow).map(e => e.stageId)).toEqual(['first-step', 'choose-color', 'small-network']);
+        expect(available.filter(e => e.availableNow).map(e => e.stageId)).toEqual(['first-step', 'small-network']);
         expect(available.at(-1)?.cause).toBe('experience');
         for (const [tier, minModule, cause] of [[1, 'A2', 'proposal-complexity'], [3, 'B1', 'module']] as const) {
             const [e] = webProgressExamples('A2', false, 3, 1, { mixed: { tier, minModule, note: '' } }, {}, {}, 'mixed');
@@ -153,18 +153,10 @@ describe('author progression catalog', () => {
 
     it('combines node, rule and color answers without direction choices and teaches patterns by addition', () => {
         const examples = webProgressExamples('A2', true, 3, 1);
-        for (const shape of ['p3-color', 'p4-center']) {
-            const shapes = { 'choose-color': shape };
-            const [drill] = webProgressExamples('A2', true, 3, 1, {}, shapes, {}, 'choose-color');
-            expect(drill.availableNow, shape).toBe(true);
-            replayVisibleProof(drill);
-            examples.push(drill);
-            expect(webProgressExamples('A1', false, 3, 1, {}, shapes, {}, 'choose-color')[0].availableNow).toBe(false);
-        }
         const combinations = new Set(examples.filter(e => !isWebConstruction(e.puzzle!)).map(e => [...new Set(e.puzzle!.unknowns.map(k => k[0]))].sort().join('')));
-        expect([...combinations].sort()).toEqual(['e','en','enr','er','n','nr','r']);
+        expect([...combinations].sort()).toEqual(['en','enr','n','nr']);
         const novice = webProgressExamples('A1', false, 3, 1);
-        for (const id of ['choose-color', 'small-network', 'rule-in-network', 'nodes-colors', 'mixed', 'equal-steps']) {
+        for (const id of ['small-network', 'rule-in-network', 'nodes-colors', 'mixed', 'equal-steps']) {
             const e = novice.find(e => e.stageId === id)!;
             expect(e.availableNow, id).toBe(true);
             expect(e.profile.subtraction).toBe(false);
@@ -176,7 +168,7 @@ describe('author progression catalog', () => {
 
     it('keeps introductory types in Pythia and every ritual figure at four or more nodes', () => {
         const examples = webProgressExamples('A2', true, 3, 1);
-        expect(WEB_PROGRESS_STAGES.filter(s => s.section === 'pythia').map(s => s.id)).toEqual(['first-step','choose-color','backward','rungs']);
+        expect(WEB_PROGRESS_STAGES.filter(s => s.section === 'pythia').map(s => s.id)).toEqual(['first-step','backward','rungs']);
         for (const s of WEB_PROGRESS_STAGES.filter(s => s.section === 'ritual')) {
             expect(examples.find(e => e.stageId === s.id)!.puzzle!.template.nodes.length, s.id).toBeGreaterThanOrEqual(4);
         }

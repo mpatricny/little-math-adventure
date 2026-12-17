@@ -1,6 +1,6 @@
 import catalog from '../../public/assets/data/puzzles/ritual-sites.json';
 import type { PlayerState } from '../types';
-import type { NumberWebRound } from './puzzles/NumberWebSession';
+import type { BookPhase, BookStage, NumberWebRound } from './puzzles/NumberWebSession';
 
 export const POTION_COPPER = 5;
 
@@ -11,6 +11,7 @@ export interface MathoriaProgress {
     /** Only for a pre-ritual save which has actually been to the forest. */
     legacyForest?: true;
     lessons: number;
+    school?: Partial<Record<BookStage, BookPhase | 'passed'>>;
     recentWebs: string[];
     lesson?: NumberWebRound;
     ritual?: NumberWebRound;

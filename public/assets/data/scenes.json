@@ -11065,9 +11065,9 @@
           "id": "room-travel",
           "asset": "ui.containers.empty",
           "x": 640,
-          "y": 301.333,
+          "y": 364,
           "width": 304,
-          "height": 338.667,
+          "height": 464,
           "depth": 14,
           "data": {
             "plane": 0

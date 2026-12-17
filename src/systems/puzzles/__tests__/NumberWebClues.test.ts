@@ -55,12 +55,23 @@ describe('how much information a learner needs', () => {
     });
 
     it('counts an already visible color match even with an unrelated blank in the legend', () => {
-        const [e] = webProgressExamples('A2', false, 3, 1, {}, { 'choose-color': 'p3-color' }, {}, 'choose-color');
+        const task = numberWebIndex(profile, {
+            templates: ['p3-color'], unknownKeys: ['r:blue', 'e:1', 'e:2'], colorBlanks: [2, 2], strategy: 'paths', progressive: true,
+        }).at(0);
+        const e = validateNumberWeb(task, profile, true);
+        expect(e.valid).toBe(true);
         expect(e.steps.map(s => [s.target, s.depth])).toEqual([['r:blue', 1]]);
         expect(e.colorSteps.map(s => [s.rule, s.depth])).toEqual([['r:red', 1], ['r:red', 1]]);
-        const overrides = { 'choose-color/p3-color': { minModule: 'C2' as const, tier: 2 as const, note: 'Zkusit později' } };
-        expect(webProgressExamples('A2', false, 3, 1, overrides, { 'choose-color': 'p3-color' }, {}, 'choose-color')[0].cause).toBe('module');
-        expect(webProgressExamples('A1', false, 1, 1, overrides, {}, {}, 'choose-color')[0].availableNow).toBe(true);
+    });
+
+    it.each([1, 2, 3])('discards the retired Pythia palette page in review format %i', version => {
+        const tuning = { minModule: 'C2', tier: 2, note: 'Zkusit později' };
+        const { review, overrides } = readWebReviewDocument({
+            version, overrides: { 'choose-color/p3-color': tuning, 'choose-color': tuning, backward: tuning },
+            review: { selected: 'choose-color', shapes: { 'choose-color': 'p3-color' }, stageSeeds: { 'choose-color': 3 } },
+        });
+        expect(review).toMatchObject({ selected: 'first-step', section: 'pythia', shapes: {}, stageSeeds: {} });
+        expect(overrides).toEqual({ backward: tuning });
     });
 
     it('rejects redundant correct clues, including a shortcut across an uncolored edge', () => {

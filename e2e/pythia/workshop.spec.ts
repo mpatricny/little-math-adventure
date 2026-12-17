@@ -112,6 +112,56 @@ async function solve(page: Page, book = false, who = 0, wrong = false) {
 async function musicSnapshot(page: Page) {
     return page.evaluate(async () => (await import('/src/audio/AudioDirector.ts')).gameAudio().snapshot());
 }
+test('a new visitor hears the available actions, a separate slow triangle and a guided turn', async ({ page }) => {
+    await openSeededGame(page, false, {}, {}, { seenGuides: [], unlockedPets: ['slime_green'], mana: 0 });
+    await page.mouse.click(10, 10);
+    await page.evaluate(async () => {
+        const audio = (await import('/src/audio/AudioDirector.ts')).gameAudio();
+        audio.setVolume('voice', 0.001);
+        await audio.unlock();
+    });
+    const lines = async () => (await musicSnapshot(page)).events
+        .filter((e: { type: string; id: string }) => e.type === 'voice' && e.id.startsWith('vo.pythia.school.'))
+        .map((e: { id: string }) => e.id.split('.').at(-1));
+    await start(page);
+    await expect(page.locator(awake + ' #learn')).toBeVisible();
+    await expect.poll(lines).toEqual(['hello', 'later']);
+    await click(page, 'learn');
+    await expect(page.locator(awake + ' #returnDemo')).toBeVisible();
+    const startTime = Date.now();
+    const lesson = async () => (await state(page)).mathoriaRituals.lesson;
+    const owner = async () => Object.values<any>((await lesson()).owners)[0];
+    expect((await owner()).puzzle.givens).toEqual({ 'n:a': 2, 'r:red': 1 });
+    await expect(page.locator(awake + ' #submit')).toHaveCount(0);
+    await expect(page.locator(awake + ' #play')).toBeVisible({ timeout: 45_000 });
+    expect(Date.now() - startTime).toBeGreaterThan(22_000);
+    await expect.poll(lines).toEqual(['hello', 'later', 'one', 'two', 'three', 'direct', 'double', 'turn']);
+    expect(await owner()).toMatchObject({ answers: {}, submissions: 0, assisted: true });
+    expect((await state(page)).mana).toBe(0);
+    await expect.poll(lines).toContain('tap');
+    await click(page, 'slot-n-b');
+    await click(page, 'num3');
+    await click(page, 'close');
+    await view(page, 'room');
+    await click(page, 'learn');
+    await expect(page.locator(awake + ' #play')).toBeVisible();
+    expect((await owner()).answers).toEqual({ 'n:b': 3 });
+    expect((await lines()).filter((line: string) => line === 'one')).toHaveLength(1);
+    await solve(page, true);
+    await view(page, 'reward');
+    expect((await state(page)).mana).toBe(catalog.practiceMana);
+    await click(page, 'next');
+    await view(page, 'learn');
+    expect((await lesson()).study.phase).toBe('independent');
+    expect((await owner()).puzzle.givens).toEqual({ 'n:a': 3, 'r:red': 1 });
+    expect((await owner()).assisted).toBe(false);
+    await solve(page, true);
+    await view(page, 'reward');
+    await click(page, 'next');
+    await view(page, 'learn');
+    expect((await owner()).puzzle.givens).toEqual({ 'n:a': 0, 'r:red': 2 });
+    await expect.poll(lines).toContain('changed');
+});
 test('In the Circle continues across a loop and the map restores the workshop score', async ({page}) => {
     await openSeededGame(page, false, {}, {}, {...fixture, mana:catalog.manaCost});
     await start(page);
@@ -167,6 +217,8 @@ test('first encounter, potion, book and portal', async ({ page }) => {
     await snap(page, 'map');
     await click(page, 'getMana');
     await view(page, 'learn');
+    await click(page, 'returnDemo');
+    await expect(page.locator(awake + ' #play')).toBeVisible();
     await snap(page, 'lesson');
     await solve(page, true, 0, true);
     await expect
@@ -465,6 +517,8 @@ test('co-op keeps both webs and credits the right player even across reload', as
     await expect.poll(async () => (await state(page)).name).toBe('Borek');
     await click(page, 'learn');
     await view(page, 'learn');
+    await click(page, 'returnDemo');
+    await expect(page.locator(awake + ' #play')).toBeVisible();
     await snap(page, 'coop-lesson');
     await solve(page, true);
     await view(page, 'reward');
@@ -661,6 +715,7 @@ test('the book supports tap, overwrite, erase, demo, keyboard entry and a new si
     };
     const student = async () => Object.values<any>((await state(page)).mathoriaRituals.lesson.owners)[0];
     await learn('C');
+    await click(page, 'returnDemo');
     expect((await student()).profile.max).toBe(10);
     await click(page, 'slot-n-b');
     await click(page, 'num10');

@@ -2165,6 +2165,316 @@
       "text": "Cesta do hlubin je otevřená!",
       "trigger": "Víla, potvrzené přijetí daru",
       "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.hello",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Vítej v mé dílně! Zatím si tu můžeš zkoušet pavučiny a koupit lektvar.",
+      "trigger": "Příchod před odemčením brusírny",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.welcome",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Vítej v mé dílně! Ukážu ti, co tu všechno najdeš.",
+      "trigger": "Příchod po odemčení brusírny",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.book",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "V knížce vlevo dole jsou kouzelné pavučiny. Za každou, kterou vyřešíš, získáš manu.",
+      "trigger": "Kniha vlevo",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.bottle",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Tady si za pět měďáků můžeš koupit léčivý lektvar.",
+      "trigger": "Lahvička",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.fox",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Ťukni na lišku a prohlédni si zvířátka, která už znáš.",
+      "trigger": "Spící liška",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.later",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Kotlík ti ukáže mapu. Zvířecí rituály se ti otevřou až později.",
+      "trigger": "Mapa před odemčením",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.forge",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "V brusírně vybrus krystal pro zvířátko. Pak spolu probudíme jeho domov.",
+      "trigger": "Zpřístupněná brusírna",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.mana",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Na rituál potřebujeme čtyři body many. Další manu získáš v knížce.",
+      "trigger": "Chybí mana",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.portal",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Už máš krystal i dost many! Ťukni na kotlík a vyber na mapě domov zvířátka.",
+      "trigger": "Zpřístupněný rituál",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.map",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Kotlík ti ukáže mapu. Uvidíš na ní domovy zvířátek.",
+      "trigger": "Mapa pro vracející se hráče",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.start",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Zkusíme pavučinu? Ťukni na otevřenou knížku.",
+      "trigger": "Závěr prohlídky",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.one",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Začneme u jedničky. Podívej se, kam míří červená šipka.",
+      "trigger": "Ukázka trojúhelníku, počátek",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.two",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Dole vidíš, že červená přidá jednu. K jedné přidám jednu. Mám dvě.",
+      "trigger": "První krok",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.three",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Zase červená. Přidám ještě jednu a jsem na třech.",
+      "trigger": "Druhý krok",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.direct",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Modrá vede z jedničky rovnou na trojku. O kolik jsme poskočili?",
+      "trigger": "Přímá cesta",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.double",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "O dvě! Proto k modré šipce doplním dvojku.",
+      "trigger": "Součet skoků",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.turn",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Teď ty. Začni u dvojky a jdi po červené šipce.",
+      "trigger": "První cvičení od dvojky",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.changed",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Podívej, teď je u červené dvojka. Jak velký skok teď uděláš?",
+      "trigger": "Změna hodnoty",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.legend",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Podívej se dolů. Číslo u šipky říká, kolik přidáš.",
+      "trigger": "Nápověda pro hodnotu šipky",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.blue",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Kolik jsme přidali po obou červených šipkách dohromady?",
+      "trigger": "Nápověda pro modrou zkratku",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.check",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Podívej se na šipku s křížkem. Zkus ten skok ještě jednou.",
+      "trigger": "Pomoc po chybě",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.tap",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Ťukni na prázdné kolečko a vyber číslo na druhé stránce.",
+      "trigger": "Začátek práce s knihou",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.forward",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Po směru šipky přičítáme. Dole najdeme, kolik přidat.",
+      "trigger": "Směr šipky",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.back",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Teď jdeme proti šipce. Stejný skok proto odečteme.",
+      "trigger": "Opačný směr",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.inside",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Podívej se na dvě čísla uvnitř. O kolik se liší? Tak velký je skok mezi nimi.",
+      "trigger": "Čísla uvnitř",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.pair",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Tahle šipka vede stejně daleko jako dva malé skoky dohromady.",
+      "trigger": "Cesta ze dvou skoků",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.equal",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Od prvního čísla k poslednímu vedou tři stejně velké skoky. Kolik přidá jeden?",
+      "trigger": "Rozdělení cesty",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.grid",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "V mřížce se podívej nejdřív dolů. Každý druh šipky má svůj skok.",
+      "trigger": "Mřížka s legendou",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.repeat",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Stejná šipka jako před chvílí. Uděláme stejně velký skok.",
+      "trigger": "Stejné pravidlo",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.middle",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Najdi šipku, která spojuje dvě známá čísla.",
+      "trigger": "Nápověda pro vnitřní čísla",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.pythia.school.solve",
+      "phase": "pythia",
+      "kind": "voice",
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "role": "Pythia",
+      "text": "Zkus to teď na nové pavučině. Sleduj, kam vede šipka.",
+      "trigger": "Vedená práce",
+      "model_id": "eleven_multilingual_v2"
     }
   ],
   "casting": {

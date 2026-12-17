@@ -29,6 +29,20 @@ Pro každou hodnotu vybírá hra z 2 až 18 ověřených zadání. Než se zadá
 
 [Bilance všech 32 úrovní](BRUSIRNA_BILANCE.md) obsahuje hodnoty krystalů, odměny a počty různých geod. Pro C1 přinese první aréna hodnotu 21, druhá 27 a pečeť, liška dalších 10. Celkem 58 stačí přesně na všech sedm brusů v libovolném pořadí. V kooperaci se hodnota dílků počítá pro každé dítě zvlášť. Lesní nálezy mohou přibýt později, k otevření lesa je nepotřebujete.
 
+## První návštěva dílny a škola pavučin
+
+Pythie přivítá každé dítě zvlášť. Před otevřením brusírny ukáže knížku a léčivý lektvar. U kotlíku vysvětlí, že na mapu už se dítě podívá, zvířecí rituály ale přijdou později. Na spící lišku se klepá pro prohlídku známých zvířat. Klepnutí na libovolný předmět ukončí prohlídku a rovnou otevře zvolenou činnost. Obrázkový návod k rituálu se objeví až s prvním dostupným rituálem.
+
+V knize se u každého nového tvaru nejdřív spustí namluvená ukázka. Ruka z rituálů ukazuje prázdná políčka i číselník. Šipka zpět předvedení ukončí a trojúhelník nad úlohou ho přehraje znovu. Rozpracované odpovědi zůstanou v knize. Při vedeném pokusu Pythie po chvíli váhání připomene další krok. Samostatný pokus má nové zadání. Po opravě nebo použití ukázky dítě dostane manu a další samostatný příklad stejného typu.
+
+| Lekce | Co si dítě vyzkouší |
+|---|---|
+| Trojúhelník | V ukázce dlouhé 24,5 sekundy spojí dva červené skoky 1 → 2 → 3 do modré zkratky. S pomocí řeší 2 → 3 → 4, samo 3 → 4 → 5. Pak se délka skoku změní na 2 v úloze 0 → 2 → 4. |
+| Čísla uvnitř | Ze dvou známých čísel určí velikost skoku. Po směru šipky přičte a proti směru odečte. |
+| Mřížka s legendou | Od jednoho známého čísla sleduje vodorovné a svislé šipky, každá má vlastní velikost skoku. |
+
+Barvy jsou na šipkách předem. Doplňují se výhradně čísla. Pro další lekci musí učivo dítěte a obtížnost pavučin dovolit alespoň tři různá zadání stejného tvaru. Do té doby zůstávají dostupné dříve probrané tvary. Stav jednotlivých lekcí je v `mathoriaRituals.school`, aktuální fáze v `lesson.study`. Starší rozehrané úlohy lze dokončit před začátkem výuky. [Kontrola nahrávek](audio/pythia-voice-checks.json) pokrývá 31 českých replik pro dílnu a knihu.
+
 ## Pythie a cesta do lesa
 
 - Lektvar stojí 5 měďáků, limit je jeden. Za každou vyřešenou cvičnou pavučinu dítě získá 1 manu. Chybu lze opravit. Ukázka manu nepřidává.

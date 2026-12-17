@@ -1,6 +1,7 @@
 import { ritualCrystal } from '../forge/GeodeSystem';
 import type { MasteryData, PetDefinition, PlayerState } from '../../types';
 import pets from '../../../public/assets/data/pets.json';
+import progression from '../../../public/assets/data/puzzles/number-web-progression.json';
 import { newMathoriaProgress, ritualDraftKey } from '../MathoriaProgress';
 import { ManaSystem } from '../ManaSystem';
 import { generateNumberWeb, numberWebIndex, type NumberWebPuzzle } from './NumberWeb';
@@ -11,6 +12,7 @@ import {
     recordPersonalWebFirst,
     submitNumberWeb,
     validateNumberWebRound,
+    type BookStage,
     type NumberWebRound,
     type WebLearner,
 } from './NumberWebSession';
@@ -74,36 +76,73 @@ function learner(reader: Reader): WebLearner {
 
 // These are the approved spreads. Reverse reasoning is offered only when the child knows it.
 // The index rejects a shape if the current repertoire cannot supply all its arithmetic.
-const pages: [string, string[]][] = [
-    ['p3', ['n:b', 'n:c', 'r:blue']],
-    ['p3-blue', ['n:a', 'n:b', 'r:red']],
-    ['p4', ['n:b', 'n:d', 'r:red', 'r:blue']],
-    ['p4-blue', ['n:a', 'n:c', 'r:red', 'r:blue']],
-    ['ladder', ['n:a', 'n:b', 'n:c', 'n:d', 'n:e']],
-    ['ladder-blue', ['n:a', 'n:b', 'n:c', 'n:d', 'n:f']],
-];
+const pages: Record<BookStage, [string, string[]][]> = {
+    'first-step': [
+        ['p3', ['n:b', 'n:c', 'r:blue']],
+        ['p3-blue', ['n:a', 'n:b', 'r:red']],
+    ],
+    backward: [
+        ['p4', ['n:b', 'n:d', 'r:red', 'r:blue']],
+        ['p4-blue', ['n:a', 'n:c', 'r:red', 'r:blue']],
+    ],
+    rungs: [
+        ['ladder', ['n:a', 'n:b', 'n:c', 'n:d', 'n:e']],
+        ['ladder-blue', ['n:a', 'n:b', 'n:c', 'n:d', 'n:f']],
+    ],
+};
 function pageOptions([template, unknownKeys]: [string, string[]]) {
     return { templates: [template], unknownKeys, progressive: true, strategy: 'paths' as const };
 }
 export function demonstration(owner: WebLearner, current: NumberWebPuzzle): NumberWebPuzzle {
-    const options = pageOptions(pages[0]);
+    const template = current.template.id;
+    const options = pageOptions([template, current.unknowns]);
     const pool = numberWebIndex(owner.profile, options);
-    // Pick a separate, short, forward example, with a two-digit answer on the numeric keypad.
-    const preferred = owner.profile.max > 10 ? 11 : 1;
-    const example = pool.firstAssignment('p3', preferred, 1);
+    const example = pool.firstAssignment(template, 1, 1);
     if (example >= 0 && pool.at(example).id !== current.id) return pool.at(example);
+    // A legacy draft may be the only legal grid at this level. Use a smaller
+    // worked example instead of ever disclosing the child's whole solution.
+    if (pool.count < 2)
+        return generateNumberWeb(owner.profile, { ...pageOptions(pages['first-step'][0]), seed: 1, avoidIds: [current.id] });
     return generateNumberWeb(owner.profile, { ...options, seed: 1, avoidIds: [current.id] });
 }
+function schoolExercise(reader: Reader, profile: WebLearner['profile']): {
+    puzzle: NumberWebPuzzle; study?: NumberWebRound['study'];
+} {
+    const saved = history(reader.player);
+    const practice: [string, string[]][] = [];
+    for (const stage of progression.pythiaLesson.stages as BookStage[]) {
+        const [page, reverse] = pages[stage];
+        const options = pageOptions(page);
+        const pool = numberWebIndex(profile, options);
+        // Reserve separate puzzles for the demonstration, the guided turn and
+        // the independent turn. Revisit deferred stages as arithmetic expands.
+        if (pool.count < 3 || (stage === 'backward' && !profile.subtraction)) continue;
+        const phase = saved.school?.[stage] ?? 'guided';
+        if (phase === 'passed') {
+            practice.push(page);
+            if (numberWebIndex(profile, pageOptions(reverse)).count > 1) practice.push(reverse);
+            continue;
+        }
+        const demo = Math.max(0, pool.firstAssignment(page[0], 1, 1));
+        const first = phase === 'variation' ? pool.firstAssignment(page[0], 0, 2)
+            : pool.firstAssignment(page[0], phase === 'guided' ? 2 : 3, 1);
+        const recent = saved.recentWebs;
+        const puzzle = first >= 0 && first !== demo && pool.at(first).id !== recent.at(-1)
+            ? pool.at(first)
+            : generateNumberWeb(profile, { ...options, avoidIds: [...recent, pool.at(demo).id] });
+        return { puzzle, study: { stage, phase } };
+    }
+    if (!practice.length) throw new Error('No supported Pythia exercise for this arithmetic profile');
+    const page = practice[saved.lessons % practice.length];
+    return { puzzle: generateNumberWeb(profile, { ...pageOptions(page), avoidIds: saved.recentWebs }) };
+}
 function makeLesson(id: string, reader: Reader): NumberWebRound {
-    const { profile } = learner(reader),
-        saved = history(reader.player);
-    const eligible = pages.filter((page) => numberWebIndex(profile, pageOptions(page)).count > 0);
-    if (!eligible.length) throw new Error('No supported Pythia exercise for this arithmetic profile');
-    const page = eligible[saved.lessons % eligible.length];
-    const puzzle = generateNumberWeb(profile, { ...pageOptions(page), avoidIds: saved.recentWebs });
+    const { profile } = learner(reader);
+    const { puzzle, study } = schoolExercise(reader, profile);
     return {
         version: 1,
         siteId: BOOK,
+        study,
         id,
         rewarded: false,
         owners: {
@@ -278,7 +317,16 @@ export function submitWeb(
             }
         }
     } else {
-        saved.lessons++;
+        const progress = history(player);
+        progress.lessons++;
+        if (round.study) {
+            const { stage, phase } = round.study;
+            const school = progress.school ??= {};
+            if (phase === 'guided') school[stage] = 'independent';
+            else if (phase === 'variation') school[stage] = 'passed';
+            else if (owner.first?.correct && !owner.first.assisted)
+                school[stage] = stage === 'first-step' ? 'variation' : 'passed';
+        }
         ManaSystem.add(player, LESSON_MANA);
         delete saved.lesson;
     }

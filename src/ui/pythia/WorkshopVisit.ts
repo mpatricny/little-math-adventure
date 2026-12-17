@@ -1,8 +1,9 @@
 import type Phaser from 'phaser';
 import { outfitTexture } from '../../appearance/appearance.js';
 import type { Artwork } from './scenery';
-import { chapterSpeech } from '../../audio/ChapterSpeech';
-import { sfx } from '../../audio/AudioDirector';
+import { chapterSpeech, stopChapterSpeech } from '../../audio/ChapterSpeech';
+import { gameAudio, sfx } from '../../audio/AudioDirector';
+import { clip, type SchoolLine } from './Teaching';
 import { GameStateManager } from '../../systems/GameStateManager';
 import { CoopSessionManager } from '../../systems/CoopSessionManager';
 import { SaveSystem } from '../../systems/SaveSystem';
@@ -103,7 +104,32 @@ export class WorkshopVisit {
     sound(id: string) {
         sfx(this.scene, id);
     }
-    speak(cue: 'h02' | 'h04' | 'p01' | 'p04' | 'p08', delay: number, valid: () => boolean) {
+    private lineOwner?: object;
+    get speaking() { return !!this.lineOwner; }
+    preloadLine(line: SchoolLine) {
+        if (gameAudio().settings.voice) gameAudio().preload([clip(line)]);
+    }
+    silence() {
+        if (this.lineOwner) gameAudio().cancel(this.lineOwner);
+        this.lineOwner = undefined;
+    }
+    narrate(line: SchoolLine, onStart?: () => void) {
+        if (!this.current()) return;
+        this.silence();
+        stopChapterSpeech(this.scene);
+        const owner = this.lineOwner = {};
+        void gameAudio().speak(clip(line), owner, undefined, onStart,
+            () => this.lineOwner === owner && this.current()
+        ).finally(() => {
+            if (this.lineOwner === owner) this.lineOwner = undefined;
+        });
+    }
+    rememberTour(ids: string[]) {
+        if (!this.current()) return;
+        this.player.seenGuides = [...new Set([...(this.player.seenGuides ?? []), ...ids])];
+        this.save();
+    }
+    speak(cue: 'h02' | 'h04' | 'p01' | 'p08', delay: number, valid: () => boolean) {
         if (this.scene.scene.key === 'SilverpondPythiaWorkshopMockScene') return;
         chapterSpeech(this.scene, cue, {
             delay, valid: () => this.current() && valid(),

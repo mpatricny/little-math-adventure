@@ -48,83 +48,10 @@
       "findMaximum": true
     },
     {
-      "id": "choose-color",
+      "id": "backward",
       "order": 2,
       "section": "pythia",
       "sectionOrder": 2,
-      "name": "Doplň barvy",
-      "description": "Všechna čísla už znám. Obarvím všechny tři šipky.",
-      "minModule": "A1",
-      "tier": 1,
-      "templates": [
-        "p3",
-        "p3-blue"
-      ],
-      "mode": "colors",
-      "nodeBlanks": [
-        0,
-        0
-      ],
-      "ruleBlanks": [
-        0,
-        0
-      ],
-      "colorBlanks": [
-        3,
-        3
-      ],
-      "strategy": "paths",
-      "minDepth": 1,
-      "maxDepth": 9,
-      "teaches": "Přiřadit stejným přírůstkům stejnou barvu.",
-      "risk": "Toto je samostatný nácvik práce s legendou.",
-      "seedSlot": 2,
-      "yearProposal": "1.",
-      "variants": {
-        "p4-center": {
-          "name": "Tři hodnoty v legendě",
-          "description": "Doplním prázdnou legendu a ověřím ji na všech šesti spojích.",
-          "mode": "rules",
-          "ruleBlanks": [
-            3,
-            3
-          ],
-          "colorBlanks": [
-            0,
-            0
-          ],
-          "minModule": "A2",
-          "tier": 2,
-          "teaches": "Přečíst tři přírůstky z jedné sítě."
-        },
-        "p3-color": {
-          "name": "Hodnota i barvy",
-          "description": "Doplním hodnotu šipky u základny a barvy na obou stranách trojúhelníku.",
-          "mode": "mixed",
-          "ruleBlanks": [
-            1,
-            1
-          ],
-          "colorBlanks": [
-            2,
-            2
-          ],
-          "minModule": "A2",
-          "tier": 2,
-          "unknownKeys": [
-            "r:blue",
-            "e:1",
-            "e:2"
-          ],
-          "teaches": "Rozlišit barvu šipky a její velikost."
-        }
-      }
-    },
-    {
-      "id": "backward",
-      "order": 3,
-      "section": "pythia",
-      "sectionOrder": 3,
       "name": "Čísla uvnitř",
       "description": "Znám protější rohy na vnitřní šipce. Najdu obě krajní čísla i hodnoty barev.",
       "minModule": "A2",
@@ -162,9 +89,9 @@
     },
     {
       "id": "rungs",
-      "order": 4,
+      "order": 3,
       "section": "pythia",
-      "sectionOrder": 4,
+      "sectionOrder": 3,
       "name": "Mřížka s legendou",
       "description": "Z jediného čísla doplním dalších pět. Obě pravidla už znám.",
       "minModule": "A1",
@@ -204,7 +131,7 @@
     },
     {
       "id": "small-network",
-      "order": 5,
+      "order": 4,
       "section": "ritual",
       "sectionOrder": 1,
       "name": "Kosodélník",
@@ -250,7 +177,7 @@
     },
     {
       "id": "rule-in-network",
-      "order": 6,
+      "order": 5,
       "section": "ritual",
       "sectionOrder": 2,
       "name": "Trojúhelník se středem",
@@ -295,7 +222,7 @@
     },
     {
       "id": "peak",
-      "order": 7,
+      "order": 6,
       "section": "ritual",
       "sectionOrder": 3,
       "name": "Trojúhelník s vrcholem",
@@ -340,7 +267,7 @@
     },
     {
       "id": "several-colors",
-      "order": 8,
+      "order": 7,
       "section": "ritual",
       "sectionOrder": 4,
       "name": "Čtverec s úhlopříčkou",
@@ -385,7 +312,7 @@
     },
     {
       "id": "mixed",
-      "order": 9,
+      "order": 8,
       "section": "ritual",
       "sectionOrder": 5,
       "name": "Čtverec se středem",
@@ -426,7 +353,7 @@
     },
     {
       "id": "few-anchors",
-      "order": 10,
+      "order": 9,
       "section": "ritual",
       "sectionOrder": 6,
       "name": "Šest uzlů, dvě barvy",
@@ -467,7 +394,7 @@
     },
     {
       "id": "full-network",
-      "order": 11,
+      "order": 10,
       "section": "ritual",
       "sectionOrder": 7,
       "name": "Šest uzlů, tři barvy",
@@ -515,7 +442,7 @@
     },
     {
       "id": "equal-steps",
-      "order": 12,
+      "order": 11,
       "section": "ritual",
       "sectionOrder": 8,
       "name": "Z rohu do rohu",
@@ -558,7 +485,7 @@
     },
     {
       "id": "nodes-colors",
-      "order": 13,
+      "order": 12,
       "section": "ritual",
       "sectionOrder": 9,
       "name": "Mřížka s barvami",
@@ -593,7 +520,7 @@
     },
     {
       "id": "all-three",
-      "order": 14,
+      "order": 13,
       "section": "ritual",
       "sectionOrder": 10,
       "name": "Čtverec s tajnou barvou",
@@ -626,7 +553,7 @@
     },
     {
       "id": "woven",
-      "order": 15,
+      "order": 14,
       "section": "ritual",
       "sectionOrder": 11,
       "name": "Devět spojů",
@@ -659,7 +586,7 @@
     },
     {
       "id": "build-network",
-      "order": 16,
+      "order": 15,
       "section": "ritual",
       "sectionOrder": 12,
       "name": "Postav kosodélník",
@@ -695,7 +622,7 @@
     },
     {
       "id": "build-wide-network",
-      "order": 17,
+      "order": 16,
       "section": "ritual",
       "sectionOrder": 13,
       "name": "Spoj střed i vrcholy",
@@ -736,7 +663,6 @@
     "title": "Pythiina škola pavučin",
     "stages": [
       "first-step",
-      "choose-color",
       "backward",
       "rungs"
     ],

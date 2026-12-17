@@ -17,6 +17,8 @@ import {
     type Reader,
 } from '../Pythia';
 import { webReviewMastery } from '../NumberWebProgression';
+import { workedExample, TeachingSequence, workshopTour, clip } from '../../../ui/pythia/Teaching';
+import audio from '../../../../public/assets/data/audio.json';
 import {
     createNumberWebRound,
     personalWebProfile,
@@ -48,6 +50,118 @@ function supply(p: PlayerState, n: number) {
     p.crystals!.crystals.push(finishedGem(residents[n].petId, 5));
 }
 describe('Pythia in Mathoria', () => {
+    it('points to the available actions first and only introduces a usable portal', () => {
+        const { player } = reader();
+        const guide = {
+            player, lake: false, forgeOpen: false, bought: false,
+            access: (site: typeof residents[number]) => ritualAccess(player, site),
+        };
+        const tour = () => workshopTour(guide, residents);
+        const lines = () => tour()?.steps.map(s => s.line);
+        const intro = tour()!;
+        expect(lines()).toEqual(['hello', 'later', 'book', 'bottle', 'fox', 'start']);
+        guide.bought = true;
+        expect(lines()).toEqual(['welcome', 'later', 'book', 'fox', 'start']);
+        player.unlockedPets.push('slime_green');
+        guide.forgeOpen = true;
+        expect(lines()).toContain('forge');
+        supply(player, 0);
+        player.mana = 0;
+        expect(lines()).toContain('mana');
+        player.seenGuides = intro.seen;
+        expect(tour()).toBeUndefined();
+        player.mana = RITUAL_MANA;
+        expect(lines()).toEqual(['portal']);
+        player.seenGuides = tour()!.seen;
+        expect(tour()).toBeUndefined();
+        player.seenGuides = [];
+        guide.lake = true;
+        expect(tour()).toBeUndefined();
+    });
+
+    it('keeps the first triangle separate from both pupil turns and changes the red jump', () => {
+        const a = reader();
+        const first = openWeb([a], BOOK, 'guided')!;
+        const owner = first.owners.one;
+        const demo = demonstration({ id: a.id, profile: owner.profile }, owner.puzzle);
+        expect(demo.givens).toEqual({ 'n:a': 1, 'r:red': 1 });
+        const steps = workedExample(demo, owner.profile);
+        expect(steps.map(s => s.line).filter(Boolean)).toEqual(['one', 'two', 'three', 'direct', 'double']);
+        expect(steps.reduce((n, step) => n + step.seconds, 0)).toBeCloseTo(24.5);
+        const seq = new TeachingSequence(steps);
+        const visit = { narrate: vi.fn(), preloadLine: vi.fn(), speaking: false };
+        let last;
+        while (seq.advance(0.1, visit)) {
+            last = seq.frame(demo, owner.profile.max);
+            if (seq.step.line === 'direct') expect(last.answers).toEqual({ 'n:b': 2, 'n:c': 3 });
+        }
+        expect(last).toMatchObject({ answers: { 'n:b': 2, 'n:c': 3, 'r:blue': 2 }, confirm: true });
+        expect(owner.answers).toEqual({});
+        expect(a.player.puzzleProgress).toBeUndefined();
+        expect(a.player.mana).toBe(RITUAL_MANA);
+        for (const [phase, base, step] of [['guided', 2, 1], ['independent', 3, 1], ['variation', 0, 2]] as const) {
+            const r = openWeb([a], BOOK, phase)!;
+            expect(r.study).toMatchObject({ stage: 'first-step', phase });
+            expect(r.owners.one.puzzle.givens).toEqual({ 'n:a': base, 'r:red': step });
+            expect(solve([a], r)?.correct).toBe(true);
+        }
+        expect(a.player.mathoriaRituals!.school).toEqual({ 'first-step': 'passed' });
+        expect(a.player.mana).toBe(RITUAL_MANA + 3 * LESSON_MANA);
+        expect(openWeb([a], BOOK, 'practice')!.study).toBeUndefined();
+    });
+
+    it('retries an assisted or corrected independent turn with a fresh task', () => {
+        const a = reader();
+        solve([a], openWeb([a], BOOK, 'guided')!);
+        const helped = openWeb([a], BOOK, 'helped')!;
+        markNumberWebAssisted(helped, a.id, helped.owners.one.instanceId);
+        solve([a], helped);
+        const retry = openWeb([a], BOOK, 'retry')!;
+        expect(retry.study?.phase).toBe('independent');
+        expect(retry.owners.one.puzzle.id).not.toBe(helped.owners.one.puzzle.id);
+        const { puzzle, instanceId } = retry.owners.one;
+        for (const key of puzzle.unknowns) setNumberWebAnswer(retry, a.id, instanceId, key, 0);
+        expect(submitWeb([a], retry, a.id, 1000)?.correct).toBe(false);
+        solve([a], retry);
+        const clean = openWeb([a], BOOK, 'clean')!;
+        expect(clean.study?.phase).toBe('independent');
+        expect(clean.owners.one.puzzle.id).not.toBe(puzzle.id);
+        solve([a], clean);
+        expect(openWeb([a], BOOK, 'changed')!.study?.phase).toBe('variation');
+    });
+
+    it('matches every later walkthrough to the exercise and defers unsupported arithmetic', () => {
+        const a = reader('one', 'A1');
+        const saved = a.player.mathoriaRituals!;
+        saved.school = { 'first-step': 'passed' };
+        a.player.puzzleProgress = { version: 1, active: {}, results: { number_web: { tier: 2, attempts: [] } } };
+        const easy = openWeb([a], BOOK, 'easy')!;
+        expect(easy.study).toBeUndefined();
+        solve([a], easy);
+        a.mastery = webReviewMastery('B2');
+        for (const [stage, template, line] of [['backward', 'p4', 'back'], ['rungs', 'ladder', 'grid']]) {
+            const ids = new Set<string>();
+            for (const phase of ['guided', 'independent']) {
+                const r = openWeb([a], BOOK, stage + phase)!;
+                expect(r.study).toMatchObject({ stage, phase });
+                const { puzzle, profile } = r.owners.one;
+                const demo = demonstration({ id: a.id, profile }, puzzle);
+                expect(demo.template.id).toBe(template);
+                expect(puzzle.template.id).toBe(template);
+                ids.add(puzzle.id);
+                ids.add(demo.id);
+                const steps = workedExample(demo, profile);
+                const lines = steps.flatMap(s => s.line ?? []);
+                expect(lines).toContain(line);
+                expect(new Set(lines).size).toBe(lines.length);
+                expect(steps.flatMap(s => s.fill ?? []).sort()).toEqual([...demo.unknowns].sort());
+                for (const s of steps) if (s.line) expect(s.seconds).toBeGreaterThan(audio.assets[clip(s.line)].duration);
+                expect(solve([a], r)?.correct).toBe(true);
+            }
+            expect(ids.size).toBe(3);
+        }
+        expect(saved.school).toEqual({ 'first-step': 'passed', backward: 'passed', rungs: 'passed' });
+    });
     it('never counts a preview, bad answer or duplicate as another mana reward and persists one first attempt', () => {
         const a = reader(),
             p = a.player,
