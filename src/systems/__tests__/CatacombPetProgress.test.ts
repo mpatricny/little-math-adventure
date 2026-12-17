@@ -50,15 +50,27 @@ describe('canonical fox and forest wolf',()=>{
 describe('persistent fox training', () => {
     const fox = pets.find(pet => pet.id === CATACOMB_FOX_PET)!;
 
-    it('rescues at catalog strength and adds one point only for later wins', () => {
+    it('starts at one attack and adds one point only for later wins', () => {
+        expect(fox.damageMultiplier).toBe(1);
         let player: Pick<PlayerState, 'catacombFoxBonus' | 'unlockedPets'> = { unlockedPets: [] };
         for (let win = 1; win <= 12; win++) {
             expect(awardCatacombFoxVictory(player)).toEqual({ petUnlocked: win === 1 });
             expect(getCatacombFoxBonus(player)).toBe(win - 1);
             expect(player.unlockedPets).toEqual([CATACOMB_FOX_ENEMY]);
-            expect(getPetAttackPower(fox, player)).toBe(fox.damageMultiplier! + win - 1);
+            expect(getPetAttackPower(fox, player)).toBe(win);
             player = JSON.parse(JSON.stringify(player));
         }
+    });
+
+    it.each([0, 3])('loads a rescued fox with its saved +%i training on top of the new base', bonus => {
+        const player = ProgressionSystem.createInitialPlayer('girl_knight');
+        awardCatacombFoxVictory(player);
+        player.catacombFoxBonus = bonus;
+        const restored = JSON.parse(JSON.stringify(player)) as PlayerState;
+        ProgressionSystem.migratePlayerState(restored);
+        expect(restored.activePet).toBe(CATACOMB_FOX_PET);
+        expect(restored.catacombFoxBonus).toBe(bonus);
+        expect(getPetAttackPower(fox, restored)).toBe(1 + bonus);
     });
 
     it('does not retroactively remove an existing saved bonus', () => {

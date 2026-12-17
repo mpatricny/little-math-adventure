@@ -143,7 +143,7 @@ for (const renderer of ['webgl', 'canvas']) test(`real door, map, new trial and 
         return getFoxJourney(JSON.parse(localStorage.getItem('littleMathAdventure_slot_0')!).player);
     })).toMatchObject({ points: 1, availablePoints: 0, tiers: { A1: 1 }, powers: { shield: 0, heal: 0, strike: 0 } });
     await click(page, 'catacombSecondary'); await waitForScene(page, 'GuildScene');
-    await expect.poll(() => foxPanel(page)).toMatchObject({ slot: 0, labels: { foxRewardPoints: '+1', foxAttackPower: '10' }, choices: [] });
+    await expect.poll(() => foxPanel(page)).toMatchObject({ slot: 0, labels: { foxRewardPoints: '+1', foxAttackPower: '5' }, choices: [] });
     await click(page, 'catacombProgressClose');
     await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene.masteryMapOverlay.showNode('A1'));
     await page.screenshot({ path: `artifacts/catacomb-speed/${renderer}-learning-map.png` });
@@ -226,7 +226,7 @@ test.describe('Silverpond tablet', () => {
         await expect.poll(() => foxPanel(page)).toMatchObject({ slot: 1, target: 'A1', labels: { foxRewardPoints: '+1' }, choices });
         await page.screenshot({ path: 'artifacts/observatory-review/fox-choose-point-tablet.png' });
         await tapNamed(page, 'foxAllocate:heal');
-        expect(await foxPanel(page)).toMatchObject({ slot: 1, labels: { 'foxPowerGained:heal': '1 → 2', foxAttackPower: '9' }, choices: [] });
+        expect(await foxPanel(page)).toMatchObject({ slot: 1, labels: { 'foxPowerGained:heal': '1 → 2', foxAttackPower: '4' }, choices: [] });
         await page.screenshot({ path: 'artifacts/observatory-review/fox-heal-upgraded-tablet.png' });
         await tapNamed(page, 'catacombOwner:0');
         expect((await foxPanel(page))?.labels['foxPowerGained:heal']).toBeUndefined();

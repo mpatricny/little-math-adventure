@@ -109,7 +109,7 @@
         },
         "mathProblemType": "addition",
         "mathProblemMax": 5,
-        "damageMultiplier": 6,
+        "damageMultiplier": 1,
         "scale": 0.5
     },
     {

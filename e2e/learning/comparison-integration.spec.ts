@@ -202,7 +202,7 @@ test('co-op chapter pets and shields use their owner’s hints, damage and save'
             const b=(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene,p=b.petMathProblem;
             b.mathBoard.activeTimeMs=100;
             return {owner:b.coopSession.getActivePlayer(),hp:b.battleState.enemies[0].hp,power:p.damageMultiplier,chapter:!!p.comparisonMeta,hints:b.mathBoard.getActiveProblemSnapshot().comparison.showReminders};
-        })};expect(input.owner).toBe(owner);expect(input.chapter).toBe(true);expect(input.hints).toBe(true);expect(input.power).toBe(owner==='A'?6:9);
+        })};expect(input.owner).toBe(owner);expect(input.chapter).toBe(true);expect(input.hints).toBe(true);expect(input.power).toBe(owner==='A'?1:4);
         await shot(page,`coop-${owner}-pet`);await click(page,input);await pressNext(page,BOARD);
         // Both answer at once, but only the first player beats a pace of her own: her fox hits one harder.
         await expect.poll(()=>page.evaluate(()=>(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.battleState.enemies[0].hp)).toBe(input.hp-input.power-(owner==='A'?1:0));

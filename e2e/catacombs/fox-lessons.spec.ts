@@ -260,7 +260,7 @@ for (const renderer of ['canvas', 'webgl']) test(`Eli learns all three powers in
         await page.evaluate(() => { const s = (window as any).__LITTLE_MATH_GAME__.scene.keys.FoxLessonScene; s.useAbility(); s.useAbility(); });
         expect((await records(page))[1].player.catacombFoxJourney.lessons[ability]).toEqual(receipt);
         await tap(page, 'foxLessonDone'); await waitForScene(page, 'GuildScene');
-        await expect.poll(() => foxPanel(page)).toMatchObject({ slot: 1, labels: { ['foxPowerGained:' + ability]: '0 → 1', foxAttackPower: '9' } });
+        await expect.poll(() => foxPanel(page)).toMatchObject({ slot: 1, labels: { ['foxPowerGained:' + ability]: '0 → 1', foxAttackPower: '4' } });
         await tap(page, 'catacombProgressClose');
         expect(await page.evaluate(async () => {
             const {GameStateManager} = await import('/src/systems/GameStateManager.ts');

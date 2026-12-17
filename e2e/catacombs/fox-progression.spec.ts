@@ -33,17 +33,17 @@ async function passTrial(page: Page): Promise<number> {
     return total;
 }
 
-async function startBattle(page: Page) {
+async function startBattle(page: Page, defense = 2) {
     await page.evaluate(() => {
         const game = (window as any).__LITTLE_MATH_GAME__;
         game.scene.getScenes(true).at(-1).scene.start('BattleScene', { fromArena: true, arenaLevel: 1, wave: 0 });
     });
     await waitForScene(page, 'BattleScene');
     await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.battleState.phase === 'player_turn');
-    await page.evaluate(() => {
+    await page.evaluate(defense => {
         const b = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
-        b.battleState.enemies.forEach((e: any) => { e.hp = e.maxHp = 1000; e.defense = 2; });
-    });
+        b.battleState.enemies.forEach((e: any) => { e.hp = e.maxHp = 1000; e.defense = defense; });
+    }, defense);
 }
 
 async function petAttack(page: Page, owner: 'A' | 'B', power: number, name: string) {
@@ -68,7 +68,8 @@ async function petAttack(page: Page, owner: 'A' | 'B', power: number, name: stri
     await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.acceptingAnswer);
     const before = await page.evaluate(() => {
         const b = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
-        return { hp: b.battleState.enemies[0].hp as number, power: b.petMathProblem.damageMultiplier as number };
+        const { hp, defense } = b.battleState.enemies[0];
+        return { hp, defense, power: b.petMathProblem.damageMultiplier as number };
     });
     expect(before.power).toBe(power);
     await shot(page, `${name}-problem`);
@@ -77,10 +78,16 @@ async function petAttack(page: Page, owner: 'A' | 'B', power: number, name: stri
         const control = await nextBattleControl(page);
         if (control.kind === 'answer' || control.kind === 'next') await clickGamePoint(page, control);
         return page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.battleState.enemies[0].hp);
-    }, { timeout: 20_000 }).toBe(before.hp - (power - 2));
+    }, { timeout: 20_000 }).toBe(before.hp - Math.max(0, power - before.defense));
     // Wait for the real attack return before starting the next owner's turn.
     await page.waitForFunction(() => !['pet_attack', 'pet_b_attack', 'pet_math', 'pet_b_math'].includes((window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.battleState.phase));
 }
+
+test('a saved, untrained fox displays and deals one attack', async ({ page }) => {
+    await openSeededGame(page, false, {}, {}, { ...foxOwner, catacombFoxBonus: 0 });
+    await startBattle(page, 0);
+    await petAttack(page, 'A', 1, 'rescued-fox');
+});
 
 for (const renderer of ['canvas', 'webgl']) test(`fox gains +1 on repeated fluency/mastery runs, reloads and attacks: ${renderer}`, async ({ page }) => {
     await openSeededGame(page, false, {}, {}, { ...foxOwner, seenGuides: ['pythia.intro.v1'], catacombPetUpgrades: { A: 2, B: 4 } });
@@ -107,7 +114,7 @@ for (const renderer of ['canvas', 'webgl']) test(`fox gains +1 on repeated fluen
                 return bounds.width <= host.width && bounds.height <= host.height && t.frame.source.resolution === 2;
             }), saved: JSON.parse(localStorage.getItem('littleMathAdventure_slot_0')!).player.catacombFoxBonus };
         });
-        expect(reward).toEqual({ outcome: 'won', detail: `Útok ${10 + index} → ${11 + index}`, score: `${total}/${total}`, fits: true, saved: 5 + index });
+        expect(reward).toEqual({ outcome: 'won', detail: `Útok ${5 + index} → ${6 + index}`, score: `${total}/${total}`, fits: true, saved: 5 + index });
         await shot(page, `${renderer}-reward-${index + 1}`);
         await page.setViewportSize({ width: 1024, height: 768 });
         await page.waitForTimeout(250);
@@ -143,17 +150,17 @@ for (const renderer of ['canvas', 'webgl']) test(`fox gains +1 on repeated fluen
         const { GameStateManager } = await import('/src/systems/GameStateManager.ts');
         return (WalkingSceneHud.prototype as any).createPlayerView.call({ scene: (window as any).__LITTLE_MATH_GAME__.scene.keys.TownScene }, GameStateManager.getInstance().getPlayer());
     });
-    expect(book.petAttack).toBe(12);
+    expect(book.petAttack).toBe(7);
     await startBattle(page);
-    await petAttack(page, 'A', 12, `${renderer}-trained-fox`);
-    expect(await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.cache.json.get('pets').find((p: any) => p.id === 'pet_catacomb_A').damageMultiplier)).toBe(6);
+    await petAttack(page, 'A', 7, `${renderer}-trained-fox`);
+    expect(await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.cache.json.get('pets').find((p: any) => p.id === 'pet_catacomb_A').damageMultiplier)).toBe(1);
 });
 
 test('co-op foxes keep their owners’ saved attack and subtract enemy defense once', async ({ page }) => {
     await openSeededGame(page, true, {}, {}, { ...foxOwner, catacombFoxBonus: 2 }, { ...foxOwner, catacombFoxBonus: 7 });
     await activateCoopSession(page);
     await startBattle(page);
-    await petAttack(page, 'A', 8, 'coop-A');
-    await petAttack(page, 'B', 13, 'coop-B');
+    await petAttack(page, 'A', 3, 'coop-A');
+    await petAttack(page, 'B', 8, 'coop-B');
     expect(await page.evaluate(() => [0, 1].map(slot => JSON.parse(localStorage.getItem(`littleMathAdventure_slot_${slot}`)!).player.catacombFoxBonus))).toEqual([2, 7]);
 });

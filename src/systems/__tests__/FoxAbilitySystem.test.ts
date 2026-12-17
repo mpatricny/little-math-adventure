@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { PlayerState, PracticeTargetId } from '../../types';
 import type { FoxAbilityBattleSnapshot, FoxAbilityContext, FoxRuneTier } from '../../types/foxAbilities';
-import { getPetAttackPower } from '../CatacombPetProgress';
+import { CATACOMB_FOX_PET, getPetAttackPower } from '../CatacombPetProgress';
+import pets from '../../../public/assets/data/pets.json';
 import { awardFoxRune, FOX_ABILITY_CONFIG, FoxAbilitySystem, getFoxJourney } from '../FoxAbilitySystem';
 import { legacyFoxJourney } from './legacyFoxJourney';
 
@@ -27,11 +28,11 @@ function setup(commit = (_snapshot: FoxAbilityBattleSnapshot) => true) {
 }
 
 describe('earned fox runes', () => {
-    it('leaves old saves, owned fox and existing attack unchanged', () => {
+    it('leaves old saves and earned attack bonuses intact', () => {
         const legacy = { catacombFoxBonus: 4, catacombPetUpgrades: { E: 4 }, activePet: 'pet_catacomb_A', catacombFoxJourney: undefined };
         const before = structuredClone(legacy);
         expect(getFoxJourney(legacy)).toMatchObject({ points: 0, form: '01', powers: { shield: 0, heal: 0, strike: 0 } });
-        expect(getPetAttackPower({ id: 'pet_catacomb_A', damageMultiplier: 6 }, legacy)).toBe(10);
+        expect(getPetAttackPower(pets.find(pet => pet.id === CATACOMB_FOX_PET)!, legacy)).toBe(5);
         expect(legacy).toEqual(before);
     });
 

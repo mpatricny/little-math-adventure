@@ -199,7 +199,7 @@ for (const renderer of ['webgl', 'canvas'] as const) {
                 expect(before.portrait).toBe('town-hud-heroine-portrait');
                 expect(before.potion.count).toBe(owner === 'A' ? '1' : '0');
                 expect(before.potion.enabled).toBe(owner === 'A' && kind === 'hero');
-                if (kind === 'pet') expect(before.power).toEqual({ count: owner === 'A' ? '10' : '9', visible: true });
+                if (kind === 'pet') expect(before.power).toEqual({ count: owner === 'A' ? '5' : '4', visible: true });
                 expectFooterSpace(before, renderer === 'canvas' ? 1024 : 1280);
                 await page.screenshot({ path: `${artifacts}/${label}-${kind}-${owner}.png` });
                 await page.mouse.dblclick(center.x, center.y);
