@@ -8,10 +8,11 @@ const expected = { version: 'pilot-0.1.22', commit: 'a'.repeat(40), repository,
     manifestRevision: 'verified-fixture', workflow: 'https://github.com/example/run/1', runtimeMetadata: true };
 const workerVersion = '11111111-2222-4333-8444-555555555555';
 const entry = '/assets/index-fixture.js', code = Buffer.from('export const release = 22;');
+const scenes = '/assets/pilotScenes-some_hash-1.js', sync = '/assets/FamilySaves-fixture.js';
 let server, origin, fault;
 before(async () => {
     server = createServer((request, response) => {
-        const path = new URL(request.url, 'http://localhost').pathname;
+        const { pathname: path, search } = new URL(request.url, 'http://localhost');
         response.setHeader('X-Cislokraj-Release', fault === 'old-header' ? 'pilot-0.1.21' : expected.version);
         response.setHeader('X-Cislokraj-Worker-Version', fault === 'mixed-worker' && path === '/hra/' ? '66666666-2222-4333-8444-555555555555' : workerVersion);
         response.setHeader('X-Cislokraj-Worker-Tag', expected.version);
@@ -20,14 +21,22 @@ before(async () => {
             commit: fault === 'wrong-commit' ? 'b'.repeat(40) : expected.commit }));
         if (path === '/offline-manifest.json') return response.end(JSON.stringify({
             revision: fault === 'mixed-manifest' ? 'old' : expected.manifestRevision,
-            resources: [{ url: entry, bytes: code.length, sha256: sha256(code) }],
+            resources: [entry, scenes, sync].map(url => ({ url, bytes: code.length, sha256: sha256(code) })),
         }));
+        if (!search && path === '/hra/' && fault === 'old-normal-page') {
+            return response.end('<html><script type="module" src="/assets/index-previous.js"></script></html>');
+        }
         if (path === '/hra/') return response.end(`<html><script type="module" src="${entry}"></script></html>`);
         if (path === '/offline-sw.js') return response.end('// fixture service worker');
-        if (path === entry) {
+        if (!search && path === scenes && fault === 'missing-scenes') {
+            response.writeHead(404); return response.end();
+        }
+        if ([entry, scenes, sync].includes(path)) {
             // Versioned assets bypass the Worker; verify their bytes, not a header.
             response.removeHeader('X-Cislokraj-Release');
-            return response.end(fault === 'corrupt-module' ? code.toString().replace('22', '21') : code);
+            const stale = (path === entry && fault === 'corrupt-module')
+                || (!search && path === sync && fault === 'old-normal-sync');
+            return response.end(stale ? code.toString().replace('22', '21') : code);
         }
         response.writeHead(404); response.end();
     });
@@ -43,7 +52,8 @@ test('public verification proves source, artifact bytes, cache policy and runnin
     assert.equal(result.entrySha256, sha256(code));
     assert.equal(result.workerVersion, workerVersion);
 });
-for (const scenario of ['old-header', 'wrong-commit', 'mixed-manifest', 'corrupt-module', 'mixed-worker', 'stale-cache']) {
+for (const scenario of ['old-header', 'wrong-commit', 'mixed-manifest', 'corrupt-module', 'mixed-worker', 'stale-cache',
+    'old-normal-page', 'missing-scenes', 'old-normal-sync']) {
     test(`rejects ${scenario} instead of declaring the release live`, async () => {
         fault = scenario;
         await assert.rejects(inspectPublicRelease(origin, expected));

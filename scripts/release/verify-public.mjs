@@ -10,10 +10,10 @@ import { repository, releaseVersion, git, sha256 } from './common.mjs';
 export async function inspectPublicRelease(origin, expected) {
     assert.match(expected.commit, /^[a-f0-9]{40}$/);
     assert.match(expected.version, /^pilot-\d+\.\d+\.\d+$/);
-    const request = async (path, versioned = true) => {
+    const request = async (path, { versioned = true, bustCache = true } = {}) => {
         const url = new URL(path, origin);
         assert.equal(url.origin, new URL(origin).origin, 'Resource left the release origin');
-        url.searchParams.set('release-check', `${Date.now()}-${Math.random()}`);
+        if (bustCache) url.searchParams.set('release-check', `${Date.now()}-${Math.random()}`);
         const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(15_000) });
         assert.equal(response.status, 200, `${path}: HTTP ${response.status}`);
         if (versioned) assert.equal(response.headers.get('x-cislokraj-release'), expected.version, `${path}: old release header`);
@@ -44,13 +44,29 @@ export async function inspectPublicRelease(origin, expected) {
     assert.equal(source.manifestRevision, manifest.revision, 'Mixed source and asset manifest');
     if (expected.manifestRevision) assert.equal(manifest.revision, expected.manifestRevision, 'Different tested artifact');
     if (expected.workflow) assert.equal(source.workflow, expected.workflow, 'Different build workflow');
-    const entry = htmlFile.bytes.toString().match(/src="([^"\s]*\/assets\/index-[^"\s]+\.js)"/)?.[1];
+    const entryOf = file => file.bytes.toString().match(/src="([^"\s]*\/assets\/index-[^"\s]+\.js)"/)?.[1];
+    const entry = entryOf(htmlFile);
     assert.ok(entry, 'Game HTML has no versioned entry module');
     const resource = manifest.resources?.find(resource => resource.url === entry);
     assert.ok(resource?.sha256, 'Entry module missing from the release manifest');
-    const module = await request(entry, false);
-    assert.equal(module.bytes.length, resource.bytes, 'Truncated entry module');
-    assert.equal(sha256(module.bytes), resource.sha256, 'Entry module differs from the manifest');
+    // The host can switch release metadata while ordinary URLs still serve
+    // the preceding HTML or a 404 for a boot import. Wait in the existing
+    // propagation loop, before the independent browser + refresh checks.
+    const bootImports = manifest.resources.filter(file =>
+        /^\/assets\/(?:pilotScenes|FamilySaves)-[\w-]+\.js$/.test(file.url));
+    const [normal] = await Promise.all([
+        request('/hra/', { bustCache: false }),
+        ...[resource, ...bootImports].map(async file => {
+            const module = await request(file.url, { versioned: false, bustCache: false });
+            assert.equal(module.bytes.length, file.bytes, `Truncated module ${file.url}`);
+            assert.equal(sha256(module.bytes), file.sha256, `Module differs from manifest: ${file.url}`);
+        }),
+    ]);
+    assert.equal(entryOf(normal), entry, 'Ordinary game URL still serves a different entry module');
+    if (expected.runtimeMetadata || source.runtimeMetadata) {
+        assert.equal(normal.workerVersion, sourceFile.workerVersion, 'Ordinary game URL still serves a different Worker');
+        assert.equal(normal.workerTag, expected.version, 'Ordinary game URL has a different Worker tag');
+    }
     return { checkedAt: new Date().toISOString(), origin, ...source, entry,
         entrySha256: resource.sha256, resources: manifest.resources.length, workerVersion: sourceFile.workerVersion };
 }
