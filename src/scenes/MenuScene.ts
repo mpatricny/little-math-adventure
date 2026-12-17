@@ -32,7 +32,6 @@ const MENU_ICON_CENTER_RATIO = 0.145;
 const MENU_LABEL_CENTER_RATIO = 0.616;
 
 export class MenuScene extends Phaser.Scene {
-    private debugger!: SceneDebugger;
     private sceneBuilder!: SceneBuilder;
     private menuButtons = new Map<string, MedievalActionButton>();
     private continueButton!: MedievalActionButton;
@@ -131,7 +130,7 @@ export class MenuScene extends Phaser.Scene {
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanupTransientControls());
 
         // Setup universal debugger
-        this.debugger = new SceneDebugger(this, 'MenuScene');
+        new SceneDebugger(this, 'MenuScene');
 
     }
 

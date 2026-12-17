@@ -109,7 +109,7 @@ export class LetterLockPuzzleScene extends Phaser.Scene {
 
     private createRiddle(): void {
         // Riddle text (wrapped)
-        const riddleText = this.add.text(640, 260, `"${this.riddle}"`, {
+        this.add.text(640, 260, `"${this.riddle}"`, {
             fontSize: '18px',
             fontFamily: 'Arial, sans-serif',
             color: '#cccccc',
@@ -144,7 +144,7 @@ export class LetterLockPuzzleScene extends Phaser.Scene {
 
     private createWheel(x: number, y: number, index: number): void {
         // Wheel background
-        const bg = this.add.rectangle(x, y, 50, 70, 0x334455)
+        this.add.rectangle(x, y, 50, 70, 0x334455)
             .setStrokeStyle(2, 0x668899);
 
         // Up arrow
@@ -398,8 +398,7 @@ export class LetterLockPuzzleScene extends Phaser.Scene {
     private handleWrongAnswer(): void {
         sfx(this, 'math.retry');
         // Visual feedback - red flash and shake
-        this.wheels.forEach((wheel, i) => {
-            const originalColor = wheel.text.style.color;
+        this.wheels.forEach(wheel => {
             wheel.text.setColor('#ff4444');
 
             this.tweens.add({

@@ -53,8 +53,8 @@ export class CharacterSelectScene extends Phaser.Scene {
 
     private createCharacterPreviews(): void {
         // Get positions from sceneBuilder placeholders
-        const girlPos = this.sceneBuilder.get('girlKnightPreview');
-        const boyPos = this.sceneBuilder.get('boyKnightPreview');
+        const girlPos = this.sceneBuilder.get<Phaser.GameObjects.Container>('girlKnightPreview');
+        const boyPos = this.sceneBuilder.get<Phaser.GameObjects.Container>('boyKnightPreview');
 
         // Get depths from layout overrides
         const girlDepth = this.sceneBuilder.getLayoutOverride('girlKnightPreview')?.depth ?? 10;
@@ -112,7 +112,7 @@ export class CharacterSelectScene extends Phaser.Scene {
 
     private createNameInput(): void {
         // Get position from sceneBuilder
-        const inputContainer = this.sceneBuilder.get('nameInputContainer');
+        const inputContainer = this.sceneBuilder.get<Phaser.GameObjects.Container>('nameInputContainer');
         const x = inputContainer?.x ?? 640;
         const y = inputContainer?.y ?? 605;
         const depth = this.sceneBuilder.getLayoutOverride('nameInputContainer')?.depth ?? 10;

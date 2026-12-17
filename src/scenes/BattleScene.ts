@@ -263,7 +263,6 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
     private isBoss: boolean = false;
     private bossPhases: BossPhaseDefinition[] = [];
     private currentBossPhase: number = 0;
-    private bossPhaseHealPlayer: number = 0;
 
     // Boss phase animation overrides (applied per-phase)
     private bossPhaseAnimOverrides: {
@@ -352,7 +351,6 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         this.isBoss = false;
         this.bossPhases = [];
         this.currentBossPhase = 0;
-        this.bossPhaseHealPlayer = 0;
         this.bossPhaseAnimOverrides = {};
         this.currentPhaseAbility = null;
         this.lastAnswerCorrect = true;
@@ -402,7 +400,6 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
             if (boss) {
                 this.isBoss = true;
                 this.bossPhases = [...boss.phases];
-                this.bossPhaseHealPlayer = boss.phaseHealPlayer;
                 const firstPhase = this.bossPhases[0];
                 this.currentPhaseAbility = firstPhase.ability || null;
                 this.applyBossPhaseOverrides(firstPhase);
@@ -612,7 +609,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                 y = baseEnemyY;
             }
 
-            // Cache the enemy position for use in finishEnemyAttack
+            // Return to the adjusted spawn after each enemy attack.
             this.cachedSpawnPoints!.enemies.push({ x, y });
 
             const def = this.enemyDefs[index];
@@ -4083,65 +4080,6 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
             state.playerBHp = phaseHealth(state.playerBHp, state.playerBMaxHp, percent);
             if (this.heroBHpBar) this.updateHpBar(this.heroBHpBar, state.playerBHp, state.playerBMaxHp);
         }
-    }
-
-    private finishEnemyAttack(): void {
-        const idx = this.currentAttackingEnemyIndex;
-
-        // Get the cached enemy position (set during create())
-        const enemyPos = this.cachedSpawnPoints?.enemies[idx];
-        const startX = enemyPos?.x ?? 900;
-        const startY = enemyPos?.y ?? 480;
-
-        // Slide back to starting position
-        this.tweens.add({
-            targets: this.enemyContainers[idx],
-            x: startX,
-            y: startY,
-            duration: 500,
-            ease: 'Quad.easeOut',
-            onComplete: () => {
-                this.enemyContainers[idx].setDepth(this.getRestingDepth(this.enemyContainers[idx]));
-
-                // Check if targeted player was defeated
-                const isTargetB = this.isCoopMode && this.currentEnemyAttackTarget === 'B';
-                const targetDefeated = isTargetB
-                    ? (this.battleState.playerBHp ?? 0) <= 0
-                    : this.battleState.playerHp <= 0;
-
-                if (targetDefeated) {
-                    if (this.isCoopMode && this.coopSession) {
-                        if (isTargetB) {
-                            this.playerBFallen = true;
-                            this.coopSession.playerBFallen = true;
-                            this.heroBContainer?.setAlpha(0.4);
-                        } else {
-                            this.coopSession.playerAFallen = true;
-                            this.heroContainer?.setAlpha(0.4);
-                        }
-                        const aDefeated = this.battleState.playerHp <= 0;
-                        const bDefeated = (this.battleState.playerBHp ?? 0) <= 0;
-                        if (aDefeated && bDefeated) {
-                            this.setPhase('defeat');
-                            return;
-                        }
-                    } else {
-                        this.setPhase('defeat');
-                        return;
-                    }
-                }
-
-                const nextEnemyIdx = this.findNextAliveEnemy(idx);
-                if (nextEnemyIdx >= 0) {
-                    this.currentAttackingEnemyIndex = nextEnemyIdx;
-                    this.foxEnemyHitCommitted = false; this.checkpointFoxCombat();
-                    this.time.delayedCall(300, () => this.playEnemyAttack());
-                } else {
-                    this.battleState.turnCount++;
-                    this.setPhase(this.turnManager.nextPhaseAfterEnemies());
-                }
-            }
-        });
     }
 
     private playHeroAttack(): void {

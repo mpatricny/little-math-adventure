@@ -31,10 +31,7 @@ describe('texture catalog', () => {
 
     it('references an existing source file for every image', () => {
         const missingSources = Object.entries(texturesJson.images)
-            .filter(([, definition]) => {
-                const source = typeof definition === 'string' ? definition : definition.path;
-                return !sourceExists(source);
-            })
+            .filter(([, source]) => !sourceExists(source))
             .map(([key]) => key)
             .sort();
 

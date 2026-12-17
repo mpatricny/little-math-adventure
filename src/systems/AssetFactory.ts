@@ -7,8 +7,7 @@ import {
     ButtonAssetDef,
     TextAssetDef,
     PanelAssetDef,
-    ContainerAssetDef,
-    ProgressBarAssetDef
+    ContainerAssetDef
 } from '../types/assets';
 import { SceneElement } from '../types/scenes';
 import { LocalizationService } from './LocalizationService';
@@ -158,7 +157,7 @@ export class AssetFactory {
         // single preview frame. Selecting frame 0 when it exists makes this
         // fallback deterministic while ordinary images keep their base frame.
         const textureObject = this.scene.textures.get(texture);
-        const initialFrame = textureObject.has(0) ? 0 : undefined;
+        const initialFrame = textureObject.has('0') ? 0 : undefined;
         const image = this.scene.add.image(
             placement.x,
             placement.y,

@@ -164,6 +164,9 @@ export class ProblemDatabase {
 
         for (const op of operators) {
             const pairs = this.getValidPairs(band, op);
+            const rightOp = op === '+' ? '-' : '+';
+            const rightPairs = form === 'compare_equation_vs_equation'
+                ? this.getComparisonPairs(band, rightOp) : [];
 
             for (const [a, b, answer] of pairs) {
                 switch (form) {
@@ -201,12 +204,7 @@ export class ProblemDatabase {
                         break;
                     }
                     case 'compare_equation_vs_equation': {
-                        // Pair with another equation from same band
-                        const rightPairs = this.getValidPairs(band, op === '+' ? '-' : '+');
-                        // Take a subset to avoid explosion
-                        const subset = rightPairs.slice(0, Math.min(3, rightPairs.length));
-                        for (const [c, d, rightAnswer] of subset) {
-                            const rightOp: '+' | '-' = op === '+' ? '-' : '+';
+                        for (const [c, d, rightAnswer] of rightPairs) {
                             const cmpAnswer = answer < rightAnswer ? 0 : answer === rightAnswer ? 1 : 2;
                             const key = `${subAtomId}:${a}${op}${b}vs${c}${rightOp}${d}:compare_eq_eq`;
                             results.push({
@@ -224,6 +222,17 @@ export class ProblemDatabase {
         }
 
         return results;
+    }
+
+    private getComparisonPairs(band: BandId, operator: '+' | '-'): [number, number, number][] {
+        const pairs = this.getValidPairs(band, operator);
+        // Keep the original three right sides for saved keys. In A2 and B2 all
+        // three start with zero, so also include a small exam-eligible sample.
+        const sample = new Set(pairs.slice(0, 3));
+        for (const pair of pairs.filter(([a, b]) => a !== 0 && b !== 0).slice(0, 3)) {
+            sample.add(pair);
+        }
+        return [...sample];
     }
 
     private generateThreeOperandProblems(band: BandId, subAtomId: SubAtomId, form: ProblemForm): ProblemDefinition[] {

@@ -183,8 +183,6 @@ export class MathEngine {
      * 3. Previously mastered (if pool not full)
      */
     private refillActivePool(): void {
-        const config = this.getConfig();
-
         // Categorize problems
         const struggling: string[] = [];
         const neverAttempted: string[] = [];

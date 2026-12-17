@@ -26,7 +26,6 @@ export class MedievalStatusPanel {
     readonly title: Phaser.GameObjects.Text;
     readonly value: Phaser.GameObjects.Text;
 
-    private readonly scene: Phaser.Scene;
     private readonly width: number;
     private readonly height: number;
     private readonly progressTrack?: Phaser.GameObjects.Graphics;
@@ -35,7 +34,6 @@ export class MedievalStatusPanel {
     private readonly accent: number;
 
     constructor(scene: Phaser.Scene, options: MedievalStatusPanelOptions) {
-        this.scene = scene;
         this.width = options.width;
         this.height = options.height ?? Math.round(options.width / 2.5);
         this.accent = options.accent ?? 0x6ecb55;

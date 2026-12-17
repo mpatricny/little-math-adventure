@@ -94,7 +94,6 @@ export function simulateArenaAttempt(
   let coinsEarned = 0;
   let usedPotion = false;
   let streakCount = 0;
-  let playerDied = false;
 
   if (config.debug) {
     console.log(`\n=== Arena ${arenaLevel} Attempt ===`);
@@ -151,7 +150,6 @@ export function simulateArenaAttempt(
         if (battleResult.hadStreak) streakCount++;
       } else {
         // Player died
-        playerDied = true;
         playerHP = 0;
 
         if (config.debug) {
@@ -259,20 +257,6 @@ export function estimateArenaDifficulty(
   recommendedLevel: number;
 } {
   const stats = calculateArenaStats(arenaLevel, config);
-
-  // Estimate damage per turn from player
-  const problemsPerTurn = GAME_BALANCE.problemsPerTurn[player.level] ?? 4;
-  const expectedDamagePerTurn = problemsPerTurn * accuracy.baseProblems;
-
-  // Add weapon bonus
-  const weaponDamage = player.weapon
-    ? accuracy.bonusProblems * player.weapon.multiplier
-    : 0;
-
-  const totalDamagePerTurn = expectedDamagePerTurn + weaponDamage;
-
-  // Estimate turns to clear all waves
-  const turnsNeeded = Math.ceil(stats.totalHP / totalDamagePerTurn);
 
   // Estimate damage taken (each enemy gets ~2-3 attacks on average)
   const avgAttacksPerEnemy = 2.5;

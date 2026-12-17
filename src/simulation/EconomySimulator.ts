@@ -11,6 +11,7 @@ import {
   WEAPONS,
   SHIELDS,
   PROPOSED_ITEMS,
+  PROPOSED_COIN_SYSTEM,
   calculateBattleCoins,
 } from './types';
 
@@ -306,6 +307,6 @@ export function estimateBattlesToAfford(
 export function getAvgCoinsPerBattle(
   streakProbability: number
 ): number {
-  const { perBattle, streakBonus } = require('./types').PROPOSED_COIN_SYSTEM;
+  const { perBattle, streakBonus } = PROPOSED_COIN_SYSTEM;
   return perBattle + (streakBonus * streakProbability);
 }

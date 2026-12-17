@@ -351,7 +351,7 @@ describe('CoopSessionManager per-player progression', () => {
             hp: 5,
             attack: 2,
             defense: 0,
-            xp: 1,
+            difficulty: 1,
             goldReward: [1, 2],
             spriteKey: 'slime-sheet',
         };

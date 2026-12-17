@@ -146,7 +146,9 @@ export class HealthBar {
             duration,
             ease: 'Power2',
             onUpdate: (tween) => {
-                this.currentValue = Math.round(tween.getValue());
+                const nextValue = tween.getValue();
+                if (nextValue === null) return;
+                this.currentValue = Math.round(nextValue);
                 this.updateDisplay();
             },
         });
@@ -156,8 +158,6 @@ export class HealthBar {
      * Flash the bar (for damage/heal effects)
      */
     flash(color: number = 0xffffff, duration: number = 100): void {
-        const originalColor = this.fill.fillColor;
-
         this.scene.tweens.add({
             targets: this.fill,
             fillColor: color,

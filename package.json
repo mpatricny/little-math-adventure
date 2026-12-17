@@ -16,6 +16,7 @@
     "preview:pilot": "vite preview --mode pilot --port 8012 --strictPort",
     "preview:dev": "vite preview --mode development --port 8011 --strictPort",
     "test": "vitest run",
+    "check:game": "tsc --noEmit && vitest run --dir src --maxWorkers=4",
     "test:pilot-content": "node --test scripts/__tests__/pilot-content.test.mjs",
     "test:landing": "node scripts/check-landing.mjs",
     "test:game-account": "node scripts/check-game-account.mjs",
@@ -70,6 +71,7 @@
     "zod": "4.6.1"
   },
   "devDependencies": {
+    "@types/node": "^22.20.8",
     "playwright": "^1.58.2",
     "railway": "^3.11.0",
     "sharp": "^0.35.4",

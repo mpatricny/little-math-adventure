@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import encountersJson from '../../../public/assets/data/encounters.json';
 import enemiesJson from '../../../public/assets/data/enemies.json';
 import forestRoomsJson from '../../../public/assets/data/forest-rooms.json';
@@ -22,28 +22,18 @@ function forestEnemyPlacements(): Array<{ roomId: string; object: JsonObject }> 
 }
 
 describe('enemy presentation data flow', () => {
-    it('keeps mushroom and treant presentation explicit for world and battle contexts', () => {
-        const enemies = new Map(
-            (enemiesJson as EnemyDefinition[]).map(enemy => [enemy.id, enemy]),
-        );
-
-        expect(enemies.get('forest_wolf')?.scale).toBe(0.5);
-        expect(enemies.get('giant_mushroom')).toMatchObject({
-            worldScale: 0.5,
-            battleScale: 0.5,
-            battleOffsetX: 30,
-            battleOffsetY: 20,
-        });
-        expect(enemies.get('ancient_treant')).toMatchObject({
-            worldScale: 0.5,
-            battleScale: 0.5,
-            battleOffsetX: 35,
-            battleOffsetY: 25,
-        });
-        expect(enemies.get('giant_mushroom')).not.toHaveProperty('scale');
-        expect(enemies.get('ancient_treant')).not.toHaveProperty('scale');
-        expect(enemies.get('verdant_guardian')?.scale).toBe(1.2);
-    });
+    it.each(['forest_wolf', 'giant_mushroom', 'ancient_treant', 'verdant_guardian'])(
+        'uses the common catalog scale for %s in the forest and at the battle spawn',
+        id => {
+            const enemy = (enemiesJson as EnemyDefinition[]).find(candidate => candidate.id === id);
+            assert.isDefined(enemy, id);
+            expect(enemy.scale).toBeGreaterThan(0);
+            const spawn = { x: 899, y: 484 };
+            const world = resolveEnemyScenePresentation({ visualEnemyId: id, ...spawn }, enemy, { depth: 5 });
+            expect(world.scale).toBe(enemy.scale);
+            expect(resolveEnemyBattlePresentation(enemy, spawn)).toEqual({ ...spawn, scale: enemy.scale });
+        },
+    );
 
     it('keeps room placement separate from encounter rosters and artwork definitions', () => {
         const catalog = createEncounterCatalog(encountersJson, {
@@ -68,8 +58,9 @@ describe('enemy presentation data flow', () => {
     });
 
     it('uses world scale unless a room placement explicitly overrides it', () => {
-        const enemy = (enemiesJson as EnemyDefinition[])
-            .find(candidate => candidate.id === 'giant_mushroom')!;
+        const mushroom = (enemiesJson as EnemyDefinition[]).find(enemy => enemy.id === 'giant_mushroom');
+        assert.isDefined(mushroom);
+        const enemy = { ...mushroom, scale: 1, worldScale: 0.5, battleScale: 0.75 };
         const canonical = resolveEnemyScenePresentation({
             visualEnemyId: enemy.id,
             x: 1040,
@@ -101,12 +92,18 @@ describe('enemy presentation data flow', () => {
 
     it('applies battle scale and offsets relative to the scene spawn point', () => {
         const enemies = enemiesJson as EnemyDefinition[];
-        const mushroom = enemies.find(enemy => enemy.id === 'giant_mushroom')!;
-        const treant = enemies.find(enemy => enemy.id === 'ancient_treant')!;
-
-        expect(resolveEnemyBattlePresentation(mushroom, { x: 899, y: 484 }))
+        const mushroom = enemies.find(enemy => enemy.id === 'giant_mushroom');
+        const treant = enemies.find(enemy => enemy.id === 'ancient_treant');
+        assert.isDefined(mushroom);
+        assert.isDefined(treant);
+        const spawn = { x: 899, y: 484 };
+        expect(resolveEnemyBattlePresentation({
+            ...mushroom, battleScale: 0.5, battleOffsetX: 30, battleOffsetY: 20,
+        }, spawn))
             .toEqual({ x: 929, y: 504, scale: 0.5 });
-        expect(resolveEnemyBattlePresentation(treant, { x: 899, y: 484 }))
+        expect(resolveEnemyBattlePresentation({
+            ...treant, battleScale: 0.5, battleOffsetX: 35, battleOffsetY: 25,
+        }, spawn))
             .toEqual({ x: 934, y: 509, scale: 0.5 });
     });
 

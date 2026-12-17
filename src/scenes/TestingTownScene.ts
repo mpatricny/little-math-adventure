@@ -165,7 +165,7 @@ export class TestingTownScene extends Phaser.Scene {
 
     private createTestingLabel(): void {
         // Get position from scene builder if available, otherwise use center
-        const testingLabel = this.sceneBuilder.get('testingLabel');
+        const testingLabel = this.sceneBuilder.get<Phaser.GameObjects.Container>('testingLabel');
         const x = testingLabel?.x ?? 640;
         const y = testingLabel?.y ?? 360;
         const depth = this.sceneBuilder.getLayoutOverride('testingLabel')?.depth ?? 500;

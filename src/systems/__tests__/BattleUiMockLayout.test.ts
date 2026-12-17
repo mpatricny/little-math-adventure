@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import animationsJson from '../../../public/assets/data/animations.json';
 import assetsJson from '../../../public/assets/data/assets.json';
 import scenesJson from '../../../public/assets/data/scenes.json';
@@ -51,6 +51,8 @@ describe('BattleUiMockScene layout contract', () => {
     it('keeps the production Silverpond arena on the non-overlapping main-menu shortcut', () => {
         const shortcut = menuById.get('btnSilverpondBattleMock');
         const guildShortcut = menuById.get('btnUnderwaterAdventure');
+        assert.isDefined(shortcut, 'btnSilverpondBattleMock');
+        assert.isDefined(guildShortcut, 'btnUnderwaterAdventure');
         expect(shortcut).toMatchObject({
             asset: 'ui.containers.empty',
             x: 1060,
@@ -61,6 +63,7 @@ describe('BattleUiMockScene layout contract', () => {
 
         ['btnContinue', 'btnNewGame', 'btnCoop'].forEach(id => {
             const primary = menuById.get(id);
+            assert.isDefined(primary, id);
             const overlapsX = Math.abs(shortcut.x - primary.x) < (shortcut.width + 380) / 2;
             const overlapsY = Math.abs(shortcut.y - primary.y) < (shortcut.height + 92) / 2;
             expect(overlapsX && overlapsY, `${id} overlaps the Silverpond shortcut`).toBe(false);

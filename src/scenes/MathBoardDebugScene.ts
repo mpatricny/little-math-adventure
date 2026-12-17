@@ -26,7 +26,6 @@ interface LayoutConfig {
  */
 export class MathBoardDebugScene extends Phaser.Scene {
     private mathBoard!: MathBoard;
-    private problemCountText!: Phaser.GameObjects.Text;
     private currentProblemCount: number = 4;
     private showHints: boolean = true;
     private hintsToggleText!: Phaser.GameObjects.Text;
@@ -70,8 +69,8 @@ export class MathBoardDebugScene extends Phaser.Scene {
         }).setOrigin(0.5);
 
         // Create MathBoard
-        this.mathBoard = new MathBoard(this, (damage, results, _timings) => {
-            this.onMathComplete(damage, results);
+        this.mathBoard = new MathBoard(this, (_damage, results) => {
+            this.onMathComplete(results);
         });
 
         // Problem count selector
@@ -352,7 +351,7 @@ export class MathBoardDebugScene extends Phaser.Scene {
             });
         });
 
-        this.problemCountText = this.add.text(800, y, '', {
+        this.add.text(800, y, '', {
             fontSize: '14px',
             fontFamily: 'Arial, sans-serif',
             color: '#888888'
@@ -548,7 +547,7 @@ export class MathBoardDebugScene extends Phaser.Scene {
         this.statusText.setColor('#88ff88');
     }
 
-    private onMathComplete(damage: number, results: boolean[]): void {
+    private onMathComplete(results: boolean[]): void {
         const correct = results.filter(r => r).length;
         const total = results.length;
 

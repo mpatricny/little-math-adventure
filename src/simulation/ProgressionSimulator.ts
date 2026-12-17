@@ -12,7 +12,6 @@ import {
   getXPForLevel,
   getTierFromPoints,
   getTierRewards,
-  PROPOSED_TIER_SYSTEM,
 } from './types';
 
 export interface TrialSimulatorConfig {

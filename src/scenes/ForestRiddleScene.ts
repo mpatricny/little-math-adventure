@@ -929,7 +929,7 @@ export class ForestRiddleScene extends Phaser.Scene {
             { depth: 8 },
         );
         const container = this.add.container(presentation.x, presentation.y);
-        let enemySprite: Phaser.GameObjects.Sprite | Phaser.GameObjects.Circle;
+        let enemySprite: Phaser.GameObjects.Sprite | Phaser.GameObjects.Arc;
 
         if (this.textures.exists(presentation.spriteKey)) {
             enemySprite = this.add.sprite(0, 0, presentation.spriteKey)

@@ -95,21 +95,17 @@ export class ArenaScene extends Phaser.Scene {
 
     // UI Components
     private playerAStatusPod?: ArenaPlayerStatusPod;
-    private playerBStatusPod?: ArenaPlayerStatusPod;
     private resourceHud?: TownResourceHud;
     private waveText!: Phaser.GameObjects.Text;
     private startBattleButton!: Phaser.GameObjects.Container;
     private leaveButton!: Phaser.GameObjects.Container;
-    private arenaOptionPrevious?: Phaser.GameObjects.GameObject;
-    private arenaOptionNext?: Phaser.GameObjects.GameObject;
+    private arenaOptionPrevious?: Phaser.GameObjects.Container;
+    private arenaOptionNext?: Phaser.GameObjects.Container;
     private arenaOptionStatus?: Phaser.GameObjects.Text;
     private arenaCompletionText?: Phaser.GameObjects.Text;
 
     // Universal debugger
     private debugger!: SceneDebugger;
-
-    // Pause menu
-    private pauseMenu!: PauseMenu;
 
     // Scene Builder
     private sceneBuilder!: SceneBuilder;
@@ -571,7 +567,7 @@ export class ArenaScene extends Phaser.Scene {
         this.debugger = new SceneDebugger(this, this.layoutSceneKey);
 
         // Create pause menu (ESC key to toggle)
-        this.pauseMenu = new PauseMenu(this);
+        new PauseMenu(this);
 
         // Register moveable elements
         this.debugger.register('hero', this.hero);
@@ -752,7 +748,7 @@ export class ArenaScene extends Phaser.Scene {
             width: 176,
             height: 77,
         });
-        this.playerBStatusPod = this.createPlayerStatusPod(
+        this.createPlayerStatusPod(
             playerB,
             playerBHost,
             'B',

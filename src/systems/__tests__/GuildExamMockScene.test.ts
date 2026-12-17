@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import scenesJson from '../../../public/assets/data/scenes.json';
 
 type JsonObject = Record<string, any>;
@@ -42,8 +42,10 @@ describe('Guild exam standalone mock', () => {
 
     it('keeps the shortcut clear of the three primary menu buttons', () => {
         const shortcut = menuById.get('btnUnderwaterAdventure');
+        assert.isDefined(shortcut, 'btnUnderwaterAdventure');
         ['btnContinue', 'btnNewGame', 'btnCoop'].forEach(id => {
             const primary = menuById.get(id);
+            assert.isDefined(primary, id);
             const primaryWidth = 380;
             const primaryHeight = 92;
             const overlapsX = Math.abs(shortcut.x - primary.x) < (shortcut.width + primaryWidth) / 2;
@@ -74,13 +76,16 @@ describe('Guild exam standalone mock', () => {
         expect(source).not.toContain("correct === 8 ? 'gold'");
     });
 
-    it('keeps the legacy scene registered but routes the menu to the underwater playtest', () => {
+    it('registers the mock only in development and routes its shortcut to the underwater playtest', () => {
         const mainSource = readFileSync(resolve('src/main.ts'), 'utf8');
+        const development = readFileSync(resolve('src/config/developmentScenes.ts'), 'utf8');
+        const pilot = readFileSync(resolve('src/config/pilotScenes.ts'), 'utf8');
         const menuSource = readFileSync(resolve('src/scenes/MenuScene.ts'), 'utf8');
-        expect(mainSource).toContain("import { GuildExamMockScene } from './scenes/GuildExamMockScene'");
-        expect(mainSource).toContain('GuildScene, GuildExamMockScene, SilverpondGuildMockScene');
+        expect(mainSource).toContain("import('./config/developmentScenes')");
+        expect(development).toMatch(/GAME_SCENES\s*=\s*\[[^\]]*\bGuildExamMockScene\b/);
+        expect(pilot).not.toContain('GuildExamMockScene');
         expect(menuSource).not.toContain("this.scene.start('GuildExamMockScene')");
         expect(menuSource).toContain("this.scene.start('UnderwaterRoomScene', { preview: true, fromSurface: true })");
-        expect(menuSource).toContain("iconTexture: 'menu-icon-test-scene'");
+        expect(menuSource).toMatch(/hostId: 'btnUnderwaterAdventure'[^}]*iconTexture: 'menu-icon-test-scene'[^}]*onClick: onUnderwaterAdventure/);
     });
 });

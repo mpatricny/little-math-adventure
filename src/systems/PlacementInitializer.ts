@@ -25,7 +25,6 @@ export class PlacementInitializer {
      */
     static applyBandSelection(targetBand: BandId, gameState: GameStateManager): void {
         const data = gameState.getMasteryData();
-        const player = gameState.getPlayer();
 
         for (const band of ALL_BANDS) {
             if (band === targetBand) break; // stop before target

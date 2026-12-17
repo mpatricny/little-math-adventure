@@ -21,12 +21,10 @@ interface DraggableDiamond extends Phaser.GameObjects.Text {
 export class TavernScene extends Phaser.Scene {
     private gameState!: GameStateManager;
     private recipes: TransmutationRecipe[] = [];
-    private debugger!: SceneDebugger;
     private sceneBuilder!: SceneBuilder;
 
     // Diamond inventory display on table
     private tableDiamonds: DraggableDiamond[] = [];
-    private draggedDiamond: DraggableDiamond | null = null;
 
     // Bowls
     private bowl1Diamond: DraggableDiamond | null = null;
@@ -81,7 +79,7 @@ export class TavernScene extends Phaser.Scene {
         this.setupDragHandling();
 
         // Setup debugger
-        this.debugger = new SceneDebugger(this, 'TavernScene');
+        new SceneDebugger(this, 'TavernScene');
     }
 
     private createRecipeGuide(): void {
@@ -233,7 +231,6 @@ export class TavernScene extends Phaser.Scene {
     private setupDragHandling(): void {
         this.input.on('dragstart', (_pointer: Phaser.Input.Pointer, gameObject: DraggableDiamond) => {
             if (!gameObject.diamondType) return;
-            this.draggedDiamond = gameObject;
             gameObject.setDepth(200);
             gameObject.setFontSize(36);
 
@@ -280,8 +277,6 @@ export class TavernScene extends Phaser.Scene {
                 gameObject.y = gameObject.originalY;
                 gameObject.inBowl = null;
             }
-
-            this.draggedDiamond = null;
         });
     }
 

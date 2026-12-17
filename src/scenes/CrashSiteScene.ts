@@ -64,7 +64,6 @@ export class CrashSiteScene extends Phaser.Scene {
     private player!: Phaser.GameObjects.Sprite;
     private zyx: Phaser.GameObjects.Sprite | null = null;
     private slime: Phaser.GameObjects.Sprite | null = null;
-    private exitArrow: Phaser.GameObjects.Container | null = null;
     private walkingHud!: WalkingSceneHud;
     /** Smoke, wind and glints over the painting; absent in reduced-motion mode. */
     livingBackdrop?: LivingBackdrop;
@@ -87,7 +86,6 @@ export class CrashSiteScene extends Phaser.Scene {
     private static readonly BG_KEY = 'crash-site-background';
     private static readonly BG_FALLBACK = 'New_game_background-1280';
     private static readonly SLIME_ANGRY_KEY = 'green-slime-angry';
-    private static readonly SLIME_HAPPY_KEY = 'green-slime-happy';
 
     constructor() {
         super({ key: 'CrashSiteScene' });
@@ -415,8 +413,6 @@ export class CrashSiteScene extends Phaser.Scene {
             duration: 500,
             ease: 'Back.easeOut',
         });
-
-        this.exitArrow = container;
     }
 
     /**

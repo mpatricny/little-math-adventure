@@ -8,7 +8,6 @@ import { SceneBuilder } from '../systems/SceneBuilder';
  * Used for UI testing in the isolated testing environment.
  */
 export class TestingWitchHutScene extends Phaser.Scene {
-    private debugger!: SceneDebugger;
     private sceneBuilder!: SceneBuilder;
 
     constructor() {
@@ -24,7 +23,7 @@ export class TestingWitchHutScene extends Phaser.Scene {
         this.createTestingLabel();
 
         // Setup universal debugger
-        this.debugger = new SceneDebugger(this, 'TestingWitchHutScene');
+        new SceneDebugger(this, 'TestingWitchHutScene');
     }
 
     private createTestingLabel(): void {

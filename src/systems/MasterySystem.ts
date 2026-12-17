@@ -1685,7 +1685,7 @@ export class MasterySystem {
     /** Check if a problem contains 0 as any operand or has a zero answer */
     private hasZero(p: ProblemDefinition): boolean {
         const answerIsZero = (p.form === 'result_unknown' || p.form === 'missing_part') && p.answer === 0;
-        return p.operand1 === 0 || p.operand2 === 0 || (p.operand3 !== undefined && p.operand3 === 0) || answerIsZero;
+        return p.operand1 === 0 || p.operand2 === 0 || p.operand3 === 0 || p.operand4 === 0 || answerIsZero;
     }
 
     /** Get recent first-attempt entries for a sub-atom (most recent first) */

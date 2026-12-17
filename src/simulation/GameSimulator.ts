@@ -19,7 +19,6 @@ import {
   AccuracyProfile,
   TrialTier,
   ACCURACY_PROFILES,
-  GAME_BALANCE,
   PROPOSED_ITEMS,
   SHIELDS,
   WEAPONS,
@@ -30,7 +29,7 @@ import {
 import { simulateTrial, applyLevelUp } from './ProgressionSimulator';
 import { EconomyTracker } from './EconomySimulator';
 import { VERDANT_FOREST, estimateJourneyRequirements } from './JourneySimulator';
-import { simulateArenaAttempt, ArenaAttemptResult } from './ArenaSimulator';
+import { simulateArenaAttempt } from './ArenaSimulator';
 
 declare const process: {
   argv: string[];
@@ -202,7 +201,7 @@ function runSingleSimulation(
     while (player.xp >= xpNeeded && player.level < config.targetLevel) {
       // Guild trial to determine tier
       const trialResult = simulateTrial(accuracy);
-      const levelUpResult = applyLevelUp(player, trialResult.tier);
+      applyLevelUp(player, trialResult.tier);
 
       // Track milestone
       milestones.push({

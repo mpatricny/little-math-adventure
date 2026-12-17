@@ -26,7 +26,6 @@ type SceneHost = {
 export class ForestCrystalRewardScene extends Phaser.Scene {
     private sceneBuilder!: SceneBuilder;
     private testMode = false;
-    private goldReward = 0;
     private battleRewards?: CreditedRewards;
     private cancelRewardAudio?: () => void;
     private crystal!: Phaser.GameObjects.Image;
@@ -42,7 +41,6 @@ export class ForestCrystalRewardScene extends Phaser.Scene {
     init(data: ForestCrystalRewardData = {}): void {
         CoopSessionManager.getInstance().activatePlayerA();
         this.testMode = data.testMode === true;
-        this.goldReward = data.battleRewards?.coins ?? data.goldReward ?? 0;
         this.battleRewards = data.battleRewards;
         this.hasClaimed = false;
         this.rewardUi = [];

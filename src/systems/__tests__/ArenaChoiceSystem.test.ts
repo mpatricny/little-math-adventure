@@ -1,12 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import encountersJson from '../../../public/assets/data/encounters.json';
 import enemiesJson from '../../../public/assets/data/enemies.json';
 import type { ArenaWaveResult, EnemyDefinition, PlayerState } from '../../types';
 import { createEncounterCatalog } from '../EncounterCatalog';
+import { ProgressionSystem } from '../ProgressionSystem';
 import {
     findNextArenaWaveForChoice,
     getArenaChoiceOptions,
 } from '../ArenaChoiceSystem';
+
+vi.mock('phaser', () => ({ default: {} }));
 
 const catalog = createEncounterCatalog(encountersJson, {
     core: enemiesJson as unknown as EnemyDefinition[],
@@ -21,19 +24,16 @@ function player(
     results: Record<string, ArenaWaveResult> = {},
     completedArenaLevels: number[] = [],
 ): PlayerState {
-    return {
-        arena: {
-            isActive: false,
-            arenaLevel,
-            currentBattle: 0,
-            playerHpAtStart: 10,
-            completedArenaLevels,
-            waveResults: [],
-            arenaProgressVersion: 2,
-            currentEncounterId: `arena-${arenaLevel}-wave-1`,
-            encounterResults: results,
-        },
-    } as PlayerState;
+    const hero = ProgressionSystem.createInitialPlayer();
+    hero.arena = {
+        ...hero.arena,
+        arenaLevel,
+        waveResultsArenaLevel: arenaLevel,
+        completedArenaLevels,
+        currentEncounterId: `arena-${arenaLevel}-wave-1`,
+        encounterResults: results,
+    };
+    return hero;
 }
 
 function arenaResults(arenaLevel: number, perfectByWave: boolean[]): Record<string, ArenaWaveResult> {

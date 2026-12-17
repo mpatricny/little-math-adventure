@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import scenesJson from '../../../public/assets/data/scenes.json';
 
 type JsonObject = Record<string, any>;
@@ -60,8 +60,13 @@ describe('Guild exam medieval layout', () => {
 
     it('keeps the three answer controls inside the board and non-overlapping', () => {
         const board = byId.get('trialBoardHost');
+        assert.isDefined(board, 'trialBoardHost');
         const answers = ['answerButton1', 'answerButton2', 'answerButton3']
-            .map(id => byId.get(id));
+            .map(id => {
+                const answer = byId.get(id);
+                assert.isDefined(answer, id);
+                return answer;
+            });
 
         answers.forEach(answer => {
             expect(answer.x - answer.width / 2).toBeGreaterThanOrEqual(board.x - board.width / 2);

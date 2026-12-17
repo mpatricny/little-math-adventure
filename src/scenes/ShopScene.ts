@@ -88,7 +88,6 @@ export class ShopScene extends Phaser.Scene {
     // Coin management
     private playerCoins: DraggableCoin[] = [];
     private paymentCoins: DraggableCoin[] = [];
-    private draggedCoin: DraggableCoin | null = null;
 
     // Item slot tracking (icon per container, for removal after purchase)
     private itemIcons: Map<string, Phaser.GameObjects.Image> = new Map();
@@ -105,9 +104,6 @@ export class ShopScene extends Phaser.Scene {
     private prepStatus = {} as Record<PreparationKind, PreparationChargeIndicator>;
     private preparationOverlay!: PreparationTrainingOverlay;
     private prepMathEngine!: MathEngine;
-
-    // Universal debugger
-    private debugger!: SceneDebugger;
 
     // Scene Builder
     protected sceneBuilder!: SceneBuilder;
@@ -133,7 +129,6 @@ export class ShopScene extends Phaser.Scene {
         this.itemIcons = new Map();
         this.playerCoins = [];
         this.paymentCoins = [];
-        this.draggedCoin = null;
         this.selectedItem = null;
         this.tooltipContainer = null;
         this.paymentHintRect = null;
@@ -187,7 +182,7 @@ export class ShopScene extends Phaser.Scene {
         this.setupDragHandling();
 
         // Setup debugger
-        this.setupDebugger();
+        new SceneDebugger(this, this.layoutSceneKey);
         if (this.showGuides) this.time.delayedCall(450, () => this.showShopGuides());
     }
 
@@ -579,10 +574,6 @@ export class ShopScene extends Phaser.Scene {
         });
     }
 
-    private setupDebugger(): void {
-        this.debugger = new SceneDebugger(this, this.layoutSceneKey);
-    }
-
     private setupResourceDisplay(): void {
         const player = this.gameState.getPlayer();
         const manaCount = ManaSystem.getMana(player);
@@ -821,18 +812,17 @@ export class ShopScene extends Phaser.Scene {
     }
 
     private setupDragHandling(): void {
-        this.input.on('dragstart', (pointer: Phaser.Input.Pointer, gameObject: DraggableCoin) => {
-            this.draggedCoin = gameObject;
+        this.input.on('dragstart', (_pointer: Phaser.Input.Pointer, gameObject: DraggableCoin) => {
             gameObject.setDepth(200);
             gameObject.setDisplaySize(48, 48);  // Use setDisplaySize instead of setScale
         });
 
-        this.input.on('drag', (pointer: Phaser.Input.Pointer, gameObject: DraggableCoin, dragX: number, dragY: number) => {
+        this.input.on('drag', (_pointer: Phaser.Input.Pointer, gameObject: DraggableCoin, dragX: number, dragY: number) => {
             gameObject.x = dragX;
             gameObject.y = dragY;
         });
 
-        this.input.on('dragend', (pointer: Phaser.Input.Pointer, gameObject: DraggableCoin) => {
+        this.input.on('dragend', (_pointer: Phaser.Input.Pointer, gameObject: DraggableCoin) => {
             gameObject.setDisplaySize(40, 40);  // Use setDisplaySize instead of setScale
             gameObject.setDepth(100);
 
@@ -875,7 +865,6 @@ export class ShopScene extends Phaser.Scene {
             }
 
             this.updatePaymentTotal();
-            this.draggedCoin = null;
         });
     }
 

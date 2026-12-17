@@ -11,7 +11,6 @@ import {
   EnemyStats,
   PlayerState,
   getProblemsForLevel,
-  GAME_BALANCE,
 } from './types';
 import { resolveDamageAfterDefense } from '../systems/CombatDamageSystem';
 

@@ -14,7 +14,6 @@ export class TvPairingScene extends Phaser.Scene {
     private remote = RemoteInputService.getInstance();
     private sceneBuilder!: SceneBuilder;
     private returnScene: string | null = null;
-    private titleText!: Phaser.GameObjects.Text;
     private statusText!: Phaser.GameObjects.Text;
     private roomText!: Phaser.GameObjects.Text;
     private urlText!: Phaser.GameObjects.Text;
@@ -87,7 +86,7 @@ export class TvPairingScene extends Phaser.Scene {
             .setDepth(panel.depth)
             .setStrokeStyle(3, 0xfacc15);
 
-        this.titleText = this.add.text(title.x, title.y, 'Číslokraj TV', {
+        this.add.text(title.x, title.y, 'Číslokraj TV', {
             resolution: 2,
             fontSize: '42px',
             fontFamily: 'Arial, sans-serif',

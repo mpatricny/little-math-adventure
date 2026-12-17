@@ -1,7 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
-import { EXAM_CONFIGS } from '../../types';
-import type { ProblemForm } from '../../types';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ALL_SUB_ATOM_NUMBERS, EXAM_CONFIGS } from '../../types';
+import { createInitialComparisonChapterState } from '../ComparisonLearningSystem';
+import { GameStateManager } from '../GameStateManager';
 import { MasterySystem } from '../MasterySystem';
+import { ProblemDatabase } from '../ProblemDatabase';
 import { calculateSubAtomExamProgress } from '../ExamProgress';
 
 vi.mock('phaser', () => ({
@@ -11,21 +13,36 @@ vi.mock('phaser', () => ({
     },
 }));
 
-function createGeneratorHarness(): MasterySystem {
-    const system = Object.create(MasterySystem.prototype) as MasterySystem;
-    let serial = 0;
+vi.mock('../SaveSystem', () => ({ SaveSystem: { getActiveSlot: () => null } }));
 
-    (system as any).pickRandomProblems = (subAtomId: string, form: ProblemForm, count: number) =>
-        Array.from({ length: count }, () => `${subAtomId}|${form}|${serial++}`);
-    (system as any).shuffle = <T>(items: T[]) => items;
-    (system as any).isComparisonChapterComplete = () => true;
+afterEach(() => {
+    MasterySystem.destroyInstance();
+    GameStateManager.destroyInstance();
+});
 
-    return system;
+function createGeneratorHarness(comparisonComplete = true): MasterySystem {
+    const data = GameStateManager.getInstance().getMasteryData();
+    data.comparisonChapter = createInitialComparisonChapterState(comparisonComplete ? 'complete' : 'locked');
+    if (comparisonComplete) {
+        for (const band of ['A', 'B', 'C', 'D', 'E'] as const) {
+            data.bands[band].state = 'fluent';
+            for (const number of ALL_SUB_ATOM_NUMBERS) data.subAtoms[`${band}${number}`].state = 'fluent';
+        }
+    } else {
+        data.subAtoms.A1.state = 'secure';
+        data.subAtoms.A2.state = 'training';
+    }
+    return MasterySystem.getInstance();
 }
 
-function countBySegment(keys: string[], segment: number): Record<string, number> {
+function countBy(keys: string[], field: 'subAtomId' | 'form'): Record<string, number> {
+    const db = ProblemDatabase.getInstance();
+    expect(new Set(keys).size).toBe(keys.length);
     return keys.reduce<Record<string, number>>((counts, key) => {
-        const value = key.split('|')[segment];
+        const problem = db.getProblemByKey(key);
+        if (!problem) throw new Error(`Unknown exam problem: ${key}`);
+        expect([problem.operand1, problem.operand2, problem.operand3, problem.operand4], key).not.toContain(0);
+        const value = problem[field];
         counts[value] = (counts[value] ?? 0) + 1;
         return counts;
     }, {});
@@ -106,37 +123,38 @@ describe('exam difficulty balance', () => {
         const keys = createGeneratorHarness().generateSubAtomExamProblems('A1');
 
         expect(keys).toHaveLength(8);
-        expect(countBySegment(keys, 1)).toEqual({ result_unknown: 3, missing_part: 3, compare_equation_vs_number: 2 });
+        expect(countBy(keys, 'form')).toEqual({ result_unknown: 3, missing_part: 3, compare_equation_vs_number: 2 });
     });
 
     it('keeps A1/A2 exams at eight arithmetic items before comparison is learned', () => {
-        const system = createGeneratorHarness();
-        (system as any).isComparisonChapterComplete = () => false;
-        const keys = system.generateSubAtomExamProblems('A2');
-        expect(keys).toHaveLength(8);
-        expect(countBySegment(keys, 1)).toEqual({ result_unknown: 4, missing_part: 4 });
+        const system = createGeneratorHarness(false);
+        for (const id of ['A1', 'A2'] as const) {
+            const keys = system.generateSubAtomExamProblems(id);
+            expect(keys).toHaveLength(8);
+            expect(countBy(keys, 'form')).toEqual({ result_unknown: 4, missing_part: 4 });
+        }
     });
 
     it('uses four results and four comparisons for A3', () => {
         const keys = createGeneratorHarness().generateSubAtomExamProblems('A3');
         expect(keys).toHaveLength(8);
-        expect(countBySegment(keys, 1)).toEqual({
+        expect(countBy(keys, 'form')).toEqual({
             result_unknown: 4,
             compare_equation_vs_number: 4,
         });
     });
 
-    it('builds exact 10-item fluency and mastery challenges', () => {
+    it.each(['A1', 'A2', 'B2', 'C2', 'D2', 'E2'] as const)('balances the 10-item challenges for %s', id => {
         const system = createGeneratorHarness();
-        const fluency = system.generateChallengeProblemKeys('A1', 10, 'fluency_challenge');
-        const mastery = system.generateChallengeProblemKeys('A1', 10, 'mastery_challenge');
+        const fluency = system.generateChallengeProblemKeys(id, 10, 'fluency_challenge');
+        const mastery = system.generateChallengeProblemKeys(id, 10, 'mastery_challenge');
 
-        expect(countBySegment(fluency, 1)).toEqual({
+        expect(countBy(fluency, 'form')).toEqual({
             result_unknown: 4,
             missing_part: 3,
             compare_equation_vs_number: 3,
         });
-        expect(countBySegment(mastery, 1)).toEqual({
+        expect(countBy(mastery, 'form')).toEqual({
             result_unknown: 3,
             missing_part: 3,
             compare_equation_vs_number: 2,
@@ -144,28 +162,47 @@ describe('exam difficulty balance', () => {
         });
     });
 
+    it('keeps saved zero comparisons readable but excludes them from new exams', () => {
+        const db = ProblemDatabase.getInstance();
+        const system = createGeneratorHarness();
+        for (const [id, key] of [
+            ['A2', 'A2:4-1vs0+1:compare_eq_eq'],
+            ['B2', 'B2:7-1vs0+6:compare_eq_eq'],
+            ['A3', 'A3:2+1-3vs0:compare_eq_num'],
+        ] as const) {
+            expect(db.getProblemByKey(key)?.subAtomId).toBe(id);
+            // Exhaust the pool so this check doesn't depend on a lucky shuffle.
+            const eligible = system.generateChallengeProblemKeys(id, db.getAllProblems(id).length);
+            expect(eligible.length).toBeGreaterThanOrEqual(EXAM_CONFIGS.mastery_challenge.itemCount);
+            expect(eligible).not.toContain(key);
+        }
+    });
+
     it('gives every sub-atom equal representation in the 12-item band gate', () => {
         const keys = createGeneratorHarness().generateBandGateProblems('A');
 
         expect(keys).toHaveLength(12);
-        expect(countBySegment(keys, 0)).toEqual({ A1: 3, A2: 3, A3: 3, A4: 3 });
-        expect(countBySegment(keys, 1)).toEqual({
+        expect(countBy(keys, 'subAtomId')).toEqual({ A1: 3, A2: 3, A3: 3, A4: 3 });
+        expect(countBy(keys, 'form')).toEqual({
             result_unknown: 5,
             missing_part: 3,
             compare_equation_vs_number: 4,
         });
     });
 
-    it('builds 14 band-mastery items without the removed A3 missing form', () => {
+    it('fills all 14 band-mastery slots using only the two supported A3 forms', () => {
         const keys = createGeneratorHarness().generateBandMasteryProblems('A');
 
         expect(keys).toHaveLength(14);
-        expect(countBySegment(keys, 0)).toEqual({ A1: 4, A2: 4, A3: 3, A4: 3 });
-        expect(countBySegment(keys, 1)).toEqual({
-            result_unknown: 4,
+        expect(countBy(keys, 'subAtomId')).toEqual({ A1: 4, A2: 4, A3: 3, A4: 3 });
+        const a3 = keys.filter(key => ProblemDatabase.getInstance().getProblemByKey(key)?.subAtomId === 'A3');
+        // A three-operand expression compares to a number, never to a second expression.
+        expect(countBy(a3, 'form')).toEqual({ result_unknown: 2, compare_equation_vs_number: 1 });
+        expect(countBy(keys, 'form')).toEqual({
+            result_unknown: 5,
             missing_part: 3,
             compare_equation_vs_number: 4,
-            compare_equation_vs_equation: 3,
+            compare_equation_vs_equation: 2,
         });
     });
 });
