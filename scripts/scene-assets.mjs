@@ -39,7 +39,7 @@ export function collectSceneAssets(root, dataDir = path.join(root, 'public/asset
     indexEncounters(load('encounters.json'));
     // These files pick words and voices by actor id without drawing the actor: who is on screen is
     // resolved from the encounter when the scene starts. Everything else they name still counts.
-    const namesActorsWithoutDrawing = /\/(?:MathoriaFeedback|TownScene)\.ts$/;
+    const namesActorsWithoutDrawing = /\/(?:MathoriaFeedback|TownScene|ChapterSpeech|ArenaScene)\.ts$/;
     const playerHubs = new Set(['PlayersHubScene', 'MenuNewScene', 'SaveSlotScene', 'CoopSetupScene']);
     const sourceCache = new Map();
     function sourceGraph(filename, entry, visited = new Set()) {

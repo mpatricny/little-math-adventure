@@ -9,8 +9,8 @@
     "binding": "CF_VERSION_METADATA"
   },
   "vars": {
-    "APP_RELEASE": "pilot-0.1.26",
-    "API_ORIGIN": "https://api.cislokraj.cz"
+    "API_ORIGIN": "https://api.cislokraj.cz",
+    "APP_RELEASE": "pilot-0.1.26"
   },
   "assets": {
     "directory": "./dist/pilot",

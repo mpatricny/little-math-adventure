@@ -10,6 +10,7 @@ umí. Úloha na doplňování barev odpadá. Ukázka nepřidává manu ani pokro
 Rozpracované pavučiny zůstávají uložené.
 
 První dvě kapitoly mají nové české repliky hráče a lišky. Hra při startu
-na tabletu načítá méně obrázků předem. Náhled druhého hráče v kooperaci
+na tabletu načítá méně obrázků předem. Výběr hlasu podle hrdiny nebo
+nepřítele už sám o sobě nenačítá bojové animace. Náhled druhého hráče v kooperaci
 už neukládá rozpracovanou hru. Kontrola vydání ověřuje i běžné adresy hry
 a spouštěcího modulu. Databázové schéma se nemění.
