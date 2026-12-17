@@ -10,7 +10,7 @@
   },
   "vars": {
     "API_ORIGIN": "https://api.cislokraj.cz",
-    "APP_RELEASE": "pilot-0.1.27"
+    "APP_RELEASE": "pilot-0.1.28"
   },
   "assets": {
     "directory": "./dist/pilot",

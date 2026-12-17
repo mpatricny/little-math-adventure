@@ -51,11 +51,12 @@ for (const { target, coop, slot, comparisonComplete } of [
     await tapNamed(page, 'catacombStage:mastery_challenge');
     const door = await page.evaluate(() => {
         const scene = (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene;
-        const find = (o: any): any => o.name === 'catacombEnter' ? o : o.list?.map(find).find(Boolean);
-        const enter = find(scene.children.getByName('catacombProgress'));
-        return { ready: enter.getData('ready'), enabled: enter.input?.enabled };
+        const find = (o: any, name: string): any => o.name === name ? o : o.list?.map((child: any) => find(child, name)).find(Boolean);
+        const root = scene.children.getByName('catacombProgress');
+        const enter = find(root, 'catacombEnter');
+        return { ready: enter.getData('ready'), enabled: enter.input?.enabled, reward: find(root, 'catacombRewardAmount').text };
     });
-    expect(door).toEqual({ ready: true, enabled: true });
+    expect(door).toEqual({ ready: true, enabled: true, reward: alreadyHasFox ? '+1' : '1' });
     if (target === 'D3') expect(await page.evaluate(() => {
         const root = (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene.children.getByName('catacombProgress');
         const matches = (o: any): boolean => o.visible !== false && (o.text === '11 + 3 − 2' || !!o.list?.some(matches));

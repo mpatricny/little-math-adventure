@@ -92,6 +92,10 @@ export class CatacombProgressOverlay {
     }
     private h(id: string): LearningHost { return learningHost(this.builder, id); }
     private get profile() { return this.profiles[this.profileIndex]; }
+    private get foxAttack(): number {
+        const fox = (this.scene.cache.json.get('pets') as PetDefinition[]).find(p => p.id === CATACOMB_FOX_PET)!;
+        return getPetAttackPower(fox, this.profile.player);
+    }
     private get data() { return this.profile.stats.masteryData; }
     private get owner(): PracticePlayer {
         const coop = CoopSessionManager.getInstance();
@@ -533,10 +537,10 @@ export class CatacombProgressOverlay {
         const owned = this.profile.player.unlockedPets.includes(CATACOMB_FOX_ENEMY);
         if (current.ready && this.editable) warmObservatory(point ? 'rune' : owned ? 'attack' : 'rescue');
         const value = point ? 'Bod lišky' : 'Útok';
-        const amount = current.completed ? '✓' : point || owned ? '+1' : '6';
+        const amount = current.completed ? '✓' : point || owned ? '+1' : String(this.foxAttack);
         const amountHost = this.h('rewardAmount');
         const word = this.txt(this.content, value, amountHost, 24);
-        const number = this.txt(this.content, amount, amountHost, 24, false);
+        const number = this.txt(this.content, amount, amountHost, 24, false).setName('catacombRewardAmount');
         word.setX(amountHost.x - (number.width + 7) / 2);
         number.setX(amountHost.x + (word.width + 7) / 2);
         const pinned = this.pinned === this.target;
@@ -600,10 +604,9 @@ export class CatacombProgressOverlay {
         this.art(this.content, 'fox-journey-guild-crest', this.h('foxCrest'));
         paintedActor(this.scene, this.content, this.h('now'), 'fox', this.profile.player.characterType, journey.form, true, this.profile.player.heroLook);
         paintedActor(this.scene, this.content, this.h('upcoming'), 'fox', this.profile.player.characterType, `0${next + 1}`, false, this.profile.player.heroLook);
-        const fox = (this.scene.cache.json.get('pets') as PetDefinition[]).find(p => p.id === CATACOMB_FOX_PET)!;
         this.art(this.content, CRAFTED.label, this.h('attackFrame'));
         this.art(this.content, CRAFTED.swords, this.h('attackIcon'));
-        const attack = getPetAttackPower(fox, this.profile.player);
+        const attack = this.foxAttack;
         const previous = this.reward?.kind === 'attack' && this.reward.before < attack ? this.reward.before : undefined;
         if (previous !== undefined) this.headerLine(this.content, previous + ' →', this.h('attackLabel'), 26, false).setName('foxPreviousAttack');
         else this.txt(this.content, 'Nyní', this.h('attackLabel'), 25);
