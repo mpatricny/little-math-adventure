@@ -1,5 +1,6 @@
 import { EnemyDefinition, ExamType, MasteryData, MasteryTargetId, type PlayerState } from '../types';
 import { GameStateManager } from './GameStateManager';
+import { SaveSystem } from './SaveSystem';
 import { MasterySystem } from './MasterySystem';
 import { checkpointLocalPlayTime } from './LocalPlayTimeBridge';
 
@@ -161,6 +162,13 @@ export class CoopSessionManager {
 
     getActivePlayer(): 'A' | 'B' {
         return this._activePlayer;
+    }
+
+    /** Read the other seat for a preview without saving, swapping or migrating either slot. */
+    readPartnerSnapshot(): PlayerState | null {
+        if (!this._isActive) return null;
+        const slot = this._activePlayer === 'A' ? this.playerBSlotIndex : this.playerASlotIndex;
+        return SaveSystem.readSnapshot(slot)?.player ?? null;
     }
 
     getPlayerASlotIndex(): number {

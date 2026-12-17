@@ -12,6 +12,10 @@ import {
 import { SceneElement } from '../types/scenes';
 import { LocalizationService } from './LocalizationService';
 
+// SceneBuilder instances share Phaser's JSON objects. An editor catalog
+// replacement gets a fresh index and lets the old one be garbage-collected.
+const definitions = new WeakMap<object, Record<string, AssetDef>>();
+
 export class AssetFactory {
     private scene: Phaser.Scene;
     private assetDefs: Record<string, any>; // Flattened or structured assets
@@ -21,17 +25,15 @@ export class AssetFactory {
         this.scene = scene;
         this.localization = LocalizationService.getInstance();
 
-        // Load assets from cache
         const assetsData = this.scene.cache.json.get('assets');
-        this.assetDefs = this.flattenAssets(assetsData);
+        this.assetDefs = definitions.get(assetsData) ?? this.flattenAssets(assetsData);
+        if (assetsData) definitions.set(assetsData, this.assetDefs);
     }
 
     /**
      * Flatten the nested assets structure into a map of "category.subcategory.id" -> AssetDef
      */
-    private flattenAssets(data: any, prefix = ''): Record<string, AssetDef> {
-        let result: Record<string, AssetDef> = {};
-
+    private flattenAssets(data: any, prefix = '', result: Record<string, AssetDef> = {}): Record<string, AssetDef> {
         for (const key in data) {
             if (key === 'version') continue;
 
@@ -42,9 +44,7 @@ export class AssetFactory {
                 // It's an asset definition
                 result[newKey] = value as AssetDef;
             } else if (typeof value === 'object') {
-                // Recurse
-                const children = this.flattenAssets(value, newKey);
-                result = { ...result, ...children };
+                this.flattenAssets(value, newKey, result);
             }
         }
 

@@ -1,5 +1,6 @@
 import { test, expect, openSeededGame, waitForScene } from '../arena/helpers/arena-harness';
-import type { Page } from 'playwright/test';
+import { test as networkTest, type Page } from 'playwright/test';
+import { ALL_BANDS } from '../../src/types';
 
 const frame = (page: Page) => page.evaluate(() => new Promise<void>(resolve => (window as any).__LITTLE_MATH_GAME__.events.once('poststep', () => resolve())));
 async function capture(page: Page, path: string): Promise<void> {
@@ -83,6 +84,70 @@ async function seedLearning(page: Page): Promise<void> {
     });
     await page.waitForTimeout(100);
 }
+// An intentionally unavailable image logs a loader error. Check the recovery
+// state directly, separately from the happy paths' zero-console-error fixture.
+networkTest('cold co-op map waits for the room, retries a missing image and keeps the selected child', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.addInitScript(() => {
+        const request = window.fetch;
+        window.fetch = (input, init) => init?.priority === 'low' && init.cache === 'force-cache'
+            ? Promise.resolve(new Response('', { status: 503 })) : request(input, init);
+    });
+    let unavailable = true, attempts = 0;
+    await page.route('**/catacomb-painted-v2/catacombs.webp', route => {
+        attempts++;
+        return unavailable ? route.fulfill({ status: 503 }) : route.continue();
+    });
+    await openSeededGame(page, true, {}, {}, {}, {}, '/?renderer=canvas');
+    await seedLearning(page);
+    await clickNamed(page, 'btnCoopMedievalButton');
+    await waitForScene(page, 'CoopSetupScene');
+    expect(attempts).toBe(0);
+    await clickNamed(page, 'hubMap');
+    await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.CoopSetupScene.masteryMapOverlay.showNode('A1'));
+    await page.mouse.move(600, 400);
+    await page.mouse.wheel(0, 360);
+    await frame(page);
+    await clickNamed(page, 'learningCatacombs');
+    const retry = page.getByRole('button', { name: 'Zkusit znovu', exact: true });
+    await expect(retry).toBeVisible({ timeout: 30_000 });
+    const panel = () => page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.CoopSetupScene
+        .children.getByName('catacombProgress')?.getData('slot'));
+    expect(await panel()).toBeUndefined();
+    const failures = attempts;
+    expect(failures).toBeGreaterThan(0);
+    unavailable = false;
+    await retry.click();
+    await expect.poll(panel).toBe(0);
+    await expect(page.locator('.scene-loading')).toHaveCount(0);
+    expect(attempts).toBe(failures + 1);
+    await capture(page, 'artifacts/profiles/map-retry.png');
+    expect(errors).toEqual([]);
+});
+
+test('returning directly to the second child’s fox reward preloads the panel before showing it', async ({ page }) => {
+    await openSeededGame(page, true, {}, {}, {}, {
+        ownedPets: ['pet_catacomb_A'], unlockedPets: ['catacomb_creature_A'], catacombFoxBonus: 1,
+    });
+    await page.evaluate(() => {
+        const game = (window as any).__LITTLE_MATH_GAME__;
+        const base = game.cache.json.get('pets').find((pet: { id: string }) => pet.id === 'pet_catacomb_A').damageMultiplier;
+        game.scene.keys.MenuScene.scene.start('MenuNewScene', {
+            foxReward: { slot: 1, target: 'A1', reward: { kind: 'attack', before: base, after: base + 1 } },
+        });
+    });
+    await waitForScene(page, 'MenuNewScene');
+    const panel = await page.evaluate(() => {
+        const game = (window as any).__LITTLE_MATH_GAME__;
+        const root = game.scene.keys.MenuNewScene.children.getByName('catacombProgress');
+        return [root?.visible, root?.getData('slot'), root?.getData('journey'), game.textures.exists('catacomb-painted-room')];
+    });
+    expect(panel).toEqual([true, 1, true, true]);
+    await capture(page, 'artifacts/profiles/return-reward.png');
+});
+
 async function day(page: Page) {
     return page.evaluate(() => {
         const scene = (window as any).__LITTLE_MATH_GAME__.scene.keys.MenuNewScene;
@@ -132,11 +197,12 @@ for (const renderer of ['webgl', 'canvas']) test(`players, personal day and true
         const o = (window as any).__LITTLE_MATH_GAME__.scene.keys.MenuNewScene.masteryMapOverlay;
         return o.scrollPanel.getContent().list.filter((node: any) => node.name.startsWith('learningBand:')).map((node: any) => node.name);
     });
-    expect(await bands()).toEqual(['learningBand:E']);
-    expect(await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.MenuNewScene.masteryMapOverlay.scrollPanel.scrollbarThumb.visible)).toBe(false);
+    const fromE = ALL_BANDS.slice(ALL_BANDS.indexOf('E'));
+    expect(await bands()).toEqual(fromE.map(id => 'learningBand:' + id));
+    expect(await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.MenuNewScene.masteryMapOverlay.scrollPanel.scrollbarThumb.visible)).toBe(fromE.length > 3);
     await capture(page, `artifacts/ui-refresh-v2/profiles/map-start-e-${renderer}.png`);
     await clickNamed(page, 'learningProfilePrevious');
-    expect(await bands()).toEqual(['learningBand:A', 'learningBand:B', 'learningBand:C', 'learningBand:D', 'learningBand:E']);
+    expect(await bands()).toEqual(ALL_BANDS.map(id => 'learningBand:' + id));
     expect(await page.evaluate(() => {
         const overlay = (window as any).__LITTLE_MATH_GAME__.scene.keys.MenuNewScene.masteryMapOverlay;
         const panel = overlay.scrollPanel, viewport = panel.viewport;
@@ -168,16 +234,16 @@ for (const renderer of ['webgl', 'canvas']) test(`players, personal day and true
     const draggedEnd = await scrollbarState();
     expect(draggedEnd.offset).toBeGreaterThan(200);
     expect(draggedEnd.thumbY + draggedEnd.thumbHeight).toBeCloseTo(top.track.y + top.track.height - top.inset, 5);
-    expect(await page.evaluate(() => {
+    expect(await page.evaluate(lastBands => {
         const panel = (window as any).__LITTLE_MATH_GAME__.scene.keys.MenuNewScene.masteryMapOverlay.scrollPanel;
         const transform = panel.parentContainer.getWorldTransformMatrix(), v = panel.viewport;
         const top = transform.transformPoint(0, v.y).y, bottom = transform.transformPoint(0, v.y + v.height).y;
-        return ['C', 'D', 'E'].every(band => panel.getContent().getByName(`learningBand:${band}`).list
+        return lastBands.every(band => panel.getContent().getByName(`learningBand:${band}`).list
             .filter((o: any) => o.input).every((card: any) => {
                 const t = card.getWorldTransformMatrix();
                 return t.transformPoint(0, -card.height / 2).y >= top && t.transformPoint(0, card.height / 2).y <= bottom;
             }));
-    }), 'The end of the map must also contain three complete bands').toBe(true);
+    }, ALL_BANDS.slice(-3)), 'The end of the map must also contain three complete bands').toBe(true);
     await capture(page, `artifacts/ui-refresh-v2/profiles/map-scroll-drag-end-${renderer}.png`);
     // A click on the unoccupied top of the track returns to the beginning.
     await moveScrollPointer(top.top.x, top.top.y + top.inset); await frame(page);

@@ -132,6 +132,47 @@ export class SceneAssetPlugin extends Phaser.Plugins.ScenePlugin {
         return required;
     }
 
+    /** A nested panel may open long after its host scene was first displayed. */
+    openWhenReady(sceneKey: string, open: () => void): () => void {
+        const scene = this.scene!;
+        const required = this.getSceneTextureKeys(sceneKey);
+        const missing = () => [...required].filter(key => !scene.textures.exists(key));
+        if (!missing().length) {
+            registerLoadedAnimations(scene);
+            open();
+            return () => {};
+        }
+        const loading = new SceneLoadingScreen(scene);
+        let closed = false;
+        const cancel = () => {
+            if (closed) return;
+            closed = true;
+            scene.load.off(Phaser.Loader.Events.COMPLETE, finish);
+            scene.events.off(Phaser.Scenes.Events.SHUTDOWN, cancel);
+            loading.destroy();
+        };
+        const finish = () => {
+            if (closed) return;
+            if (missing().length) { loading.failed(start); return; }
+            cancel();
+            registerLoadedAnimations(scene);
+            open();
+        };
+        const start = () => {
+            if (closed) return;
+            const keys = missing();
+            if (!keys.length) { finish(); return; }
+            loading.progress(0);
+            const catalog = scene.cache.json.get('textures') as TexturesFile;
+            keys.forEach(key => queueTexture(scene, key, catalog));
+            scene.load.once(Phaser.Loader.Events.COMPLETE, finish);
+            if (!scene.load.isLoading()) scene.load.start();
+        };
+        scene.events.once(Phaser.Scenes.Events.SHUTDOWN, cancel);
+        start();
+        return cancel;
+    }
+
     getScenesTextureKeys(sceneKeys: string[]): Record<string, string[]> {
         const profiles = this.playerProfiles();
         return Object.fromEntries(sceneKeys.map(key => [key, [...this.getSceneTextureKeys(key, profiles)]]));
@@ -144,7 +185,7 @@ export class SceneAssetPlugin extends Phaser.Plugins.ScenePlugin {
         if (coop.isCoopActive()) {
             for (const slot of [coop.getPlayerASlotIndex(), coop.getPlayerBSlotIndex()]) {
                 if (slot === gameState.getActiveSlotIndex()) continue;
-                const other = SaveSystem.load(slot)?.player;
+                const other = SaveSystem.readSnapshot(slot)?.player;
                 if (other) profiles.push(other);
             }
         }
@@ -157,6 +198,11 @@ export class SceneAssetPlugin extends Phaser.Plugins.ScenePlugin {
         const catalog = scene.cache.json.get('textures') as TexturesFile | undefined;
         if (!catalog) return new Set();
         const required = new Set(sceneAssets[sceneKey] ?? []);
+        // A trial can return straight to the player's fox panel. Prepare the
+        // receipt before create() consumes it, including after a failed load.
+        if (sceneKey === scene.sys.settings.key && (scene.sys.settings.data as { foxReward?: unknown })?.foxReward) {
+            for (const key of sceneAssets.CatacombOverviewScene) required.add(key);
+        }
         if (required.has('companion-fox-02-idle-sheet')) {
             // The showcase can display five forms. Decode only the current
             // party's visible pairs before entry; inspection of another saved
@@ -186,6 +232,9 @@ export class SceneAssetPlugin extends Phaser.Plugins.ScenePlugin {
         } else required.delete('mathboard-plaque-v4');
         required.delete('mathboard-fist-active-v4');
         if(!/Battle/.test(sceneKey))required.delete('mathboard-fist-normal-v4');
+        // The overview only displays the fox showcase above. An equipped
+        // companion's combat animations belong to the trial, not the map.
+        if (sceneKey === 'CatacombOverviewScene') return required;
         const definitions = scene.registry.get('animationDefs') as Record<string, AnimationDefinition> ?? {};
         const addDynamic = (value: unknown): void => {
             if (typeof value === 'string') {
@@ -240,13 +289,21 @@ export class SceneAssetPlugin extends Phaser.Plugins.ScenePlugin {
             addDynamic(state.backgroundKey);
             addDynamic(state.backgroundTexture);
             addDynamic(state.battleBackgroundTextures);
-            if (sceneKey === 'BattleScene') {
-                const key = state.backgroundKey ?? (state.fromArena ? `arena-${state.arenaLevel}-bg` : '');
-                const families = arenaAtmospheres as Record<string, { textures: string[] }>;
-                for (const [familyKey, atmosphere] of Object.entries(families)) {
-                    for (const texture of atmosphere.textures) {
-                        if (familyKey === key) required.add(texture); else required.delete(texture);
-                    }
+        }
+        if (sceneKey === 'BattleScene') {
+            // A forecast runs on the *current* scene. Only prepare an arena's
+            // moving layers once its preview has resolved the selected level.
+            const current = scene.sys.settings.key;
+            const key = current === 'BattleScene'
+                ? state.backgroundKey ?? (state.fromArena ? `arena-${state.arenaLevel}-bg` : null)
+                : current === 'ArenaScene' || current === 'SilverpondArenaMockScene'
+                    ? state.battleBackgroundTextures?.[state.arenaLevel] ?? state.battleBackgroundTexture ?? `arena-${state.arenaLevel}-bg`
+                    : null;
+            const families = arenaAtmospheres as Record<string, { textures: string[] }>;
+            for (const [familyKey, atmosphere] of Object.entries(families)) {
+                if (familyKey !== key) required.delete(familyKey);
+                for (const texture of atmosphere.textures) {
+                    if (familyKey === key) required.add(texture); else required.delete(texture);
                 }
             }
         }

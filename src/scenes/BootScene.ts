@@ -4,6 +4,7 @@ import { registerLoadedAnimations } from '../systems/SceneAssetPlugin';
 import { uiTemplateLoader } from '../systems/UiTemplateLoader';
 import { isTvMode } from '../remote/remoteMode';
 import { SceneLoadingScreen } from '../loading/SceneLoadingScreen';
+import { gameFont } from '../loading/gameBoot';
 
 export class BootScene extends Phaser.Scene {
     constructor() {
@@ -86,7 +87,7 @@ export class AssetLoaderScene extends Phaser.Scene {
         // must not prevent the existing fallback from reaching the menu.
         let fontTimer: ReturnType<typeof setTimeout>;
         const fontReady = Promise.race([
-            document.fonts.load('bold 24px Gelasio').catch(() => undefined),
+            gameFont(),
             new Promise<void>(resolve => { fontTimer = setTimeout(resolve, 3000); }),
         ]).finally(() => clearTimeout(fontTimer));
         const start = () => {

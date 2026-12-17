@@ -33,6 +33,7 @@ export class ArenaAtmosphere {
     private feedback?: Phaser.GameObjects.Image;
     private fallbackTexture?: Phaser.Textures.CanvasTexture;
     private fallbackKey?: string;
+    private maskedColor?: string;
     private feedbackMask?: HTMLImageElement | HTMLCanvasElement;
     private lostFocus = false;
 
@@ -162,18 +163,26 @@ export class ArenaAtmosphere {
             this.fallbackTexture=this.scene.textures.createCanvas(this.fallbackKey,1280,720)!;
             this.feedback.setTexture(this.fallbackKey);
         }
+        const blend=this.profile.floor ? Math.min(1,pose.power*1.6) : 1, cyan=[.12,.91,1];
+        const color=cyan.map((c,i)=>Math.round(255*(c*(1-blend)+pose.color[i]*blend))).join(',');
+        const opacity = this.profile.floor ? Math.max(idle, pose.power) : lampPower;
+        const gradientActive = this.hover.strength > .001;
+        // A uniform pulse only changes opacity. Reuse the tinted mask
+        // instead of repainting and uploading 1280 × 720 pixels each tick.
+        // Hover uses source-over blending, so it still needs the actual alpha.
+        this.feedback.setAlpha(gradientActive ? 1 : opacity).setVisible(true);
+        if (!gradientActive && this.maskedColor === color) return;
+        this.maskedColor = gradientActive ? undefined : color;
         const context=this.fallbackTexture.context;
         context.clearRect(0,0,1280,720);
-        const blend=this.profile.floor ? Math.min(1,pose.power*1.6) : 1, cyan=[.12,.91,1];
-        const color=cyan.map((c,i)=>Math.round(255*(c*(1-blend)+pose.color[i]*blend)));
-        context.fillStyle=`rgba(${color.join(',')},${this.profile.floor ? Math.max(idle,pose.power) : lampPower})`; context.fillRect(0,0,1280,720);
-        if (this.hover.strength>.001) {
+        context.fillStyle=`rgba(${color},${gradientActive ? opacity : 1})`; context.fillRect(0,0,1280,720);
+        if (gradientActive) {
             const gradient=context.createRadialGradient(this.hover.x,this.hover.y,0,this.hover.x,this.hover.y,150);
             gradient.addColorStop(0,`rgba(31,232,255,${this.hover.strength})`);gradient.addColorStop(1,'rgba(31,232,255,0)');
             context.fillStyle=gradient;context.fillRect(this.hover.x-150,this.hover.y-150,300,300);
         }
         context.globalCompositeOperation='destination-in';context.drawImage(this.feedbackMask!,0,0);
-        context.globalCompositeOperation='source-over';this.fallbackTexture.refresh();this.feedback.setVisible(true);
+        context.globalCompositeOperation='source-over';this.fallbackTexture.refresh();
     }
 
     private destroy(): void {

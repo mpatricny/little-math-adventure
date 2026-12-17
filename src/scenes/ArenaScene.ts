@@ -274,14 +274,9 @@ export class ArenaScene extends Phaser.Scene {
     }
 
     private getArenaChoicePlayers(): PlayerState[] {
-        const coop = CoopSessionManager.getInstance();
-        const players = [this.gameState.getPlayer()];
-        if (this.isCoopPreview()) {
-            coop.activatePlayerB();
-            players.push(this.gameState.getPlayer());
-            coop.activatePlayerA();
-        }
-        return players;
+        const player = this.gameState.getPlayer();
+        const partner = this.isCoopPreview() ? CoopSessionManager.getInstance().readPartnerSnapshot() : null;
+        return partner ? [player, partner] : [player];
     }
 
     private createPreviewArenaChoices(levels: readonly number[]): ArenaChoiceOption[] {
@@ -362,29 +357,13 @@ export class ArenaScene extends Phaser.Scene {
 
         // A completed arena remains replayable until every wave is perfect.
         // In co-op, both profiles must have perfected every wave before replay is hidden.
-        const coop = CoopSessionManager.getInstance();
+        // init() has persisted the selection for both players and restored A.
+        // One snapshot serves the results, companion, appearance and HUD.
+        const playerB = this.isCoopPreview() ? CoopSessionManager.getInstance().readPartnerSnapshot() : null;
         const encounterIds = this.arenaDefinition.waves.map(wave => wave.id);
-        const playerAResults = getArenaResultsForEncounters(
-            player,
-            this.arenaLevel,
-            encounterIds,
-        );
-        const playerAPerfect = playerAResults.every(result => (
-            result?.completed === true && result.perfectWave === true
-        ));
-        let isFullyPerfect = playerAPerfect;
-        if (this.isCoopPreview()) {
-            coop.activatePlayerB();
-            const playerBResults = getArenaResultsForEncounters(
-                this.gameState.getPlayer(),
-                this.arenaLevel,
-                encounterIds,
-            );
-            coop.activatePlayerA();
-            isFullyPerfect = playerAPerfect && playerBResults.every(result => (
-                result?.completed === true && result.perfectWave === true
-            ));
-        }
+        const perfected = (profile: PlayerState) => getArenaResultsForEncounters(profile, this.arenaLevel, encounterIds)
+            .every(result => result?.completed === true && result.perfectWave === true);
+        const isFullyPerfect = perfected(player) && (!this.isCoopPreview() || (playerB !== null && perfected(playerB)));
 
         // Get spawn points from scene-layouts.json for positioning
         const enemyCount = this.enemyDefs.length;
@@ -423,15 +402,10 @@ export class ArenaScene extends Phaser.Scene {
             .play(spriteConfig.idleAnim);
         wearLook(this.hero, player);
 
-        let playerB: PlayerState | null = null;
-
         // Co-op: show Player B's hero + pet in arena preview
-        if (this.isCoopPreview()) {
-            coop.activatePlayerB();
-            const guestProfile = this.gameState.getPlayer();
-            playerB = guestProfile;
-            const spriteBConfig = getPlayerSpriteConfig(guestProfile.characterType);
-            const charDefB = charactersData?.find(c => c.id === guestProfile.characterType);
+        if (playerB) {
+            const spriteBConfig = getPlayerSpriteConfig(playerB.characterType);
+            const charDefB = charactersData?.find(c => c.id === playerB.characterType);
             const heroScaleB = (charDefB?.scale ?? 1.0) * HERO_BASE_SCALE;
             const heroBX = spawnPoints?.playerB?.x ?? (heroX - 100);
             const heroBY = spawnPoints?.playerB?.y ?? (heroY + 45);
@@ -444,7 +418,7 @@ export class ArenaScene extends Phaser.Scene {
             // Player B's pet
             if (playerB.activePet) {
                 const petsData = this.cache.json.get('pets') as PetDefinition[];
-                const petDefB = petsData.find(p => p.id === guestProfile.activePet);
+                const petDefB = petsData.find(p => p.id === playerB.activePet);
                 if (petDefB) {
                     const petScaleB = (petDefB.scale ?? 1.0) * 0.5;
                     const petBX = spawnPoints?.petB?.x ?? (heroBX - 50);
@@ -458,8 +432,6 @@ export class ArenaScene extends Phaser.Scene {
                     wearLook(petBSprite, playerB);
                 }
             }
-
-            coop.activatePlayerA();
         }
 
         // Create pet companion if player has one equipped

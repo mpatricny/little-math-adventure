@@ -1,6 +1,22 @@
 import { test, expect } from 'playwright/test';
 import { isolateDevProfile } from '../helpers/isolated-dev-profile';
 
+test('one missing hashed scene module during rollout gets a fresh document and preserves storage', async ({ page }) => {
+    await isolateDevProfile(page);
+    let attempts = 0;
+    await page.route(/\/assets\/pilotScenes-[\w-]+\.js$/, route => ++attempts === 1
+        ? route.fulfill({ status: 404 }) : route.continue());
+    await page.addInitScript(() => {
+        const key = 'rollout-marker';
+        localStorage.setItem(key, String(Number(localStorage.getItem(key)) + 1));
+    });
+    await page.goto('/?renderer=canvas');
+    await expect(page.locator('canvas[data-scene="MenuScene"]')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('#boot-error')).toBeHidden();
+    expect(await page.evaluate(() => localStorage.getItem('rollout-marker'))).toBe('2');
+    expect(attempts).toBe(2);
+});
+
 for (const canvas of [false, true]) test(`packaged pilot opens and normally refreshes in ${canvas ? 'tablet Canvas' : 'desktop WebGL'}`, async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));

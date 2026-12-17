@@ -68,8 +68,26 @@ test('source changes invalidate the next page load even when HMR is disabled', (
 test('menu loads its artwork without combat and later-region assets', () => {
     assert.ok(manifest.MenuScene.includes('bg-menu-mathoria'));
     assert.ok(manifest.MenuScene.includes('menu-icon-coop'));
-    assert.ok(manifest.MenuScene.length < 30);
+    assert.ok(manifest.MenuScene.includes('menu-button-frame'));
+    assert.ok(manifest.MenuScene.includes('prep-frame-rail-v2'), 'sound button');
+    assert.ok(manifest.MenuScene.length <= 8);
     assert.ok(!manifest.MenuScene.some(key => /underwater|slime|arena-\d-bg|silverpond/.test(key)));
+});
+
+test('opening a profile needs portraits, with the full trial room available separately', () => {
+    const sheets = JSON.parse(readFileSync(new URL('../../public/assets/data/textures.json', import.meta.url), 'utf8')).spritesheets;
+    for (const scene of ['MenuScene', 'MenuNewScene', 'SaveSlotScene', 'CoopSetupScene']) {
+        assert.deepEqual(manifest[scene].filter(key => key in sheets || key.startsWith('catacomb-painted-')), [], scene);
+        if (scene === 'MenuScene') continue;
+        for (const key of ['learning-panel-v1', 'town-hud-hero-portrait', 'town-hud-heroine-portrait', 'guild-map-normal-v2']) {
+            assert.ok(manifest[scene].includes(key), `${scene}: ${key}`);
+        }
+    }
+    for (const scene of ['CatacombOverviewScene', 'GuildScene', 'SilverpondGuildMockScene']) {
+        assert.ok(manifest[scene].includes('catacomb-painted-room'), scene);
+        assert.ok(manifest[scene].includes('companion-fox-01-idle-sheet'), scene);
+        assert.ok(!manifest[scene].includes('rune-fox-sheet'), scene);
+    }
 });
 
 test('destination scenes include helper UI, character animations and editor layouts', () => {
@@ -86,7 +104,9 @@ test('each scene queues every texture once', () => {
 });
 
 test('progress checks do not pull the forest boss or catacomb fox into walking HUDs', () => {
-    for (const scene of ['SilverpondTownMockScene', 'SilverpondPythiaWorkshopMockScene', 'SilverpondCrystalForgeMockScene']) {
+    assert.ok(!manifest.TownScene.includes('spritesheet-zyx-sheet'));
+    assert.ok(manifest.TownScene.includes('spritesheet-zyx-transparent2-sheet'));
+    for (const scene of ['TownScene', 'SilverpondTownMockScene', 'SilverpondPythiaWorkshopMockScene', 'SilverpondCrystalForgeMockScene']) {
         assert.ok(!manifest[scene].includes('rune-fox-sheet'), scene);
         for (const key of ['spritesheet--38--sheet', 'spritesheet--39--sheet', 'spritesheet--40--sheet']) {
             assert.ok(!manifest[scene].includes(key), `${scene}: ${key}`);

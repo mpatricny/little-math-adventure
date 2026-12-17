@@ -1,5 +1,6 @@
 import { test, expect, type Page } from 'playwright/test';
 import { openSeededGame, activateCoopSession } from '../arena/helpers/arena-harness';
+import { isIsolatedOfflineResponse } from '../helpers/isolated-dev-profile';
 import { townBuildings } from '../../src/loading/town-scenes';
 import textures from '../../public/assets/data/textures.json';
 
@@ -52,7 +53,11 @@ test('every Silverpond door has its images before the first click, even without 
     const doorRequests: string[] = [];
     let enteringDoor = false;
     page.on('pageerror', error => errors.push(error.message));
-    page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+    page.on('console', message => {
+        if (message.type() !== 'error') return;
+        if (message.text().includes('503 (Service Unavailable)') && isIsolatedOfflineResponse(page, message.location().url)) return;
+        errors.push(message.text());
+    });
     page.on('request', request => {
         if (enteringDoor && /\.(?:png|webp|jpe?g)(?:\?|$)/i.test(request.url())) doorRequests.push(request.url());
     });
@@ -98,28 +103,36 @@ test('Mathoria buildings are ready together with the town', async ({ page }) => 
     }
 });
 
-test('static pet cards use portraits while live companions retain their idle animation', async ({ page }, info) => {
+test('workshop prepares discovered portraits and animates only the travelling fox', async ({ page }, info) => {
     await openSeededGame(page, false, { arenaLevel: 5, completedArenaLevels: [1, 2, 3, 4] }, undefined,
         { ...profile, ownedPets: ['pet_catacomb_A', 'pet_silverpond_mill_turtle'] });
     await start(page, TOWN);
     await start(page, 'SilverpondPythiaWorkshopMockScene');
-    const art = await page.evaluate(key => {
+    const art = await page.evaluate(({ key, discovered }) => {
         const game = (window as any)[key], shop = game.scene.keys.SilverpondPythiaWorkshopMockScene;
+        // Silverpond now shows potions. Check the real preload set for the
+        // current catalog instead of the removed petRows widget.
+        const required = shop.sceneAssets.getSceneTextureKeys();
+        const pets = shop.cache.json.get('pets');
         return {
             foxSheet: game.textures.exists('rune-fox-sheet'),
-            foxPortrait: game.textures.exists('rune-fox-sheet-portrait'),
-            turtleIdle: game.anims.exists('mill-turtle-idle'),
-            cards: shop.petRows.filter((row: any) => row.pet)
-                .map((row: any) => ({ id: row.pet.id, texture: row.container.getData('petSprite')?.texture.key })),
+            // Legacy amulets become discoveries, the rescued fox travels.
+            active: shop.gameState.getPlayer().activePet,
+            foxIdle: game.anims.exists('companion-fox-01-idle'),
+            turtleSheet: game.textures.exists('silverpond-mill-turtle-idle-sheet'),
+            portraits: discovered.map(id => {
+                const portrait = pets.find((pet: { id: string }) => pet.id === id).spriteKey + '-portrait';
+                return required.has(portrait) && game.textures.exists(portrait) ? portrait : null;
+            }),
         };
-    }, KEY);
+    }, { key: KEY, discovered: ['pet_catacomb_A', 'pet_silverpond_mill_turtle'] });
     expect(await page.evaluate(key => Object.keys((window as any)[key].textures.list)
         .filter(texture => /silverpond-lake-fairy-.*-sheet/.test(texture)), KEY)).toEqual([]);
     expect(art.foxSheet).toBe(false);
-    expect(art.foxPortrait).toBe(true);
-    expect(art.turtleIdle).toBe(true);
-    expect(art.cards.find((card: any) => card.id === 'pet_catacomb_A')?.texture).toBe('rune-fox-sheet-portrait');
-    expect(art.cards.every((card: any) => card.texture?.endsWith('-portrait'))).toBe(true);
+    expect(art.active).toBe('pet_catacomb_A');
+    expect(art.foxIdle).toBe(true);
+    expect(art.turtleSheet).toBe(false);
+    expect(art.portraits).toEqual(['companion-fox-01-idle-sheet-portrait', 'silverpond-mill-turtle-idle-sheet-portrait']);
     await page.screenshot({ path: `artifacts/loading/${info.project.name}-pet-portraits.png` });
 });
 
@@ -199,8 +212,15 @@ test('a failed shop image offers a retry without creating an incomplete shop or 
     await start(page, 'SilverpondShopMockScene');
     await start(page, TOWN);
     const saves = () => page.evaluate(() => Object.fromEntries(Object.keys(localStorage)
-        .filter(key => /^littleMathAdventure_slot_/.test(key)).map(key => [key, JSON.parse(localStorage.getItem(key)!)])));
+        .filter(key => /^littleMathAdventure_slot_/.test(key)).map(key => {
+            const save = JSON.parse(localStorage.getItem(key)!);
+            // Scene transitions checkpoint the elapsed clock even on pause.
+            delete save.player.playTime;
+            delete save.timestamp;
+            return [key, save];
+        })));
     const before = await saves();
+    expect(Object.keys(before).length).toBeGreaterThan(0);
     const texture = backgrounds[0];
     let available = false;
     await page.route(`**/assets/${(textures.images as Record<string, string>)[texture]}`, route => !available
@@ -229,12 +249,7 @@ test('a failed shop image offers a retry without creating an incomplete shop or 
     await ready(page, 'SilverpondShopMockScene');
     await expect(page.locator('.scene-loading')).toHaveCount(0);
     expect(await missing(page, 'SilverpondShopMockScene')).toEqual([]);
-    // Ordinary shop initialization can save a newer timestamp. The complete
-    // player and learning payload must remain the same after retry.
-    const after = await saves();
-    for (const key of Object.keys(before)) {
-        expect({ ...after[key], timestamp: 0 }).toEqual({ ...before[key], timestamp: 0 });
-    }
+    expect(await saves()).toEqual(before);
     expect(errors).toEqual([]);
     await page.screenshot({ path: `artifacts/loading/${info.project.name}-retried-shop.png` });
 });

@@ -614,18 +614,13 @@ export class TownScene extends Phaser.Scene {
                     onComplete: () => {
                         const player = GameStateManager.getInstance().getPlayer();
                         const coopRef = CoopSessionManager.getInstance();
-                        const choicePlayers = [player];
-                        if (coopRef.isCoopActive()) {
-                            coopRef.activatePlayerB();
-                            choicePlayers.push(GameStateManager.getInstance().getPlayer());
-                            coopRef.activatePlayerA();
-                        }
+                        const partner = coopRef.readPartnerSnapshot();
 
                         // New content is always the recommended first option. Completed
                         // imperfect waves remain separate, voluntary practice choices.
                         const arenaChoices = getArenaChoiceOptions(
                             this.encounterCatalog,
-                            choicePlayers,
+                            partner ? [player, partner] : [player],
                             'mathoria',
                         );
                         const selectedChoice = arenaChoices[0];
@@ -904,7 +899,7 @@ export class TownScene extends Phaser.Scene {
         // so the player doesn't walk through him when entering
         const host = this.sceneBuilder.get<Phaser.GameObjects.Container>(buildingId + 'GuideHost');
         const groundY = host?.y ?? (this.player?.y ?? 615) + 5;
-        const zyx = this.add.sprite(host?.x ?? buildingX + 80, groundY, 'spritesheet-zyx-sheet')
+        const zyx = this.add.sprite(host?.x ?? buildingX + 80, groundY, 'spritesheet-zyx-transparent2-sheet')
             .setScale(0.3)
             .setDepth(host?.depth ?? 50)
             .play('zyx-idle');
@@ -983,7 +978,8 @@ export class TownScene extends Phaser.Scene {
 
         // Co-op: also mark visited for the other player
         const coop = CoopSessionManager.getInstance();
-        if (coop.isCoopActive()) {
+        const partner = coop.readPartnerSnapshot();
+        if (partner?.townProgress && !partner.townProgress.visitedBuildings.includes(buildingId)) {
             const current = coop.getActivePlayer();
             if (current === 'A') coop.activatePlayerB(); else coop.activatePlayerA();
             const otherPlayer = GameStateManager.getInstance().getPlayer();

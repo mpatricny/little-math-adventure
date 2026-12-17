@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { ALL_PROBLEM_FORMS, SubAtomId } from '../types';
 import { SceneBuilder } from '../systems/SceneBuilder';
+import type { SceneAssetPlugin } from '../systems/SceneAssetPlugin';
 import { buildLearningBands, learningFormExample, LearningProfileOptions, LearningSkillView, LEARNING_STATE_LABELS } from '../systems/LearningProfileView';
 import { getComparisonStatistics } from '../systems/ComparisonStatistics';
 import type { LearningStage } from '../systems/CatacombProgress';
@@ -17,6 +18,7 @@ export class MasteryMapOverlay extends LearningOverlay {
     private expandedSubAtoms = new Set<string>();
     private revealDetail = false;
     private catacombs?: CatacombProgressOverlay;
+    private cancelEntry?: () => void;
 
     constructor(scene: Phaser.Scene, options: LearningProfileOptions = {}) {
         super(scene, 'MAPA UČENÍ', options);
@@ -27,6 +29,11 @@ export class MasteryMapOverlay extends LearningOverlay {
         const appearance = this.mapLayout.getElementDef('scrollbar')?.data as Omit<ScrollbarAppearance, 'host' | 'inputHost'>;
         this.scrollPanel = new ScrollablePanel(scene, this.container, viewport, { ...appearance, host: scrollbar, inputHost: scrollbarInput });
         this.legend = scene.add.container(); this.container.add(this.legend);
+        // Warm the room while browsing the map. The guild usually has it all
+        // in memory already. Profile selection alone never needs this batch.
+        const { sceneAssets } = scene as Phaser.Scene & { sceneAssets: SceneAssetPlugin };
+        sceneAssets.queueSceneTextures('CatacombOverviewScene');
+        if (scene.load.list.size && !scene.load.isLoading()) scene.load.start();
         const legend = learningHost(this.mapLayout, 'legend');
         const states: LearningStage[] = ['locked', 'training', 'secure', 'fluent', 'mastery', 'grandmaster', 'legend'];
         states.forEach((state, index) => {
@@ -121,8 +128,14 @@ export class MasteryMapOverlay extends LearningOverlay {
         this.scrollPanel.clipInput(back.root);
         const path = learningHost(this.mapLayout, 'detailCatacombs');
         const open = new LearningButton(this.scene, root, path, 'learningCatacombs', 'Katakomby', '◇', () => {
-            this.catacombs ??= CatacombProgressOverlay.forScene(this.scene);
-            this.catacombs.show(skill.id, this.profile.slotIndex);
+            const slot = this.profile.slotIndex;
+            const { sceneAssets } = this.scene as Phaser.Scene & { sceneAssets: SceneAssetPlugin };
+            this.cancelEntry?.();
+            this.cancelEntry = sceneAssets.openWhenReady('CatacombOverviewScene', () => {
+                if (!this.getIsVisible() || slot !== this.profile.slotIndex) return;
+                this.catacombs ??= CatacombProgressOverlay.forScene(this.scene);
+                this.catacombs.show(skill.id, slot);
+            });
         });
         this.scrollPanel.clipInput(open.root);
         const metrics = [
@@ -174,7 +187,14 @@ export class MasteryMapOverlay extends LearningOverlay {
         return y + host.y + host.height + 16;
     }
 
+    public hide(): void {
+        this.cancelEntry?.();
+        this.cancelEntry = undefined;
+        super.hide();
+    }
+
     public destroy(): void {
+        this.cancelEntry?.();
         this.catacombs?.destroy();
         this.scrollPanel?.destroy();
         if (this.mapLayout) destroyLearningLayout(this.scene, this.mapLayout, 'LearningMapOverlay');

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from 'playwright/test';
-import { activateCoopSession, openSeededGame, startArenaBattleFromCoordinates } from '../arena/helpers/arena-harness';
+import { activateCoopSession, openSeededGame, startArenaBattleFromCoordinates, startDefaultArenaPreview } from '../arena/helpers/arena-harness';
+import arenaAtmospheres from '../../src/data/arena-atmospheres.json';
 import { isolateDevProfile } from '../helpers/isolated-dev-profile';
 import sharp from 'sharp';
 
@@ -71,6 +72,40 @@ test('local diagnostics preserve the previous scene across reload and leave save
     expect(JSON.parse(second.previous).scene).toBe('MenuScene');
     expect(await save(page)).toBe(original);
     expect(events.every(event => !('player' in event) && !('mathStats' in event))).toBe(true);
+});
+
+test('co-op preview selects both profiles once and only warms the chosen arena', async ({ page }) => {
+    await openSeededGame(page, true);
+    await activateCoopSession(page);
+    const pending = await page.evaluate(key => {
+        const town = (window as any)[key].scene.keys.TownScene;
+        const set = Storage.prototype.setItem;
+        const slots: string[] = (window as any).__arenaActivations = [];
+        Storage.prototype.setItem = function (name, value) {
+            if (name === 'littleMathAdventure_activeSlot') slots.push(value);
+            return set.call(this, name, value);
+        };
+        return [...town.sceneAssets.getSceneTextureKeys('BattleScene')];
+    }, KEY);
+    const layers = Object.values(arenaAtmospheres).flatMap(family => family.textures);
+    expect(pending.filter(texture => layers.includes(texture))).toEqual([]);
+    await startDefaultArenaPreview(page);
+    await page.waitForFunction(key => (window as any)[key].canvas.dataset.scene === 'ArenaScene', KEY);
+    const preview = await page.evaluate(key => {
+        const arena = (window as any)[key].scene.keys.ArenaScene;
+        return {
+            slots: (window as any).__arenaActivations,
+            active: arena.gameState.getActiveSlotIndex(),
+            current: arena.encounterId,
+            selected: [0, 1].map(i => JSON.parse(localStorage.getItem('littleMathAdventure_slot_' + i)!).player.arena.currentEncounterId),
+            textures: [...arena.sceneAssets.getSceneTextureKeys('BattleScene')],
+        };
+    }, KEY);
+    expect(preview.active).toBe(0);
+    expect(preview.slots).toEqual(['1', '0']);
+    expect(preview.selected).toEqual([preview.current, preview.current]);
+    expect(preview.textures.filter(texture => layers.includes(texture)).sort())
+        .toEqual([...arenaAtmospheres['arena-1-bg'].textures].sort());
 });
 
 test('an arena battle keeps other waves out of its combat textures and accepts an answer after idle', async ({ page }, info) => {

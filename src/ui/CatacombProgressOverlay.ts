@@ -17,7 +17,7 @@ import { identityColorCss, playerPortrait } from '../systems/PlayerIdentity';
 import { practiceGoalVoice } from '../systems/MathoriaFeedback';
 import { MathoriaNarration } from '../audio/MathoriaNarration';
 import { CatacombTrialOwner } from '../systems/CatacombTrialOwner';
-import { CATACOMB_FOX_PET, getPetAttackPower } from '../systems/CatacombPetProgress';
+import { CATACOMB_FOX_ENEMY, CATACOMB_FOX_PET, getPetAttackPower } from '../systems/CatacombPetProgress';
 import { getExamPresentation, getPracticeOperation } from './ExamPresentation';
 import { drawComparisonSymbol } from './ComparisonProblemView';
 import { destroyLearningLayout, learningHost, type LearningHost } from './LearningUi';
@@ -530,7 +530,7 @@ export class CatacombProgressOverlay {
         this.art(this.content, point ? CRAFTED.pawActive : 'catacomb-detail-planted-sword', point ? { ...stat, height: 63 } : stat);
         this.art(this.content, 'catacomb-detail-reward-title', this.h('rewardFrame'));
         this.txt(this.content, 'Za zkoušku', this.h('rewardLabel'), 16, true, '#b5f0e4');
-        const owned = this.profile.player.unlockedPets.includes('catacomb_creature_A');
+        const owned = this.profile.player.unlockedPets.includes(CATACOMB_FOX_ENEMY);
         if (current.ready && this.editable) warmObservatory(point ? 'rune' : owned ? 'attack' : 'rescue');
         const value = point ? 'Bod lišky' : 'Útok';
         const amount = current.completed ? '✓' : point || owned ? '+1' : '6';
@@ -715,7 +715,7 @@ export class CatacombProgressOverlay {
         if (this.editable && gateReady) {
             const stage = readyTarget && this.progressCache.get(readyTarget)?.find(p => p.ready)?.stage;
             warmObservatory(lessons.next ?? (stage === 'grandmaster' || stage === 'legend' ? 'rune'
-                : this.profile.player.unlockedPets.includes('catacomb_creature_A') ? 'attack' : 'rescue'));
+                : this.profile.player.unlockedPets.includes(CATACOMB_FOX_ENEMY) ? 'attack' : 'rescue'));
         }
         this.button('journeyAction', 'foxNextLesson', () => {
             if (lessons.ready) { this.startFoxLesson(lessons); return; }

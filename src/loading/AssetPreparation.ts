@@ -7,10 +7,14 @@ import { upcomingScenes, orderedDownloads, canPrepareTextures, SPECULATIVE_TEXTU
 import { townBuildings, townForScene } from './town-scenes';
 
 type PreparedScene = Phaser.Scene & { sceneAssets?: {
-    getSceneTextureKeys(key: string): Set<string>;
     getScenesTextureKeys(keys: string[]): Record<string, string[]>;
 }; canReloadForUpdate?(): boolean };
 const REGIONAL_TEXTURE_BYTES = 192 * 1024 * 1024;
+// plan.scenes also includes audio and embedded artwork. Its unfiltered
+// textures would undo the runtime selection of enemies, themes and fox forms.
+const textureFiles = new Set(Object.values(plan.images).map(image => image.url));
+const otherFiles = Object.fromEntries(Object.entries(plan.scenes)
+    .map(([key, urls]) => [key, urls.filter(url => !textureFiles.has(url))]));
 
 const instances = new WeakMap<Phaser.Game, AssetPreparation>();
 export function assetPreparation(game: Phaser.Game): AssetPreparation {
@@ -69,14 +73,14 @@ class AssetPreparation {
         this.started = true;
         document.removeEventListener('pointerdown', this.gesture, true);
         document.removeEventListener('keydown', this.gesture, true);
-        this.forecast();
-        if (!this.controlled) this.downloads.start();
+        // ready() has already started the fallback queue with the current
+        // forecast. A tap only unlocks offline installation.
         this.offline.allowInstallation();
         this.scheduleDecode();
     };
     private readonly visibility = () => {
         if (document.hidden) this.downloads.stop();
-        else if (this.started) {
+        else if (this.started && this.scene) {
             if (!this.controlled) this.downloads.start();
             this.forecast(); this.scheduleDecode();
         }
@@ -113,10 +117,10 @@ class AssetPreparation {
         this.scene = undefined;
         clearTimeout(this.decodeTimer);
         this.decodeTimer = undefined;
-        // Foreground preload gets the connection while changing scenes. Resume
-        // gradual preparation once its required textures have finished.
+        // Foreground preload gets the connection while changing scenes.
+        // Only ready() needs the next forecast, once init/create and profile
+        // changes have settled. The previous fallback queue is stopped here.
         this.downloads.stop();
-        this.forecast();
     }
     ready(scene: Phaser.Scene): void {
         if (!scene.sys.isActive()) return;
@@ -126,23 +130,21 @@ class AssetPreparation {
         // Image downloads/decodes do not require a gesture. Use time spent in
         // the menu; worker installation still waits for the first interaction.
         this.started = true;
-        // Textures used by the entered scene are no longer speculative allocation.
-        for (const name of [this.currentKey, ...(townBuildings[this.currentKey] ?? [])]) {
-            for (const key of this.sceneKeys(name)) this.speculative.delete(key);
-        }
         for (const key of this.game.textures.getTextureKeys()) {
             const url = plan.images[key]?.url;
             if (url) { this.downloaded.add(url); this.downloads.completed.add(url); }
         }
-        this.forecast(); this.scheduleDecode();
+        const keys = this.forecast();
+        // Reuse the resolved profile/roster instead of reading co-op saves
+        // and resolving each interior a second time on the first frame.
+        for (const name of [this.currentKey, ...(townBuildings[this.currentKey] ?? [])]) {
+            for (const key of keys[name] ?? []) this.speculative.delete(key);
+        }
+        this.scheduleDecode();
         this.offline.safePoint();
         if (this.started && !this.controlled && !document.hidden) this.downloads.start();
     }
-    private sceneKeys(key: string): string[] {
-        const scene = (this.scene ?? this.game.scene.keys[this.currentKey]) as PreparedScene | undefined;
-        return scene?.sceneAssets ? [...scene.sceneAssets.getSceneTextureKeys(key)] : plan.sceneKeys[key] ?? [];
-    }
-    private forecast(): void {
+    private forecast(): Record<string, string[]> {
         this.nextScenes = upcomingScenes(this.currentKey, Object.keys(this.game.scene.keys), this.homeTown);
         const names = [this.currentKey, ...this.nextScenes];
         const localTown = townForScene(this.currentKey, this.homeTown);
@@ -158,10 +160,11 @@ class AssetPreparation {
         this.nextKeys.sort((a, b) => Number(this.localKeys.has(b)) - Number(this.localKeys.has(a))
             || (plan.images[a]?.decodedBytes ?? 0) - (plan.images[b]?.decodedBytes ?? 0));
         const files = Object.fromEntries(Object.entries(keys).map(([name, textures]) => [name,
-            [...textures.map(key => plan.images[key]?.url).filter((url): url is string => !!url), ...(plan.scenes[name] ?? [])]]));
+            [...textures.map(key => plan.images[key]?.url).filter((url): url is string => !!url), ...(otherFiles[name] ?? [])]]));
         const order = orderedDownloads(this.currentKey, this.nextScenes, files, plan.all);
         this.downloads.prioritize(order);
         if (this.started) this.offline.prioritize(order);
+        return keys;
     }
     private scheduleDecode(): void {
         // Coalesce notifications without moving the deadline: a steady stream

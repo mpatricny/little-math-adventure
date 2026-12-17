@@ -33,6 +33,50 @@ for(const [level,layers] of [[1,7],[2,9],[3,33]])test(`arena ${level} integrates
     expect(await state(page)).toMatchObject({layers,interactive:false});
 });
 
+test('Canvas reuses the floor mask during pulses and restores it after hover and impact', async ({ page }) => {
+    await page.goto(preview + '?arena=3&renderer=canvas');
+    await page.waitForFunction(() => (window as any).__ARENA_PREVIEW__?.scene.atmosphere?.fallbackTexture);
+    const result = await page.evaluate(() => {
+        const { scene } = (window as any).__ARENA_PREVIEW__;
+        scene.scene.pause();
+        const a = scene.atmosphere, texture = a.fallbackTexture;
+        const refresh = texture.refresh.bind(texture);
+        let uploads = 0;
+        texture.refresh = () => { uploads++; return refresh(); };
+        a.hover.strength = 0;
+        a.elapsed = 0;
+        a.renderFeedback();
+        uploads = 0;
+        const initial = a.feedback.alpha;
+        for (let frame = 1; frame <= 90; frame++) {
+            a.elapsed = frame / 60;
+            a.renderFeedback();
+        }
+        const idle = { initial, final: a.feedback.alpha, uploads };
+        a.hover.strength = .36;
+        a.renderFeedback();
+        const hover = [a.feedback.alpha, uploads];
+        a.hover.strength = 0;
+        a.playImpact({ id: 'flash', x: 640, y: 540, damage: 2, blocked: 0 });
+        a.impactAge = .06;
+        a.renderFeedback();
+        const impact = [a.feedback.alpha, uploads];
+        a.impact = undefined;
+        a.renderFeedback();
+        const settled = uploads;
+        a.renderFeedback();
+        return { idle, hover, impact, settled, alpha: a.feedback.alpha, uploads };
+    });
+    expect(result.idle.uploads).toBe(0);
+    expect(result.idle.final).toBeGreaterThan(result.idle.initial);
+    expect(result.hover).toEqual([1, 1]);
+    expect(result.impact[0]).toBe(1);
+    expect(result.impact[1]).toBeGreaterThan(result.hover[1]);
+    expect(result.settled).toBeGreaterThan(result.impact[1]);
+    expect(result.uploads).toBe(result.settled);
+    expect(result.alpha).toBe(result.idle.final);
+});
+
 test('floor hover is passive, clears outside the canvas and is suppressed during math',async({page})=>{
     await page.setViewportSize({width:1280,height:840});await page.goto(preview+'?arena=3');
     await page.waitForFunction(()=>(window as any).__ARENA_PREVIEW__?.scene.ready);
@@ -47,7 +91,7 @@ test('floor hover is passive, clears outside the canvas and is suppressed during
 
 test('floor flashes change only the inlay, reject duplicate events, and stop under reduced motion',async({page})=>{
     await page.setViewportSize({width:1280,height:840});await page.goto(preview+'?arena=3');
-    await page.waitForFunction(()=>(window as any).__ARENA_PREVIEW__?.scene.atmosphere.backdrop?.shader);
+    await page.waitForFunction(()=>(window as any).__ARENA_PREVIEW__?.scene.atmosphere?.backdrop?.shader);
     const frame=async(damage:number,blocked:number,id:string)=>{
         await page.evaluate(({damage,blocked,id})=>{
             const {game,scene}=(window as any).__ARENA_PREVIEW__,a=scene.atmosphere;scene.scene.pause();a.setPaused(false);

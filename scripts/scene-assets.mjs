@@ -39,11 +39,20 @@ export function collectSceneAssets(root, dataDir = path.join(root, 'public/asset
     indexEncounters(load('encounters.json'));
     // These files pick words and voices by actor id without drawing the actor: who is on screen is
     // resolved from the encounter when the scene starts. Everything else they name still counts.
-    const namesActorsWithoutDrawing = /MathoriaFeedback/;
+    const namesActorsWithoutDrawing = /\/(?:MathoriaFeedback|TownScene)\.ts$/;
+    const playerHubs = new Set(['PlayersHubScene', 'MenuNewScene', 'SaveSlotScene', 'CoopSetupScene']);
     const sourceCache = new Map();
-    function sourceGraph(filename, visited = new Set()) {
+    function sourceGraph(filename, entry, visited = new Set()) {
         if (visited.has(filename) || !existsSync(filename)) return [];
         visited.add(filename);
+        // The title reads save metadata and builds labels, without rendering
+        // the saved actors or any inventory templates. The sound button uses
+        // the text rail. Other buttons explicitly request the menu frame.
+        if ((entry === 'MenuScene' || playerHubs.has(entry)) && filename.endsWith('/systems/UiElementBuilder.ts')) return [];
+        if (entry === 'MenuScene' && /\/(?:PlayerIdentity|MedievalFrame)\.ts$/.test(filename)) return [];
+        // Browsing profiles and the learning map doesn't require the trial
+        // room. Its overlay has its own dependency graph and load boundary.
+        if (playerHubs.has(entry) && filename.endsWith('/ui/CatacombProgressOverlay.ts')) return [];
         // The forge prices first-clear rewards and the ritual book indexes rescued
         // species. Their full catalogs are arithmetic inputs, not battle artwork.
         // The two workshop views load their own illustrated portraits.
@@ -100,7 +109,9 @@ export function collectSceneAssets(root, dataDir = path.join(root, 'public/asset
             parsed = { values, imports, layouts };
             sourceCache.set(filename, parsed);
         }
-        return [...parsed.values, ...parsed.layouts.map(key => scenes[key]), ...parsed.imports.flatMap(file => sourceGraph(file, visited))];
+        const values = entry === 'MenuScene' && filename.endsWith('/ui/MedievalActionButton.ts')
+            ? parsed.values.filter(value => value !== 'prep-frame-v2') : parsed.values;
+        return [...values, ...parsed.layouts.map(key => scenes[key]), ...parsed.imports.flatMap(file => sourceGraph(file, entry, visited))];
     }
     const result = {};
     for (const filename of readdirSync(path.join(root, 'src/scenes')).filter(name => name.endsWith('.ts') && name !== 'BootScene.ts')) {
@@ -108,7 +119,9 @@ export function collectSceneAssets(root, dataDir = path.join(root, 'public/asset
         const source = readFileSync(file, 'utf8');
         const classNames = [...source.matchAll(/export class (\w+)/g)].map(match => match[1]);
         for (const sceneKey of classNames) {
-            const selected = new Set(), visited = new Set(), queue = [scenes[sceneKey], ...sourceGraph(file)];
+            // The legacy slot selectors are now thin aliases for PlayersHubLayout.
+            const layout = playerHubs.has(sceneKey) ? scenes.PlayersHubLayout : scenes[sceneKey];
+            const selected = new Set(), visited = new Set(), queue = [layout, ...sourceGraph(file, sceneKey)];
             // This scene selects editor room layouts at runtime. Progress-only callers
             // of UnderwaterProgressSystem must not preload the entire underwater world.
             if (sceneKey === 'UnderwaterRoomScene' && existsSync(path.join(dataDir, 'underwater-rooms.json'))) {
@@ -118,9 +131,13 @@ export function collectSceneAssets(root, dataDir = path.join(root, 'public/asset
                 if (visited.has(value)) return;
                 visited.add(value);
                 if (textureKeys.has(value)) selected.add(value);
-                for (const map of [assets, animations, templates, slices, actors, encounters, layouts]) if (map.has(value)) queue.push(map.get(value));
+                for (const map of [assets, animations, templates, slices, encounters, layouts]) if (map.has(value)) queue.push(map.get(value));
+                // Save validation mentions both character ids. Only portrait
+                // keys are drawn in the menus, never their combat animations.
+                const portraitsOnly = sceneKey === 'MenuScene' || playerHubs.has(sceneKey);
+                if (!portraitsOnly && actors.has(value)) queue.push(actors.get(value));
                 // An actor's animPrefix also closes all motion aliases and phase animations.
-                if (actorAnimationPrefixes.has(value)) {
+                if (!portraitsOnly && actorAnimationPrefixes.has(value)) {
                     for (const [name, animation] of animations) if (name.startsWith(`${value}-`)) queue.push(animation);
                 }
                 if (value.startsWith('assets/data/') && value.endsWith('.json')) {

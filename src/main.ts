@@ -12,6 +12,8 @@ import { mountRemoteControllerApp } from './remote/controllerApp';
 import { isControllerMode, isTvMode } from './remote/remoteMode';
 import { startGameplaySync } from './telemetry/GameplaySync';
 import { SaveSystem } from './systems/SaveSystem';
+import { startFamilySaves } from './systems/FamilySaves';
+import { bootImportReady, gameFont, retryBootImport } from './loading/gameBoot';
 import { startLocalPlayTime } from './systems/LocalPlayTimeRuntime';
 import { analytics, startAnalytics } from './telemetry/AnalyticsClient';
 import { observeProgress } from './telemetry/SceneTelemetry';
@@ -24,15 +26,24 @@ if (isControllerMode()) {
 
 async function startGame(): Promise<void> {
     let atFamilyMenu = () => false;
-    const stopFamilySaves = IS_PILOT
-        ? await (await import('./systems/FamilySaves')).startFamilySaves(() => atFamilyMenu())
-        : () => {};
+    void gameFont();
+    // Share the network wait without exposing any slots until family sync
+    // has settled. A module error must not interrupt a transfer in progress.
+    const [stopFamilySaves, scenes] = await Promise.all([
+        IS_PILOT ? startFamilySaves(() => atFamilyMenu()) : () => {},
+        IS_PILOT ? import('./config/pilotScenes').catch((error: unknown) => ({ error }))
+            : import('./config/developmentScenes'),
+    ]);
+    if ('error' in scenes) {
+        stopFamilySaves();
+        if (retryBootImport(scenes.error)) return;
+        throw scenes.error;
+    }
+    if (IS_PILOT) bootImportReady();
     const stopAnalytics=startAnalytics('game');
     const reportError=()=>analytics()?.emit('client_error',{code:'runtime_error',scene:analytics()?.contextSnapshot()?.scene??'BootScene',fingerprint:'window',count:1});
     window.addEventListener('error',reportError);window.addEventListener('unhandledrejection',reportError);
-    const { GAME_SCENES } = IS_PILOT
-        ? await import('./config/pilotScenes')
-        : await import('./config/developmentScenes');
+    const { GAME_SCENES } = scenes;
     setupMobile();
 
     const SAVE_DATA_PREFIX = 'littleMathAdventure_slot_';
