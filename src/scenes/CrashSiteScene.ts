@@ -5,6 +5,8 @@ import { CrystalSystem } from '../systems/CrystalSystem';
 import { StorySystem } from '../systems/StorySystem';
 import { getPlayerSpriteConfig } from '../utils/characterUtils';
 import { PictureDialog, DialogContentItem } from '../ui/PictureDialog';
+import { SceneBuilder } from '../systems/SceneBuilder';
+import { guideSpeaker } from '../ui/GuideSpeaker';
 import { WalkingSceneHud } from '../ui/WalkingSceneHud';
 import { LivingBackdrop } from '../ui/LivingBackdrop';
 
@@ -12,6 +14,7 @@ import { LivingBackdrop } from '../ui/LivingBackdrop';
  * Scene initialization data
  */
 interface CrashSiteSceneData {
+    introWatched?: boolean;
     battleWon?: boolean;       // Returning from battle victory
     defeatedEnemyId?: string;  // Which enemy was defeated
     phase?: number;            // For returning to specific state
@@ -59,6 +62,7 @@ export class CrashSiteScene extends Phaser.Scene {
     // Scene state
     private phase: TutorialPhase = TutorialPhase.INITIAL;
     private battleWon = false;
+    private introWatched = false;
 
     // Game objects
     private player!: Phaser.GameObjects.Sprite;
@@ -77,6 +81,8 @@ export class CrashSiteScene extends Phaser.Scene {
     private static readonly PLAYER_SPAWN_X = 100;
     private static readonly ZYX_INITIAL_X = 450;     // Blocks path initially
     private static readonly ZYX_MOVED_X = 350;       // After moving aside
+    // Leave room for Zyx to step back without disappearing behind the hero's shield.
+    private static readonly PLAYER_TALK_X = CrashSiteScene.ZYX_MOVED_X - 120;
     private static readonly ZYX_EXIT_X = 1100;       // Near exit (after battle)
     private static readonly SLIME_X = 750;
     private static readonly EXIT_X = 1200;
@@ -92,7 +98,9 @@ export class CrashSiteScene extends Phaser.Scene {
     }
 
     init(data: CrashSiteSceneData): void {
+        this.introWatched = data.introWatched === true;
         this.battleWon = data.battleWon || false;
+        this.isDialogOpen = false;
         this.isWalking = false;
         this.currentTween = null;
 
@@ -124,6 +132,7 @@ export class CrashSiteScene extends Phaser.Scene {
         // Create exit arrow (only after tutorial complete)
         if (this.phase >= TutorialPhase.TUTORIAL_COMPLETE) {
             this.createExitArrow();
+            this.createExitHint();
         }
 
         // Setup click-to-move
@@ -164,6 +173,11 @@ export class CrashSiteScene extends Phaser.Scene {
             stroke: '#000000',
             strokeThickness: 3,
         }).setOrigin(0.5).setDepth(100);
+
+        // Continue the film's invitation with the familiar picture demonstration.
+        if (this.introWatched && this.phase === TutorialPhase.INITIAL) {
+            this.walkTo(CrashSiteScene.PLAYER_TALK_X, () => this.onReachZyx());
+        }
     }
 
     /**
@@ -429,7 +443,7 @@ export class CrashSiteScene extends Phaser.Scene {
      * Setup click-to-move input handling
      */
     private setupClickToMove(): void {
-        this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+        this.input.on('pointerdown', (pointer: Phaser.Input.Pointer, hits: Phaser.GameObjects.GameObject[]) => {
             // Ignore clicks while dialog is open (dialog handles its own dismiss)
             if (this.isDialogOpen) return;
 
@@ -441,6 +455,12 @@ export class CrashSiteScene extends Phaser.Scene {
             // shared HUD area and the full-screen character book.
             if (this.walkingHud.isBookOpen() || pointer.y < 135) return;
 
+            // While Zyx is still here, let the child ask again without spawning another slime.
+            if (this.phase === TutorialPhase.SLIME_VISIBLE && this.zyx && hits.includes(this.zyx)) {
+                this.showFirstDialog(true);
+                return;
+            }
+
             // Get target X position
             let targetX = pointer.x;
 
@@ -448,13 +468,9 @@ export class CrashSiteScene extends Phaser.Scene {
             targetX = Math.max(50, Math.min(1230, targetX));
 
             // Check phase-specific movement restrictions
-            if (this.phase === TutorialPhase.INITIAL) {
-                // Can't pass Zyx until dialog shown — stop 150px before him
-                if (targetX > CrashSiteScene.ZYX_INITIAL_X - 150) {
-                    targetX = CrashSiteScene.ZYX_INITIAL_X - 150;
-                    this.walkTo(targetX, () => this.onReachZyx());
-                    return;
-                }
+            if (this.phase === TutorialPhase.INITIAL && targetX >= CrashSiteScene.PLAYER_TALK_X) {
+                this.walkTo(CrashSiteScene.PLAYER_TALK_X, () => this.onReachZyx());
+                return;
             }
 
             // After battle: stop 150px before Zyx at exit
@@ -538,7 +554,7 @@ export class CrashSiteScene extends Phaser.Scene {
      * Show first picture dialog (explains fighting confused creatures)
      * Uses proper library assets: angry slime → fight icon → happy slime
      */
-    private showFirstDialog(): void {
+    private showFirstDialog(replay = false): void {
         this.isDialogOpen = true;  // Block movement while dialog is shown
 
         const content: DialogContentItem[] = [
@@ -550,11 +566,11 @@ export class CrashSiteScene extends Phaser.Scene {
         ];
 
         new PictureDialog(this, {
-            voiceId: 'vo.crash.hello',
+            voiceId: this.introWatched ? 'vo.crash.help' : 'vo.crash.hello',
             content,
             onDismiss: () => {
                 this.isDialogOpen = false;  // Re-enable movement
-                this.afterFirstDialog();
+                if (!replay) this.afterFirstDialog();
             },
         });
     }
@@ -577,8 +593,7 @@ export class CrashSiteScene extends Phaser.Scene {
                     this.phase = TutorialPhase.SLIME_VISIBLE;
                     this.createSlime();
 
-                    // Hint text
-                    this.showFloatingText('Přibliž se k nepříteli!', '#ffff88', 640, 300);
+                    if (this.slime) this.showFloatingText('Pomoz slizáčkovi!', '#ffff88', this.slime.x, this.slime.y - 135);
                 },
             });
         }
@@ -675,8 +690,8 @@ export class CrashSiteScene extends Phaser.Scene {
     /**
      * Show second picture dialog (points to arena)
      */
-    private showSecondDialog(): void {
-        if (this.phase !== TutorialPhase.BATTLE_WON) return;
+    private showSecondDialog(replay = false): void {
+        if (this.isDialogOpen || this.phase !== (replay ? TutorialPhase.TUTORIAL_COMPLETE : TutorialPhase.BATTLE_WON)) return;
 
         this.isDialogOpen = true;  // Block movement while dialog is shown
 
@@ -690,8 +705,17 @@ export class CrashSiteScene extends Phaser.Scene {
             content,
             onDismiss: () => {
                 this.isDialogOpen = false;  // Re-enable movement
-                this.afterSecondDialog();
+                if (!replay) this.afterSecondDialog();
             },
+        });
+    }
+
+    /** Once Zyx has left, the speaker recalls only the direction to the arena. */
+    private createExitHint(): void {
+        const builder = new SceneBuilder(this);
+        builder.buildScene('CrashSiteScene');
+        guideSpeaker(this, builder, () => {
+            if (!this.isWalking && !this.walkingHud.isBookOpen()) this.showSecondDialog(true);
         });
     }
 
@@ -720,6 +744,7 @@ export class CrashSiteScene extends Phaser.Scene {
 
                     // Show exit arrow
                     this.createExitArrow();
+                    this.createExitHint();
 
                     // Hint text
                     this.showFloatingText('Pokračuj do města!', '#88ff88', 900, 300);
@@ -753,6 +778,7 @@ export class CrashSiteScene extends Phaser.Scene {
      */
     private showFloatingText(text: string, color: string, x: number, y: number): void {
         const textObj = this.add.text(x, y, text, {
+            resolution: 2,
             fontSize: '24px',
             fontFamily: 'Arial, sans-serif',
             color: color,

@@ -95,7 +95,7 @@ export function mountEnamelD(scene, get, zone, decorate) {
   decorate(scene, 'refreshPreparationUi', original => () => { original(); refresh(); });
   refresh();
   const buy = scene.children.getByName('medievalBuyButton');
-  skinAction(scene, buy, 'km-buy', zone('buyButton'), 24)('Koupit');
+  skinAction(scene, buy, 'km-buy', zone('buyButton'), 41)('Koupit');
   mountSwitch(scene, get, zone);
 }
 

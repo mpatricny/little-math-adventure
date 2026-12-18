@@ -8149,16 +8149,6 @@
       },
       "elements": [
         {
-          "id": "coinTray",
-          "asset": "environments.props.shop-coin-tray",
-          "x": 493,
-          "y": 589,
-          "depth": 5,
-          "scaleX": 0.765,
-          "scaleY": 0.765,
-          "visible": true
-        },
-        {
           "id": "new-shop-bg",
           "asset": "misc.new-shop-bg",
           "x": 640,
@@ -8166,103 +8156,107 @@
           "depth": -10
         },
         {
-          "id": "coin-pouch",
-          "asset": "misc.coin-pouch",
-          "x": 1181,
-          "y": 515,
-          "scaleX": 0.5,
-          "scaleY": 0.5
-        },
-        {
           "id": "shop-label",
-          "asset": "misc.shop-label",
-          "x": 158,
-          "y": 62,
-          "scaleX": 0.7,
-          "scaleY": 0.6
+          "asset": "ui.containers.empty",
+          "x": 154,
+          "y": 60,
+          "depth": 3,
+          "width": 226,
+          "height": 76
         },
         {
           "id": "shop-label_1",
-          "asset": "misc.shop-label-1",
-          "x": 425,
-          "y": 62,
-          "scaleX": 0.7,
-          "scaleY": 0.6
+          "asset": "ui.containers.empty",
+          "x": 429,
+          "y": 60,
+          "depth": 3,
+          "width": 226,
+          "height": 76
         },
         {
           "id": "item-container",
           "asset": "misc.item-container",
-          "x": 68,
-          "y": 170,
-          "scaleX": 0.58,
-          "scaleY": 0.6
+          "x": 62,
+          "y": 175,
+          "depth": 5,
+          "width": 90,
+          "height": 120
         },
         {
           "id": "item-container-1",
           "asset": "misc.item-container",
-          "x": 158,
-          "y": 170,
-          "scaleX": 0.58,
-          "scaleY": 0.6
+          "x": 154,
+          "y": 175,
+          "depth": 5,
+          "width": 90,
+          "height": 120
         },
         {
           "id": "item-container-2",
           "asset": "misc.item-container",
           "x": 337,
-          "y": 170,
-          "scaleX": 0.58,
-          "scaleY": 0.6
+          "y": 175,
+          "depth": 5,
+          "width": 90,
+          "height": 120
         },
         {
           "id": "item-container-3",
           "asset": "misc.item-container",
-          "x": 427,
-          "y": 170,
-          "scaleX": 0.58,
-          "scaleY": 0.6
+          "x": 429,
+          "y": 175,
+          "depth": 5,
+          "width": 90,
+          "height": 120
         },
         {
           "id": "item-container-4",
           "asset": "misc.item-container",
-          "x": 248,
-          "y": 170,
-          "scaleX": 0.58,
-          "scaleY": 0.6
+          "x": 245,
+          "y": 175,
+          "depth": 5,
+          "width": 90,
+          "height": 120
         },
         {
           "id": "item-container-5",
           "asset": "misc.item-container",
-          "x": 517,
-          "y": 170,
-          "scaleX": 0.58,
-          "scaleY": 0.6
+          "x": 522,
+          "y": 175,
+          "depth": 5,
+          "width": 90,
+          "height": 120
         },
         {
           "id": "swordPrepHost",
           "asset": "ui.containers.empty",
-          "x": 158,
-          "y": 315,
-          "depth": 20
+          "x": 154,
+          "y": 294,
+          "depth": 20,
+          "width": 272,
+          "height": 92
         },
         {
           "id": "shieldPrepHost",
           "asset": "ui.containers.empty",
-          "x": 425,
-          "y": 315,
-          "depth": 20
+          "x": 429,
+          "y": 294,
+          "depth": 20,
+          "width": 272,
+          "height": 92
         },
         {
           "id": "swordPrepStatusHost",
           "asset": "ui.containers.empty",
-          "x": 158,
-          "y": 392,
+          "x": 154,
+          "y": 342,
           "depth": 22
         },
         {
           "id": "shieldPrepStatusHost",
           "asset": "ui.containers.empty",
-          "x": 425,
-          "y": 392,
+          "x": 429,
+          "y": 342,
           "depth": 22
         },
         {
@@ -8359,17 +8353,28 @@
           "id": "coinLegendHost",
           "asset": "ui.containers.empty",
           "x": 1140,
-          "y": 244,
-          "width": 224,
-          "height": 236,
+          "y": 245,
+          "width": 244,
+          "height": 262,
           "depth": 30
         },
         {
           "id": "buyButtonHost",
           "asset": "ui.containers.empty",
-          "x": 640,
-          "y": 665,
-          "depth": 20
+          "x": 494,
+          "y": 651,
+          "depth": 20,
+          "width": 382,
+          "height": 110
+        },
+        {
+          "id": "guideReplayHost",
+          "asset": "ui.containers.empty",
+          "x": 592,
+          "y": 60,
+          "width": 88,
+          "height": 72,
+          "depth": 50
         },
         {
           "id": "guidePanelHost",
@@ -8453,24 +8458,157 @@
           "width": 260,
           "height": 104,
           "depth": 650
+        },
+        {
+          "id": "shopShelf",
+          "asset": "ui.containers.empty",
+          "x": 292,
+          "y": 175,
+          "depth": 2,
+          "width": 570,
+          "height": 129
+        },
+        {
+          "id": "shopWalletCoins",
+          "asset": "ui.containers.empty",
+          "x": 980,
+          "y": 628,
+          "depth": 100,
+          "width": 532,
+          "height": 132
+        },
+        {
+          "id": "shopTrayCoins",
+          "asset": "ui.containers.empty",
+          "x": 494,
+          "y": 508,
+          "depth": 100,
+          "width": 356,
+          "height": 89
+        },
+        {
+          "id": "shopCoinMotion",
+          "asset": "ui.containers.empty",
+          "x": 0,
+          "y": 0,
+          "depth": 125
+        },
+        {
+          "id": "shopCoinDemo",
+          "asset": "ui.containers.empty",
+          "x": 494,
+          "y": 508,
+          "depth": 125
+        },
+        {
+          "id": "shopPlayerSwitch",
+          "asset": "ui.containers.empty",
+          "x": 152,
+          "y": 404,
+          "depth": 200,
+          "width": 276,
+          "height": 88,
+          "data": {
+            "portraitX": -96,
+            "portraitSize": 70,
+            "nameX": 8,
+            "nameWidth": 104,
+            "arrowX": 89,
+            "arrowSize": 53
+          }
+        },
+        {
+          "id": "shopFeedback",
+          "asset": "ui.containers.empty",
+          "x": 227,
+          "y": 643,
+          "depth": 40,
+          "width": 144,
+          "height": 64
+        },
+        {
+          "id": "shopLight",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 360,
+          "depth": 35,
+          "width": 1280,
+          "height": 720,
+          "data": {
+            "radius": 158
+          }
+        },
+        {
+          "id": "shopDish",
+          "asset": "ui.containers.empty",
+          "x": 494,
+          "y": 511,
+          "depth": 5,
+          "width": 420,
+          "height": 166
+        },
+        {
+          "id": "shopTotalCoin",
+          "asset": "ui.containers.empty",
+          "x": 462,
+          "y": 566,
+          "depth": 10,
+          "width": 30,
+          "height": 30
+        },
+        {
+          "id": "shopChosenIcon",
+          "asset": "ui.containers.empty",
+          "x": 164,
+          "y": 485,
+          "depth": 26,
+          "width": 94,
+          "height": 94
+        },
+        {
+          "id": "shopChosenCoin",
+          "asset": "ui.containers.empty",
+          "x": 137,
+          "y": 555,
+          "depth": 26,
+          "width": 30,
+          "height": 30
+        },
+        {
+          "id": "shopLegendFrame",
+          "asset": "ui.containers.empty",
+          "x": 1140,
+          "y": 245,
+          "depth": 28,
+          "width": 246,
+          "height": 264
+        },
+        {
+          "id": "shopShelfPrice",
+          "asset": "ui.containers.empty",
+          "x": 0,
+          "y": 49,
+          "depth": 7,
+          "width": 52,
+          "height": 22
         }
       ],
       "ui": [
         {
           "id": "purchasePanel",
           "asset": "ui.panels.shop-purchase-panel",
-          "x": 174,
-          "y": 520,
+          "x": 164,
+          "y": 517,
           "depth": 25,
-          "width": 280,
-          "height": 80,
+          "width": 196,
+          "height": 131,
           "visible": false
         },
         {
           "id": "purchaseName",
           "asset": "ui.labels.gold-label",
-          "x": 175,
-          "y": 502,
+          "x": 164,
+          "y": 551,
           "depth": 26,
           "text": "",
           "visible": false
@@ -8478,8 +8616,8 @@
         {
           "id": "purchasePrice",
           "asset": "ui.labels.gold-label",
-          "x": 175,
-          "y": 550,
+          "x": 178,
+          "y": 556,
           "depth": 26,
           "text": "",
           "visible": false,
@@ -8488,8 +8626,8 @@
         {
           "id": "labelPlayerCoins",
           "asset": "ui.labels.gold-label",
-          "x": 935,
-          "y": 507,
+          "x": 980,
+          "y": 526,
           "depth": 10,
           "text": "TVOJE PENÍZE",
           "visible": true
@@ -8497,8 +8635,8 @@
         {
           "id": "labelPayment",
           "asset": "ui.labels.gold-label",
-          "x": 505,
-          "y": 488,
+          "x": 494,
+          "y": 449,
           "depth": 10,
           "text": "PLATBA",
           "visible": true
@@ -8506,10 +8644,10 @@
         {
           "id": "labelTotal",
           "asset": "ui.labels.gold-label",
-          "x": 449,
-          "y": 669,
+          "x": 514,
+          "y": 566,
           "depth": 10,
-          "text": "CELKEM: 0 měďáků",
+          "text": "0",
           "visible": true,
           "color": "#ffffff"
         },
@@ -8524,37 +8662,27 @@
           }
         },
         {
-          "id": "Black-frmae-Forest",
-          "asset": "Black-frmae-Forest",
-          "x": 1140,
-          "y": 246,
-          "scaleX": 0.4,
-          "scaleY": 0.5,
-          "uiElement": {
-            "templateId": "1770645244366-9dcdse47n"
-          }
-        },
-        {
           "id": "Back button",
           "asset": "Back button",
-          "x": 74,
-          "y": 639,
+          "x": 76,
+          "y": 645,
           "uiElement": {
             "templateId": "1768730825297-e6lnuaoyj"
           },
           "events": {
             "click": "onBack"
-          }
+          },
+          "depth": 15
         }
       ],
       "markers": [
         {
           "id": "tINYwL3EHIaz3F0MQ7joW",
           "name": "marker-2",
-          "x": 320,
-          "y": 489,
-          "width": 359,
-          "height": 208
+          "x": 312,
+          "y": 462,
+          "width": 364,
+          "height": 92
         },
         {
           "id": "8O2En88JqZWtrQnGJrKWe",
@@ -8567,10 +8695,10 @@
         {
           "id": "p2Q6xkC3EJPGF3zJ1bgIP",
           "name": "marker-3",
-          "x": 771,
-          "y": 531,
-          "width": 331,
-          "height": 180
+          "x": 710,
+          "y": 549,
+          "width": 540,
+          "height": 153
         }
       ]
     },
@@ -9382,6 +9510,15 @@
           "y": 360,
           "depth": -10,
           "visible": true
+        },
+        {
+          "id": "guideReplayHost",
+          "asset": "ui.containers.empty",
+          "x": 481,
+          "y": 68,
+          "width": 88,
+          "height": 72,
+          "depth": 50
         },
         {
           "id": "guidePanelHost",
@@ -11121,6 +11258,19 @@
           "depth": 14,
           "data": {
             "plane": 3
+          }
+        },
+        {
+          "id": "guideReplayHost",
+          "asset": "ui.containers.empty",
+          "x": 338,
+          "y": 58,
+          "width": 88,
+          "height": 72,
+          "depth": 17,
+          "data": {
+            "idle": "guide-speaker-idle",
+            "lit": "guide-speaker-lit"
           }
         },
         {
@@ -17557,6 +17707,20 @@
         }
       ]
     },
+    "CrashSiteScene": {
+      "viewport": { "width": 1280, "height": 720 },
+      "elements": [
+        {
+          "id": "guideReplayHost",
+          "asset": "ui.containers.empty",
+          "x": 686,
+          "y": 54,
+          "width": 88,
+          "height": 72,
+          "depth": 101
+        }
+      ]
+    },
     "PictureDialogOverlay": {
       "elements": [
         {
@@ -17610,6 +17774,15 @@
     },
     "ComicScene": {
       "elements": [
+        {
+          "id": "introFilmHost",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": 0
+        },
         {
           "id": "comicConfirmHost",
           "asset": "ui.containers.empty",

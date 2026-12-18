@@ -70,8 +70,9 @@ try {
         const state=(await import('/src/systems/GameStateManager.ts')).GameStateManager.getInstance(),shop=window.__LITTLE_MATH_GAME__.scene.keys.ShopScene;
         const shield=shop.allItems.find(item=>item.id==='shield_wooden');
         state.getPlayer().coins={copper:shield.price,silver:0,gold:0,pouch:0};
-        shop.spawnPlayerCoins();shop.onItemClicked(shield);
-        shop.paymentCoins=shop.playerCoins.splice(0);shop.paymentCoins.forEach(coin=>coin.inPaymentArea=true);
+        shop.coinTable.reset(state.getPlayer().coins);shop.onItemClicked(shield);
+        const copper=shop.playerCoins[0], tap={id:0,getDistance:()=>0,x:copper.x,y:copper.y};
+        for(let i=0;i<shield.price;i++){copper.emit('dragstart',tap);copper.emit('dragend',tap)}
         shop.attemptPurchase();
     });
     await waitGuide('shop.shield.v1'); await finish('shop.shield.v1','after-shield-purchase');

@@ -70,10 +70,14 @@ describe('Pythia in Mathoria', () => {
         expect(lines()).toContain('mana');
         player.seenGuides = intro.seen;
         expect(tour()).toBeUndefined();
+        expect(workshopTour(guide, residents, true)).toMatchObject({ seen: [] });
+        expect(workshopTour(guide, residents, true)?.steps.map(step => step.line)).toContain('book');
         player.mana = RITUAL_MANA;
         expect(lines()).toEqual(['portal']);
+        expect(workshopTour(guide, residents, true)).toEqual(tour());
         player.seenGuides = tour()!.seen;
         expect(tour()).toBeUndefined();
+        expect(workshopTour(guide, residents, true)).toMatchObject({ seen: [], steps: [{ line: 'portal' }] });
         player.seenGuides = [];
         guide.lake = true;
         expect(tour()).toBeUndefined();

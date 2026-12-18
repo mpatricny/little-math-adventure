@@ -18,6 +18,7 @@ export interface WorkshopActions {
     heart(): void;
     dive(): void;
     ritualPetId?: string;
+    replayRitual?: (done: () => void) => void;
     forge(petId?: string): void;
     switchPlayer(): void;
 }
@@ -27,6 +28,7 @@ export function openAtelier(
     art: AtelierArt,
     layout: WorkshopLayout,
     actions: WorkshopActions & {
+        repeatWelcome?(): void;
         webMusic?(active: boolean): void;
         ritual(site: RitualSite, round: NumberWebRound, close: (toHeart?: boolean) => void): void;
     },

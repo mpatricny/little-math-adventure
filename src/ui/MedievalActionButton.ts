@@ -31,6 +31,9 @@ export type MedievalActionButtonOptions = {
     labelMaxWidth?: number;
     labelMaxHeight?: number;
     frameTexture?: string;
+    /** A complete ornament must fit the touch area without stretching. */
+    fitArtwork?: boolean;
+    disabledAlpha?: number;
     frameComposition?: 'complete' | 'split';
     name?: string;
     enabled?: boolean;
@@ -153,6 +156,11 @@ export class MedievalActionButton {
         return this.isEnabled;
     }
 
+    /** A portrait behind a transparent socket must move with the enamel on press. */
+    addUnderFrame(art: Phaser.GameObjects.Image): void {
+        this.surface.addAt(art, 0);
+    }
+
     setEnabled(enabled: boolean): this {
         return this.setPresentationState(enabled ? 'enabled' : 'disabled');
     }
@@ -161,7 +169,7 @@ export class MedievalActionButton {
         this.isEnabled = state === 'enabled';
         this.pressed = false;
         this.applyState(state === 'selected' ? 'selected' : 'normal', true);
-        this.root.setAlpha(state === 'disabled' ? 0.46 : 1);
+        this.root.setAlpha(state === 'disabled' ? this.options.disabledAlpha ?? 0.46 : 1);
         if (this.isEnabled) this.root.setInteractive({ useHandCursor: true });
         else this.root.disableInteractive();
         return this;
@@ -206,7 +214,9 @@ export class MedievalActionButton {
         const textureKey = this.options.frameTexture ?? (isTextLayout ? TEXT_FRAME_TEXTURE : 'prep-frame-v2');
 
         if (!isTextLayout || this.options.frameTexture) {
-            const image = this.scene.add.image(0, 0, textureKey).setDisplaySize(this.options.width, this.height);
+            const image = this.scene.add.image(0, 0, textureKey);
+            if (this.options.fitArtwork) image.setScale(Math.min(this.options.width / image.width, this.height / image.height));
+            else image.setDisplaySize(this.options.width, this.height);
             container.add(image);
             return { container, parts: [image] };
         }

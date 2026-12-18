@@ -117,7 +117,7 @@ export interface PlayerState {
         battles?: Record<string, string>;
         gear?: Record<string, string>;
         exchange?: string;
-        routes?: Record<string, { updated: number; checkpoint: string }>;
+        routes?: Record<string, { updated: number; checkpoint: string; atShip?: boolean }>;
         exercises?: Record<string, unknown>[];
         locations?: { sequenceIndex: number; kind: string; room: string;
             started: number; context: string; stone?: number }[];
@@ -454,7 +454,7 @@ export interface ItemDefinition {
     iconFrame: number;
     spriteKey?: string;  // Which spritesheet (e.g., 'shop-swords')
     /** Local shop assortment; older equipment defaults to Mathoria. */
-    shopCity?: 'mathoria' | 'silverpond';
+    shopCity?: 'mathoria' | 'silverpond' | 'kamenohrad';
     // Consumable effects
     healAmount?: number;
     // Equipment stats

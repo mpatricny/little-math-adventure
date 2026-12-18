@@ -6,6 +6,7 @@ import { SaveSystem } from '../systems/SaveSystem';
 import { GameStateManager } from '../systems/GameStateManager';
 import { CoopSessionManager } from '../systems/CoopSessionManager';
 import { getPlayerResumeScene } from '../systems/SilverpondProgressSystem';
+import { mountainParty } from '../systems/MountainRoute';
 import { LearningProfileSnapshot, readLearningProfiles, readSavedLearningProfiles } from '../systems/LearningProfileView';
 import { DailyProgressSystem } from '../systems/DailyProgressSystem';
 import { DailyProgressOverlay } from '../ui/DailyProgressOverlay';
@@ -217,14 +218,21 @@ export class PlayersHubScene extends Phaser.Scene {
         if (!this.selected || this.overlayVisible()) return;
         CoopSessionManager.getInstance().endSession();
         const game = GameStateManager.getInstance();
-        if (game.loadSlot(this.currentSlotIndex)) this.scene.start(getPlayerResumeScene(game.getPlayer()));
+        if (game.loadSlot(this.currentSlotIndex)) this.resumeGame(mountainParty(game.getPlayer())?.resume);
     }
     private startCoop(): void {
         if (this.overlayVisible() || this.player1Slot < 0 || this.player2Slot < 0 || this.player1Slot === this.player2Slot) return;
         const coop = CoopSessionManager.getInstance(); coop.endSession();
-        if (coop.startSession(this.player1Slot, this.player2Slot)) {
-            this.scene.start(getPlayerResumeScene(GameStateManager.getInstance().getPlayer()));
-        }
+        const a = SaveSystem.readSnapshot(this.player1Slot), b = SaveSystem.readSnapshot(this.player2Slot);
+        if (!a || !b) return;
+        const party = mountainParty(a.player, b.player);
+        const [leader, guest] = party?.reverse
+            ? [this.player2Slot, this.player1Slot] : [this.player1Slot, this.player2Slot];
+        if (coop.startSession(leader, guest)) this.resumeGame(party?.resume);
+    }
+    private resumeGame(mountain = false): void {
+        if (mountain) this.scene.start('ZyxRocketInterludeScene', { crystal: 'depth', resumeMountain: true });
+        else this.scene.start(getPlayerResumeScene(GameStateManager.getInstance().getPlayer()));
     }
     /** Existing controller/test integrations use this co-op entry point. */
     public onStartClicked(): void { this.startCoop(); }

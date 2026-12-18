@@ -4,8 +4,6 @@ import draft from './scenes.json' with { type: 'json' };
 import { getShopEquipment } from '../../../../../../src/systems/ShopCatalog.ts';
 import { mountLegendD } from './tabulka-d.js';
 import { fit, contain, lettering, title, mountClerkD, mountEnamelD } from './smalt-d.js';
-import { mountShopHintsD } from './napoveda-d.js';
-import { mountShopCoinsD } from './mince-d.js';
 
 const plan = draft.scenes.ShopSceneD;
 const slotIds = plan.elements.filter(e => e.id.startsWith('item-container')).map(e => e.id);
@@ -166,7 +164,7 @@ function mountSale(scene, get, zone, copper) {
     if (!item) return;
     fit(icon.setPosition(iconBox.x, iconBox.y), iconBox);
     contain(name.setText(item.name), zone('chosenName'));
-    price.setText(String(item.price)).setColor('#ffe29a');
+    price.setText(item.courier ? 'ZA ŽETON' : String(item.price)).setColor('#ffe29a');
     contain(price.setFontSize(item.courier ? 15 : 25), zone('chosenPrice'));
     coin.setVisible(!item.courier);
     power.setText(strength(item));
@@ -189,6 +187,4 @@ export function mountShopD(scene) {
   mountEnamelD(scene, get, zone, decorate);
   mountShelf(scene, get, zone, copper);
   mountSale(scene, get, zone, copper);
-  mountShopCoinsD(scene, get, zone, decorate);
-  mountShopHintsD(scene, get, zone, decorate);
 }

@@ -23,13 +23,15 @@ export interface TeachingStep {
 export function workshopTour(
     visit: Pick<WorkshopVisit, 'player' | 'access' | 'forgeOpen' | 'bought'> & { readonly lake?: boolean },
     sites: RitualSite[],
+    manual = false,
 ) {
     if (visit.lake) return;
     const seen = visit.player.seenGuides ?? [];
     const available = sites.map(site => visit.access(site)).filter(s => s.known && !s.awake);
     const ready = available.some(s => s.ready);
-    const first = !seen.includes('pythia.workshop.v2');
-    if (!first && (!ready || seen.includes('pythia.portal.v2'))) return;
+    const pending = !seen.includes('pythia.workshop.v2') || (ready && !seen.includes('pythia.portal.v2'));
+    if (!pending && !manual) return;
+    const first = !seen.includes('pythia.workshop.v2') || (!pending && !ready);
     const steps: TeachingStep[] = [];
     function add(line: SchoolLine, spot?: TeachingStep['spot']) {
         steps.push({ spot, line, seconds: audio.assets[clip(line)].duration + 0.45 });
@@ -49,7 +51,7 @@ export function workshopTour(
         else if (available.length && visit.forgeOpen) add('forge', 'toForge');
         add('start', 'learn');
     }
-    return { steps, seen: ['pythia.workshop.v2', ...(ready ? ['pythia.portal.v2'] : [])] };
+    return { steps, seen: pending ? ['pythia.workshop.v2', ...(ready ? ['pythia.portal.v2'] : [])] : [] };
 }
 
 function explain(step: WebDerivation, previous?: WebDerivation): TeachingStep {

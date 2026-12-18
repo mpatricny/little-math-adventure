@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { VisualGuide } from '../../ui/VisualGuide';
+import { selectGuidePages, VisualGuide } from '../../ui/VisualGuide';
+import type { PlayerState } from '../../types';
 
 const { state, audio } = vi.hoisted(() => ({
     state: { getPlayer: vi.fn(), save: vi.fn() },
@@ -32,6 +33,28 @@ function guideFixture(persist = true) {
 
 describe('VisualGuide acknowledgement', () => {
     beforeEach(() => vi.clearAllMocks());
+
+    it('prefers new pages and otherwise recalls the latest relevant page for this player', () => {
+        const pages = ['intro', 'sword', 'shield'].map(id => ({ id, title: id, before: [], after: [] }));
+        const player = { seenGuides: ['intro', 'shield'] } as PlayerState;
+        expect(selectGuidePages(player, pages, true)).toEqual({ pages: [pages[1]], replay: false });
+        player.seenGuides!.push('sword', 'arena');
+        expect(selectGuidePages(player, pages, false).pages).toEqual([]);
+        expect(selectGuidePages(player, pages, true)).toEqual({ pages: [pages[1]], replay: true });
+        expect(selectGuidePages(player, pages.slice(0, 1), true).pages).toEqual([pages[0]]);
+    });
+
+    it('does not save or emit progress when closing a replay', () => {
+        const { guide, player, events, onClose } = guideFixture();
+        guide.persist = 'replay';
+        guide.completed = true;
+        guide.index = 1;
+        guide.advance();
+        expect(player.seenGuides).toEqual(['shop.intro.v1']);
+        expect(state.save).not.toHaveBeenCalled();
+        expect(events.emit).not.toHaveBeenCalled();
+        expect(onClose).toHaveBeenCalledOnce();
+    });
 
     it('does not acknowledge an unfinished visual demonstration', () => {
         const { guide, player, events } = guideFixture();

@@ -74,6 +74,8 @@ async function collect(activity,keys){
   textures.images.terraceView=view;
   bank[view]=uri(await readFile(file('../../'+view)),view);
   resources.delete('new-shop-bg');
+  // Kamenohrad provides the room relief and enamel locally. Only the denomination badges are shared.
+  for(const key of resources)if(key.startsWith('shop-art-')&&key!=='shop-art-badge')resources.delete(key);
   for(const [key,value] of Object.entries(products)){
    if(!/^(?:shopTop|(?:sword|shield)-(?:star|amber|iron))$/.test(key))continue;
    textures.images[key==='shopTop'?'new-shop-bg':key]=key;
@@ -82,7 +84,6 @@ async function collect(activity,keys){
   // Existing book anchor for the armorer. Unused last shelf cells would sit
   // over her face. Only the two local lines are ever available here.
   const layout=layouts.ShopScene;
-  layout.elements=layout.elements.filter(h=>!['item-container-4','item-container-5'].includes(h.id));
   const {elements}=JSON.parse(await readFile(file('../../patro/scenes.json'),'utf8'));
   const clerk=elements.find(h=>h.id==='deskClerk'),counter=elements.find(h=>h.id==='counter');
   const path='pribeh/soucastky/armorer.webp',bytes=await readFile(file('../../'+path));

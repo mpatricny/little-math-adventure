@@ -1,4 +1,5 @@
-import { VisualGuide, hasSeenGuide, GuidePage } from '../ui/VisualGuide';
+import { VisualGuide, selectGuidePages, GuidePage } from '../ui/VisualGuide';
+import { guideSpeaker } from '../ui/GuideSpeaker';
 import { sfx, voice } from '../audio/AudioDirector';
 import Phaser from 'phaser';
 import {
@@ -15,7 +16,7 @@ import { ManaSystem } from '../systems/ManaSystem';
 import { SceneDebugger } from '../systems/SceneDebugger';
 import { SceneBuilder } from '../systems/SceneBuilder';
 import { LocalizationService } from '../systems/LocalizationService';
-import { CoopSwitchUI } from '../ui/CoopSwitchUI';
+import { shopPlayerSwitch } from '../ui/ShopPlayerSwitch';
 import { MedievalActionButton } from '../ui/MedievalActionButton';
 import { PreparationChargeIndicator } from '../ui/PreparationChargeIndicator';
 import {
@@ -28,32 +29,10 @@ import { MasterySystem } from '../systems/MasterySystem';
 import { isAdvancedNode } from '../systems/AdvancedCurriculum';
 import { PREPARATION_CONFIG, PreparationSystem } from '../systems/PreparationSystem';
 import { CoopSessionManager } from '../systems/CoopSessionManager';
-import { getShopEquipment, type ShopCity } from '../systems/ShopCatalog';
+import { getShopEquipment, isShopUpgrade, type ShopCity } from '../systems/ShopCatalog';
 import { COPPER_COIN_FRAME, COPPER_COIN_TEXTURE } from '../ui/CoinArt';
-
-// Coin type definitions
-interface CoinType {
-    key: 'copper' | 'silver' | 'gold' | 'pouch';
-    value: number;
-    frame: number;  // Frame in coins.png spritesheet: 0=gold, 1=copper, 2=silver; -1=standalone image
-    name: string;
-}
-
-// Frame mapping from coins.png spritesheet: 0=gold, 1=copper, 2=silver; -1=standalone coin-pouch
-const COIN_TYPES: CoinType[] = [
-    { key: 'copper', value: 1, frame: COPPER_COIN_FRAME, name: 'Měďák' },
-    { key: 'silver', value: 5, frame: 2, name: 'Stříbrňák' },
-    { key: 'gold', value: 10, frame: 0, name: 'Zlaťák' },
-    { key: 'pouch', value: 100, frame: -1, name: 'Váček' },
-];
-
-// Draggable coin sprite
-interface DraggableCoin extends Phaser.GameObjects.Image {
-    coinType: CoinType;
-    originX: number;
-    originY: number;
-    inPaymentArea: boolean;
-}
+import { lightShop } from '../ui/ShopLighting';
+import { ShopCoinTable } from '../ui/ShopCoinTable';
 
 export interface ShopSceneOptions {
     key?: string;
@@ -65,6 +44,8 @@ export interface ShopSceneOptions {
     showGuides?: boolean;
 }
 
+type ShopOffer = ItemDefinition & { courier?: true };
+
 export class ShopScene extends Phaser.Scene {
     private readonly backSceneKey: string;
     private readonly layoutSceneKey: string;
@@ -75,27 +56,24 @@ export class ShopScene extends Phaser.Scene {
     private gameState!: GameStateManager;
     private allItems!: ItemDefinition[];
     private localization = LocalizationService.getInstance();
-    private selectedItem: ItemDefinition | null = null;
+    private selectedItem: ShopOffer | null = null;
 
     // UI Elements
-    private itemSlots: Phaser.GameObjects.Image[] = [];
     private purchasePanel!: Phaser.GameObjects.Container;
-    private tableContainer!: Phaser.GameObjects.Container;
-    private paymentTray!: Phaser.GameObjects.Container;
-    private paymentArea!: Phaser.GameObjects.Rectangle;
-    private tableArea!: Phaser.GameObjects.Rectangle;
-
-    // Coin management
-    private playerCoins: DraggableCoin[] = [];
-    private paymentCoins: DraggableCoin[] = [];
+    private coinTable!: ShopCoinTable;
+    protected get playerCoins() { return this.coinTable.wallet; }
+    protected get paymentCoins() { return this.coinTable.tray; }
+    protected get paymentArea() { return this.coinTable.paymentArea; }
 
     // Item slot tracking (icon per container, for removal after purchase)
     private itemIcons: Map<string, Phaser.GameObjects.Image> = new Map();
 
     // Tooltip & hint state
-    private tooltipContainer: Phaser.GameObjects.Container | null = null;
-    private paymentHintRect: Phaser.GameObjects.Graphics | null = null;
-    private paymentHintTween: Phaser.Tweens.Tween | null = null;
+    private headings = new Map<ItemType, Phaser.GameObjects.Text>();
+    private shelfPrices = new Map<string, Phaser.GameObjects.Text>();
+    private totalText!: Phaser.GameObjects.Text;
+    private feedback?: Phaser.Tweens.Tween;
+    private get enamel() { return this.cityId !== 'kamenohrad'; }
     private itemContainers: Map<string, Phaser.GameObjects.Image> = new Map();
     private shieldWiggleEvents: Phaser.Time.TimerEvent[] = [];
 
@@ -103,6 +81,8 @@ export class ShopScene extends Phaser.Scene {
     private prepButtons = {} as Record<PreparationKind, MedievalActionButton>;
     private prepStatus = {} as Record<PreparationKind, PreparationChargeIndicator>;
     private preparationOverlay!: PreparationTrainingOverlay;
+    private replayGuide?: Phaser.GameObjects.Container;
+    private guiding = false;
     private prepMathEngine!: MathEngine;
 
     // Scene Builder
@@ -125,14 +105,12 @@ export class ShopScene extends Phaser.Scene {
         this.allItems = this.cache.json.get('items') as ItemDefinition[];
 
         // Reset arrays (important for scene re-entry)
-        this.itemSlots = [];
         this.itemIcons = new Map();
-        this.playerCoins = [];
-        this.paymentCoins = [];
         this.selectedItem = null;
-        this.tooltipContainer = null;
-        this.paymentHintRect = null;
-        this.paymentHintTween = null;
+        this.headings.clear();
+        this.shelfPrices.clear();
+        this.feedback = undefined;
+        this.guiding = false;
         this.itemContainers = new Map();
         this.shieldWiggleEvents = [];
         this.prepButtons = {} as Record<PreparationKind, MedievalActionButton>;
@@ -150,9 +128,10 @@ export class ShopScene extends Phaser.Scene {
 
         this.sceneBuilder.buildScene(this.layoutSceneKey);
         this.applyBackgroundTexture();
+        this.totalText = this.sceneBuilder.get<Phaser.GameObjects.Text>('labelTotal')!;
+        if (this.enamel) this.setupShopArt();
 
-        // Co-op: add player switch UI
-        new CoopSwitchUI(this, 300, 640);
+        shopPlayerSwitch(this, this.sceneBuilder, this.enamel);
 
         // Wire up "money mana" resource display
         this.setupResourceDisplay();
@@ -164,33 +143,40 @@ export class ShopScene extends Phaser.Scene {
         this.setupPreparationFlow();
         this.createMedievalBuyButton();
 
-        // Get table elements
-        const tablePouch = this.sceneBuilder.get('tablePouch') as Phaser.GameObjects.Image;
-        const tableTop = this.sceneBuilder.get('tableTop') as Phaser.GameObjects.Image;
-        const coinTray = this.sceneBuilder.get('coinTray') as Phaser.GameObjects.Image;
-
-        // Setup areas based on positions
-        this.setupAreas(tablePouch, tableTop, coinTray);
+        const overlay = this.sceneBuilder.get<Phaser.GameObjects.Container>('prepOverlayHost');
+        this.coinTable = new ShopCoinTable(this, this.sceneBuilder, this.gameState.getPlayer().coins,
+            () => !this.selectedItem?.courier && !this.guiding && !overlay?.visible,
+            () => { this.clearFeedback(); this.updatePaymentTotal(); });
+        this.updatePaymentTotal();
 
         // Fixed item display - labels and containers
         this.setupItemDisplay();
 
         // Keep the permanent coin values visible even when repeat walkthroughs are disabled.
         this.createCoinLegend();
-
-        // Setup drag handling
-        this.setupDragHandling();
+        if (this.enamel) lightShop(this, this.sceneBuilder, this.cityId === 'silverpond');
 
         // Setup debugger
         new SceneDebugger(this, this.layoutSceneKey);
-        if (this.showGuides) this.time.delayedCall(450, () => this.showShopGuides());
+        if (this.enamel) {
+            this.replayGuide = guideSpeaker(this, this.sceneBuilder, () => this.showShopGuides(undefined, true));
+            if (this.showGuides) this.time.delayedCall(450, () => this.showShopGuides());
+        } else {
+            // The armorer herself is the replay target in the embedded workshop.
+            const clerk = this.sceneBuilder.get<Phaser.GameObjects.Image>('deskClerk');
+            clerk?.setInteractive({ useHandCursor: true }).on('pointerup', (p: Phaser.Input.Pointer) => {
+                if (!p.wasCanceled && p.getDistance() < 14) this.showShopGuides(undefined, true);
+            });
+        }
     }
 
-    private showShopGuides(purchasedKind?: PreparationKind): void {
-        if (!this.showGuides) return;
+    private showShopGuides(purchasedKind?: PreparationKind, manual = false): void {
+        const speaker = this.replayGuide;
+        if ((!this.showGuides && !manual) || this.guiding || this.coinTable.busy) return;
+        if (this.sceneBuilder.get<Phaser.GameObjects.Container>('prepOverlayHost')?.visible) return;
         const player = this.gameState.getPlayer();
         const pages: GuidePage[] = [];
-        if (!purchasedKind && !hasSeenGuide(player, 'shop.intro.v1')) {
+        if (!purchasedKind) {
             pages.push({ id: 'shop.intro.v1', title: 'MEČE A ŠTÍTY', voiceId: 'vo.guide.shop.intro',
                 before: [{ texture: 'shop-coins-sheet', frame: 0 }],
                 after: [{ texture: 'shop-swords-sheet', frame: 1 }, { texture: 'shop-shields-sheet', frame: 0 }],
@@ -198,7 +184,7 @@ export class ShopScene extends Phaser.Scene {
             });
         }
         for (const kind of (purchasedKind ? [purchasedKind] : ['sword', 'shield']) as PreparationKind[]) {
-            if (!PreparationSystem.hasRequiredEquipment(player, kind) || hasSeenGuide(player, `shop.${kind}.v1`)) continue;
+            if (!PreparationSystem.hasRequiredEquipment(player, kind)) continue;
             pages.push({ id: `shop.${kind}.v1`, title: kind === 'sword' ? 'NABROUSIT MEČ' : 'NABÍT ŠTÍT',
                 voiceId: `vo.guide.shop.${kind}`, preparation: kind,
                 before: [{ texture: `prep-${kind}-normal-v2` }],
@@ -206,7 +192,17 @@ export class ShopScene extends Phaser.Scene {
                 target: this.prepButtons[kind].root,
             });
         }
-        if (pages.length) new VisualGuide(this, this.sceneBuilder, pages, this.persistChanges);
+        const selection = selectGuidePages(player, pages, manual);
+        if (!selection.pages.length) return;
+        this.coinTable.stopDemo();
+        this.guiding = true;
+        speaker?.setVisible(false);
+        // The embedded room provides effects only. Its illustrated guide also works muted.
+        if (this.cityId === 'kamenohrad') for (const page of selection.pages) page.voiceId = undefined;
+        new VisualGuide(this, this.sceneBuilder, selection.pages, selection.replay ? 'replay' : this.persistChanges, () => {
+            this.guiding = false;
+            if (speaker?.active) speaker.setVisible(true);
+        });
     }
 
     private captureTransientState(): void {
@@ -238,6 +234,43 @@ export class ShopScene extends Phaser.Scene {
         if (this.persistChanges) {
             this.gameState.save();
         }
+    }
+
+    private caption(x: number, y: number, label: string, size: number, depth: number) {
+        return this.add.text(x, y, label, {
+            resolution: 2, fontFamily: 'Georgia, serif', fontSize: size + 'px', fontStyle: 'bold',
+            color: '#ffefce', stroke: '#38200f', strokeThickness: 3,
+            shadow: { offsetX: 1, offsetY: 2, color: '#281402', blur: 3, fill: true },
+        }).setOrigin(.5).setDepth(depth);
+    }
+
+    private setupShopArt(): void {
+        const imageAt = (id: string, texture: string) => {
+            const host = this.sceneBuilder.get<Phaser.GameObjects.Container>(id)!;
+            const box = this.sceneBuilder.getElementDef(id)!;
+            const image = this.add.image(host.x, host.y, texture).setDepth(host.depth);
+            image.setScale(Math.min(box.width! / image.width, box.height! / image.height));
+        };
+        imageAt('shopShelf', 'shop-art-shelf');
+        imageAt('shop-label', 'shop-art-sign');
+        imageAt('shop-label_1', 'shop-art-sign');
+        imageAt('shopDish', 'shop-art-tray');
+        imageAt('shopLegendFrame', 'shop-art-legend');
+        const label = (id: string, text: string, size: number) => {
+            const old = this.sceneBuilder.get<Phaser.GameObjects.Text>(id)!;
+            old.setVisible(false);
+            return this.caption(old.x, old.y, text, size, old.depth);
+        };
+        label('labelPlayerCoins', 'TVOJE PENÍZE', 34);
+        label('labelPayment', 'PLATBA', 23);
+        this.totalText = label('labelTotal', '0', 25);
+        this.copperAt('shopTotalCoin');
+    }
+
+    private copperAt(id: string) {
+        const h = this.sceneBuilder.getElementDef(id)!;
+        const coin = this.add.image(h.x, h.y, COPPER_COIN_TEXTURE, COPPER_COIN_FRAME);
+        return coin.setScale(Math.min(h.width! / coin.width, h.height! / coin.height)).setDepth(h.depth!);
     }
 
     private setupPreparationFlow(): void {
@@ -319,22 +352,35 @@ export class ShopScene extends Phaser.Scene {
         iconOffsetX?: number;
     }): MedievalActionButton {
         const host = this.sceneBuilder.get<Phaser.GameObjects.Container>(config.hostId);
-        return new MedievalActionButton(this, {
+        const box = this.sceneBuilder.getElementDef(config.hostId)!;
+        const sword = config.kind === 'sword';
+        const button = new MedievalActionButton(this, {
             name: `${config.kind}PrepButton`,
             x: host?.x ?? (config.kind === 'sword' ? 158 : 425),
             y: host?.y ?? 315,
             depth: host?.depth ?? 20,
-            width: 250,
+            width: this.enamel ? box.width! : 250,
+            height: this.enamel ? box.height : undefined,
+            frameTexture: this.enamel ? 'shop-art-prep' : undefined,
+            fitArtwork: this.enamel,
+            disabledAlpha: this.enamel ? .76 : undefined,
             label: config.label,
             labelFontSize: config.labelFontSize,
             labelLineSpacing: config.labelLineSpacing,
             accent: config.accent,
-            normalIcon: { texture: config.normalIcon },
-            activeIcon: { texture: config.activeIcon },
-            iconSize: 84,
-            iconOffsetX: config.iconOffsetX,
-            onClick: () => this.preparationOverlay.open(config.kind),
+            normalIcon: { texture: this.enamel ? (sword ? 'shop-art-sword-idle' : 'shop-art-shield-idle') : config.normalIcon },
+            activeIcon: { texture: this.enamel ? (sword ? 'shop-art-sword-lit' : 'shop-art-shield-lit') : config.activeIcon },
+            iconSize: this.enamel ? 56 : 84,
+            iconOffsetX: this.enamel ? 0 : config.iconOffsetX,
+            iconCenterRatio: this.enamel ? .205 : undefined,
+            labelCenterRatio: this.enamel ? .59 : undefined,
+            onClick: () => {
+                this.coinTable.stopDemo();
+                this.preparationOverlay.open(config.kind);
+            },
         });
+        if (this.enamel) button.label.setColor('#ffefd1').setStroke('#16262c', 3).setShadow(0, 2, '#0f1b24', 3);
+        return button;
     }
 
     private createPrepStatus(kind: PreparationKind, hostId: string): PreparationChargeIndicator {
@@ -343,7 +389,7 @@ export class ShopScene extends Phaser.Scene {
         const indicator = new PreparationChargeIndicator(this, {
             parent: host,
             kind,
-            iconSize: 40,
+            iconSize: this.enamel ? 30 : 40,
             spacing: 42,
             showEmptySlots: false,
             name: `${kind}PrepShopStatus`,
@@ -447,16 +493,16 @@ export class ShopScene extends Phaser.Scene {
             const status = this.prepStatus[kind];
 
             if (selected) {
-                button.setLabel('PŘIPRAVENO', 14).setPresentationState('selected');
+                button.setLabel('Připraveno', 26).setPresentationState('selected');
                 status.setCount(state.charges).setVisible(true);
             } else if (!hasEquipment) {
                 button
-                    .setLabel(kind === 'sword' ? 'NEJDŘÍV\nKUP MEČ' : 'NEJDŘÍV\nKUP ŠTÍT', 13)
+                    .setLabel(kind === 'sword' ? 'Kup meč' : 'Kup štít', 26)
                     .setPresentationState('disabled');
                 status.setVisible(false);
             } else {
                 button
-                    .setLabel(kind === 'sword' ? 'NABROUSIT\nMEČ' : 'NABÍT ŠTÍT', kind === 'sword' ? 15 : 16)
+                    .setLabel(kind === 'sword' ? 'Nabrousit' : 'Nabít štít', 26)
                     .setPresentationState('enabled');
                 status.setVisible(false);
             }
@@ -464,77 +510,20 @@ export class ShopScene extends Phaser.Scene {
     }
 
     private createMedievalBuyButton(): void {
-        const host = this.sceneBuilder.get<Phaser.GameObjects.Container>('buyButtonHost');
+        const host = this.sceneBuilder.getElementDef('buyButtonHost')!;
         new MedievalActionButton(this, {
             name: 'medievalBuyButton',
-            x: host?.x ?? 640,
-            y: host?.y ?? 665,
-            depth: host?.depth ?? 20,
-            width: 170,
-            label: 'KOUPIT',
-            labelFontSize: 24,
-            accent: 0xf5bd45,
-            layout: 'text',
+            x: host.x, y: host.y, depth: host.depth!, width: host.width!, height: host.height!,
+            label: 'KOUPIT', labelFontSize: 44, accent: 0xf5bd45,
+            layout: this.enamel ? 'icon' : 'text',
+            frameTexture: this.enamel ? 'shop-art-buy' : undefined,
+            fitArtwork: true,
+            normalIcon: { texture: 'shop-art-purse-idle' },
+            activeIcon: { texture: 'shop-art-purse-lit' },
+            iconSize: 70, iconCenterRatio: .253,
+            labelCenterRatio: .584, labelMaxWidth: host.width! * .45,
             onClick: () => this.attemptPurchase(),
         });
-    }
-
-    private setupAreas(tablePouch: Phaser.GameObjects.Image, tableTop: Phaser.GameObjects.Image, coinTray: Phaser.GameObjects.Image): void {
-        // Player-money table area — marker-3 is shared with the coin spawn area,
-        // so the Scene Editor controls both the initial layout and valid drops.
-        const tableDropZone = this.sceneBuilder.getMarker('marker-3');
-        if (tableDropZone) {
-            const centerX = tableDropZone.x + tableDropZone.width / 2;
-            const centerY = tableDropZone.y + tableDropZone.height / 2;
-            this.tableArea = this.add.rectangle(
-                centerX,
-                centerY,
-                tableDropZone.width,
-                tableDropZone.height,
-                0x000000,
-                0
-            );
-            this.tableContainer = this.add.container(centerX, centerY);
-        } else if (tablePouch && tableTop) {
-            const minX = Math.min(tablePouch.x, tableTop.x) - 150;
-            const maxX = Math.max(tablePouch.x, tableTop.x) + 150;
-            const avgY = (tablePouch.y + tableTop.y) / 2;
-            this.tableArea = this.add.rectangle((minX + maxX) / 2, avgY, maxX - minX, 240, 0x000000, 0);
-
-            // Store table container reference for coin spawning relative position
-            this.tableContainer = this.add.container(tablePouch.x, tablePouch.y);
-        } else {
-            // Fallback if elements missing
-            this.tableArea = this.add.rectangle(600, 600, 600, 200, 0x000000, 0);
-            this.tableContainer = this.add.container(600, 600);
-        }
-
-        // Payment area — use marker-2 from scene editor if available
-        const dropZone = this.sceneBuilder.getMarker('marker-2');
-        if (dropZone) {
-            const centerX = dropZone.x + dropZone.width / 2;
-            const centerY = dropZone.y + dropZone.height / 2;
-            this.paymentTray = this.add.container(centerX, centerY);
-            this.paymentArea = this.add.rectangle(centerX, centerY, dropZone.width, dropZone.height, 0x000000, 0);
-        } else if (coinTray) {
-            // Fallback to coinTray-based positioning
-            this.paymentTray = this.add.container(coinTray.x, coinTray.y);
-            const trayWidth = coinTray.displayWidth * 0.92;
-            const trayHeight = coinTray.displayHeight * 0.53;
-            this.paymentArea = this.add.rectangle(coinTray.x, coinTray.y, trayWidth, trayHeight, 0x000000, 0);
-        } else {
-            this.paymentTray = this.add.container(300, 600);
-            this.paymentArea = this.add.rectangle(300, 600, 200, 150, 0x000000, 0);
-        }
-
-        // Link total text to payment tray
-        const totalText = this.sceneBuilder.get('labelTotal') as Phaser.GameObjects.Text;
-        if (totalText) {
-            this.paymentTray.setData('totalText', totalText);
-        }
-
-        // Spawn coins
-        this.spawnPlayerCoins();
     }
 
     private createCoinLegend(): void {
@@ -544,14 +533,6 @@ export class ShopScene extends Phaser.Scene {
         const centerX = host.x;
         const startY = host.y;
         const rowHeight = 54;
-        const bounds = this.sceneBuilder.getElementDef('coinLegendHost');
-        const width = bounds?.width ?? 224;
-        const height = bounds?.height ?? 236;
-        const frame = this.add.graphics().setDepth(host.depth - 1);
-        frame.fillStyle(this.cityId === 'silverpond' ? 0x102c43 : 0x201b24, 0.96);
-        frame.lineStyle(2, this.cityId === 'silverpond' ? 0xb9e4e6 : 0xa98a62, 1);
-        frame.fillRoundedRect(centerX - width / 2, startY - height / 2, width, height, 12);
-        frame.strokeRoundedRect(centerX - width / 2, startY - height / 2, width, height, 12);
         const coins: { frame: number; texture?: string; text: string; color: string }[] = [
             { frame: COPPER_COIN_FRAME, text: '= 1', color: '#cd7f32' },
             { frame: 2, text: '= 5', color: '#c0c0c0' },    // silver
@@ -565,9 +546,10 @@ export class ShopScene extends Phaser.Scene {
                 coin.texture ?? 'shop-coins-sheet', coin.frame === -1 ? 0 : coin.frame);
             image.setScale(Math.min(52 / image.width, 52 / image.height)).setDepth(host.depth);
             this.add.text(centerX - 30, y, coin.text, {
-                fontSize: '44px',
+                fontSize: '41px',
                 fontFamily: 'Arial, sans-serif',
-                color: coin.color,
+                color: this.enamel ? '#ffefca' : coin.color,
+                stroke: '#241807', strokeThickness: 2,
                 fontStyle: 'bold',
                 resolution: 2,
             }).setOrigin(0, 0.5).setDepth(host.depth);
@@ -610,85 +592,43 @@ export class ShopScene extends Phaser.Scene {
     }
 
     private setupPurchasePanel(): void {
-        // Get purchase panel position and depth from layout override
-        const panelLayout = this.sceneBuilder.getLayoutOverride('purchasePanel');
-
-        const panelX = panelLayout?.x ?? 900;
-        const panelY = panelLayout?.y ?? 120;
-        const panelDepth = panelLayout?.depth ?? 25;
-
-        // Create the container at the JSON-defined position
-        // (We create our own because we need to add dynamic children)
-        this.purchasePanel = this.add.container(panelX, panelY);
-        this.purchasePanel.setDepth(panelDepth);
-        this.purchasePanel.setVisible(false);
-
-        // Background
-        const bg = this.add.rectangle(0, 0, 280, 80, 0x2a2a1a, 0.95)
-            .setStrokeStyle(3, 0x8a7a6a);
-        this.purchasePanel.add(bg);
-
-        // Item name - relative position within the container
-        const nameText = this.add.text(-100, -20, '', {
-            resolution: 2,
-            fontSize: '18px',
-            fontFamily: 'Arial, sans-serif',
-            color: '#ffd700',
-            fontStyle: 'bold',
-        }).setOrigin(0, 0.5);
-        this.purchasePanel.add(nameText);
-        this.purchasePanel.setData('nameText', nameText);
-
-        // Price - relative position within the container
-        const priceText = this.add.text(-100, 10, '', {
-            resolution: 2,
-            fontSize: '16px',
-            fontFamily: 'Arial, sans-serif',
-            color: '#ffaa00',
-        }).setOrigin(0, 0.5);
-        this.purchasePanel.add(priceText);
-        this.purchasePanel.setData('priceText', priceText);
-
-        // Item icon - relative position within the container
-        const itemIcon = this.add.image(100, 0, 'shop-swords-sheet', 0)
-            .setDisplaySize(50, 60);
-        this.purchasePanel.add(itemIcon);
-        this.purchasePanel.setData('itemIcon', itemIcon);
+        const p = this.sceneBuilder.getElementDef('purchasePanel')!;
+        const icon = this.sceneBuilder.getElementDef('shopChosenIcon')!;
+        const price = this.sceneBuilder.getElementDef('purchasePrice')!;
+        const panel = this.purchasePanel = this.add.container(p.x, p.y).setDepth(p.depth!).setVisible(false);
+        if (this.enamel) {
+            const cushion = this.add.image(0, 0, 'shop-art-cushion');
+            panel.add(cushion.setScale(Math.min(p.width! / cushion.width, p.height! / cushion.height)));
+            const coin = this.copperAt('shopChosenCoin');
+            panel.add(coin.setPosition(coin.x - p.x, coin.y - p.y));
+        }
+        const name = this.caption(0, 0, '', 21, p.depth!).setVisible(!this.enamel);
+        const amount = this.caption(price.x - p.x, price.y - p.y, '', 25, p.depth!);
+        const item = this.add.image(icon.x - p.x, icon.y - p.y, 'shop-swords-sheet', 0);
+        panel.add([name, amount, item]);
+        panel.setData({ nameText: name, priceText: amount, itemIcon: item });
     }
 
     private setupItemDisplay(): void {
         this.localization.init(this);
-
-        // Wire localized text onto label background images
-        const labelSwords = this.sceneBuilder.get('shop-label') as Phaser.GameObjects.Image;
-        const labelShields = this.sceneBuilder.get('shop-label_1') as Phaser.GameObjects.Image;
-
-        if (labelSwords) {
-            this.add.text(labelSwords.x, labelSwords.y, this.localization.t('items.categories.CAT_001'), {
-                fontSize: '20px',
-                fontFamily: 'Arial, sans-serif',
-                color: '#ffffff',
-                fontStyle: 'bold',
-            }).setOrigin(0.5).setDepth((labelSwords.depth ?? 0) + 1);
-        }
-        if (labelShields) {
-            this.add.text(labelShields.x, labelShields.y, this.localization.t('items.categories.CAT_002'), {
-                fontSize: '20px',
-                fontFamily: 'Arial, sans-serif',
-                color: '#ffffff',
-                fontStyle: 'bold',
-            }).setOrigin(0.5).setDepth((labelShields.depth ?? 0) + 1);
+        for (const [type, id, key] of [
+            ['weapon', 'shop-label', 'items.categories.CAT_001'],
+            ['shield', 'shop-label_1', 'items.categories.CAT_002'],
+        ] as const) {
+            const host = this.sceneBuilder.get<Phaser.GameObjects.Container>(id)!;
+            const label = this.localization.t(key);
+            this.headings.set(type, this.caption(host.x, host.y, label, 33, host.depth + 1).setData('title', label));
         }
 
         const swords = getShopEquipment(this.allItems, this.cityId, 'weapon');
         const shields = getShopEquipment(this.allItems, this.cityId, 'shield');
-        const displayItems: { containerId: string; item: ItemDefinition | undefined; type: ItemType }[] = [
-            { containerId: 'item-container', item: swords[0], type: 'weapon' },
-            { containerId: 'item-container-1', item: swords[1], type: 'weapon' },
-            { containerId: 'item-container-4', item: swords[2], type: 'weapon' },
-            { containerId: 'item-container-2', item: shields[0], type: 'shield' },
-            { containerId: 'item-container-3', item: shields[1], type: 'shield' },
-            { containerId: 'item-container-5', item: shields[2], type: 'shield' },
+        const displayItems: { containerId: string; item: ItemDefinition | undefined }[] = [
+            { containerId: 'item-container', item: swords[0] },
+            { containerId: 'item-container-1', item: swords[1] },
+            { containerId: 'item-container-4', item: swords[2] },
+            { containerId: 'item-container-2', item: shields[0] },
+            { containerId: 'item-container-3', item: shields[1] },
+            { containerId: 'item-container-5', item: shields[2] },
         ];
 
         for (const entry of displayItems) {
@@ -697,32 +637,42 @@ export class ShopScene extends Phaser.Scene {
 
             const item = entry.item;
 
-            // Skip items the player already owns or has surpassed
-            if (this.isItemObsolete(item)) continue;
-
-            // Create item icon centered on the container image
-            if (item.spriteKey) {
-                const iconW = this.cityId === 'silverpond' ? 74 : entry.type === 'weapon' ? 45 : 55;
-                const iconH = this.cityId === 'silverpond' ? 80 : entry.type === 'weapon' ? 60 : 55;
-                const icon = this.add.image(container.x, container.y, item.spriteKey, item.iconFrame);
-                const frame = icon.frame;
-                icon.setScale(Math.min(iconW / frame.realWidth, iconH / frame.realHeight));
-                icon.setDepth((container.depth ?? 0) + 1);
-                this.itemIcons.set(item.id, icon);
+            const blocked = this.isItemObsolete(item);
+            const slot = this.sceneBuilder.getElementDef(entry.containerId)!;
+            if (this.enamel) {
+                // Transparent native hit target. The shelf art is a single unbroken carving.
+                container.setTexture('__DEFAULT').setDisplaySize(slot.width!, slot.height!);
+                const tag = this.sceneBuilder.getElementDef('shopShelfPrice')!;
+                const price = this.caption(slot.x + tag.x, slot.y + tag.y, String(item.price), 22, tag.depth!);
+                this.shelfPrices.set(item.id, price);
             }
+            if (blocked && !this.enamel) continue;
+            const icon = this.add.image(container.x, container.y - 7, item.spriteKey ?? '__DEFAULT', item.iconFrame);
+            icon.setScale(Math.min(76 / icon.frame.realWidth, 78 / icon.frame.realHeight)).setDepth(container.depth + 1);
+            if (blocked) {
+                this.markOwned(item, icon);
+                continue;
+            }
+            this.itemIcons.set(item.id, icon);
 
             // Make container interactive
             container.setInteractive({ useHandCursor: true });
             container.on('pointerdown', () => this.onItemClicked(item));
-            container.on('pointerover', () => this.createTooltip(item, container.x, container.y));
+            container.on('pointerover', () => this.createTooltip(item));
             container.on('pointerout', () => this.destroyTooltip());
             this.itemContainers.set(item.id, container);
-
-            this.itemSlots.push(container);
         }
 
         // Wiggle hint on wooden shield if it's visible
         if (this.showGuides) this.scheduleShieldWiggle();
+    }
+
+    private markOwned(item: ItemDefinition, icon: Phaser.GameObjects.Image): void {
+        const owned = this.isItemOwned(item);
+        icon.setAlpha(owned ? .84 : .36);
+        const tag = this.shelfPrices.get(item.id)!;
+        tag.setText(owned ? '✓' : '').setColor('#acfdb2');
+        tag.setData('keptIcon', icon);
     }
 
     private scheduleShieldWiggle(): void {
@@ -730,7 +680,8 @@ export class ShopScene extends Phaser.Scene {
         const shieldIcon = this.itemIcons.get('shield_wooden');
         if (!shieldContainer) return;
 
-        const targets = shieldIcon ? [shieldContainer, shieldIcon] : [shieldContainer];
+        if (!shieldIcon || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const targets = [shieldIcon];
 
         // Wiggle at 1s, then 3s (1+2), then 6s (1+2+3)
         const delays = [1000, 3000, 6000];
@@ -758,162 +709,35 @@ export class ShopScene extends Phaser.Scene {
         this.shieldWiggleEvents = [];
     }
 
-    private spawnPlayerCoins(): void {
-        // Clear existing coins
-        this.playerCoins.forEach(coin => coin.destroy());
-        this.playerCoins = [];
-
-        const player = this.gameState.getPlayer();
-
-        // Use marker-3 as the coin spawn area, fallback to table position
-        const coinSpawnMarker = this.sceneBuilder.getMarker('marker-3');
-        const spawnX = coinSpawnMarker ? coinSpawnMarker.x : (this.tableContainer ? this.tableContainer.x - 100 : 838);
-        const spawnY = coinSpawnMarker ? coinSpawnMarker.y : (this.tableContainer ? this.tableContainer.y - 50 : 582);
-        const spawnWidth = coinSpawnMarker ? coinSpawnMarker.width : 210;
-
-        // Calculate grid columns based on spawn area width
-        const coinSpacing = 40;
-        const maxCols = Math.max(1, Math.floor(spawnWidth / coinSpacing));
-
-        // Spawn coins for each type within the spawn area
-        let coinIndex = 0;
-        COIN_TYPES.forEach(coinType => {
-            const count = player.coins[coinType.key];
-            for (let i = 0; i < count; i++) {
-                // Arrange coins in a grid pattern within spawn area
-                const col = coinIndex % maxCols;
-                const row = Math.floor(coinIndex / maxCols);
-                const x = spawnX + col * coinSpacing + Phaser.Math.Between(-3, 3);
-                const y = spawnY + row * coinSpacing + Phaser.Math.Between(-3, 3);
-
-                const coin = this.createDraggableCoin(x, y, coinType);
-                this.playerCoins.push(coin);
-                coinIndex++;
-            }
-        });
-    }
-
-    private createDraggableCoin(x: number, y: number, coinType: CoinType): DraggableCoin {
-        // Pouch uses standalone image; other coins use spritesheet
-        const coin = (coinType.frame === -1
-            ? this.add.image(x, y, 'coin-pouch')
-            : this.add.image(x, y, 'shop-coins-sheet', coinType.frame)
-        ) as DraggableCoin;
-        const size = coinType.frame === -1 ? 50 : 40;
-        coin.setDisplaySize(size, size);
-        coin.setInteractive({ useHandCursor: true });
-        this.input.setDraggable(coin);  // Call separately for reliable drag behavior
-        coin.coinType = coinType;
-        coin.originX = x;
-        coin.originY = y;
-        coin.inPaymentArea = false;
-        coin.setDepth(100);
-        return coin;
-    }
-
-    private setupDragHandling(): void {
-        this.input.on('dragstart', (_pointer: Phaser.Input.Pointer, gameObject: DraggableCoin) => {
-            gameObject.setDepth(200);
-            gameObject.setDisplaySize(48, 48);  // Use setDisplaySize instead of setScale
-        });
-
-        this.input.on('drag', (_pointer: Phaser.Input.Pointer, gameObject: DraggableCoin, dragX: number, dragY: number) => {
-            gameObject.x = dragX;
-            gameObject.y = dragY;
-        });
-
-        this.input.on('dragend', (_pointer: Phaser.Input.Pointer, gameObject: DraggableCoin) => {
-            gameObject.setDisplaySize(40, 40);  // Use setDisplaySize instead of setScale
-            gameObject.setDepth(100);
-
-            // Check if dropped in payment area or table area
-            const inPayment = this.paymentArea.getBounds().contains(gameObject.x, gameObject.y);
-            const inTable = this.tableArea.getBounds().contains(gameObject.x, gameObject.y);
-
-            if (inPayment && !gameObject.inPaymentArea) {
-                // Move to payment area
-                gameObject.inPaymentArea = true;
-                this.paymentCoins.push(gameObject);
-                const idx = this.playerCoins.indexOf(gameObject);
-                if (idx > -1) this.playerCoins.splice(idx, 1);
-            } else if (!inPayment && gameObject.inPaymentArea) {
-                // Return from payment to table
-                gameObject.inPaymentArea = false;
-                this.playerCoins.push(gameObject);
-                const idx = this.paymentCoins.indexOf(gameObject);
-                if (idx > -1) this.paymentCoins.splice(idx, 1);
-
-                // If dropped on table, keep position; otherwise snap back
-                if (inTable) {
-                    gameObject.originX = gameObject.x;
-                    gameObject.originY = gameObject.y;
-                } else {
-                    gameObject.x = gameObject.originX;
-                    gameObject.y = gameObject.originY;
-                }
-            } else if (!inPayment && !gameObject.inPaymentArea) {
-                // Coin is on table - check if dropped on table or outside
-                if (inTable) {
-                    // Keep position and update origin
-                    gameObject.originX = gameObject.x;
-                    gameObject.originY = gameObject.y;
-                } else {
-                    // Snap back to origin if dropped outside
-                    gameObject.x = gameObject.originX;
-                    gameObject.y = gameObject.originY;
-                }
-            }
-
-            this.updatePaymentTotal();
-        });
-    }
-
     private updatePaymentTotal(): void {
-        let total = 0;
-        this.paymentCoins.forEach(coin => {
-            total += coin.coinType.value;
-        });
-
-        const totalText = this.paymentTray.getData('totalText') as Phaser.GameObjects.Text;
-        if (totalText) {
-            totalText.setText(`CELKEM: ${total} měďáků`);
-        }
-
-        // Show/hide payment hint based on whether total meets price
-        if (this.selectedItem && total >= this.selectedItem.price) {
-            this.hidePaymentTrayHint();
-        } else if (this.showGuides && this.selectedItem && !this.paymentHintRect) {
-            this.showPaymentTrayHint();
-        }
+        const total = this.getPaymentTotal();
+        this.totalText.setText(String(total));
     }
 
     private getPaymentTotal(): number {
-        let total = 0;
-        this.paymentCoins.forEach(coin => {
-            total += coin.coinType.value;
-        });
-        return total;
+        return this.coinTable.total;
     }
 
     private onItemClicked(item: ItemDefinition): void {
-        // Check if already owned
-        if (this.isItemOwned(item)) {
-            this.showMessage('JIŽ VLASTNÍŠ!', '#aaaaaa');
-            return;
-        }
+        if (this.isItemObsolete(item)) return;
 
-        this.selectedItem = item;
+        this.clearFeedback();
+        this.selectedItem = this.offerForItem(item);
+        if (this.selectedItem.courier && this.paymentCoins.length) this.returnAllCoins();
         this.cancelShieldWiggle();
         this.updatePurchasePanel();
         this.purchasePanel.setVisible(true);
 
-        // Visual hints
         this.destroyTooltip();
-        if (this.showGuides) {
-            this.playCoinHintAnimation();
-            this.showPaymentTrayHint();
-        }
+        this.coinTable.demonstrate();
     }
+
+    /** A local story reward may replace a price. Input and checkout stay in this scene. */
+    protected offerForItem(item: ItemDefinition): ShopOffer {
+        return item;
+    }
+
+    protected onPurchaseCompleted(_item: ShopOffer): void {}
 
     private updatePurchasePanel(): void {
         if (!this.selectedItem) return;
@@ -922,17 +746,21 @@ export class ShopScene extends Phaser.Scene {
         const priceText = this.purchasePanel.getData('priceText') as Phaser.GameObjects.Text;
         const itemIcon = this.purchasePanel.getData('itemIcon') as Phaser.GameObjects.Image;
 
-        nameText.setText(this.selectedItem.name.toUpperCase());
-        priceText.setText(`CENA: ${this.selectedItem.price} měďáků`);
+        nameText.setText(this.selectedItem.name);
+        for (const [id, price] of this.shelfPrices) {
+            if (this.itemIcons.has(id)) price.setColor(id === this.selectedItem.id ? '#aefaae' : '#ffefce');
+        }
+        priceText.setText(this.selectedItem.courier ? 'ZA ŽETON' : String(this.selectedItem.price));
 
         if (this.selectedItem.spriteKey) {
             itemIcon.setTexture(this.selectedItem.spriteKey, this.selectedItem.iconFrame);
-            itemIcon.setScale(Math.min(50 / itemIcon.frame.realWidth, 60 / itemIcon.frame.realHeight));
+            const box = this.sceneBuilder.getElementDef('shopChosenIcon')!;
+            itemIcon.setScale(Math.min(box.width! / itemIcon.frame.realWidth, box.height! / itemIcon.frame.realHeight));
             itemIcon.setVisible(true);
         }
     }
 
-    private isItemOwned(item: ItemDefinition): boolean {
+    protected isItemOwned(item: ItemDefinition): boolean {
         const player = this.gameState.getPlayer();
         switch (item.type) {
             case 'weapon': return player.equippedWeapon === item.id;
@@ -941,41 +769,32 @@ export class ShopScene extends Phaser.Scene {
         }
     }
 
-    /**
-     * Check if item is obsolete (player owns an equal or better item of the same type).
-     * Weaker items disappear once the player buys a stronger one.
-     */
+    /** A retired slot remains visible, but cannot be selected or paid for. */
     private isItemObsolete(item: ItemDefinition): boolean {
-        const player = this.gameState.getPlayer();
-        const equippedId = item.type === 'weapon' ? player.equippedWeapon
-                         : item.type === 'shield' ? player.equippedShield
-                         : null;
-        if (!equippedId) return false;
-        if (equippedId === item.id) return true;  // Owned
-        const equippedItem = this.allItems.find(i => i.id === equippedId);
-        if (!equippedItem) return false;
-        const itemPower = item.type === 'weapon' ? (item.attackBonus ?? 0) : (item.blockPower ?? item.blockAttempts ?? 0);
-        const equippedPower = equippedItem.type === 'weapon'
-            ? (equippedItem.attackBonus ?? 0)
-            : (equippedItem.blockPower ?? equippedItem.blockAttempts ?? 0);
-        return equippedPower > itemPower
-            || (equippedPower === itemPower && (equippedItem.tier ?? 0) >= (item.tier ?? 0));
+        return !isShopUpgrade(this.allItems, this.gameState.getPlayer(), item);
     }
 
     protected attemptPurchase(): void {
+        if (this.coinTable.busy || this.guiding) return;
         sfx(this, 'ui.confirm');
-        if (!this.selectedItem) { sfx(this, 'ui.unavailable'); return; }
+        if (!this.selectedItem || this.isItemObsolete(this.selectedItem)) { sfx(this, 'ui.unavailable'); return; }
 
         const paymentTotal = this.getPaymentTotal();
         const price = this.selectedItem.price;
+        if (this.selectedItem.courier) {
+            const original = this.allItems.find(item => item.id === this.selectedItem!.id);
+            if (!original || !this.offerForItem(original).courier) return;
+        }
 
-        if (paymentTotal === price) {
-            // Correct payment!
+        const player = this.gameState.getPlayer();
+        if (paymentTotal === price && (this.selectedItem.courier
+            ? price === 0
+            : price > 0 && ProgressionSystem.spendCoins(player, price))) {
             this.completePurchase();
         } else {
             // Wrong payment - just show message and return coins
             sfx(this, 'math.retry');
-            this.showMessage('ŠPATNÁ ČÁSTKA!', '#ff6666');
+            this.showReceipt(false);
             this.returnAllCoins();
         }
     }
@@ -983,20 +802,6 @@ export class ShopScene extends Phaser.Scene {
     private completePurchase(): void {
         sfx(this, 'reward.coins');
         if (!this.selectedItem) return;
-        this.hidePaymentTrayHint();
-
-        const player = this.gameState.getPlayer();
-
-        // Remove spent coins from player's inventory
-        this.paymentCoins.forEach(coin => {
-            player.coins[coin.coinType.key]--;
-            coin.destroy();
-        });
-        this.paymentCoins = [];
-
-        // Normalize coins after spending
-        ProgressionSystem.normalizeCoins(player);
-
         // Equip item
         const purchasedItem = this.selectedItem;
         this.equipItem(purchasedItem);
@@ -1004,46 +809,43 @@ export class ShopScene extends Phaser.Scene {
         // Save
         this.saveState();
 
-        // Remove icons for the purchased item and any now-obsolete items of the same type
+        // Retire the entire lower tier range, including the former equipped slot.
         const sameTypeItems = this.allItems.filter(i => i.type === purchasedItem.type);
         for (const item of sameTypeItems) {
             if (this.isItemObsolete(item)) {
-                const icon = this.itemIcons.get(item.id);
+                this.itemContainers.get(item.id)?.disableInteractive();
+                this.itemContainers.delete(item.id);
+                const icon = this.itemIcons.get(item.id) ?? this.shelfPrices.get(item.id)?.getData('keptIcon');
                 if (icon) {
-                    icon.destroy();
+                    this.tweens.killTweensOf(icon);
+                    icon.setAngle(0);
+                    if (this.enamel) this.markOwned(item, icon);
+                    else icon.destroy();
                     this.itemIcons.delete(item.id);
                 }
             }
         }
 
         // Show success
-        this.showMessage('KOUPENO!', '#aaffaa');
+        this.showReceipt(true);
+        this.destroyTooltip();
 
         // Reset
         this.selectedItem = null;
         this.purchasePanel.setVisible(false);
-        this.spawnPlayerCoins();
+        this.coinTable.reset(this.gameState.getPlayer().coins);
         this.updatePaymentTotal();
         this.updateResourceDisplay();
         this.refreshPreparationUi();
+        this.onPurchaseCompleted(purchasedItem);
         if (this.showGuides && (purchasedItem.type === 'weapon' || purchasedItem.type === 'shield')) {
             this.time.delayedCall(350, () => this.showShopGuides(purchasedItem.type === 'weapon' ? 'sword' : 'shield'));
         }
     }
 
     private returnAllCoins(): void {
-        this.paymentCoins.forEach(coin => {
-            coin.inPaymentArea = false;
-            this.tweens.add({
-                targets: coin,
-                x: coin.originX,
-                y: coin.originY,
-                duration: 300,
-                ease: 'Back.out',
-            });
-            this.playerCoins.push(coin);
-        });
-        this.paymentCoins = [];
+        this.coinTable.refund();
+        this.coinTable.demonstrate();
         this.updatePaymentTotal();
     }
 
@@ -1064,221 +866,52 @@ export class ShopScene extends Phaser.Scene {
         }
     }
 
-    // ── Tooltip ──────────────────────────────────────────────
-
-    private createTooltip(item: ItemDefinition, anchorX: number, anchorY: number): void {
+    // The title of the shelf can show item detail without obscuring its neighbours.
+    private createTooltip(item: ItemDefinition): void {
         this.destroyTooltip();
-
-        const padding = 12;
-        const lineHeight = 22;
-
-        interface TooltipLine {
-            text: string;
-            color: string;
-            bold?: boolean;
-            icon?: { texture: string; frame: number; size: number };
-        }
-
-        const lines: TooltipLine[] = [];
-
-        // Line 1: Item name
-        lines.push({ text: item.name, color: '#ffd700', bold: true });
-
-        // Line 2: Price with copper coin icon
-        lines.push({
-            text: `  ${item.price} měďáků`,
-            color: '#ffaa00',
-            icon: { texture: COPPER_COIN_TEXTURE, frame: COPPER_COIN_FRAME, size: 18 },
-        });
-
-        // Line 3+: Stats based on item type
-        if (item.type === 'weapon') {
-            lines.push({ text: `⚔ +${item.damageMultiplier ?? 1}`, color: '#66ff66' });
-        } else if (item.type === 'shield') {
-            lines.push({ text: `🛡 ${item.blockPower ?? item.blockAttempts ?? 1}`, color: '#aaddff' });
-        }
-
-        const contentHeight = lines.length * lineHeight;
-        const bgWidth = 160;
-        const bgHeight = contentHeight + padding * 2;
-        const halfW = bgWidth / 2;
-        const halfH = bgHeight / 2;
-
-        // Position below item, clamped to screen edges
-        let tx = anchorX;
-        let ty = anchorY + 75;
-        if (tx - halfW < 10) tx = 10 + halfW;
-        if (tx + halfW > 1270) tx = 1270 - halfW;
-        if (ty + halfH > 710) ty = 710 - halfH;
-
-        this.tooltipContainer = this.add.container(tx, ty);
-        this.tooltipContainer.setDepth(50);
-        this.tooltipContainer.setAlpha(0);
-
-        // Background
-        const bg = this.add.graphics();
-        bg.fillStyle(0x1a1a0e, 0.92);
-        bg.lineStyle(2, 0xffd700, 0.8);
-        bg.fillRoundedRect(-halfW, -halfH, bgWidth, bgHeight, 8);
-        bg.strokeRoundedRect(-halfW, -halfH, bgWidth, bgHeight, 8);
-        this.tooltipContainer.add(bg);
-
-        // Text lines
-        lines.forEach((line, i) => {
-            const y = -halfH + padding + i * lineHeight + lineHeight / 2;
-
-            if (line.icon) {
-                const icon = this.add.image(-halfW + padding, y, line.icon.texture, line.icon.frame);
-                icon.setDisplaySize(line.icon.size, line.icon.size);
-                icon.setOrigin(0, 0.5);
-                this.tooltipContainer!.add(icon);
-            }
-
-            const textX = line.icon ? -halfW + padding + 20 : -halfW + padding;
-            const text = this.add.text(textX, y, line.text, {
-                resolution: 2,
-                fontSize: line.bold ? '16px' : '14px',
-                fontFamily: 'Arial, sans-serif',
-                color: line.color,
-                fontStyle: line.bold ? 'bold' : 'normal',
-            }).setOrigin(0, 0.5);
-            this.tooltipContainer!.add(text);
-        });
-
-        // Fade in
-        this.tweens.add({
-            targets: this.tooltipContainer,
-            alpha: 1,
-            duration: 150,
-        });
+        const header = this.headings.get(item.type)!;
+        const power = item.type === 'weapon' ? item.damageMultiplier ?? item.attackBonus : item.blockPower ?? item.blockAttempts;
+        header.setFontSize(22).setText(item.name + ' +' + (power ?? 1));
+        header.setScale(Math.min(1, 176 / header.width));
     }
 
     private destroyTooltip(): void {
-        if (this.tooltipContainer) {
-            this.tweens.killTweensOf(this.tooltipContainer);
-            this.tooltipContainer.destroy();
-            this.tooltipContainer = null;
+        this.headings.forEach(header => header.setFontSize(33).setText(header.getData('title')).setScale(1));
+    }
+
+    private clearFeedback(): void {
+        this.feedback?.stop();
+        this.feedback = undefined;
+        this.sceneBuilder.get<Phaser.GameObjects.Container>('shopFeedback')!.setAlpha(1).removeAll(true);
+    }
+
+    /** Show the two amounts before refunding, or the item actually equipped. */
+    private showReceipt(bought: boolean): void {
+        this.clearFeedback();
+        const item = this.selectedItem!;
+        const reply = this.sceneBuilder.get<Phaser.GameObjects.Container>('shopFeedback')!;
+        const box = this.sceneBuilder.getElementDef('shopFeedback')!;
+        const plate = this.add.image(0, 0, this.enamel ? 'shop-art-sign' : 'km-plate');
+        reply.add(plate.setScale(Math.min(box.width! / plate.width, box.height! / plate.height)));
+        const mark = this.add.graphics();
+        if (bought) {
+            const art = this.add.image(-box.width! * .2, 0, item.spriteKey ?? '__DEFAULT', item.iconFrame);
+            reply.add(art.setScale(Math.min(36 / art.width, 36 / art.height)));
+            mark.setPosition(box.width! * .14, 0);
+            mark.lineStyle(6, 0x9ff9ab).beginPath().moveTo(-14, 0).lineTo(-4, 10).lineTo(14, -11).strokePath();
+        } else {
+            const paid = this.getPaymentTotal(), dir = paid < item.price ? 1 : -1;
+            const number = (x: number, value: number, color: string) => {
+                const label = this.caption(x, 0, String(value), 24, reply.depth).setColor(color);
+                return label.setScale(Math.min(1, box.width! * .27 / label.width));
+            };
+            reply.add([number(-box.width! * .22, paid, '#ffb9a1'), number(box.width! * .22, item.price, '#ffe599')]);
+            mark.lineStyle(5, 0xffce81).beginPath().moveTo(9 * dir, -10).lineTo(-9 * dir, 0).lineTo(9 * dir, 10).strokePath();
         }
-    }
-
-    // ── Coin Hint Animation ─────────────────────────────────
-
-    private playCoinHintAnimation(): void {
-        // Start from the first copper coin on the table (or first available coin)
-        const sourceCoin = this.playerCoins.find(c => c.coinType.key === 'copper') ?? this.playerCoins[0];
-        if (!sourceCoin) return;
-
-        const fromX = sourceCoin.x;
-        const fromY = sourceCoin.y;
-        const bounds = this.paymentArea.getBounds();
-        const toX = bounds.centerX;
-        const toY = bounds.centerY;
-        const dy = toY - fromY;
-
-        const coin = this.add.image(fromX, fromY, COPPER_COIN_TEXTURE, COPPER_COIN_FRAME);
-        coin.setDisplaySize(30, 30);
-        coin.setDepth(150);
-        coin.setAlpha(0);
-
-        // Brief delay so the player sees the purchase panel first, then the hint
-        this.tweens.add({
-            targets: coin,
-            alpha: 0.85,
-            duration: 200,
-            delay: 2000,
-            onComplete: () => {
-                this.tweens.add({
-                    targets: coin,
-                    x: toX,
-                    duration: 600,
-                    ease: 'Sine.easeInOut',
-                    onUpdate: (tween: Phaser.Tweens.Tween) => {
-                        const progress = tween.progress;
-                        const linearY = fromY + dy * progress;
-                        const arcOffset = -80 * Math.sin(Math.PI * progress);
-                        coin.y = linearY + arcOffset;
-                    },
-                    onComplete: () => {
-                        this.tweens.add({
-                            targets: coin,
-                            alpha: 0,
-                            scaleX: 0.5,
-                            scaleY: 0.5,
-                            duration: 300,
-                            onComplete: () => coin.destroy(),
-                        });
-                    },
-                });
-            },
-        });
-    }
-
-    // ── Payment Tray Hint ───────────────────────────────────
-
-    private showPaymentTrayHint(): void {
-        this.hidePaymentTrayHint();
-
-        const bounds = this.paymentArea.getBounds();
-        const inset = 10;
-        const x = bounds.x + inset;
-        const y = bounds.y + inset;
-        const w = bounds.width - inset * 2;
-        const h = bounds.height - inset * 2;
-
-        this.paymentHintRect = this.add.graphics();
-        this.paymentHintRect.setDepth(6);
-
-        // Gold rounded rectangle outline
-        this.paymentHintRect.lineStyle(3, 0xffd700, 1);
-        this.paymentHintRect.strokeRoundedRect(x, y, w, h, 10);
-
-        // Small gold corner accents
-        const cornerR = 4;
-        this.paymentHintRect.fillStyle(0xffd700, 1);
-        this.paymentHintRect.fillCircle(x + 8, y + 8, cornerR);
-        this.paymentHintRect.fillCircle(x + w - 8, y + 8, cornerR);
-        this.paymentHintRect.fillCircle(x + 8, y + h - 8, cornerR);
-        this.paymentHintRect.fillCircle(x + w - 8, y + h - 8, cornerR);
-
-        this.paymentHintRect.setAlpha(0.3);
-
-        // Pulsing alpha
-        this.paymentHintTween = this.tweens.add({
-            targets: this.paymentHintRect,
-            alpha: 0.9,
-            duration: 800,
-            yoyo: true,
-            repeat: -1,
-        });
-    }
-
-    private hidePaymentTrayHint(): void {
-        if (this.paymentHintTween) {
-            this.paymentHintTween.destroy();
-            this.paymentHintTween = null;
-        }
-        if (this.paymentHintRect) {
-            this.paymentHintRect.destroy();
-            this.paymentHintRect = null;
-        }
-    }
-
-    private showMessage(text: string, color: string): void {
-        const msg = this.add.text(640, 300, text, {
-            fontSize: '32px',
-            fontFamily: 'Arial, sans-serif',
-            color: color,
-            fontStyle: 'bold',
-            stroke: '#000000',
-            strokeThickness: 4,
-        }).setOrigin(0.5).setDepth(400);
-
-        this.tweens.add({
-            targets: msg,
-            alpha: 0,
-            y: msg.y - 50,
-            duration: 1500,
-            onComplete: () => msg.destroy(),
+        reply.add(mark);
+        this.feedback = this.tweens.add({
+            targets: reply, alpha: 0, delay: 2100, duration: 380,
+            onComplete: () => { reply.removeAll(true); this.feedback = undefined; },
         });
     }
 }

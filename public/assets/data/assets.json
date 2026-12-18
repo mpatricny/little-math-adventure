@@ -1890,6 +1890,16 @@
         "depth": 100
       }
     },
+    "guide-speaker-idle": {
+      "type": "staticImage",
+      "texture": "guide-speaker-idle",
+      "origin": [0.5, 0.5]
+    },
+    "guide-speaker-lit": {
+      "type": "staticImage",
+      "texture": "guide-speaker-lit",
+      "origin": [0.5, 0.5]
+    },
     "guide-confirm-frame-v1": {
       "type": "staticImage",
       "texture": "guide-confirm-frame-v1",

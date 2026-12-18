@@ -49,7 +49,7 @@ export function openAtelier(view, visit, assets, layout, actions) {
   // crystal. An explicit selection in the book or forge wins below.
   if (visit.heartReady) selected = Math.max(0, sites.findIndex(s => s.unlock === 'heart'));
   const focus = sites.findIndex(s => s.petId === actions.ritualPetId);
-  const tour = focus < 0 && workshopTour(visit, sites);
+  let tour = focus < 0 && workshopTour(visit, sites);
   let tourSequence = tour ? new TeachingSequence(tour.steps) : null;
   const tourSpot = () => {
     const step = tourSequence?.step;
@@ -60,7 +60,13 @@ export function openAtelier(view, visit, assets, layout, actions) {
     if (!tourSequence) return;
     tourSequence = null;
     visit.silence();
-    visit.rememberTour(tour.seen);
+    if (tour.seen.length) visit.rememberTour(tour.seen);
+  }
+  function repeatTour() {
+    visit.silence();
+    tour = workshopTour(visit, sites, true);
+    tourSequence = new TeachingSequence(tour.steps);
+    if (!tour.seen.length && tour.steps[0].line === 'portal') actions.repeatWelcome?.();
   }
   signal.addEventListener('abort', () => visit.silence(), { once: true });
   if (focus >= 0) selected = focus;
@@ -1669,7 +1675,7 @@ export function openAtelier(view, visit, assets, layout, actions) {
     };
     el.onclick = () => {
       if (el.disabled || pending || inRitual || entering || revealFrom || signal.aborted || !el.isConnected) return;
-      if (page === 'room') finishTour();
+      if (page === 'room' && id !== 'guideReplay') finishTour();
       if (page === 'learn') visit.silence();
       lights[id] = { since: time, amount: 1 };
       down = '';
@@ -1697,8 +1703,9 @@ export function openAtelier(view, visit, assets, layout, actions) {
     actions.webMusic?.(page === 'learn' || page === 'reward');
     root.dataset.site = destination.id;
     if (page === 'room') {
-      if (!tourSequence) visit.speak('h02', 1350, () => page === 'room' && !pending && !root.inert);
+      if (!tourSequence) visit.speak('h02', 1350, () => page === 'room' && !tourSequence && !pending && !root.inert);
       target('leave', visit.lake ? 'Do města' : 'Do vesnice', layout.back, actions.town);
+      if (!visit.lake) target('guideReplay', 'Zopakovat ukázku', layout.replay, repeatTour);
       if (visit.forgeOpen) target('toForge', 'Brusírna', layout.forge, () => actions.forge());
       if (visit.readers.length === 2) target('switch', 'Vyměnit hráče', layout.switch, actions.switchPlayer);
       for (const [id, label] of Object.entries({
@@ -1900,6 +1907,8 @@ export function openAtelier(view, visit, assets, layout, actions) {
       } else if (page === 'learn') lesson.wait(dt);
     }
     updateInk(dt);
+    const line = tourSequence?.step?.line ?? '';
+    if (root.dataset.tour !== line) root.dataset.tour = line;
     c.setTransform(sheet.width / W, 0, 0, sheet.height / H, 0, 0);
     c.imageSmoothingQuality = 'high';
     backdrop.hidden = page !== 'room' || !atticRenderer;
@@ -1926,6 +1935,15 @@ export function openAtelier(view, visit, assets, layout, actions) {
     } else if (page === 'room') {
       attic();
       roomMarks();
+      if (!visit.lake) {
+        const [x, y, w, h] = layout.replay;
+        const lightness = light('guideReplay');
+        at(x, y + (down === 'guideReplay' ? 1.5 : -2 * lightness), () => {
+          sprite('guide-speaker-idle', 0, 0, w, h);
+          c.globalAlpha *= lightness;
+          sprite('guide-speaker-lit', 0, 0, w, h);
+        });
+      }
       const spot = tourSpot();
       if (spot) {
         const [x, y, , h] = spot === 'toForge' ? layout.forge : room.actions[spot];

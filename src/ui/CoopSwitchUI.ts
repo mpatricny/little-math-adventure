@@ -2,7 +2,9 @@ import Phaser from 'phaser';
 import { CoopSessionManager } from '../systems/CoopSessionManager';
 import { GameStateManager } from '../systems/GameStateManager';
 import { SaveSystem } from '../systems/SaveSystem';
-import { identityColorCss } from '../systems/PlayerIdentity';
+import { identityColorCss, type PlayerIdentity } from '../systems/PlayerIdentity';
+
+type SwitchControl = (identity: PlayerIdentity, change: () => void) => Phaser.GameObjects.Container;
 
 /**
  * Reusable co-op player switch UI component.
@@ -14,7 +16,7 @@ import { identityColorCss } from '../systems/PlayerIdentity';
 export class CoopSwitchUI {
     private container: Phaser.GameObjects.Container;
 
-    constructor(scene: Phaser.Scene, x: number, y: number) {
+    constructor(scene: Phaser.Scene, x: number, y: number, control?: SwitchControl) {
         const coop = CoopSessionManager.getInstance();
 
         if (!coop.isCoopActive()) {
@@ -25,6 +27,18 @@ export class CoopSwitchUI {
 
         const state = GameStateManager.getInstance();
         const identity = SaveSystem.getProfileIdentity(state.getPlayer(), state.getActiveSlotIndex());
+        const change = () => {
+            if (coop.getActivePlayer() === 'A') coop.activatePlayerB();
+            else coop.activatePlayerA();
+            scene.scene.restart();
+        };
+        this.container = scene.add.container(x, y).setName('coopSwitch')
+            .setData({ ownerNumber: identity.number, ownerColor: identity.color })
+            .setDepth(200);
+        if (control) {
+            this.container.add(control(identity, change));
+            return;
+        }
 
         // Background panel
         const bg = scene.add.rectangle(0, 0, 260, 45, 0x16213e, 0.9)
@@ -51,23 +65,12 @@ export class CoopSwitchUI {
             color: '#ffffff', fontStyle: 'bold',
         }).setOrigin(0.5);
 
-        switchBg.on('pointerdown', () => {
-            // Swap to the other player and restart the scene
-            const activePlayer = coop.getActivePlayer();
-            if (activePlayer === 'A') {
-                coop.activatePlayerB();
-            } else {
-                coop.activatePlayerA();
-            }
-            scene.scene.restart();
-        });
+        switchBg.on('pointerdown', change);
 
         switchBg.on('pointerover', () => switchBg.setFillStyle(0xaa8800));
         switchBg.on('pointerout', () => switchBg.setFillStyle(0x886600));
 
-        this.container = scene.add.container(x, y, [bg, name, switchBg, switchText]).setName('coopSwitch')
-            .setData({ ownerNumber: identity.number, ownerColor: identity.color });
-        this.container.setDepth(200);
+        this.container.add([bg, name, switchBg, switchText]);
     }
 
     getContainer(): Phaser.GameObjects.Container {

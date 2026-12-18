@@ -11,7 +11,7 @@ export function sceneMusic(key: string, boss = false): string | null {
     if (/Camp|Tavern/.test(key)) return 'm07_rest';
     if (/Forest|LetterLock|SpinLock|GuardianLair/.test(key)) return 'm04_forest';
     if (/Town|Shop|GuildScene|ArenaScene|VictoryScene/.test(key)) return 'm02_mathoria';
-    if (/Menu|SaveSlot|CharacterSelect|BandSelect|CoopSetup|TvPairing|Comic/.test(key)) return 'm01_starfall';
+    if (/Menu|SaveSlot|CharacterSelect|BandSelect|CoopSetup|TvPairing/.test(key)) return 'm01_starfall';
     return null;
 }
 

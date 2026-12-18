@@ -3,8 +3,9 @@ import { createServer } from 'node:http';
 import { readFileSync, existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import introFilm from '../src/data/intro-film.json' with { type: 'json' };
 
-// One isolated release smoke: new game -> comic -> crash site -> offline save.
+// One isolated release smoke: new game -> film -> crash site -> offline save.
 // Server-side throttling covers worker fetches as well as page requests.
 const root = path.resolve('dist/pilot');
 const rate = Number(process.env.INTRO_QA_MIB_PER_SECOND || 2) * 1024 * 1024;
@@ -13,7 +14,7 @@ const requests = [];
 let nextChunk = 0, interrupted = false;
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css',
     '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.wav': 'audio/wav',
-    '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.txt': 'text/plain' };
+    '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.ogg': 'audio/ogg', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.txt': 'text/plain' };
 const server = createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
     requests.push({ path: url.pathname, cache: req.headers['cache-control'] ?? '', at: Date.now() });
@@ -57,7 +58,17 @@ try {
     const errors = [];
     page.on('pageerror', error => { errors.push(error.message); console.error('page-error', error.stack); });
     page.on('console', message => { if (/Failed to process file|Texture key already in use/.test(message.text())) { errors.push(message.text()); console.error('asset-error', message.text()); } });
-    await page.addInitScript(() => window.addEventListener('cislokraj-download-progress', event => { window.introQAStatus = event.detail; }));
+    await page.addInitScript(url => {
+        window.addEventListener('cislokraj-download-progress', event => { window.introQAStatus = event.detail; });
+        // Phaser's video is used as a texture and never enters the DOM.
+        const play = HTMLVideoElement.prototype.play;
+        HTMLVideoElement.prototype.play = function () {
+            if (this.src.endsWith(url)) {
+                this.addEventListener('ended', () => { window.introEnded = this.currentTime; }, { once: true });
+            }
+            return play.call(this);
+        };
+    }, introFilm.video);
     const scene = key => page.locator(`canvas[data-scene="${key}"]`).waitFor({ timeout: 60_000 });
     const tap = async (x, y) => {
         const bounds = await page.locator('canvas').boundingBox();
@@ -81,8 +92,9 @@ try {
     console.log(JSON.stringify({ stage: 'wardrobe' }));
     await scene('BandSelectScene');
     await tap(164, 343); await page.waitForTimeout(217); await tap(640, 630); await scene('ComicScene');
-    console.log(JSON.stringify({ stage: 'comic', initialRenderer, throttledBytesPerSecond: rate }));
+    console.log(JSON.stringify({ stage: 'film', initialRenderer, throttledBytesPerSecond: rate }));
     await scene('CrashSiteScene');
+    assert.ok(await page.evaluate(() => window.introEnded > 36), 'The complete opening movie must reach the crash site');
     const entered = Date.now();
     await page.waitForTimeout(700); // Finish the existing camera fade before visual review.
     await page.screenshot({ path: out + '/crash-desktop.png' });
@@ -94,7 +106,15 @@ try {
     assert.ok(retries[0].at < entered, 'crash-site download must start before entering the scene');
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ stage: 'crash-site', recovered: true, pageErrors: errors }));
-    await page.waitForFunction(() => window.introQAStatus?.ready, null, { timeout: 90_000 });
+    // At 2 MiB/s the full offline package already takes over two minutes.
+    // Budget the remaining transfer plus request latency, separately from the intro deadline.
+    const remaining = await page.evaluate(() => {
+        const status = window.introQAStatus;
+        return status ? status.totalBytes - status.completedBytes : 0;
+    });
+    await page.waitForFunction(() => window.introQAStatus?.ready, null, {
+        timeout: Math.max(90_000, Math.ceil(remaining / rate * 1000) + 35_000),
+    });
     const save = await page.evaluate(() => localStorage.getItem('littleMathAdventure_slot_0'));
     assert.ok(save?.includes('Intro QA'));
     assert.equal(JSON.parse(save).player.heroLook.characterType,'boy_knight');
@@ -123,6 +143,11 @@ try {
     const offlineRequests = () => requests.slice(before).filter(r => /\/assets\//.test(r.path));
     await context.setOffline(true); await page.reload({ waitUntil: 'domcontentloaded' });
     await scene('MenuScene');
+    const filmStatus = await page.evaluate(async urls => Promise.all(urls.map(async url => {
+        const response = await fetch(url, { headers: { Range: 'bytes=0-63' } });
+        return [response.status, (await response.arrayBuffer()).byteLength];
+    })), Object.values(introFilm));
+    for (const status of filmStatus) assert.deepEqual(status, [206, 64], 'Film media available offline with range support');
     // A draft made offline must open the lazy wardrobe and cancel without writing a profile.
     await tap(640, 390); await scene('CharacterSelectNewScene');
     await page.locator('#characterNameInput').fill('Návrat');

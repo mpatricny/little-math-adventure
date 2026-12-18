@@ -1,8 +1,10 @@
 import { sfx } from '../audio/AudioDirector';
+import { sceneCue } from '../audio/SceneAudioPlugin';
 import Phaser from 'phaser';
 import { SceneBuilder } from '../systems/SceneBuilder';
 import { waterHost } from '../ui/SceneLayoutHost';
 import { GuideConfirmButton } from '../ui/GuideConfirmButton';
+import { IntroFilm } from '../ui/IntroFilm';
 
 /**
  * Scene initialization data
@@ -12,25 +14,8 @@ interface ComicSceneData {
 }
 
 /**
- * ComicScene - 6-panel intro comic viewer
- *
- * This scene displays the game's intro story through a series of
- * comic panels. It's designed for pre-readers, using visual storytelling
- * to convey the narrative of Zyx's crash landing and the player's mission.
- *
- * Features:
- * - Full-screen panels (1280x720) displayed one at a time
- * - Cross-fade transitions between panels
- * - One large OK/checkmark control advances each illustrated panel
- * - Auto-transitions to CrashSiteScene after final panel
- *
- * Panel Content (from GAME_DESIGN_DOCUMENT):
- * 1. Zyx's ship flying through stars (peaceful space scene)
- * 2. Ship being struck by something (danger!)
- * 3. Ship crash-landing on planet
- * 4. Zyx emerging from crashed ship
- * 5. Confused creatures with swirling "chaos" effects
- * 6. Zyx pointing at the chaos, player figure appearing
+ * New-game story. The six illustrated panels remain available when motion
+ * is reduced, the film cannot play, or a particular panel is requested.
  */
 export class ComicScene extends Phaser.Scene {
     // Panel texture keys (in order)
@@ -69,6 +54,9 @@ export class ComicScene extends Phaser.Scene {
     private sceneBuilder!: SceneBuilder;
     private panelIndicators: Phaser.GameObjects.Container | null = null;
     private autoAdvanceTimer: Phaser.Time.TimerEvent | null = null;
+    private film?: IntroFilm;
+    private hideSkip?: Phaser.Time.TimerEvent;
+    private reducedMotion = false;
 
     constructor() {
         super({ key: 'ComicScene' });
@@ -84,29 +72,69 @@ export class ComicScene extends Phaser.Scene {
         this.input.enabled = true;
     }
 
-    create(): void {
+    create(data: ComicSceneData = {}): void {
         this.sceneBuilder = new SceneBuilder(this);
         this.sceneBuilder.buildScene('ComicScene');
         // Black background
         this.add.rectangle(640, 360, 1280, 720, 0x000000).setDepth(-10);
 
-        // Display first panel
-        this.showPanel(this.currentPanelIndex);
-
         this.createConfirmButton();
-
-        // Create panel progress indicators
-        this.createPanelIndicators();
-
-        // Fade in from black
-        this.cameras.main.fadeIn(500, 0, 0, 0);
-
-        // Start auto-advance timer
-        this.startAutoAdvanceTimer();
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+            this.stopFilm();
             this.autoAdvanceTimer?.remove();
             this.confirmButton?.destroy();
         });
+        this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (data.skipToPanel !== undefined || this.reducedMotion || !this.game.device.video.mp4) {
+            this.startPanels(this.currentPanelIndex);
+            return;
+        }
+
+        this.confirmButton?.root.setVisible(false);
+        this.input.on('pointerdown', this.revealSkip, this);
+        this.input.on('pointermove', this.revealSkip, this);
+        this.input.keyboard?.on('keydown-ESC', this.skipFilm, this);
+        this.film = new IntroFilm(this, waterHost(this.sceneBuilder, 'introFilmHost'),
+            () => this.transitionToGame(true),
+            time => {
+                if (this.isTransitioning) return;
+                // Continue at the nearest illustrated beat instead of replaying the flight.
+                this.startPanels([7.21, 16.25, 18.42, 21.25, 30.25].filter(start => time >= start).length);
+            });
+        void this.film.play();
+    }
+
+    private revealSkip(): void {
+        if (!this.film || this.isTransitioning) return;
+        this.confirmButton?.root.setVisible(true);
+        this.hideSkip?.remove();
+        this.hideSkip = this.time.delayedCall(3500, () => this.confirmButton?.root.setVisible(false));
+    }
+
+    private skipFilm(): void {
+        if (this.film) this.transitionToGame();
+    }
+
+    private stopFilm(): void {
+        this.hideSkip?.remove();
+        this.hideSkip = undefined;
+        this.input.off('pointerdown', this.revealSkip, this);
+        this.input.off('pointermove', this.revealSkip, this);
+        this.input.keyboard?.off('keydown-ESC', this.skipFilm, this);
+        this.film?.destroy();
+        this.film = undefined;
+    }
+
+    private startPanels(index: number): void {
+        this.stopFilm();
+        this.currentPanelIndex = index;
+        this.confirmButton?.root.setVisible(true);
+        this.showPanel(index);
+        this.createPanelIndicators();
+        this.cameras.main.fadeIn(500, 0, 0, 0);
+        this.startAutoAdvanceTimer();
+        // The audio plugin subscribes after create().
+        this.time.delayedCall(0, () => sceneCue(this, 'm01_starfall'));
     }
 
     /**
@@ -182,7 +210,7 @@ export class ComicScene extends Phaser.Scene {
     private createConfirmButton(): void {
         this.confirmButton = new GuideConfirmButton(this, {
             ...waterHost(this.sceneBuilder, 'comicConfirmHost'), name: 'comicConfirm',
-            onConfirm: () => this.advancePanel(),
+            onConfirm: () => this.film ? this.skipFilm() : this.advancePanel(),
         });
     }
 
@@ -339,7 +367,7 @@ export class ComicScene extends Phaser.Scene {
      */
     private preparePanelEffect(panel: Phaser.GameObjects.Image, panelIndex: number): void {
         const effect = ComicScene.PANEL_EFFECTS[panelIndex];
-        if (!effect) return;
+        if (!effect || this.reducedMotion) return;
 
         if (effect.type === 'pan-right') {
             const zoomedScale = panel.scale * effect.amount;
@@ -362,7 +390,7 @@ export class ComicScene extends Phaser.Scene {
      */
     private applyPanelEffect(panel: Phaser.GameObjects.Image, panelIndex: number): void {
         const effect = ComicScene.PANEL_EFFECTS[panelIndex];
-        if (!effect) return;
+        if (!effect || this.reducedMotion) return;
 
         const duration = ComicScene.AUTO_ADVANCE_DELAY + 400;
 
@@ -419,18 +447,26 @@ export class ComicScene extends Phaser.Scene {
     /**
      * Transition to CrashSiteScene
      */
-    private transitionToGame(): void {
+    private transitionToGame(introWatched = false): void {
         if (this.isTransitioning) return;
         this.isTransitioning = true;
 
         // Disable input
         this.input.enabled = false;
+        this.confirmButton?.root.setVisible(false);
+
+        // The cut already fades to black. A skip also cancels pending audio immediately.
+        if (this.film) {
+            this.stopFilm();
+            this.scene.start('CrashSiteScene', { introWatched });
+            return;
+        }
 
         // Fade out
         this.cameras.main.fadeOut(600, 0, 0, 0);
 
         this.cameras.main.once('camerafadeoutcomplete', () => {
-            this.scene.start('CrashSiteScene');
+            this.scene.start('CrashSiteScene', { introWatched: false });
         });
     }
 }

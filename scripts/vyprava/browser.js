@@ -3,6 +3,7 @@
 // is bundled with the chapter. The isolated engine never selects a real slot.
 import * as engine from './math.js';
 import {makeProgress} from './progress.mjs';
+import {mountainScope,mountainCheckpoint} from '../../src/systems/MountainRoute.ts';
 
 export function openParty(host,warning){
  if(!host||![1,2].includes(host.count))throw Error('Chybí družina.');
@@ -16,10 +17,10 @@ export function openParty(host,warning){
  const ids=members.map(member=>member.read().save.player.gameplayProfileId);
  // Stable across devices. A slot number, display name or current band
  // cannot distinguish a newly-created hero from the previous occupant.
- const scope='party.'+ids.map(id=>id.length+'-'+id).join('.');
+ const scope=mountainScope(ids);
  const progress=makeProgress(engine,members);
  const initial=members[0].read().save.player.kamenohradVyprava?.routes?.[scope];
- const checkpoint=initial&&JSON.parse(initial.checkpoint);
+ const checkpoint=mountainCheckpoint(initial);
  let pending,timer;
  function update(i,apply){
   const {save,revision}=members[i].read();
@@ -49,7 +50,8 @@ export function openParty(host,warning){
   last=text;pending={updated:savedAt,checkpoint:text};
   clearTimeout(timer);timer=setTimeout(flush,650);
  }
- let last=initial?.checkpoint;
+ // A manual departure reactivates even an otherwise unchanged journey.
+ let last=initial?.atShip?undefined:initial?.checkpoint;
  function study(rows){
   members.forEach((_,i)=>{
    const own=rows.filter(r=>r.seat===i||r.seat===-1);
@@ -73,8 +75,11 @@ export function openParty(host,warning){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
  return {
   ...progress,scope,count:members.length,study,remember,flush,
-  checkpoint:checkpoint?{...checkpoint,savedAt:initial.updated}:null,
+  checkpoint,
   history:members.flatMap(m=>m.read().save.player.kamenohradVyprava?.exercises??[]),
-  close(){flush();host.close()}
+  close(){
+   if(last)pending={updated:Date.now(),checkpoint:last,atShip:true};
+   flush();host.close();
+  }
  };
 }

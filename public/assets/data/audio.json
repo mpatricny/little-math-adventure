@@ -309,6 +309,14 @@
       "text": "Ahoj! Já jsem Ziks. Moje loď se rozbila. Vyřeš příklad a pomoz tomu tvorovi najít klid.",
       "voice": "Zyx"
     },
+    "vo.crash.help": {
+      "url": "/assets/audio/voice/cs/vo.crash.help.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.948707482993197,
+      "text": "Vyřeš příklad a pomoz tomu tvorovi najít klid.",
+      "voice": "Zyx"
+    },
     "vo.crash.arena": {
       "url": "/assets/audio/voice/cs/vo.crash.arena.wav",
       "kind": "voice",

@@ -67,6 +67,53 @@ test.beforeEach(async ({ page }, info) => {
     });
 });
 
+test('repeat guidance from the golden speaker without progress or new acknowledgements', async ({ page }, info) => {
+    await seed(page, { seenGuides: ['arena.free.v1', 'shop.intro.v1', 'shop.shield.v1', 'shop.sword.v1', 'pythia.workshop.v2'] });
+    const shot = (name: string) => page.screenshot({path: `artifacts/guide-replay/${info.project.name}-${name}.png`});
+    for (const [scene, id] of [['ShopScene', 'shop.sword.v1'], ['ArenaScene', 'arena.free.v1']]) {
+        await start(page, scene);
+        const speaker = await page.evaluate(key => {
+            const s = (window as any)[key].scene.getScenes(true).at(-1);
+            s.repeatedEvents = 0;
+            s.events.on('guide-completed', () => s.repeatedEvents++);
+            const o = s.children.getByName('guideReplay');
+            return { x: o.x, y: o.y, keys: o.list[0].list.map((i:any) => i.texture.key), enabled: o.input.enabled };
+        }, KEY);
+        expect(speaker).toMatchObject({keys: ['guide-speaker-idle', 'guide-speaker-lit'], enabled: true});
+        await page.waitForTimeout(650);
+        expect(await guide(page)).toBeNull();
+        const before = await unchangedPlayer(page);
+        await shot(scene);
+        const pos = await at(page, speaker.x, speaker.y);
+        await page.mouse.move(pos.x, pos.y); await page.waitForTimeout(170); await shot(scene + '-hover');
+        await page.mouse.down(); await page.waitForTimeout(170); await shot(scene + '-down');
+        await page.mouse.move(2, 2); await page.mouse.up(); await page.waitForTimeout(180); await shot(scene + '-out');
+        expect(await guide(page)).toBeNull();
+        if (info.project.name.includes('tablet')) await page.touchscreen.tap(pos.x, pos.y);
+        else await tap(page, speaker.x, speaker.y);
+        await waitGuide(page, id, true);
+        await shot(scene + '-replay');
+        await finish(page, id);
+        expect(await guide(page)).toBeNull();
+        expect(await page.evaluate(key => {
+            const s = (window as any)[key].scene.getScenes(true).at(-1);
+            return [s.repeatedEvents, s.children.getByName('guideReplay').visible];
+        }, KEY)).toEqual([0, true]);
+        expect(await unchangedPlayer(page)).toEqual(before);
+    }
+    await start(page, 'PythiaWorkshopScene');
+    const speaker = page.locator('.pythia-atelier #guideReplay');
+    await expect(speaker).toBeVisible();
+    const before = await unchangedPlayer(page);
+    await shot('workshop');
+    await speaker.click();
+    await expect.poll(() => page.evaluate(() => (document.querySelector('.pythia-atelier') as HTMLElement).dataset.tour)).toBe('hello');
+    await shot('workshop-replay');
+    await page.locator('.pythia-atelier #guide').click();
+    await expect(page.locator('.pythia-atelier')).toHaveAttribute('data-page','guide');
+    expect(await unchangedPlayer(page)).toEqual(before);
+});
+
 test('shop: one acknowledgement, stable interaction and no gameplay effect', async ({ page }, info) => {
     await seed(page); await start(page, 'ShopScene'); await waitGuide(page, 'shop.intro.v1');
     const before = await unchangedPlayer(page), disabled = (await guide(page))!;
@@ -133,7 +180,40 @@ test('crash-site picture dialogue only responds to its OK and has no stale liste
     await page.screenshot({ path: `artifacts/ui-refresh/guides/${info.project.name}-picture-dialog.png` });
     const p = (await root())!; await tap(page, p.x, p.y);
     await expect.poll(root).toBeNull();
+    await page.waitForFunction(key => (window as any)[key].scene.keys.CrashSiteScene.phase === 2, KEY);
+    const zyx = await page.evaluate(key => {
+        const scene = (window as any)[key].scene.keys.CrashSiteScene;
+        scene.originalSlime = scene.slime;
+        const z = scene.zyx.getBounds();
+        return { x: z.centerX, y: z.centerY };
+    }, KEY);
+    await tap(page, zyx.x, zyx.y);
+    await expect.poll(root).toMatchObject({ ready: true, playerX: beforeX });
+    await tap(page, p.x, p.y);
+    await expect.poll(root).toBeNull();
+    expect(await page.evaluate(key => {
+        const scene = (window as any)[key].scene.keys.CrashSiteScene;
+        return [scene.phase, scene.slime === scene.originalSlime, scene.isWalking];
+    }, KEY)).toEqual([2, true, false]);
+    await start(page, 'TownScene');
+    await start(page, 'CrashSiteScene', { battleWon: true, defeatedEnemyId: 'tutorial_slime' });
     await page.evaluate(key => (window as any)[key].scene.keys.CrashSiteScene.showSecondDialog(), KEY);
+    await expect.poll(root).toMatchObject({ ready: true });
+    await tap(page, p.x, p.y);
+    await page.waitForFunction(key => (window as any)[key].scene.keys.CrashSiteScene.phase === 6, KEY);
+    const speaker = await page.evaluate(key => {
+        const item = (window as any)[key].scene.keys.CrashSiteScene.children.getByName('guideReplay');
+        return { x: item.x, y: item.y };
+    }, KEY);
+    const after = await unchangedPlayer(page);
+    await page.screenshot({path: `artifacts/guide-replay/${info.project.name}-crash-exit.png`});
+    await tap(page, speaker.x, speaker.y);
+    await expect.poll(root).toMatchObject({ready: true});
+    await tap(page, p.x, p.y);
+    await expect.poll(root).toBeNull();
+    expect(await unchangedPlayer(page)).toEqual(after);
+    await tap(page, speaker.x, speaker.y);
+    await expect.poll(root).not.toBeNull();
     // Destroy a still-running dialog by leaving the scene, then reopen with no ghost callbacks.
     await start(page, 'TownScene'); await start(page, 'CrashSiteScene');
     await page.evaluate(key => (window as any)[key].scene.keys.CrashSiteScene.showFirstDialog(), KEY);
@@ -228,6 +308,9 @@ test('other production explanations retain their pictures and share the acknowle
     await waitForScene(page, 'ZyxCrystalMachineScene');
     await page.evaluate(async () => {
         const p = (await import('/src/systems/GameStateManager.ts')).GameStateManager.getInstance().getPlayer();
+        const { LAKE_SURFACE, newLakeProgress } = await import('/src/systems/SilverpondRituals.ts');
+        p.silverpondRituals = newLakeProgress();
+        p.silverpondRituals.completed = LAKE_SURFACE.map(site => ({ siteId: site.id, roundId: 'guide-' + site.id }));
         p.storyProgress.hasWaterBreathingScale = true;
         delete p.underwaterProgress;
     });

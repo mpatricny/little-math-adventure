@@ -244,23 +244,45 @@ for (const sceneKey of shops) test(`${sceneKey}: co-op restart uses the active p
     expect((await state(page, sceneKey)).enabled).toEqual({ sword: true, shield: false });
     await expectLegend(page, sceneKey); await expectWalletDisplay(page, sceneKey);
     await pay(page, sceneKey, 100); // A pending pouch is refunded when the shop restarts for B.
-    await tap(page, { x: 380, y: 640 });
+    const switchPlayer = async (fraction: number) => tap(page, await page.evaluate(({ key, sceneKey, fraction }) => {
+        const owner = (window as any)[key].scene.keys[sceneKey].children.getByName('coopSwitch');
+        const hit = owner.getByName('shopChangePlayer');
+        if (!hit.input?.enabled || hit.width < 88 || hit.height < 88) throw Error('Player switch smaller than 44px on mobile');
+        return { x: owner.x + hit.x + (fraction - .5) * hit.width, y: owner.y + hit.y };
+    }, { key: KEY, sceneKey, fraction }));
+    await switchPlayer(.15); // Portrait
     await expect.poll(async () => (await state(page, sceneKey)).player.name).toBe('Borek');
     expect((await state(page, sceneKey)).enabled).toEqual({ sword: false, shield: true });
     expect(wallet((await state(page, sceneKey)).player.coins)).toBe(wallet(coinsB));
     expect((await state(page, sceneKey)).payment).toBe(0);
     await expectLegend(page, sceneKey); await expectWalletDisplay(page, sceneKey);
-    await tap(page, { x: 380, y: 640 });
+    await switchPlayer(.82); // Arrows
     await expect.poll(async () => (await state(page, sceneKey)).player.name).toBe('Ada');
     expect((await state(page, sceneKey)).enabled).toEqual({ sword: true, shield: false });
     expect(wallet((await state(page, sceneKey)).player.coins)).toBe(wallet(coinsA));
     expect((await state(page, sceneKey)).payment).toBe(0);
     await expectLegend(page, sceneKey); await expectWalletDisplay(page, sceneKey);
+    await switchPlayer(.5); // Name
+    await expect.poll(async () => (await state(page, sceneKey)).player.name).toBe('Borek');
+    await switchPlayer(.5);
+    await expect.poll(async () => (await state(page, sceneKey)).player.name).toBe('Ada');
     await page.screenshot({ path: `artifacts/shop/${info.project.name}-${sceneKey}-coop-wallet.png` });
 });
 
 const swordIds = ['sword_wooden', 'sword_iron', 'sword_reinforced'];
 const completedGuides = ['shop.intro.v1', 'shop.sword.v1', 'shop.shield.v1', 'arena.free.v1'];
+
+for (const sceneKey of shops) test(`${sceneKey}: standard Back returns to the right town`, async ({ page }) => {
+    await openSeededGame(page, false, {}, {}, { seenGuides: completedGuides });
+    await start(page, sceneKey);
+    const back = await page.evaluate(({ key, sceneKey }) => {
+        const button = (window as any)[key].scene.keys[sceneKey].sceneBuilder.get('Back button');
+        return { x: button.x, y: button.y, visible: button.visible };
+    }, { key: KEY, sceneKey });
+    expect(back.visible).toBe(true);
+    await tap(page, back);
+    await waitForScene(page, sceneKey === 'ShopScene' ? 'TownScene' : 'SilverpondTownMockScene');
+});
 
 async function setLevelTwoLearning(page: Page) {
     await page.evaluate(async () => {

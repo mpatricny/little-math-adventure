@@ -22,6 +22,8 @@ test('Kamenohrad keeps the party checkpoint and credits each answer once on a se
     }));
     const errors: string[] = [];
     for (const returning of [false, true]) {
+        // Existing parties can have a valid route even when the last town is Silverpond.
+        if (returning) for (const save of saves) save.player.underwaterProgress!.depthCrystalShipActive = false;
         const page = await browser.newPage({ baseURL, hasTouch: true, viewport: { width: 1024, height: 768 }, serviceWorkers: 'block' });
         try {
             await isolateDevProfile(page);
@@ -53,7 +55,7 @@ test('Kamenohrad keeps the party checkpoint and credits each answer once on a se
             await control('MenuScene', 'MenuScene', 'btnCoop');
             await control('CoopSetupScene', 'PlayersHubLayout', 'playerCard2');
             await control('CoopSetupScene', 'PlayersHubLayout', 'coopStart');
-            await control('ZyxRocketInterludeScene', 'ZyxRocketInterludeScene', 'depthShipNextCityHost', 1250);
+            if (!returning) await control('ZyxRocketInterludeScene', 'ZyxRocketInterludeScene', 'depthShipNextCityHost', 1250);
             const shell = page.frameLocator('#kamenohrad'), room = shell.frameLocator('iframe');
             await expect(shell.locator('iframe')).toHaveCSS('opacity', '1', { timeout: 38_000 });
             await expect(room.locator('canvas').first()).toBeVisible();
@@ -80,6 +82,13 @@ test('Kamenohrad keeps the party checkpoint and credits each answer once on a se
                     JSON.stringify(ledger?.routes ?? {}).includes('saved-test-marker')];
             }), { timeout: 22_000 }).toEqual([[1, 1, 1, true], [1, 0, 0, false]]);
             await expect(shell.locator('output')).toBeHidden();
+            if (returning) {
+                await shell.locator('#tripPause').tap();
+                await shell.locator('#tripShip').tap();
+                await expect(page.locator('#kamenohrad')).toHaveCount(0);
+                await expect.poll(() => Object.values(saves[0].player.kamenohradVyprava!.routes!)[0]?.atShip,
+                    { timeout: 15_000 }).toBe(true);
+            }
             expect(errors).toEqual([]);
         } finally {
             await page.close();

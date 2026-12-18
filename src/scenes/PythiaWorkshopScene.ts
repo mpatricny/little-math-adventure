@@ -72,12 +72,12 @@ export class PythiaWorkshopScene extends Phaser.Scene {
             && residents.some(site => ritualAccess(player, site).ready);
     }
 
-    private welcome(done?: () => void): void {
+    private welcome(done?: () => void, replay = false): void {
         new VisualGuide(this, this.sceneBuilder, [{
             id: 'pythia.intro.v1', title: 'RITUÁL',
             before: [{ texture: 'forge-ritual-gem' }, { texture: 'mana-icon', value: RITUAL_MANA }],
             after: [{ texture: 'slime-sheet', frame: 0, badge: '✓' }],
-        }], this.persistChanges, done);
+        }], replay ? 'replay' : this.persistChanges, done);
     }
 
     private async openWorkshop(): Promise<void> {
@@ -107,6 +107,7 @@ export class PythiaWorkshopScene extends Phaser.Scene {
                     else this.scene.start(this.backSceneKey);
                 },
                 ritualPetId: (this.sys.settings.data as { ritualPetId?: string })?.ritualPetId,
+                replayRitual: this.showGuides ? done => this.welcome(done, true) : undefined,
                 forge: ritualPetId => this.scene.start(this.scene.key === 'SilverpondPythiaWorkshopMockScene'
                     ? 'SilverpondCrystalForgeMockScene' : 'CrystalForgeScene', { ritualPetId }),
                 switchPlayer: () => {

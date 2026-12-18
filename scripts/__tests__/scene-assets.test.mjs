@@ -194,6 +194,9 @@ test('navigation targets do not load town buildings inside the shop or battle', 
 });
 
 test('every guide entry point preloads the shared confirmation and picture frame', () => {
+    for (const scene of ['ShopScene', 'ArenaScene', 'PythiaWorkshopScene', 'CrashSiteScene']) {
+        for (const key of ['guide-speaker-idle', 'guide-speaker-lit']) assert.ok(manifest[scene].includes(key), scene + ':' + key);
+    }
     for (const scene of ['ShopScene', 'ArenaScene', 'PythiaWorkshopScene', 'CrystalForgeScene',
         'CrashSiteScene', 'ComicScene', 'GuildScene', 'ZyxRocketInterludeScene']) {
         assert.ok(manifest[scene].includes('guide-confirm-frame-v1'), scene);

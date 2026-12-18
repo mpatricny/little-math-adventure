@@ -3,6 +3,7 @@ import { MathoriaNarration } from '../audio/MathoriaNarration';
 import { chapterSpeech, stopChapterSpeech } from '../audio/ChapterSpeech';
 import { arenaAnnouncement } from '../systems/MathoriaFeedback';
 import { VisualGuide, hasSeenGuide } from '../ui/VisualGuide';
+import { guideSpeaker } from '../ui/GuideSpeaker';
 import { actorPortraitKey } from '../loading/actor-portraits';
 import Phaser from 'phaser';
 import { DEV_TOOLS_ENABLED } from '../config/buildVariant';
@@ -465,16 +466,29 @@ export class ArenaScene extends Phaser.Scene {
                 });
             }
         };
+        const explain = () => {
+            if (!speaker?.visible) return;
+            const replay = hasSeenGuide(this.gameState.getPlayer(), 'arena.free.v1');
+            this.narration?.cancel();
+            this.narration = new MathoriaNarration();
+            speaker.setVisible(false);
+            new VisualGuide(this, this.sceneBuilder, [{
+                id: 'arena.free.v1', title: 'OSVOBOĎ TVORY', voiceId: 'vo.arena.free',
+                before: [{ texture: 'slime-sheet', frame: 0, tint: 0xff99bb, badge: '?' }, { texture: 'shop-swords-sheet', frame: 1 }],
+                after: [{ texture: 'slime-sheet', frame: 0, tint: 0xaaffaa, badge: '♥' }],
+                equation: '1 + 1 → 2',
+            }], replay ? 'replay' : this.persistChanges, () => {
+                if (!speaker.active || !this.sys.isActive()) return;
+                speaker.setVisible(true);
+                announce();
+            });
+        };
+        const speaker = this.showGuides ? guideSpeaker(this, this.sceneBuilder, explain) : undefined;
         // A short settling interval also debounces rapid arrow selection/restarts.
         this.time.delayedCall(450, () => {
-            if (this.showGuides && !isFullyPerfect && !hasSeenGuide(this.gameState.getPlayer(), 'arena.free.v1')) {
-                new VisualGuide(this, this.sceneBuilder, [{
-                    id: 'arena.free.v1', title: 'OSVOBOĎ TVORY', voiceId: 'vo.arena.free',
-                    before: [{ texture: 'slime-sheet', frame: 0, tint: 0xff99bb, badge: '?' }, { texture: 'shop-swords-sheet', frame: 1 }],
-                    after: [{ texture: 'slime-sheet', frame: 0, tint: 0xaaffaa, badge: '♥' }],
-                    equation: '1 + 1 → 2',
-                }], this.persistChanges, announce);
-            } else announce();
+            if (speaker && !speaker.visible) return;
+            if (speaker && !isFullyPerfect && !hasSeenGuide(this.gameState.getPlayer(), 'arena.free.v1')) explain();
+            else announce();
         });
     }
 

@@ -74,6 +74,8 @@ export function workshopLayout(builder: SceneBuilder, lake = false) {
         buttons,
         portal: { x: gate.x, y: gate.y, hitWidth: gate.width, hitHeight: gate.height, scale: gate.data.scale },
         back: area('room-leave'),
+        replay: area('guideReplayHost'),
+        replayArt: read('guideReplayHost').data as { idle: string; lit: string },
         forge: area('room-forge'),
         switch: area('room-switch'),
         price: area(lake ? 'lake-price' : 'portal-price'),

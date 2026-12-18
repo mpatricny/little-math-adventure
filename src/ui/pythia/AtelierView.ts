@@ -49,6 +49,9 @@ export async function showAtelier(
         // Use the very same two emblems seen by the bell in the playable room.
         art.images['seal-shell'] = scene.textures.get('underwater-pearl-shell').getSourceImage() as HTMLImageElement;
         art.images['seal-current'] = scene.textures.get('underwater-pump-impeller').getSourceImage() as HTMLImageElement;
+    } else {
+        art.images['guide-speaker-idle'] = scene.textures.get(layout.replayArt.idle).getSourceImage() as HTMLImageElement;
+        art.images['guide-speaker-lit'] = scene.textures.get(layout.replayArt.lit).getSourceImage() as HTMLImageElement;
     }
 
     const root = document.createElement('section');
@@ -82,6 +85,7 @@ export async function showAtelier(
     let last = 0;
     const draw = openAtelier({ root, sheet, backdrop, targets, accelerated, hide, signal }, visit, art, layout, {
         ...commands,
+        repeatWelcome() { if (commands.replayRitual) showWelcome(commands.replayRitual); },
         webMusic(active) { sceneCue(scene, active ? circleMusic : undefined); },
         ritual(site, round, close) {
             // Lake layers render into the same foreground compositor as the web.
@@ -125,7 +129,10 @@ export async function showAtelier(
         },
         { once: true },
     );
-    if (intro) {
+    if (intro) showWelcome(intro);
+
+    function showWelcome(present: (done: () => void) => void) {
+        if (root.inert || signal.aborted) return;
         root.inert = true;
         container.setVisible(false);
         // DOM is above Phaser. Use the same room planes beneath its first-visit picture guide.
@@ -146,7 +153,7 @@ export async function showAtelier(
             if (scene.textures.exists(key)) scene.textures.remove(key);
         };
         signal.addEventListener('abort', clear, { once: true });
-        intro(() => {
+        present(() => {
             if (signal.aborted) return;
             signal.removeEventListener('abort', clear);
             clear();

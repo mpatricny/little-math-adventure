@@ -20,23 +20,23 @@
         { "id": "shieldPrepStatusHost", "x": 521, "y": 390, "depth": 22 },
         { "id": "coinLegendHost", "x": 1177, "y": 205, "depth": 30, "width": 110, "height": 248 },
         { "id": "counter", "asset": "ui.containers.empty", "x": 155, "y": 526, "depth": 180 },
-        { "id": "buyButtonHost", "x": 520, "y": 667, "depth": 20 },
-        { "id": "shopFeedback", "asset": "ui.containers.empty", "x": 280, "y": 659, "depth": 40 },
+        { "id": "buyButtonHost", "x": 520, "y": 662, "depth": 20, "width": 362, "height": 102 },
+        { "id": "shopFeedback", "x": 246, "y": 659, "depth": 40, "width": 176, "height": 64 },
         { "id": "shopTotalPlate", "asset": "ui.containers.empty", "x": 520, "y": 437, "depth": 17 },
         { "id": "shopTotalCoin", "asset": "ui.containers.empty", "x": 528, "y": 437, "depth": 21 },
         { "id": "shopCoinDemo", "asset": "ui.containers.empty", "x": 519, "y": 540, "depth": 125 },
-        { "id": "shopCoinShadows", "asset": "ui.containers.empty", "x": 0, "y": 0, "depth": 95 },
-        { "id": "shopPiles", "asset": "ui.containers.empty", "x": 0, "y": 0, "depth": 110 }
+        { "id": "shopWalletCoins", "x": 1005, "y": 530, "depth": 100, "width": 504, "height": 126 },
+        { "id": "shopTrayCoins", "x": 520, "y": 540, "depth": 100, "width": 408, "height": 102 }
       ],
       "ui": [
-        { "id": "money mana", "x": 1106, "y": 390, "depth": 14 },
+        { "id": "money mana", "x": 975, "y": 52, "depth": 14 },
         { "id": "purchasePanel", "x": 163, "y": 447, "depth": 25, "width": 280, "height": 72 },
         { "id": "purchaseName", "x": 205, "y": 430 },
         { "id": "purchasePrice", "x": 180, "y": 465 },
         { "id": "labelPlayerCoins", "x": 947, "y": 423, "visible": false },
         { "id": "labelPayment", "x": 466, "y": 437, "depth": 20 },
         { "id": "labelTotal", "x": 575, "y": 437, "depth": 20 },
-        { "id": "Back button", "x": 80, "y": 643, "depth": 15 }
+        { "id": "Back button", "x": 80, "y": 645, "depth": 15 }
       ],
       "markers": [
         { "name": "marker-2", "x": 313, "y": 468, "width": 414, "height": 148 },
@@ -46,13 +46,13 @@
         { "id": "clerkBounds", "x": 0, "y": 0, "width": 252, "height": 310 },
         { "id": "clerkContact", "x": 0, "y": 0, "width": 250, "height": 18 },
         { "id": "prepButton", "x": 0, "y": 0, "width": 250, "height": 70 },
-        { "id": "buyButton", "x": 0, "y": 0, "width": 225, "height": 64 },
+        { "id": "buyButton", "x": 0, "y": 0, "width": 362, "height": 102 },
         { "id": "backButton", "x": 0, "y": 0, "width": 150, "height": 150 },
         { "id": "resourcePlate", "x": 11, "y": 0, "width": 246, "height": 88 },
         { "id": "totalPlate", "x": 0, "y": 0, "width": 219, "height": 61 },
         { "id": "paymentCaption", "x": 0, "y": 0, "width": 80, "height": 30 },
         { "id": "paymentSum", "x": 0, "y": 0, "width": 62, "height": 31 },
-        { "id": "feedbackPlate", "x": 0, "y": 0, "width": 230, "height": 64 },
+        { "id": "feedbackPlate", "x": 0, "y": 0, "width": 176, "height": 64 },
         { "id": "slotBounds", "x": 0, "y": 0, "width": 66, "height": 140 },
         { "id": "slotIcon", "x": 0, "y": -2, "width": 61, "height": 74 },
         { "id": "slotTick", "x": 0, "y": 52, "width": 22, "height": 18 },
@@ -61,7 +61,7 @@
         { "id": "slotPower", "x": 0, "y": -54, "width": 60, "height": 24 },
         { "id": "ownerName", "x": 57, "y": -1, "width": 116, "height": 32 },
         { "id": "ownerBadge", "x": -25, "y": 0, "width": 40, "height": 40 },
-        { "id": "ownerSwitch", "x": 0, "y": 0, "width": 288, "height": 81 },
+        { "id": "ownerSwitch", "x": 0, "y": 0, "width": 288, "height": 88 },
         { "id": "chosenIcon", "x": -103, "y": 0, "width": 65, "height": 70 },
         { "id": "chosenCoin", "x": -39, "y": 18, "width": 34, "height": 34 },
         { "id": "chosenName", "x": 0, "y": 0, "width": 196, "height": 32 },
@@ -71,12 +71,7 @@
         { "id": "legendRight", "x": 47, "y": -136, "width": 0, "height": 272 },
         { "id": "legendCoin", "x": -37, "y": 0, "width": 40, "height": 40 },
         { "id": "legendEquals", "x": -6, "y": 0, "width": 20, "height": 18 },
-        { "id": "legendValue", "x": 29, "y": 0, "width": 43, "height": 33 },
-        { "id": "walletGrid", "x": 1011, "y": 540, "width": 496, "height": 248 },
-        { "id": "walletFront", "x": 1010, "y": 633, "width": 520, "height": 62 },
-        { "id": "trayGrid", "x": 523, "y": 541, "width": 310, "height": 124 },
-        { "id": "trayFront", "x": 519, "y": 572, "width": 361, "height": 62 },
-        { "id": "coinCell", "x": 0, "y": 0, "width": 62, "height": 62 }
+        { "id": "legendValue", "x": 29, "y": 0, "width": 43, "height": 33 }
       ],
       "omit": ["coin-pouch", "coinTray", "Black-frmae-Forest"]
     },

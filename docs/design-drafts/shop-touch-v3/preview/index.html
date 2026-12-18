@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16110e">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src data: blob:; img-src data: blob:; font-src data:; connect-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>Číslokraj · Obchody</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:dark;font-family:Georgia,serif;color:#ffefce;background:#120f0e}
+body{margin:0;min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 50% 34%,#482b1b 0,#241811 51%,#130f0d 90%);display:grid;place-items:center}
+main{width:min(94%,1310px);padding:clamp(16px,5vh,64px) 0;text-align:center}
+header{color:#ebc480;letter-spacing:.33em;text-transform:uppercase;font:700 clamp(11px,1.1vw,15px)/1.4 system-ui;display:flex;align-items:center;justify-content:center;gap:14px}
+header:before,header:after{content:'';height:1px;width:62px;background:#a37a47}
+h1{font-size:clamp(35px,5.6vw,78px);font-weight:500;line-height:1.04;margin:.13em 0 .58em;letter-spacing:-.03em}
+nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,1.7vw,23px)}
+a{display:block;color:inherit;text-decoration:none}
+nav a{border:1px solid #ad7943;padding:5px;border-radius:12px;background:linear-gradient(155deg,#633c23,#29190f 45%,#311f15);box-shadow:0 12px 25px #0f070768,inset 0 0 0 2px #24170d;overflow:hidden}
+nav img{display:block;width:100%;aspect-ratio:16/9;border-radius:7px;box-shadow:0 0 0 1px #251208}
+nav span{display:flex;align-items:center;justify-content:center;gap:.45em;font-size:clamp(17px,2.4vw,31px);padding:.48em .12em .36em}
+nav span:after{content:'›';color:#efb966}
+nav a:hover,nav a:focus-visible{border-color:#ffe2a1;background:linear-gradient(155deg,#9b6030,#4a2d18 65%,#452415)}
+nav a:active{filter:brightness(.92)}
+footer{margin-top:clamp(20px,5vh,55px);display:flex;align-items:center;justify-content:center;gap:14px}
+label,button,#wait a{color:#efd4ad;display:flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;font:600 16px system-ui;gap:9px;cursor:pointer;background:#20150f;border:1px solid #85613d;border-radius:100px}
+label:has(input:checked),button:hover{background:#54301a;border-color:#ffc069;color:#fff4d3}
+input{width:19px;height:19px;accent-color:#f6bf66;margin:0}
+svg{width:20px;height:20px}
+#stage,#wait{position:fixed;inset:0;background:#100e0c}
+#stage{touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+#stage canvas{display:block}
+#wait{display:grid;place-content:center;justify-items:center;gap:20px;color:#ffda90;font-size:24px}
+#wait span:before{content:'✦';display:block;text-align:center;font-size:45px;color:#fec865;margin-bottom:12px}
+@media(max-aspect-ratio:1/1){main{width:min(89%,480px)}nav{grid-template-columns:1fr}nav a{display:flex;align-items:center}nav img{width:50%}nav span{font-size:clamp(16px,4.7vw,24px);width:50%;gap:.25em}footer{flex-wrap:wrap;gap:8px}label,button{padding:0 12px;font-size:14px}}
+@media(max-height:490px) and (orientation:landscape){header{display:none}main{padding:8px 0}h1{font-size:9vh;margin:0 0 .32em}footer{margin-top:3.5vh}nav img{max-height:42vh;object-fit:contain}}
+</style>
+</head>
+<body>
+<main id="lobby">
+<header>Číslokraj</header>
+<h1>Obchody</h1>
+<nav aria-label="Města">
+<a href="#mathoria"><img src="@@mathoria@@" alt=""><span>Mathoria</span></a>
+<a href="#silverpond"><img src="@@silverpond@@" alt=""><span>Silverpond</span></a>
+<a href="#kamenohrad"><img src="@@kamenohrad@@" alt=""><span>Kamenohrad</span></a>
+</nav>
+<footer>
+<label><input id="pair" type="checkbox">Dva hráči</label>
+<button id="full"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg><span>Celá obrazovka</span></button>
+</footer>
+</main>
+<div id="stage" hidden></div>
+<div id="wait" role="status" hidden><span>Načítám</span><a href="#">Zpět</a></div>
+<script id="pack" type="application/json">/* DATA */</script>
+<script>
+const lobby=document.getElementById('lobby'),pair=document.getElementById('pair');
+const full=document.getElementById('full'),wait=document.getElementById('wait');
+const stage=document.getElementById('stage');
+const links=[...document.querySelectorAll('nav a')];
+const names=new Map(links.map(a=>[a.hash.slice(1),a.textContent]));
+function home(){location.hash='';}
+function fail(error){
+    console.error(error);
+    wait.querySelector('span').textContent='Načtení selhalo';
+    wait.hidden=false;
+}
+full.hidden=!document.fullscreenEnabled;
+full.onclick=async()=>{
+    if(document.fullscreenElement)await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen().catch(()=>{});
+};
+document.addEventListener('fullscreenchange',()=>full.querySelector('span').textContent=document.fullscreenElement?'Zmenšit':'Celá obrazovka');
+function route(){
+    const [city,mode]=location.hash.slice(1).split('/');
+    if(globalThis.__training){location.reload();return;}
+    if(!names.has(city))return;
+    lobby.hidden=true;
+    wait.hidden=stage.hidden=false;
+    document.title=names.get(city)+' · Číslokraj';
+    const values=new Map();
+    const memory={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k)};
+    globalThis.__training={city,pair:mode==='dva',memory,home,fail};
+    window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.fullscreenElement)home()});
+    window.addEventListener('error',e=>{if(!wait.hidden)fail(e.error||e.message)});
+    try{
+        const pack=document.getElementById('pack');
+        Object.assign(globalThis.__training,JSON.parse(pack.textContent));
+        pack.remove();
+        /* GAME */
+    }catch(error){fail(error)}
+}
+for(const a of links) a.addEventListener('click',e=>{
+    if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+    e.preventDefault();
+    location.hash=a.hash+(pair.checked?'/dva':'');
+});
+addEventListener('hashchange',route);
+route();
+</script>
+</body>
+</html>

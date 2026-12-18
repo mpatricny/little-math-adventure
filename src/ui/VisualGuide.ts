@@ -24,6 +24,14 @@ export function hasSeenGuide(player: PlayerState, id: string): boolean {
     return Array.isArray(player.seenGuides) && player.seenGuides.includes(id);
 }
 
+/** Automatic visits only introduce new material. A tap recalls the last available lesson. */
+export function selectGuidePages(player: PlayerState, pages: GuidePage[], manual: boolean) {
+    const pending = pages.filter(page => !hasSeenGuide(player, page.id));
+    if (pending.length || !manual) return { pages: pending, replay: false };
+    const latest = player.seenGuides?.slice().reverse().find(id => pages.some(page => page.id === id));
+    return { pages: pages.filter(page => page.id === latest), replay: true };
+}
+
 /** Isolated demonstration: never spends currency, prepares equipment or records a math attempt. */
 export class VisualGuide {
     private root!: Phaser.GameObjects.Container;
@@ -39,7 +47,7 @@ export class VisualGuide {
         private readonly scene: Phaser.Scene,
         private readonly builder: SceneBuilder,
         private readonly pages: GuidePage[],
-        private readonly persist = true,
+        private readonly persist: boolean | 'replay' = true,
         private readonly onClose?: () => void,
     ) {
         this.player = GameStateManager.getInstance().getPlayer();
@@ -57,7 +65,7 @@ export class VisualGuide {
         this.clearPage();
         this.completed = false;
         const page = this.pages[this.index];
-        page.onShow?.();
+        if (this.persist !== 'replay') page.onShow?.();
         const panel = this.point('guidePanelHost');
         this.root = this.scene.add.container(0, 0).setDepth(panel.depth).setName(`guide:${page.id}`);
         // One stable input shield prevents a demonstration click from buying or selecting anything underneath.
@@ -183,8 +191,10 @@ export class VisualGuide {
         this.completed = false;
         this.next?.setEnabled(false);
         const id = this.pages[this.index].id;
-        this.rememberCurrentPage();
-        this.scene.events.emit('guide-completed', id);
+        if (this.persist !== 'replay') {
+            this.rememberCurrentPage();
+            this.scene.events.emit('guide-completed', id);
+        }
         if (++this.index < this.pages.length) this.show();
         else this.destroy();
     }

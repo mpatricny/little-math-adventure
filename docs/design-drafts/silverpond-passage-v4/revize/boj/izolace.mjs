@@ -15,7 +15,9 @@ const stubs={
    async effect(key){globalThis.__training.sound?.(key)}};
    export const gameAudio=()=>audio,voice=()=>{},sfx=(_,key)=>audio.effect(key);`,
  AudioSettingsScene:'export const openAudioSettings=()=>{},audioSettingsButton=scene=>scene.add.container().setVisible(false)',
- 'virtual:scene-assets':'export default {}','virtual:asset-downloads':'export default {}'
+ 'virtual:scene-assets':'export default {}',
+ // Embedded rooms load their own art packs. AssetPreparation still reads the plan on import.
+ 'virtual:asset-downloads':'export default { sceneKeys: {}, scenes: {}, images: {}, all: [] }'
 };
 const isolated={name:'training-only',setup(b){
  b.onResolve({filter:/\/SaveSystem$/},()=>({path:file('pamet.js')}));

@@ -1,5 +1,6 @@
 import manifest from '../../public/assets/data/audio.json';
 import { AudioSettings, AUDIO_SETTINGS_KEY, readAudioSettings } from './AudioSettings';
+import { FilmSoundtrack } from './FilmSoundtrack';
 
 type Asset = { url: string; kind: string; gain: number; duration: number; text?: string };
 type Music = { url: string; gain: number; crossfade: number; loopStart?: number; loopEnd?: number; loopMode?: string };
@@ -198,6 +199,17 @@ export class AudioDirector {
         }
         this.startDeck(id);
     }
+    /** The film has its own score from frame one, so don't crossfade the menu theme over it. */
+    beginFilm(): FilmSoundtrack | undefined {
+        this.setMusic(null);
+        this.clearDecks();
+        this.stopVoice();
+        return this.context ? new FilmSoundtrack(this.context, this.settings) : undefined;
+    }
+    private clearDecks(): void {
+        this.decks.forEach(d => { d.audio.pause(); d.audio.removeAttribute('src'); d.audio.load(); d.source.disconnect(); d.gain.disconnect(); });
+        this.decks = [];
+    }
     private startDeck(id: string): void {
         if (!this.context || this.destroyed) return;
         const audio = new Audio(music[id].url);
@@ -240,8 +252,7 @@ export class AudioDirector {
     destroy(): void {
         this.destroyed = true; this.voiceGeneration++; this.ambientGeneration++;
         clearInterval(this.timer); [...this.sounds].forEach(s => s.stop());
-        this.decks.forEach(d => { d.audio.pause(); d.audio.removeAttribute('src'); d.audio.load(); d.source.disconnect(); d.gain.disconnect(); });
-        this.decks = [];
+        this.clearDecks();
         document.removeEventListener('pointerdown', this.onGesture, true);
         document.removeEventListener('keydown', this.onGesture, true);
         document.removeEventListener('visibilitychange', this.onVisibility);

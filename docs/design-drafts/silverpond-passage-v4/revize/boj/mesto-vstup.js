@@ -206,25 +206,16 @@ class Shop extends ShopScene{
   const prep=this.preparationOverlay;
   prep.mathBoard.setFirstAnswerCallback(answer=>profiles.accepted(answer,'shop_prep_'+prep.kind));
  }
- // A purchased item can leave an interactive empty slot in the base scene.
- // Never let that slot sell a weaker item after upgrading.
- onItemClicked(item){
-  if(this.isItemObsolete(item))return;
+ offerForItem(item){
   const kind=item.type==='weapon'?'sword':'shield';
   const trade=args.courier&&!redeemed&&offerFor(this.gameState.getPlayer(),kind)?.next?.key===item.id;
-  if(trade&&this.getPaymentTotal())this.returnAllCoins();
-  super.onItemClicked(trade?{...item,courier:true,price:0}:item);
-  if(this.selectedItem?.courier)this.purchasePanel.getData('priceText').setText('ZA ŽETON');
+  return trade?{...item,courier:true,price:0}:item;
  }
- attemptPurchase(){
-  const item=this.selectedItem;
-  if(item?.courier&&redeemed)return;
-  const bought=item&&!this.isItemOwned(item);
-  super.attemptPurchase();
-  if(args.expedition&&bought&&this.isItemOwned(item)){
+ onPurchaseCompleted(item){
+  if(args.expedition){
    profiles.effect(this.gameState.getActiveSlotIndex(),{kind:'purchase',item:item.id,courier:item.courier===true});
   }
-  if(item?.courier&&this.isItemOwned(item)){
+  if(item.courier){
    redeemed=item.id;
    report(true);
   }

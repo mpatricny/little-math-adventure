@@ -19,6 +19,7 @@ import { fitWaterText, UnderwaterButton, waterArtwork } from '../ui/UnderwaterTh
 import type { SceneAssetPlugin } from '../systems/SceneAssetPlugin';
 
 type ZyxRocketInterludeData = {
+    resumeMountain?: boolean;
     testMode?: boolean;
     machineCompleted?: boolean;
     crystal?: 'forest' | 'depth';
@@ -85,12 +86,15 @@ export class ZyxRocketInterludeScene extends Phaser.Scene {
         }
     }
 
-    create(): void {
+    create(data: ZyxRocketInterludeData = {}): void {
         if (!SILVERPOND_ENABLED && this.depthCrystal) {
             this.scene.start('TownScene');
             return;
         }
 
+        // Only a profile load requests this. Returning from the chapter must
+        // show the ship and its exits without entering the mountain again.
+        if (data.resumeMountain && this.depthCrystal && this.machineCompleted && embark(this)) return;
         this.sceneBuilder = new SceneBuilder(this);
         this.sceneBuilder.buildScene('ZyxRocketInterludeScene');
         this.cameras.main.fadeIn(450, 8, 19, 14);
