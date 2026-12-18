@@ -35,7 +35,10 @@ export const step = async (page: Page, id: string) => {
 };
 export async function scene(page: Page, key: string) {
     if (!new URL(page.url()).searchParams.has('silverpond')) {
-        await page.locator('canvas[data-scene="' + key + '"]').first().waitFor({ timeout: 75_000 });
+        // The canvas switches scenes before the loading overlay releases input.
+        // Wait for both in the same frame so the first tap reaches the game.
+        const ready = page.locator('body').filter({ hasNot: page.locator('.scene-loading') });
+        await ready.locator('canvas[data-scene="' + key + '"]').first().waitFor({ timeout: 75_000 });
         return;
     }
     await page.waitForFunction((k) => (window as any).__LITTLE_MATH_GAME__?.scene.isActive(k), key, {
