@@ -34,8 +34,11 @@ beze změny.
    nepřerušuje se uprostřed zápisu a před první změnou ověří aktuální `main`;
    nahrazený commit už nové vydání nevytvoří.
 5. Cloudflare převezme tento archiv, ověří vzdálený tag, commit a SHA-256
-   a nasadí jej bez nového sestavení. Při chybě nebo časovém limitu skončí
-   před deployem; dosavadní produkce zůstane funkční.
+   a nasadí jej bez nového sestavení. Pokud veřejné REST API GitHubu
+   dočasně nevrátí metadata, připojený build ověří stejný tag přímo
+   proti GitHubu přes Git. Obě cesty čtou výhradně veřejný receipt a archiv
+   ze stejné verze GitHub Release. Přechodné chyby stahování mají omezený
+   počet pokusů. Při neshodě identity či obsahu se nasazení ihned zastaví.
 6. Publikační job počká na veřejný web a sám ověří `X-Cislokraj-Release`,
    `/release-source.json`, přesný commit/manifest proti receiptu, SHA-256
    skutečného vstupního JS a hlavičky `X-Cislokraj-Worker-Version` a
