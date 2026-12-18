@@ -4,9 +4,16 @@ import type { PlayerState, SubAtomId } from '../../../types';
 import type { ArenaCrystalBonus } from '../../../types/encounters';
 import { awardCatacombFoxVictory, CATACOMB_FOX_PET } from '../../CatacombPetProgress';
 import { canVisitForest } from '../../MathoriaProgress';
-import { openWeb, ritualAccess, submitWeb, type Reader } from '../../puzzles/Pythia';
-import { RITUAL_ROUNDS, setNumberWebAnswer } from '../../puzzles/NumberWebSession';
+import { openWeb, ritualAccess, submitWeb, RITUAL_MANA, type Reader } from '../../puzzles/Pythia';
+import { RITUAL_ROUNDS, setNumberWebAnswer, webTurn } from '../../puzzles/NumberWebSession';
 import { webReviewMastery, WEB_PROGRESS_MODULES } from '../../puzzles/NumberWebProgression';
+import {
+    LAKE_GUARDIAN, LAKE_HEART, LAKE_SITES, hasLakePearl, lakeHistory, lakeKnown,
+    lakeSealReady, lakeSurfaceReady, migrateLakeProgress, newLakeProgress,
+} from '../../SilverpondRituals';
+import {
+    UNDERWATER_ROOMS, canEnterUnderwater, claimUnderwaterDepthCrystal, getUnderwaterProgress,
+} from '../../UnderwaterProgressSystem';
 import { forgeSession, type ForgeSession } from '../ForgeSession';
 import {
     forgePlan,
@@ -14,6 +21,8 @@ import {
     givePiece,
     inventory,
     loose,
+    lakeLoose,
+    prepareLakeForge,
     personalDrop,
     piece,
     prepareForge,
@@ -242,5 +251,161 @@ describe('Srdce geody', () => {
             sum(updated.animals.filter((a) => !updated.ready(a)).map((a) => a.cost)),
         );
         expect(p.mana).toBe(s.payout());
+    });
+});
+
+const surfaceArenas = Object.values(encounters.scenes.ArenaScene.arenas)
+    .filter(a => a.cityId === 'silverpond').map(a => a.level);
+function lakeReader(level?: SubAtomId) {
+    const r = profile(level);
+    r.player.arena.completedArenaLevels = [...surfaceArenas];
+    r.player.storyProgress = { hasWaterBreathingScale:true } as PlayerState['storyProgress'];
+    r.player.silverpondRituals = newLakeProgress();
+    r.player.mana = 30;
+    return r;
+}
+function restoreWater(p: PlayerState) {
+    const water = getUnderwaterProgress(p);
+    for(const room of Object.values(UNDERWATER_ROOMS)) {
+        if(room.mechanism) (water.restoredMechanisms ??= []).push(room.mechanism.id);
+        if(room.encounter && room.encounter.id !== LAKE_GUARDIAN)
+            water.defeatedEncounters.push(room.encounter.id);
+    }
+    return water;
+}
+function lakeBench(r: Reader) {
+    return forgeSession(r.player,r.mastery,()=>{},'silverpond');
+}
+
+describe('Silverpond — geology, rituals and permanent progress', () => {
+    it('can visit another home mid-ritual and resume the right child after saving', () => {
+        const a = lakeReader('A1');
+        const b = { ...lakeReader('E2'), id: 'guest' };
+        const readers = [a, b];
+        for (const index of [0, 1]) {
+            const bench = lakeBench(a);
+            const target = bench.animals[index];
+            expect(bench.start(target)).toBe(true);
+            solve(bench);
+            expect(bench.settle(target)).toBe('cut');
+        }
+        const start = a.player.mana!;
+        const partner = b.player.mana;
+        const [mill, baths] = LAKE_SITES;
+        for (let turn = 0; turn < 2 * RITUAL_ROUNDS; turn++) {
+            if (turn === 3) {
+                expect(openWeb(readers, baths.id, 'baths')?.siteId).toBe(baths.id);
+                for (const reader of readers) {
+                    reader.player = JSON.parse(JSON.stringify(reader.player));
+                    migrateLakeProgress(reader.player);
+                }
+            }
+            const round = openWeb(readers, mill.id, 'mill-' + turn)!;
+            const { id } = readers[turn % 2];
+            expect(webTurn(round)).toMatchObject({ ownerId: id, solved: turn, total: 6 });
+            expect(round.owners[a.id].profile.max).toBe(5);
+            expect(round.owners[b.id].profile.max).toBe(20);
+            expect(a.player.mana).toBe(start);
+            const owner = round.owners[id];
+            for (const key of owner.puzzle.unknowns)
+                setNumberWebAnswer(round, id, owner.instanceId, key, owner.puzzle.solution[key]);
+            expect(submitWeb(readers, round, id, 2300)?.correct).toBe(true);
+            expect(submitWeb(readers, round, id, 2300)).toBeNull();
+        }
+        expect(a.player.mana).toBe(start - RITUAL_MANA);
+        expect(b.player.mana).toBe(partner);
+        for (const { player } of readers) {
+            expect(lakeHistory(player).completed).toEqual([{ siteId: mill.id, roundId: 'mill-0' }]);
+            expect(player.puzzleProgress?.results.number_web?.attempts).toHaveLength(3);
+            expect(player.mathoriaRituals?.completed).toEqual([]);
+        }
+    });
+    it.each(WEB_PROGRESS_MODULES)('has eight playable cuts, five surface rites, two seals and one heart at %s', level => {
+        const r = lakeReader(level);
+        const p = r.player;
+        const reserve = [piece(3), {...piece(1), locked:true, mathoria:undefined}];
+        inventory(p).push(...reserve);
+        expect(lakeBench(r).animals.filter(a=>a.known)).toHaveLength(5);
+        expect(canEnterUnderwater(p)).toBe(false);
+        for (const [i, site] of LAKE_SITES.entries()) {
+            if (i===5) {
+                expect(canEnterUnderwater(p)).toBe(true);
+                restoreWater(p);
+                expect(lakeSealReady(p,'shell')).toBe(false);
+                expect(lakeSealReady(p,'current')).toBe(false);
+            }
+            if (site.unlock==='heart') {
+                expect(lakeKnown(p,site)).toBe(false);
+                expect(hasLakePearl(p)).toBe(false);
+                expect(lakeSealReady(p,'current')).toBe(true);
+                expect(lakeSealReady(p,'shell')).toBe(true);
+                getUnderwaterProgress(p).defeatedEncounters.push(LAKE_GUARDIAN);
+                expect(hasLakePearl(p)).toBe(true);
+                expect(claimUnderwaterDepthCrystal(p)).toBe(false);
+            }
+            const s = lakeBench(r);
+            const animal = s.animals[i];
+            expect(animal.known,site.petId).toBe(true);
+            expect(ritualAccess(p,site).ready).toBe(false);
+            expect(s.start(animal)).toBe(true);
+            expect(poolFor(s.course,animal.cost).length).toBeGreaterThan(1);
+            solve(s);
+            expect(s.settle(animal)).toBe('cut');
+            expect(s.settle(animal)).toBe(false);
+            expect(ritualAccess(p,site).ready).toBe(true);
+            if(i===7) expect(claimUnderwaterDepthCrystal(p)).toBe(false);
+            awaken(r,animal);
+            expect(ritualAccess(p,site).ready).toBe(false);
+            if(i<4) expect(canEnterUnderwater(p)).toBe(false);
+            expect(p.mathoriaRituals?.completed??[]).toEqual([]);
+            expect(lakeHistory(p).completed).toHaveLength(i+1);
+            r.player = structuredClone(p);
+            migrateLakeProgress(r.player);
+            expect(r.player.silverpondRituals?.legacyDive).toBeUndefined();
+            expect(lakeBench(r).canMake(animal)).toBe(false);
+            r.player = p;
+        }
+        expect(hasLakePearl(p)).toBe(false);
+        expect(claimUnderwaterDepthCrystal(p)).toBe(true);
+        expect(claimUnderwaterDepthCrystal(p)).toBe(false);
+        expect(p.underwaterProgress?.depthCrystalInstalled).toBeFalsy();
+        prepareLakeForge(p,r.mastery);
+        expect(inventory(p).filter(lakeLoose)).toEqual([]);
+        expect(inventory(p)).toEqual(expect.arrayContaining(reserve));
+        expect(inventory(p).filter(c=>c.ritualPetId)).toHaveLength(LAKE_SITES.length);
+    });
+    it('never counts a scale or a partially restored machine as a new ritual', () => {
+        const r=lakeReader();
+        const p=r.player;
+        const water=restoreWater(p);
+        water.restoredMechanisms=[];
+        migrateLakeProgress(p);
+        expect(lakeSurfaceReady(p)).toBe(false);
+        for(const site of LAKE_SITES.filter(s=>['current','shell'].includes(s.unlock))){
+            const s=lakeBench(r);
+            const a=s.animals[site.prop];
+            expect(s.start(a)).toBe(true);
+            solve(s);
+            s.settle(a);
+            expect(ritualAccess(p,site)).toMatchObject({crystal:true,known:true,mechanism:false,ready:false});
+            expect(openWeb([r],site.id,'too-early')).toBeNull();
+        }
+    });
+    it('grandfathers the actual access in a pre-ritual save once and never gives out a second pearl', () => {
+        const r=lakeReader();
+        const p=r.player;
+        const water=restoreWater(p);
+        water.defeatedEncounters.push(LAKE_GUARDIAN);
+        water.depthCrystalClaimed=true;
+        delete p.silverpondRituals;
+        migrateLakeProgress(p);
+        expect(canEnterUnderwater(p)).toBe(true);
+        expect(lakeSealReady(p,'current')).toBe(true);
+        expect(lakeSealReady(p,'shell')).toBe(true);
+        expect(hasLakePearl(p)).toBe(false);
+        expect(ritualAccess(p,LAKE_HEART).awake).toBe(true);
+        expect(claimUnderwaterDepthCrystal(p)).toBe(false);
+        const s=lakeBench(r);
+        expect(s.canMake(s.animals[LAKE_HEART.prop])).toBe(false);
     });
 });

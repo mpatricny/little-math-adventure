@@ -39,7 +39,7 @@ export const PILOT_DATA_FILES = Object.freeze([
   'forest-journey.json', 'forest-rooms.json', 'forest-puzzles.json', 'ui-layouts.json',
   'ui-text-presets.json', 'localization/index.json', 'localization/cs.json',
   'localization/en.json', 'puzzles/tuning.json', 'puzzles/words.json',
-  'puzzles/number-webs.json', 'puzzles/number-web-progression.json', 'puzzles/ritual-sites.json',
+  'puzzles/number-webs.json', 'puzzles/number-web-progression.json', 'puzzles/ritual-sites.json', 'puzzles/silverpond-sites.json',
 ]);
 
 // Browser screenshots used by the lightweight landing page are published without

@@ -205,6 +205,11 @@ test('generated build keeps the MathBoard font offline and leaves source catalog
     assert.deepEqual(JSON.parse(readFileSync(path.join(publicDir, 'assets/data/textures.json'), 'utf8')), json('textures.json'));
     const downloads = await collectAssetDownloads(rootDir, path.join(publicDir, 'assets/data'));
     assert.ok(downloads.all.includes('/assets/ui/mathboard-v4/Gelasio.ttf'));
+    for (const scene of ['CrystalForgeScene', 'SilverpondCrystalForgeMockScene']) {
+      assert.ok(downloads.scenes[scene].includes('/assets/ui/forge/gem2.webp'), scene + ' needs the shared three-gem control');
+    }
+    assert.ok(downloads.scenes.SilverpondPythiaWorkshopMockScene.includes('/assets/ui/pythia/lake/lake-map.webp'));
+    assert.ok(!downloads.scenes.PythiaWorkshopScene.some(name => name.includes('/pythia/lake/')));
     assert.ok(!downloads.all.includes('/assets/ui/mathboard-v4/Gelasio-OFL.txt'));
     // Generated media must not be hardlinked to the editor's original.
     writeFileSync(path.join(publicDir, media), 'generated-only mutation');

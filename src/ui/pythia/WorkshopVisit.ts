@@ -1,13 +1,16 @@
 import type Phaser from 'phaser';
 import { outfitTexture } from '../../appearance/appearance.js';
 import type { Artwork } from './scenery';
+import { lakeGuide } from '../../audio/LakeGuide';
 import { chapterSpeech, stopChapterSpeech } from '../../audio/ChapterSpeech';
 import { gameAudio, sfx } from '../../audio/AudioDirector';
 import { clip, type SchoolLine } from './Teaching';
 import { GameStateManager } from '../../systems/GameStateManager';
 import { CoopSessionManager } from '../../systems/CoopSessionManager';
 import { SaveSystem } from '../../systems/SaveSystem';
+import { canEnterUnderwater, getUnderwaterSeals, canClaimDepthCrystal } from '../../systems/UnderwaterProgressSystem';
 import { ProgressionSystem } from '../../systems/ProgressionSystem';
+import { lakeNetwork, migrateLakeProgress, type WorkshopRegion } from '../../systems/SilverpondRituals';
 import { migrateMathoriaProgress } from '../../systems/MathoriaProgress';
 import {
     BOOK,
@@ -39,7 +42,10 @@ export class WorkshopVisit {
     readonly readers: Reader[];
     readonly identity = SaveSystem.getProfileIdentity(this.player, this.slot);
     readonly identities = [this.identity];
+    readonly region: WorkshopRegion;
+    get lake() { return this.region === 'silverpond'; }
     constructor(private scene: Phaser.Scene) {
+        this.region = scene.scene.key === 'SilverpondPythiaWorkshopMockScene' ? 'silverpond' : 'mathoria';
         const first = this.coop.getActivePlayer() === 'A';
         const a = this.coop.getPlayerAMasteryData(),
             b = this.coop.getPlayerBMasteryData();
@@ -56,6 +62,7 @@ export class WorkshopVisit {
             const mastery = first ? b : a;
             if (!partner || !mastery) throw new Error('Second ritual participant unavailable');
             migrateMathoriaProgress(partner);
+            if (this.lake) migrateLakeProgress(partner);
             this.identities.push(SaveSystem.getProfileIdentity(partner, this.partnerSlot));
             this.readers.push({ id: readerId(partner, this.partnerSlot), player: partner, mastery });
         }
@@ -76,21 +83,36 @@ export class WorkshopVisit {
     }
 
     private prices?: Record<string, number>;
+    get heartReady() { return this.lake && canClaimDepthCrystal(this.player); }
+    arrival(site: RitualSite) {
+        if (!this.lake) return;
+        if (site.prop < 5) {
+            if (this.diveReady) lakeGuide(this.scene, 'five');
+            else lakeGuide(this.scene,site.prop === 0 ? 'wheel' : 'lake');
+        } else if (site.prop < 7) {
+            lakeGuide(this.scene,site.prop === 5 ? 'sea' : 'shell',
+                getUnderwaterSeals(this.player).length === 2 ? 'gate' : 'one');
+        }
+    }
+    get diveReady() { return this.lake && canEnterUnderwater(this.player); }
     get forgeOpen() {
-        return this.player.arena?.completedArenaLevels?.includes(1) || this.player.unlockedPets.includes('arena_level_1');
+        return this.lake || this.player.arena?.completedArenaLevels?.includes(1) || this.player.unlockedPets.includes('arena_level_1');
     }
     crystalValue(id: string) {
-        this.prices ??= forgePlan(this.readers[0].mastery, this.player).prices;
+        this.prices ??= forgePlan(this.readers[0].mastery, this.player, this.region).prices;
         return ritualCrystal(this.player, id)?.value ?? this.prices[id];
     }
-    get network() {
+    private mathoriaNetwork() {
         return networkFor(
             this.player,
             this.readers.map((r) => r.id),
         );
     }
+    get network() {
+        return this.lake ? lakeNetwork(this.player) : this.mathoriaNetwork();
+    }
     get links() {
-        return ritualNetworkLinks(this.network);
+        return this.lake ? [] : ritualNetworkLinks(this.mathoriaNetwork());
     }
     access(site: RitualSite) {
         return ritualAccess(this.player, site);
@@ -114,6 +136,8 @@ export class WorkshopVisit {
         this.lineOwner = undefined;
     }
     narrate(line: SchoolLine, onStart?: () => void) {
+        // The school demonstrates the same arithmetic in both books. Only
+        // workshopTour and speak() contain directions specific to Mathoria.
         if (!this.current()) return;
         this.silence();
         stopChapterSpeech(this.scene);
@@ -130,7 +154,7 @@ export class WorkshopVisit {
         this.save();
     }
     speak(cue: 'h02' | 'h04' | 'p01' | 'p08', delay: number, valid: () => boolean) {
-        if (this.scene.scene.key === 'SilverpondPythiaWorkshopMockScene') return;
+        if (this.lake) return;
         chapterSpeech(this.scene, cue, {
             delay, valid: () => this.current() && valid(),
             afterEffects: cue === 'h04' ? ['puzzle.solved'] : undefined,
@@ -153,6 +177,13 @@ export class WorkshopVisit {
         if (!this.current()) return null;
         const id = 'web-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
         return openWeb(this.readers, siteId, id);
+    }
+    heartOpening() { lakeGuide(this.scene,'portal'); }
+    heartWeb() { lakeGuide(this.scene,this.readers.length===2 ? 'web2' : 'web1'); }
+    heartPulse(solved:number,total:number) {
+        if (solved*3===total) lakeGuide(this.scene,'seed');
+        if (solved*3===total*2) lakeGuide(this.scene,'reverse');
+        if (solved===total) lakeGuide(this.scene,'pulse');
     }
     focus(round: NumberWebRound, who: string) {
         this.started.set(round.owners[who].instanceId, performance.now());
@@ -181,9 +212,11 @@ export class WorkshopVisit {
             this.partnerSlot !== undefined &&
             (result.ritualCompletedNow || (who === other.id && (result.first || result.correct)))
         ) {
-            // Patch only the two fields this visit owns, preserving the fresh slot's other data.
+            // Keep the partner's live inventory. Recent web IDs are shared across
+            // regions, while each map has its own completions and paused series.
             snapshot.player.puzzleProgress = other.player.puzzleProgress;
             snapshot.player.mathoriaRituals = other.player.mathoriaRituals;
+            if (this.lake) snapshot.player.silverpondRituals = other.player.silverpondRituals;
             SaveSystem.save(this.partnerSlot, snapshot.player, snapshot.mathStats);
         }
         this.sound(

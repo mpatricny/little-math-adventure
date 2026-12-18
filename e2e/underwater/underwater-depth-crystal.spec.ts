@@ -2,7 +2,14 @@ import { test, expect, openSeededGame, activateCoopSession, waitForScene } from 
 import { tap } from './hands-on-helpers';
 import type { Page } from 'playwright/test';
 
+import sites from '../../public/assets/data/puzzles/silverpond-sites.json';
+
+// Receipt after Pythia's last portal, before the children touch the blue crystal.
 const hero = {
+    silverpondRituals: {
+        version: 1, forge: { version: 1, decks: {} },
+        completed: sites.sites.map(s => ({ siteId: s.id, roundId: 'complete-' + s.id })),
+    },
     storyProgress: { hasCompletedIntro: true, hasUnlockedSilverpond: true, hasWaterBreathingScale: true,
         hasInstalledForestCrystal: true },
     underwaterProgress: { schemaVersion: 1, active: true, introSeen: true, roomId: 'sp_lake_heart', entryId: 'gate',
@@ -27,10 +34,9 @@ async function resume(page: Page, coop: boolean, expected: string) {
     }
 }
 async function reloadSaves(page: Page, coop: boolean, expected: string) {
-    const saves = await page.evaluate(() => [0, 1].map(i => localStorage.getItem(`littleMathAdventure_slot_${i}`)));
-    await page.addInitScript(saves => saves.forEach((save, i) => {
-        if (save) localStorage.setItem(`littleMathAdventure_slot_${i}`, save);
-    }), saves);
+    // Retain the game's own writes. A second init script would restore a
+    // stale copy of the pre-installation save inside the next chapter's iframe.
+    await page.evaluate(() => sessionStorage.setItem('lma-e2e-preserve-saves', 'true'));
     await page.reload(); await waitForScene(page, 'MenuScene'); await resume(page, coop, expected);
 }
 
@@ -47,7 +53,7 @@ for (const mode of ['desktop', 'tablet', 'coop-tablet'] as const) test(`second c
     const shot = async (state: string) => {
         expect(await page.evaluate(async () => {
             const scene = (globalThis as any).__LITTLE_MATH_GAME__.scene.getScenes(true).at(-1);
-            if (!['ZyxRocketInterludeScene', 'ZyxCrystalMachineScene'].includes(scene.sys.settings.key)) return [];
+            if (!['UnderwaterRoomScene', 'ZyxRocketInterludeScene', 'ZyxCrystalMachineScene'].includes(scene.sys.settings.key)) return [];
             const { auditUnderwaterLayout } = await import('/src/ui/UnderwaterTheme.ts');
             return auditUnderwaterLayout(scene);
         })).toEqual([]);
@@ -58,6 +64,11 @@ for (const mode of ['desktop', 'tablet', 'coop-tablet'] as const) test(`second c
     await page.waitForFunction(() => !(globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.revealing);
     await touchHost(page, 'UnderwaterRoomScene', 'depthCrystalHost', 'builder');
     await page.waitForFunction(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.ui.modal);
+    await shot('claim');
+    expect(await page.evaluate(() => {
+        const modal = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.ui.modal;
+        return modal.list.map((entry: any) => entry.texture?.key);
+    })).toEqual(expect.arrayContaining(['underwater-depth-crystal', 'enamel-continue-normal', 'zyx-rocket-interlude-bg']));
     await touchHost(page, 'UnderwaterRoomScene', 'modalNextHost', 'ui');
     await waitForScene(page, 'ZyxRocketInterludeScene');
     await page.waitForFunction(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.ZyxRocketInterludeScene.children.getByName('depthShipHatch')?.input?.enabled);
@@ -129,7 +140,15 @@ for (const mode of ['desktop', 'tablet', 'coop-tablet'] as const) test(`second c
     await touchHost(page, 'ZyxCrystalMachineScene', 'machineActionHost');
     await waitForScene(page, 'ZyxRocketInterludeScene'); await page.waitForTimeout(650); await shot('unlocked');
     await touchHost(page, 'ZyxRocketInterludeScene', 'depthShipNextCityHost');
-    await page.waitForTimeout(250); await shot('next-city');
+    // Kamenohrad now pauses Phaser and mounts a separate playable chapter.
+    const shell = page.frameLocator('#kamenohrad');
+    await expect(shell.locator('iframe')).toHaveCSS('opacity', '1', { timeout: 38000 });
+    await expect(shell.frameLocator('iframe').locator('canvas').first()).toBeVisible();
+    await page.screenshot({path: `artifacts/underwater/depth-crystal-${mode}-next-city.png`});
+    await shell.locator('#tripPause').tap();
+    await shell.locator('#tripShip').tap();
+    await expect(page.locator('#kamenohrad')).toHaveCount(0);
+    await waitForScene(page, 'ZyxRocketInterludeScene');
     await reloadSaves(page, coop, 'ZyxRocketInterludeScene');
     expect(await page.evaluate(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.ZyxRocketInterludeScene.machineCompleted)).toBe(true);
     await touchHost(page, 'ZyxRocketInterludeScene', 'depthShipReturnHost');

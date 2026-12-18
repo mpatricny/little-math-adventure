@@ -38,6 +38,16 @@ async function tapAction(page: Page, scene = GUILD) {
     await page.mouse.move(b.x + at.x * b.width / 1280, b.y + at.y * b.height / 720);
     await frame(); await page.mouse.down(); await frame(); await page.mouse.up(); await frame();
 }
+async function noWords(page: Page, path: string) {
+    await page.evaluate(() => {
+        const root = (window as any).__LITTLE_MATH_GAME__.scene.keys.SilverpondGuildMockScene.children.getByName('silverpondQuestDialog');
+        const texts: any[] = [];
+        const visit = (o: any) => { if (o.type === 'Text') { texts.push([o, o.text]); o.setText(o.text.replace(/[\p{L}\p{M}]+/gu, '')); } o.list?.forEach(visit); };
+        visit(root); (window as any).__storyTexts = texts;
+    });
+    await page.screenshot({ path });
+    await page.evaluate(() => (window as any).__storyTexts.forEach(([o, t]: any) => o.setText(t)));
+}
 async function audit(page: Page) {
     expect(await page.evaluate(() => {
         const s = (window as any).__LITTLE_MATH_GAME__.scene.keys.SilverpondGuildMockScene;
@@ -74,7 +84,8 @@ async function audit(page: Page) {
 
 test.beforeEach(async ({ page }, info) => {
     // These local save and audio checks have no database/migration dependency.
-    await page.route(/\/(?:api|v1)\//, route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"authenticated":false}' }));
+    // The game also loads real illustration files from subdirectories called v1.
+    await page.route(/^http:\/\/127\.0\.0\.1:\d+\/(?:api|v1)\//, route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"authenticated":false}' }));
     await page.route('**/__dev-saves/api', route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"version":1,"serverId":null,"records":[]}' }));
     if (info.project.name.includes('canvas')) await page.addInitScript(() => {
         const original = HTMLCanvasElement.prototype.getContext;
@@ -123,22 +134,40 @@ test('Zyx speaks, acknowledges only viewed stages, and persists attention after 
     await expect.poll(async () => (await dialogState(page)).visible).toBe(false);
     expect((await dialogState(page)).marker).toBe(false);
     expect((await snapshot(page)).voiceCount).toBe(0);
-    // Leave before a newly displayed stage is acknowledged: it must still be new on re-entry.
+    // The fairy supplies one scale. The five homes, and only then the dive,
+    // are separate guild hints with independent acknowledgements.
     await page.evaluate(async () => (await import('/src/systems/StorySystem.ts' as string)).StorySystem.getInstance().completeLakeFairyQuest());
+    await start(page, 'MenuScene'); await start(page, GUILD); await ready(page);
+    expect((await dialogState(page)).stage).toBe('rituals');
+    await expect.poll(async () => (await snapshot(page)).events.some((e: any) => e.id === 'vo.silverpond.heart.lake' && e.type === 'voice')).toBe(true);
+    await audit(page); await page.screenshot({ path: `${prefix}-rituals.png` });
+    const homes = await page.evaluate(() => {
+        const d = (window as any).__LITTLE_MATH_GAME__.scene.keys.SilverpondGuildMockScene.children
+            .getByName('silverpondQuestDialog').getData('dialog');
+        return d.symbolRoot.list.filter((o: any) => o.name.startsWith('lake-home-')).map((o: any) => o.texture.key);
+    });
+    expect(new Set(homes).size).toBe(5);
+    await page.evaluate(async () => (await import('/src/audio/AudioDirector.ts' as string)).gameAudio().setVolume('voice', 0));
+    await noWords(page, `${prefix}-rituals-muted-no-words.png`);
+    await page.evaluate(async () => (await import('/src/audio/AudioDirector.ts' as string)).gameAudio().setVolume('voice', 1));
+    await tapAction(page); await expect.poll(async () => (await dialogState(page)).visible).toBe(false);
+    await page.evaluate(async () => {
+        const state = (await import('/src/systems/GameStateManager.ts' as string)).GameStateManager.getInstance();
+        const { LAKE_SURFACE, lakeHistory } = await import('/src/systems/SilverpondRituals.ts' as string);
+        const player = state.getPlayer();
+        if (!player.storyProgress.hasSeenSilverpondRitualHint || player.storyProgress.hasSeenSilverpondDiveHint)
+            throw new Error('Viewing the five homes incorrectly acknowledged the dive.');
+        lakeHistory(player).completed = LAKE_SURFACE.map((s: { id: string }) => ({ siteId: s.id, roundId: 'hint-' + s.id }));
+        state.save();
+    });
+    // Leave before a newly displayed stage is acknowledged: it must still be new on re-entry.
     await start(page, 'MenuScene'); await start(page, GUILD); await ready(page);
     expect((await dialogState(page)).stage).toBe('dive');
     await expect.poll(async () => (await snapshot(page)).events.some((e: any) => e.id === 'vo.silverpond.quest.dive' && e.type === 'voice')).toBe(true);
     await start(page, 'MenuScene'); await start(page, GUILD); await ready(page);
     expect((await dialogState(page)).marker).toBe(true);
     await page.evaluate(async () => (await import('/src/audio/AudioDirector.ts' as string)).gameAudio().setVolume('voice', 0));
-    await page.evaluate(() => {
-        const root = (window as any).__LITTLE_MATH_GAME__.scene.keys.SilverpondGuildMockScene.children.getByName('silverpondQuestDialog');
-        const texts: any[] = [];
-        const visit = (o: any) => { if (o.type === 'Text') { texts.push([o, o.text]); o.setText(o.text.replace(/[\p{L}\p{M}]+/gu, '')); } o.list?.forEach(visit); };
-        visit(root); (window as any).__storyTexts = texts;
-    });
-    await page.screenshot({ path: `${prefix}-dive-muted-no-words.png` });
-    await page.evaluate(() => (window as any).__storyTexts.forEach(([o, t]: any) => o.setText(t)));
+    await noWords(page, `${prefix}-dive-muted-no-words.png`);
     await tapAction(page); await expect.poll(async () => (await dialogState(page)).visible).toBe(false);
     expect((await dialogState(page)).marker).toBe(false);
     await page.evaluate(() => sessionStorage.setItem('lma-e2e-preserve-saves', 'true'));
@@ -169,7 +198,7 @@ test('fairy pages play real files, pause, replace pending speech, mute and exit 
     await page.mouse.click(3, 3);
     await page.evaluate(async () => (await import('/src/systems/CoopSessionManager.ts' as string)).CoopSessionManager.getInstance().startSession(0, 1));
     await start(page, FAIRY, { testMode: true, returnScene: 'MenuScene' }); await ready(page, FAIRY);
-    await expect.poll(async () => (await snapshot(page)).events.some((e: any) => e.id === 'vo.fairy.thanks' && e.type === 'voice')).toBe(true);
+    await expect.poll(async () => (await snapshot(page)).events.some((e: any) => e.id === 'vo.lake.thanks' && e.type === 'voice')).toBe(true);
     await page.evaluate(async () => {
         const a = (await import('/src/audio/AudioDirector.ts' as string)).gameAudio();
         a.setPaused((window as any).__LITTLE_MATH_GAME__.scene.keys.SilverpondFairyRewardScene, true);
@@ -180,23 +209,23 @@ test('fairy pages play real files, pause, replace pending speech, mute and exit 
     await page.evaluate(async () => (await import('/src/audio/AudioDirector.ts' as string)).gameAudio().setPaused((window as any).__LITTLE_MATH_GAME__.scene.keys.SilverpondFairyRewardScene, false));
     await expect.poll(async () => (await snapshot(page)).unlocked).toBe(true);
     // Delay the second file while its page is skipped. A late response must stay silent.
-    await page.route('**/vo.fairy.scale.wav', async route => { await new Promise(resolve => setTimeout(resolve, 5000)); await route.continue(); });
+    await page.route('**/vo.lake.scale.wav', async route => { await new Promise(resolve => setTimeout(resolve, 5000)); await route.continue(); });
     await tapAction(page, FAIRY); await ready(page, FAIRY);
     await page.screenshot({ path: `artifacts/silverpond/story-${info.project.name}-fairy-gift.png` });
     await tapAction(page, FAIRY); await ready(page, FAIRY);
-    await expect.poll(async () => (await snapshot(page)).events.some((e: any) => e.id === 'vo.fairy.dive' && e.type === 'voice')).toBe(true);
+    await expect.poll(async () => (await snapshot(page)).events.some((e: any) => e.id === 'vo.lake.dive' && e.type === 'voice')).toBe(true);
     await page.waitForTimeout(4500);
-    expect((await snapshot(page)).events.some((e: any) => e.id === 'vo.fairy.scale' && e.type === 'voice')).toBe(false);
+    expect((await snapshot(page)).events.some((e: any) => e.id === 'vo.lake.scale' && e.type === 'voice')).toBe(false);
     await tapAction(page, FAIRY);
     await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.isActive('MenuScene'));
     expect((await snapshot(page)).voiceCount).toBe(0);
     // A missing voice never holds the reward animation or action button.
-    await page.route('**/vo.fairy.thanks.wav', route => route.abort());
+    await page.route('**/vo.lake.thanks.wav', route => route.abort());
     await page.reload();
     await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__?.scene.isActive('MenuScene'));
     await page.mouse.click(3, 3);
     await start(page, FAIRY, { testMode: true, returnScene: 'MenuScene' }); await ready(page, FAIRY);
-    await expect.poll(async () => (await snapshot(page)).events.some((e: any) => e.id === 'vo.fairy.thanks' && e.type === 'unavailable')).toBe(true);
+    await expect.poll(async () => (await snapshot(page)).events.some((e: any) => e.id === 'vo.lake.thanks' && e.type === 'unavailable')).toBe(true);
     await tapAction(page, FAIRY); await ready(page, FAIRY);
     await page.evaluate(async () => (await import('/src/audio/AudioDirector.ts' as string)).gameAudio().setVolume('voice', 0));
     await tapAction(page, FAIRY); await ready(page, FAIRY);

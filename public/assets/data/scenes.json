@@ -871,6 +871,35 @@
           "height": 23.059,
           "depth": 42,
           "visible": false
+        },
+        {
+          "id": "surfaceReturnHost",
+          "asset": "ui.containers.empty",
+          "x": 1106,
+          "y": 166,
+          "width": 112,
+          "height": 90,
+          "depth": 62
+        },
+        {
+          "id": "heartPearlHost",
+          "asset": "underwater.pearl-heart",
+          "x": 630,
+          "y": 405,
+          "width": 86,
+          "height": 86,
+          "depth": 29,
+          "visible": false
+        },
+        {
+          "id": "heartGiftHost",
+          "asset": "underwater.pearl-heart",
+          "x": 1106,
+          "y": 260,
+          "width": 74,
+          "height": 74,
+          "depth": 29,
+          "visible": false
         }
       ],
       "zones": [
@@ -1314,9 +1343,9 @@
           "id": "exitLeftHost",
           "asset": "ui.containers.empty",
           "x": 247,
-          "y": 318,
-          "width": 200,
-          "height": 260,
+          "y": 280,
+          "width": 176,
+          "height": 180,
           "depth": 32
         },
         {
@@ -1350,7 +1379,7 @@
           "id": "exitLeftMarkerHost",
           "asset": "ui.containers.empty",
           "x": 247,
-          "y": 469,
+          "y": 304,
           "width": 84,
           "height": 58.2,
           "depth": 42,
@@ -1396,7 +1425,7 @@
           "id": "exitLeftPearl1Host",
           "asset": "ui.containers.empty",
           "x": 233.5,
-          "y": 395,
+          "y": 230,
           "width": 6.588,
           "height": 6.588,
           "depth": 42,
@@ -1406,7 +1435,7 @@
           "id": "exitLeftPearl2Host",
           "asset": "ui.containers.empty",
           "x": 241,
-          "y": 407,
+          "y": 242,
           "width": 13.176,
           "height": 13.176,
           "depth": 42,
@@ -1416,7 +1445,7 @@
           "id": "exitLeftPearl3Host",
           "asset": "ui.containers.empty",
           "x": 244,
-          "y": 427,
+          "y": 262,
           "width": 23.059,
           "height": 23.059,
           "depth": 42,
@@ -3381,6 +3410,33 @@
           "width": 280,
           "height": 105,
           "depth": 804
+        },
+        {
+          "id": "modalDepthCrystalHost",
+          "asset": "ui.containers.empty",
+          "x": 522,
+          "y": 337,
+          "width": 108,
+          "height": 178,
+          "depth": 803
+        },
+        {
+          "id": "modalToShipHost",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 337,
+          "width": 78,
+          "height": 78,
+          "depth": 803
+        },
+        {
+          "id": "modalShipHost",
+          "asset": "ui.containers.empty",
+          "x": 874,
+          "y": 337,
+          "width": 320,
+          "height": 180,
+          "depth": 803
         }
       ]
     },
@@ -5157,6 +5213,15 @@
           "height": 320,
           "depth": -5,
           "visible": false
+        },
+        {
+          "id": "surfaceReturnHost",
+          "asset": "ui.containers.empty",
+          "x": 1106,
+          "y": 166,
+          "width": 112,
+          "height": 90,
+          "depth": 62
         }
       ],
       "zones": [
@@ -5431,6 +5496,15 @@
           "height": 320,
           "depth": -5,
           "visible": false
+        },
+        {
+          "id": "surfaceReturnHost",
+          "asset": "ui.containers.empty",
+          "x": 1106,
+          "y": 166,
+          "width": 112,
+          "height": 90,
+          "depth": 62
         }
       ],
       "zones": [
@@ -11420,6 +11494,725 @@
           "width": 260,
           "height": 104,
           "depth": 650
+        },
+        {
+          "id": "lake-chart",
+          "asset": "ui.containers.empty",
+          "x": 471,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": 12
+        },
+        {
+          "id": "lake-chart-switch",
+          "asset": "ui.containers.empty",
+          "x": 406,
+          "y": 652,
+          "width": 218,
+          "height": 96,
+          "depth": 17
+        },
+        {
+          "id": "lake-ritual-active",
+          "asset": "ui.containers.empty",
+          "x": 960,
+          "y": 73.5,
+          "width": 114,
+          "height": 114,
+          "depth": 22
+        },
+        {
+          "id": "lake-portal",
+          "asset": "ui.containers.empty",
+          "x": 1092,
+          "y": 349,
+          "width": 315,
+          "height": 489,
+          "depth": 16,
+          "data": {
+            "scale": 0.246
+          }
+        },
+        {
+          "id": "lake-price",
+          "asset": "ui.containers.empty",
+          "x": 1088,
+          "y": 624,
+          "width": 353,
+          "height": 89,
+          "depth": 19
+        },
+        {
+          "id": "lake-surface-pier",
+          "asset": "ui.containers.empty",
+          "x": 682,
+          "y": 570,
+          "width": 125,
+          "height": 133,
+          "depth": 17
+        },
+        {
+          "id": "lake-depth-pier",
+          "asset": "ui.containers.empty",
+          "x": 685,
+          "y": 98,
+          "width": 125,
+          "height": 133,
+          "depth": 17
+        },
+        {
+          "id": "lake-home-zatoka",
+          "asset": "ui.containers.empty",
+          "x": 1119.234,
+          "y": 401.148,
+          "width": 263.349,
+          "height": 197.512,
+          "depth": 14,
+          "data": {
+            "footing": "ground"
+          }
+        },
+        {
+          "id": "lake-marker-zatoka",
+          "asset": "ui.containers.empty",
+          "x": 111.97,
+          "y": 119.037,
+          "width": 122.667,
+          "height": 96,
+          "depth": 15,
+          "data": {
+            "flip": false
+          }
+        },
+        {
+          "id": "lake-home-lazne",
+          "asset": "ui.containers.empty",
+          "x": 1100.096,
+          "y": 377.416,
+          "width": 302.392,
+          "height": 209.761,
+          "depth": 14,
+          "data": {
+            "footing": "ground"
+          }
+        },
+        {
+          "id": "lake-marker-lazne",
+          "asset": "ui.containers.empty",
+          "x": 595.325,
+          "y": 80.51,
+          "width": 122.667,
+          "height": 96,
+          "depth": 15,
+          "data": {
+            "flip": false
+          }
+        },
+        {
+          "id": "lake-home-melciny",
+          "asset": "ui.containers.empty",
+          "x": 1080.191,
+          "y": 324.211,
+          "width": 252.632,
+          "height": 231.962,
+          "depth": 14,
+          "data": {
+            "footing": "wave"
+          }
+        },
+        {
+          "id": "lake-marker-melciny",
+          "asset": "ui.containers.empty",
+          "x": 73.781,
+          "y": 475.215,
+          "width": 122.667,
+          "height": 96,
+          "depth": 15,
+          "data": {
+            "flip": true
+          }
+        },
+        {
+          "id": "lake-home-stavidlo",
+          "asset": "ui.containers.empty",
+          "x": 1100.861,
+          "y": 385.837,
+          "width": 312.344,
+          "height": 223.541,
+          "depth": 14,
+          "data": {
+            "footing": "ground"
+          }
+        },
+        {
+          "id": "lake-marker-stavidlo",
+          "asset": "ui.containers.empty",
+          "x": 138.713,
+          "y": 584.121,
+          "width": 122.667,
+          "height": 96,
+          "depth": 15,
+          "data": {
+            "flip": false
+          }
+        },
+        {
+          "id": "lake-home-ostrovy",
+          "asset": "ui.containers.empty",
+          "x": 1111.579,
+          "y": 380.861,
+          "width": 265.646,
+          "height": 257.99,
+          "depth": 14,
+          "data": {
+            "footing": "wave"
+          }
+        },
+        {
+          "id": "lake-marker-ostrovy",
+          "asset": "ui.containers.empty",
+          "x": 838.579,
+          "y": 264.293,
+          "width": 122.667,
+          "height": 96,
+          "depth": 15,
+          "data": {
+            "flip": true
+          }
+        },
+        {
+          "id": "lake-home-staj",
+          "asset": "ui.containers.empty",
+          "x": 1109.282,
+          "y": 382.775,
+          "width": 217.416,
+          "height": 267.943,
+          "depth": 14,
+          "data": {
+            "footing": "float"
+          }
+        },
+        {
+          "id": "lake-marker-staj",
+          "asset": "ui.containers.empty",
+          "x": 114.388,
+          "y": 326.45,
+          "width": 122.667,
+          "height": 96,
+          "depth": 15,
+          "data": {
+            "flip": false
+          }
+        },
+        {
+          "id": "lake-home-utes",
+          "asset": "ui.containers.empty",
+          "x": 1103.923,
+          "y": 380.478,
+          "width": 267.177,
+          "height": 214.354,
+          "depth": 14,
+          "data": {
+            "footing": "ground"
+          }
+        },
+        {
+          "id": "lake-marker-utes",
+          "asset": "ui.containers.empty",
+          "x": 854.656,
+          "y": 306.743,
+          "width": 122.667,
+          "height": 96,
+          "depth": 15,
+          "data": {
+            "flip": true
+          }
+        },
+        {
+          "id": "lake-home-hlubina",
+          "asset": "ui.containers.empty",
+          "x": 1104.689,
+          "y": 377.799,
+          "width": 295.502,
+          "height": 316.172,
+          "depth": 14,
+          "data": {
+            "footing": "float"
+          }
+        },
+        {
+          "id": "lake-marker-hlubina",
+          "asset": "ui.containers.empty",
+          "x": 598.139,
+          "y": 581.825,
+          "width": 122.667,
+          "height": 96,
+          "depth": 15,
+          "data": {
+            "flip": false
+          }
+        },
+        {
+          "id": "lake-ritual-pearl",
+          "asset": "ui.containers.empty",
+          "x": 138.565,
+          "y": 168.421,
+          "width": 47.464,
+          "height": 47.464,
+          "depth": 13
+        },
+        {
+          "id": "lake-terrain-zatoka",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": 8,
+          "data": {
+            "horizon": 99,
+            "sky": "M187 0 H411 L386 14 374 10 332 32 306 34 266 15 246 27 230 20 213 31 189 24Z",
+            "facade": "M37 68 Q113 23 194 74 L200 89 247 90 272 101 H166 Q138 51 98 99 L58 114 39 94Z M309 95 L330 86 331 58 342 53 372 38 391 34 403 30 405 0 H492 L510 48 530 64 520 98 495 117 394 109 318 99Z",
+            "pool": "M105 99 L117 94 164 98 182 103 278 99 309 99 348 101 392 111 461 116 509 119 543 127 557 135 V171 L503 192 Q433 198 422 221 V241 L402 239 380 255 351 263 396 260 423 248 437 241 450 246 458 262 382 299 295 291 254 300 163 290 100 265 62 235 24 245 41 181 65 166 57 149 53 128 83 126 102 119Z",
+            "rim": "M0 0 H231 L219 25 185 19 146 16 132 26 94 12 50 42 22 88 16 137 0 157Z M464 0 H558 V86 L522 54 497 48Z M0 204 L29 233 76 238 89 267 154 281 180 314 H0Z M381 314 L426 267 456 281 503 234 535 228 557 189 V314Z",
+            "falls": [
+              [
+                133,
+                29,
+                10,
+                26,
+                -1
+              ],
+              [
+                177,
+                47,
+                5,
+                21,
+                3
+              ],
+              [
+                114,
+                78,
+                12,
+                24,
+                1
+              ],
+              [
+                507,
+                104,
+                10,
+                16,
+                -7
+              ]
+            ],
+            "lamps": [
+              [
+                59,
+                52,
+                22
+              ],
+              [
+                546,
+                80,
+                16
+              ],
+              [
+                339,
+                67,
+                13
+              ]
+            ],
+            "flutter": [
+              203,
+              4,
+              "#a6c85c"
+            ]
+          }
+        },
+        {
+          "id": "lake-terrain-lazne",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": 8,
+          "data": {
+            "horizon": 100,
+            "sky": "M24 0 H410 L343 27 318 15 263 23 235 45 196 23 172 33 120 48 69 28Z",
+            "facade": "M17 76 V36 Q35 -5 76 0 107 3 114 32 L113 89 87 85 85 33 Q63 5 41 33 V84Z M85 0 H136 Q168 3 169 34 V97 H144 L146 33 Q129 2 110 35 L112 87 H90Z M233 98 V53 Q245 4 293 18 L307 24 Q332 -8 374 0 H538 V105 H374 V37 Q350 10 334 39 V96 H297 V41 Q277 12 252 51 V97Z",
+            "pool": "M96 109 L141 100 195 97 310 96 404 106 529 109 550 120 557 120 V170 L475 193 Q409 196 402 213 L403 237 456 247 457 256 Q393 247 344 275 L350 290 300 300 228 295 165 294 152 283 99 267 112 245 89 231 67 229 48 199 27 183 49 151 97 133Z",
+            "rim": "M0 0 H60 L33 33 20 69 0 82Z M279 0 H558 V108 L533 91 502 45 481 15 399 28 386 48 372 12 337 37 322 14 289 23Z M0 116 L49 132 39 169 18 178 46 217 49 245 136 277 188 314 H0Z M367 314 L473 275 509 217 557 181 V314Z",
+            "falls": [
+              [
+                410,
+                81,
+                6,
+                26,
+                -5
+              ],
+              [
+                441,
+                82,
+                5,
+                25,
+                -5
+              ],
+              [
+                475,
+                82,
+                6,
+                25,
+                -6
+              ]
+            ],
+            "lamps": [
+              [
+                248,
+                57,
+                17
+              ],
+              [
+                337,
+                70,
+                23
+              ],
+              [
+                409,
+                79,
+                9
+              ],
+              [
+                443,
+                79,
+                9
+              ],
+              [
+                476,
+                79,
+                9
+              ]
+            ],
+            "flutter": [
+              403,
+              26,
+              "#d7adff"
+            ]
+          }
+        },
+        {
+          "id": "lake-terrain-melciny",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": 8,
+          "data": {
+            "horizon": 81,
+            "sky": "M71 0 H490 L470 9 400 28 372 35 331 19 296 12 263 32 220 23 186 45 140 21Z",
+            "facade": "M31 68 L48 39 78 21 98 19 140 50 143 66 196 60 V91 L114 89 52 77Z M459 41 L473 24 504 19 V0 H540 L545 116 502 125 498 68 488 44Z",
+            "pool": "M0 172 L18 150 78 132 106 98 146 91 211 84 268 71 341 74 378 92 429 94 499 105 558 138 V190 L510 239 469 257 422 271 372 280 406 288 356 313 190 314 139 280 145 267 106 260 83 263 46 227 20 198Z",
+            "rim": "M0 0 H117 L120 24 70 21 38 72 26 144 6 172 0 176Z M0 164 L34 192 76 242 98 271 164 300 225 314 H0Z M323 314 L361 285 434 276 458 248 521 207 558 151 V314Z",
+            "falls": [],
+            "lamps": [
+              [
+                482,
+                52,
+                28
+              ],
+              [
+                59,
+                56,
+                10
+              ],
+              [
+                315,
+                67,
+                24
+              ]
+            ],
+            "flutter": [
+              91,
+              9,
+              "#ffd57b"
+            ]
+          }
+        },
+        {
+          "id": "lake-terrain-stavidlo",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": 8,
+          "data": {
+            "horizon": 101,
+            "sky": "M99 0 H491 L424 22 398 16 350 31 309 14 288 24 254 11 219 28 187 38 154 22Z",
+            "facade": "M0 56 L56 60 136 85 108 111 106 141 66 134 16 107Z M237 96 L280 68 328 69 346 38 390 35 410 0 435 34 482 35 520 0 539 36 558 43 V110 L347 103 281 100Z",
+            "pool": "M112 108 L154 105 188 99 251 98 325 98 416 103 523 106 557 112 V203 L501 201 457 204 409 214 393 220 384 257 375 272 425 281 394 299 351 314 215 313 177 297 146 286 112 276 82 250 42 222 26 194 36 151 101 147 111 134Z",
+            "rim": "M0 0 H254 L227 17 166 39 119 36 74 54 48 75 28 93 0 147Z M0 186 L39 200 93 240 94 269 150 295 226 314 H0Z M392 314 L454 296 505 241 557 217 V314Z",
+            "falls": [
+              [
+                392,
+                94,
+                12,
+                11,
+                0
+              ],
+              [
+                518,
+                94,
+                12,
+                11,
+                0
+              ]
+            ],
+            "lamps": [
+              [
+                42,
+                94,
+                17
+              ],
+              [
+                393,
+                80,
+                12
+              ],
+              [
+                518,
+                80,
+                11
+              ]
+            ],
+            "flutter": [
+              102,
+              12,
+              "#ff9941"
+            ]
+          }
+        },
+        {
+          "id": "lake-terrain-ostrovy",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": 8,
+          "data": {
+            "horizon": 90,
+            "sky": "M0 0 H432 L392 18 347 30 302 42 275 34 235 44 214 27 177 35 140 24 99 11 77 17 20 9Z",
+            "facade": "M110 32 L117 20 126 23 137 6 144 15 156 14 163 39 135 50Z M355 87 L375 63 430 55 Q450 -5 495 42 L505 62 557 82 V102 L487 109 428 103Z",
+            "pool": "M96 93 L126 83 178 76 241 71 279 72 332 79 375 88 448 107 557 120 V233 L492 250 446 290 409 278 350 289 320 308 238 297 179 289 110 271 82 245 37 232 0 186 7 162 89 141Z",
+            "rim": "M0 0 H113 L76 16 34 38 116 94 51 98 0 135Z M345 0 H558 V90 L516 56 478 20 421 22 367 34Z M0 180 L33 219 80 239 122 267 154 281 236 314 H0Z M321 313 L350 283 417 281 493 256 556 222 V314Z",
+            "falls": [
+              [
+                150,
+                32,
+                13,
+                28,
+                2
+              ],
+              [
+                178,
+                59,
+                11,
+                14,
+                -4
+              ],
+              [
+                352,
+                62,
+                11,
+                22,
+                -9
+              ],
+              [
+                368,
+                60,
+                8,
+                22,
+                -7
+              ]
+            ],
+            "lamps": [
+              [
+                34,
+                95,
+                20
+              ],
+              [
+                402,
+                73,
+                18
+              ],
+              [
+                498,
+                49,
+                21
+              ],
+              [
+                465,
+                66,
+                15
+              ],
+              [
+                530,
+                87,
+                10
+              ]
+            ],
+            "flutter": [
+              395,
+              10,
+              "#ffc4df"
+            ]
+          }
+        },
+        {
+          "id": "lake-terrain-staj",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": 8,
+          "data": {
+            "horizon": 105,
+            "sky": "M14 0 H433 L385 24 312 17 270 42 227 81 182 74 75 37Z",
+            "facade": "M27 29 L208 68 200 102 175 99 Q159 49 142 101 L121 99 Q105 41 93 98 L74 98 Q59 41 39 87 L25 64Z M192 60 L198 26 208 8 224 32 223 73Z M261 85 L286 64 307 62 320 0 H558 V98 L459 98 420 107 268 96Z",
+            "pool": "M68 116 L129 106 197 99 259 99 404 104 432 106 501 99 530 111 548 147 535 212 521 230 436 243 433 263 410 288 339 285 256 305 183 283 113 279 100 243 68 225 36 198 65 155 108 148 105 137Z",
+            "rim": "M0 0 H131 L111 20 75 35 47 64 25 96 10 126 0 147Z M352 0 H408 L370 18 356 44 351 36Z M0 184 L79 202 103 240 112 277 185 292 211 314 H0Z M335 314 L369 280 406 271 445 232 519 223 558 116 V314Z",
+            "rays": [
+              117,
+              172,
+              78
+            ],
+            "falls": [],
+            "lamps": [
+              [
+                366,
+                58,
+                18
+              ],
+              [
+                421,
+                58,
+                19
+              ],
+              [
+                473,
+                50,
+                18
+              ],
+              [
+                530,
+                47,
+                18
+              ],
+              [
+                290,
+                61,
+                15
+              ]
+            ]
+          }
+        },
+        {
+          "id": "lake-terrain-utes",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": 8,
+          "data": {
+            "horizon": 101,
+            "sky": "M23 63 L55 28 93 48 92 90 36 100Z M121 0 H315 L299 76 245 77 219 37 150 56Z",
+            "facade": "M150 76 Q145 29 194 43 Q221 44 225 76Z M287 74 Q299 39 342 52 L350 11 389 7 404 84 328 91Z M392 66 L402 42 Q438 -10 505 0 L544 32 529 92 450 95Z M5 152 L22 138 60 136 78 172 49 187 3 182Z",
+            "pool": "M81 127 L98 100 165 82 268 79 328 86 378 92 459 105 533 119 558 137 V183 L526 199 470 199 416 209 408 224 441 238 427 266 357 288 261 301 206 290 155 272 90 271 70 245 9 232 2 194 71 179 84 148Z",
+            "rim": "M0 0 H200 L176 21 117 45 97 71 81 36 43 48 4 120 0 130Z M326 0 H440 L382 37 340 30Z M0 179 L37 199 63 240 121 269 213 303 254 314 H0Z M270 314 L327 285 409 251 486 235 518 211 557 167 V314Z",
+            "rays": [
+              236,
+              263,
+              55
+            ],
+            "falls": [],
+            "lamps": [
+              [
+                36,
+                163,
+                17
+              ],
+              [
+                53,
+                82,
+                24
+              ],
+              [
+                464,
+                68,
+                15
+              ],
+              [
+                505,
+                18,
+                14
+              ]
+            ]
+          }
+        },
+        {
+          "id": "lake-terrain-hlubina",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": 8,
+          "data": {
+            "horizon": 95,
+            "sky": "M185 0 H375 Q306 65 268 86 Q227 71 185 0Z",
+            "facade": "M3 83 Q6 27 54 18 109 14 120 106 L110 119 84 109 Q80 41 53 62 L37 115 24 118Z M349 83 L440 42 469 36 471 12 485 5 Q495 57 530 9 L544 45 477 103 426 96Z",
+            "pool": "M51 130 L93 110 122 98 199 81 275 81 306 84 400 91 452 97 514 113 557 147 V224 L487 254 429 278 382 284 363 307 308 281 269 296 222 289 209 302 174 273 113 240 77 229 30 212 13 203 35 170 56 148Z",
+            "rim": "M0 0 H216 L177 24 99 15 121 44 0 26Z M297 0 H433 L357 30 333 52 302 50Z M0 157 L33 180 81 211 117 249 191 276 227 314 H0Z M295 314 L343 276 397 266 425 236 505 234 558 194 V314Z",
+            "rays": [
+              266,
+              268,
+              40
+            ],
+            "falls": [],
+            "lamps": [
+              [
+                59,
+                77,
+                15
+              ],
+              [
+                427,
+                69,
+                12
+              ],
+              [
+                50,
+                229,
+                19
+              ],
+              [
+                495,
+                243,
+                21
+              ],
+              [
+                272,
+                22,
+                22
+              ]
+            ]
+          }
         }
       ],
       "ui": [],

@@ -352,7 +352,25 @@ function traceSkull(ctx: Ctx): void {
     ctx.bezierCurveTo(-38, -19, -24, -32, -3, -32);
 }
 
-function paintHead(ctx: Ctx, frame: MermaidFrame, look: MermaidLook): void {
+/** Short locks sweep back from the brow and trail the head on a turn. */
+function shortHair(ctx: Ctx, look: MermaidLook, phase: number): void {
+    ctx.save();
+    const sheen = ramp(ctx, 0, -68, 0, 7, [0, look.hairLight], [.32, look.hair], [1, look.hairShade]);
+    const tip = 4 * Math.sin(phase);
+    const locks = new Path2D(`M-49,1 Q-65,-6 -63,-28 Q-71,-25 -74,-42 Q-61,-34 -58,-47
+        Q-65,-45 -68,-62 Q-50,-51 -39,-58 Q-43,-59 -47,${-72+tip} Q-35,-65 -17,-68
+        C24,-74 49,-52 46,-17 Q48,-9 41,-4 Q32,-18 16,-29 Q8,-18 22,-12
+        Q0,-11 -11,-22 Q-18,-20 -13,-12 Q-35,-13 -35,9 L-41,15 Q-41,-6 -49,1 Z`);
+    ctx.fillStyle = sheen; ctx.fill(locks); ctx.strokeStyle = look.inkHair; ctx.lineWidth = pen.line; ctx.stroke(locks);
+    ctx.clip(locks);
+    ctx.fillStyle = look.hairLight;
+    ctx.fill(new Path2D('M-54 -49 Q-14 -73 23 -48 Q0 -53 -10 -45 L-4 -41 Q-35 -37 -54 -49'));
+    ctx.strokeStyle = look.hairLine; ctx.lineWidth = pen.detail;
+    ctx.stroke(new Path2D('M17 -28 Q-20 -17 -53 -34 M-36 -19 Q-55 -17 -61 -25 M37 -15 Q37 -36 18 -44'));
+    ctx.restore();
+}
+
+function paintHead(ctx: Ctx, frame: MermaidFrame, look: MermaidLook, crop?: number): void {
     const pose = frame.pose;
     const ear = () => ctx.ellipse(-46.8, 8.6, 6.8, 9.5, -0.1, 0, TAU);
 
@@ -379,6 +397,7 @@ function paintHead(ctx: Ctx, frame: MermaidFrame, look: MermaidLook): void {
         part(ctx, look.inkSkin, look.mouth, () => ctx.ellipse(6.4, 24, 2.4, 0.8 + 3 * pose.mouth, 0, 0, TAU), undefined, pen.detail);
     } else fill(ctx, look.mouth, () => ctx.ellipse(6.4, 24, 0.95, 0.75, 0, 0, TAU));
 
+    if (crop !== undefined) { shortHair(ctx, look, crop); return; }
     // Cap of hair: lit from above, darker where it turns under, inked only where it meets air or skin.
     ctx.beginPath(); traceCap(ctx);
     ctx.fillStyle = ramp(ctx, 0, -62, 0, 16, [0, look.hairLight], [0.3, look.hairLight], [0.8, look.hair], [1, look.hair]);
@@ -388,8 +407,8 @@ function paintHead(ctx: Ctx, frame: MermaidFrame, look: MermaidLook): void {
     blob(ctx, look.hairShade, 0.7, 40, 8, 9, 26);
     // The back of the head turns away from the light, below a band of light across the crown and the puff.
     blob(ctx, look.hairShade, 1, -62, -6, 24, 30);
-    blob(ctx, '#ff8a90', 0.6, -17, -47, 32, 10, -0.1);
-    blob(ctx, '#f8727c', 0.55, -52, -40, 9, 9, 0.5);
+    blob(ctx, look.hairLight, 0.6, -17, -47, 32, 10, -0.1);
+    blob(ctx, look.hairLight, 0.55, -52, -40, 9, 9, 0.5);
     // Crisp strokes sweep from the parting back into the puff, and down the hair beside the face.
     stroke(ctx, look.hairLine, pen.fine * 1.7, () => {
         ctx.moveTo(16.8, -26.4); ctx.bezierCurveTo(22, -34, 20, -45, 12, -55);
@@ -849,6 +868,7 @@ function paintTrail(ctx: Ctx, frame: MermaidFrame): void {
 
 export interface MermaidPaintOptions {
     look?: MermaidLook;
+    shortHairPhase?: number;
     /**
      * Screen pixels per rig unit. Ink is specified in screen pixels, so she keeps a fine line in a
      * close-up and a readable one when she is small.
@@ -879,11 +899,11 @@ export function paintMermaid(ctx: Ctx, frame: MermaidFrame, options: MermaidPain
     ctx.scale(facing, 1);
     ctx.save();
     ctx.translate(pose.rootX, pose.rootY); ctx.rotate(pose.lean);
-    within(head, () => paintMane(ctx, frame, look));
+    if (options.shortHairPhase === undefined) within(head, () => paintMane(ctx, frame, look));
     paintTail(ctx, frame, look);
     paintSkirt(ctx, frame, look);
     within(chest, () => paintTorso(ctx, frame, look));
-    within(head, () => paintHead(ctx, frame, look));
+    within(head, () => paintHead(ctx, frame, look, options.shortHairPhase));
     within(chest, () => {
         if (frame.swordInFront) { paintShield(ctx, frame, look); paintSword(ctx, frame, look); }
         else { paintSword(ctx, frame, look); paintShield(ctx, frame, look); }

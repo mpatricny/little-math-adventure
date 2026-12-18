@@ -24,6 +24,8 @@ const overlaps = (a: Box, b: Box) => Math.abs(a.x - b.x) < (a.width + b.width) /
 describe('underwater authored visual layout', () => {
     for (const [name, ids] of Object.entries({
         dialog: ['modalTitleHost', 'modalPortraitHost', 'modalTextHost', 'modalNextHost', 'modalCloseHost'],
+        reward: ['modalTitleHost', 'modalPortraitHost', 'modalDepthCrystalHost', 'modalToShipHost',
+            'modalShipHost', 'modalNextHost', 'modalCloseHost'],
         puzzle: ['modalTitleHost', 'puzzleInstructionHost', 'puzzleEquationHost', 'puzzleNotesHost',
             'puzzleChoice0Host', 'puzzleChoice1Host', 'puzzleChoice2Host', 'puzzleFeedbackHost', 'modalNextHost', 'modalCloseHost'],
     })) it(`${name}: content is inside the artwork's safe inset and does not overlap`, () => {

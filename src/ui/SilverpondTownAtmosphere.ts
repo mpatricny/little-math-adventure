@@ -12,7 +12,7 @@ export class SilverpondTownAtmosphere {
     private elapsed = 0;
     private readonly reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    constructor(private scene: Phaser.Scene, builder: SceneBuilder) {
+    constructor(private scene: Phaser.Scene, builder: SceneBuilder, private readonly turning: boolean) {
         const art = waterHost(builder, 'background');
         const particles = waterHost(builder, 'townAtmosphereHost');
         const smoke = waterHost(builder, 'forgeSmokeHost');
@@ -27,7 +27,7 @@ export class SilverpondTownAtmosphere {
         const definition = builder.getElementDef('waterWheelHost')!;
         const wheelSource = builder.get<Phaser.GameObjects.Image>('waterWheelHost')!;
         // Rotate a circular face inside its perspective plane, rather than rotating an ellipse.
-        this.wheel = scene.add.image(0, 0, wheelSource.texture.key).setTint(0xd0c3ad);
+        this.wheel = scene.add.image(0, 0, wheelSource.texture.key).setTint(turning ? 0xfff3d9 : 0xb7ae9a);
         this.projection = scene.add.container(host.x, host.y, [this.wheel]).setDepth(host.depth)
             .setScale(host.width / this.wheel.width, host.height / this.wheel.height);
         wheelSource.setVisible(false);
@@ -46,7 +46,7 @@ export class SilverpondTownAtmosphere {
     }
 
     private update(_time: number, delta: number): void {
-        if (this.reduced || document.hidden) return;
+        if (!this.turning || this.reduced || document.hidden) return;
         this.elapsed += Math.min(Math.max(delta, 0), 250) / 1000;
         this.wheel.rotation = 2 * Math.PI * ((this.elapsed / 22) % 1);
     }

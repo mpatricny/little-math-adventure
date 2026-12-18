@@ -1,5 +1,8 @@
+import { followTownFox } from '../appearance/TownFox';
 import { wearLook } from '../appearance/PlayerArt';
+import { lakeGuide } from '../audio/LakeGuide';
 import { chapterSpeech } from '../audio/ChapterSpeech';
+import { LAKE_HEART, LAKE_SITES, lakeAwake, lakeKnown, lakeSealReady, hasLakePearl } from '../systems/SilverpondRituals';
 import { sfx } from '../audio/AudioDirector';
 import { acquirePuzzle, puzzleProfile, puzzleProgress, recordPuzzleAnswer } from '../systems/puzzles/PuzzleService';
 import { observePuzzleViewState, stopObservingPuzzleViewState } from '../ui/PuzzleViewState';
@@ -51,11 +54,12 @@ import { UnderwaterRoutingPuzzle } from '../ui/UnderwaterRoutingPuzzle';
 import { UnderwaterLightPuzzle } from '../ui/UnderwaterLightPuzzle';
 import { waterPearl } from '../ui/UnderwaterPearls';
 import { getPlayerSpriteConfig } from '../utils/characterUtils';
+import { RuneFishSprite } from '../ui/RuneFishSprite';
 import { MermaidSprite, hasMermaidForm } from '../ui/MermaidSprite';
 import { needsDepthCrystalShipReturn } from '../systems/DepthCrystalProgressSystem';
 import { createEnemyRankBadge } from '../ui/EnemyRankBadge';
 
-type EntryData = { preview?: boolean; fromSurface?: boolean; roomId?: string; entryId?: string; battleLost?: boolean; resumeX?: number; arriving?: boolean; guardianFreed?: boolean; firstDive?: boolean; heardBoots?: boolean };
+type EntryData = { preview?: boolean; fromSurface?: boolean; roomId?: string; entryId?: string; battleLost?: boolean; resumeX?: number; arriving?: boolean; guardianFreed?: boolean; awakened?: boolean; firstDive?: boolean; heardBoots?: boolean };
 
 /** First playable slice. The graph and stable progress IDs can grow without replacing saves. */
 export class UnderwaterRoomScene extends Phaser.Scene {
@@ -191,11 +195,15 @@ export class UnderwaterRoomScene extends Phaser.Scene {
         }
         this.createParty();
         if (this.entry.firstDive) {
+            const count = this.party.filter(member => member.list.some(child => child instanceof RuneFishSprite)).length;
+            const both = this.party.length === 2;
             const boots = this.entry.heardBoots && this.party[0]?.list.some(child => child instanceof MermaidSprite);
             // The first half-second includes the room's noninteractive fade-in.
             if (boots) chapterSpeech(this, 's01.tail', {
                 delay: 500, valid: () => !this.transitioning && !this.ui.modal && !this.hud?.isBookOpen() && !this.hud?.isMenuOpen(),
             });
+            this.time.delayedCall(boots ? 1900 : 500, () => lakeGuide(this,
+                count === this.party.length ? (both ? 'duo' : 'solo') : 'tails', 'seals'));
         }
         this.createWaterEffects();
         const title = this.ui.text('titleHost', this.room.name, 24);
@@ -247,11 +255,18 @@ export class UnderwaterRoomScene extends Phaser.Scene {
             this.exits.push({ id: exit.id, hotspot, blockers });
         });
         this.refreshExits();
-        // One-way currents have visible receiving mouths, never reverse navigation.
+        // A rescued seahorse can ride a restored current back to its source.
         this.room.arrivals?.forEach(arrival => {
             this.createHotspot({
                 kind: 'arrival', id: arrival.id
-            }, arrival.host, arrival.host, 'arrival', () => {
+            }, arrival.host, arrival.host, 'arrival', (state) => {
+                const way = UNDERWATER_ROOMS[arrival.from]?.exits.find(e=>e.passage===arrival.passage);
+                if (state.action !== 'enter' || !way) return;
+                const host = waterHost(this.builder, arrival.host);
+                this.swimTo(host.x,()=>{
+                    if(this.hotspotState({kind:'arrival',id:arrival.id}).action==='enter')
+                        this.enterOpening(host, arrival.from, way.id);
+                });
             });
         });
         if (this.room.encounter) {
@@ -366,14 +381,41 @@ export class UnderwaterRoomScene extends Phaser.Scene {
             if (this.transitioning) return;
             this.ui.close();
             this.transitioning = true;
-            this.eachPlayer(player => { getUnderwaterProgress(player).introSeen = true; });
+            const party: PlayerState[] = [];
+            this.eachPlayer(player => {
+                getUnderwaterProgress(player).introSeen = true;
+                party.push({ ...player });
+            });
             const target = waterHost(this.builder, 'underwaterEntryHost');
-            const config = getPlayerSpriteConfig(this.player().characterType);
-            const hero = this.add.sprite(target.x, target.y - 95, config.idleTexture).setScale(0.6).setDepth(target.depth);
-            wearLook(hero, this.player());
-            this.tweens.add({ targets: hero, y: target.y + 65, alpha: 0, duration: 650, ease: 'Sine.easeIn' });
-            this.cameras.main.fadeOut(750, 4, 43, 55);
-            this.time.delayedCall(770, () => this.scene.restart({
+            const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+            // Keep each fox on its owner's outside flank on both sides of the waterline.
+            party.forEach((player,index) => {
+                const config = getPlayerSpriteConfig(player.characterType);
+                const side = index ? -1 : 1;
+                const x = target.x + (party.length > 1 ? side * 59 : 0);
+                const y = target.y - 36;
+                const hero = this.add.sprite(x,y,config.idleTexture).setOrigin(.5,1)
+                    .setScale(.56).setDepth(target.depth-index).setName('pierDiver'+index);
+                if (this.anims.exists(config.idleAnim)) hero.play(config.idleAnim);
+                wearLook(hero,player);
+                followTownFox(hero,player,party.length > 1 ? side : -1);
+                if (still) return;
+                const delay = 350+index*125;
+                this.tweens.add({targets:hero, y:y-36, duration:260,delay,ease:'Sine.easeOut'});
+                this.tweens.add({targets:hero, y:target.y+86, duration:420,delay:delay+260,ease:'Quad.easeIn'});
+                this.tweens.add({targets:hero, alpha:0, duration:155,delay:delay+546});
+                this.time.delayedCall(delay+545,()=>{
+                    waterRipple(this,x,target.y+33,target.depth+1,0x9bfff2,1.52);
+                    for(let n=0;n<11;n++){
+                        const angle = Math.PI*(.18 + .064*n), r = 40+30*(n%3);
+                        const drop = this.add.circle(x,target.y+35,2+n%3,0xccffff,.91).setDepth(target.depth+2);
+                        this.tweens.add({targets:drop,x:x+Math.cos(angle)*r,y:target.y+35-Math.sin(angle)*r,
+                            duration:325,alpha:0,scale:.4,ease:'Quad.easeOut',onComplete:()=>drop.destroy()});
+                    }
+                });
+            });
+            this.time.delayedCall(still?0:1060,()=>this.cameras.main.fadeOut(320,4,43,55));
+            this.time.delayedCall(still?340:1400, () => this.scene.restart({
                 roomId: UNDERWATER_START, entryId: 'surface', firstDive: true, heardBoots: this.entry.heardBoots,
             }));
         };
@@ -383,6 +425,12 @@ export class UnderwaterRoomScene extends Phaser.Scene {
         const zyx = createZyxDialogPortrait(this, waterHost(this.ui.builder, 'modalPortraitHost'));
         this.ui.modal!.add([zyx, waterArtwork(this, 'silverpond-water-breathing-scale', waterHost(hands, 'introScaleHost'))]);
         this.ui.confirmExplanation(dive);
+    }
+
+    private swimLane(target: number, index: number, count: number) {
+        const spacing = 145;
+        const leader = Phaser.Math.Clamp(target,this.path[0].x + (count-1)*spacing,this.path[3].x);
+        return leader - index*spacing;
     }
 
     private createParty(): void {
@@ -396,30 +444,39 @@ export class UnderwaterRoomScene extends Phaser.Scene {
             const saved = this.progress().position;
             const leaderX = !this.entry.battleLost && !this.entry.fromSurface
                 ? this.entry.resumeX ?? (saved?.roomId === this.roomId ? saved.x : entry.x) : entry.x;
-            const x = Phaser.Math.Clamp(leaderX - index * 100, this.path[0].x, this.path[3].x);
+            const x = this.swimLane(leaderX, index, players.length);
             const root = this.add.container(x, this.pathY(x)).setDepth(host.depth).setName(`underwaterPlayer${index}`);
             const aura = this.add.ellipse(0, -host.height * 0.43, host.width, host.height, 0x8fe9e7, 0.12)
                 .setStrokeStyle(2, 0xb7ffed, 0.55);
             const sheet = this.textures.get(config.idleTexture).get();
             const scale = Math.min(host.width * 0.86 / sheet.realWidth, host.height * 0.86 / sheet.realHeight);
-            // Under water the girl knight is the code-drawn mermaid, floating in the middle of her bubble
-            // and sized by the knight she stands in for.
+            // Use the original knight's dimensions for the swimming body.
             const sprite = hasMermaidForm(player.characterType)
                 ? this.add.existing(new MermaidSprite(this, aura.x, aura.y, {
-                    height: MermaidSprite.heightBeside(this, config.idleTexture, scale), config, seed: 7 + index,
-                }))
+                    height: MermaidSprite.heightBeside(this, config.idleTexture, scale) * 2.35, config, seed: 7 + index, player,
+                })).setScale(.5)
                 : this.add.sprite(0, 0, config.idleTexture).setOrigin(0.5, 1).setScale(scale);
             sprite.setData('waterArtwork', true);
             if (this.anims.exists(config.idleAnim)) sprite.play(config.idleAnim);
             wearLook(sprite, player);
             root.add([aura, sprite]);
-            // Prototype floating uses existing idle; no procedurally deformed animation frames.
+            RuneFishSprite.companion(this, player, root, host.width, host.height, aura.y, index, players.length > 1);
             this.tweens.add({ targets: [aura, sprite], y: '-=5', duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
             this.party.push(root);
         });
         const arrival = this.room.exits.find(exit => exit.id === this.entryId && exit.passage)
             ?? this.room.arrivals?.find(arrival => arrival.id === this.entryId);
-        if (this.entry.arriving && arrival) {
+        if (this.entry.firstDive && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            // The very same party can be steered as soon as it lands in the shallows.
+            this.transitioning = true;
+            this.party.forEach((actor,index) => {
+                const {x,y}=actor;
+                actor.setPosition(x+32, y-300).setAlpha(.2);
+                this.tweens.add({targets:actor,x,y,alpha:1,duration:970,delay:index*110,ease:'Cubic.easeOut',
+                    onComplete:()=>{if(index===this.party.length-1) this.transitioning=false;}});
+                waterRipple(this,x+26,y-294,actor.depth-1,0xaffff6,1.94);
+            });
+        } else if (this.entry.arriving && arrival) {
             const doorway = waterHost(this.builder, arrival.host);
             this.transitioning = true;
             this.party.forEach((actor, index) => {
@@ -442,7 +499,7 @@ export class UnderwaterRoomScene extends Phaser.Scene {
     private swimTo(targetX: number, then?: () => void): void {
         this.party.forEach((actor, index) => {
             this.tweens.killTweensOf(actor);
-            const x = Phaser.Math.Clamp(targetX - index * 100, this.path[0].x, this.path[3].x);
+            const x = this.swimLane(targetX,index,this.party.length);
             const sprite = actor.list[1] as Phaser.GameObjects.Sprite;
             sprite.setFlipX(x < actor.x);
             this.tweens.add({ targets: actor, x, duration: Math.max(220, Math.abs(x - actor.x) * 2.5), ease: 'Sine.easeInOut',
@@ -626,7 +683,14 @@ export class UnderwaterRoomScene extends Phaser.Scene {
         if (!rotary && mechanism.id !== 'garden-current') {
             waterPearl(this, host.x, host.y - 4, host.height * 0.44).setDepth(host.depth + 1);
         }
-        const seal = mechanism.seal ? this.createSeal('sealHost', mechanism.seal, restored()) : undefined;
+        const lit = () => mechanism.seal && lakeSealReady(this.player(), mechanism.seal);
+        const seal = mechanism.seal ? this.createSeal('sealHost', mechanism.seal, Boolean(lit())) : undefined;
+        const toWorkshop = () => {
+            if (!mechanism.seal || !restored() || lit()) return;
+            const animal = LAKE_SITES.find(site=>site.unlock === mechanism.seal);
+            if (animal && lakeKnown(this.player(), animal)) this.surfaceArrow(false);
+        };
+        toWorkshop();
         const flowHost = waterHost(this.builder, 'restoredFlowHost');
         const flow = this.add.container(flowHost.x, flowHost.y).setDepth(flowHost.depth).setVisible(restored());
         for (let i = 0; i < 10; i++) {
@@ -643,11 +707,9 @@ export class UnderwaterRoomScene extends Phaser.Scene {
         const showRestoration = (first: boolean, celebrate = true) => {
             flow.setVisible(true);
             spin?.resume();
-            if (first && mechanism.seal) {
-                this.pendingSeal = mechanism.seal;
-            }
-            else
-                seal?.setAlpha(1);
+            if (first && mechanism.seal && lit()) this.pendingSeal = mechanism.seal;
+            else seal?.setAlpha(lit() ? 1 : .3);
+            toWorkshop();
             this.refreshExits();
             this.refreshChest?.();
             this.refreshHotspots();
@@ -816,6 +878,14 @@ export class UnderwaterRoomScene extends Phaser.Scene {
         };
         const host = waterHost(this.builder, chest.host);
         const image = waterArtwork(this, 'chest-forest-spin', host).setDepth(host.depth);
+        if (lakeSealReady(this.player(),'shell') && !this.progress().openedChests.includes(chest.id)) {
+            // The nautilus locates a treasure. Its encounter and word lock stay intact.
+            const echo = () => {
+                if (this.busy() || this.progress().openedChests.includes(chest.id)) return;
+                waterRipple(this,host.x,host.y,host.depth-1,0xe6baff,1.3).setName('nautilusEcho');
+            };
+            this.time.addEvent({delay:2450,loop:true,callback:echo});
+        }
         const refresh = () => {
             const opened = this.progress().openedChests.includes(chest.id);
             image.setAlpha(opened ? 0.48 : canOpenUnderwaterChest(this.player(), this.roomId) ? 1 : 0.65);
@@ -1132,7 +1202,75 @@ export class UnderwaterRoomScene extends Phaser.Scene {
         });
         this.cameras.main.fadeOut(600, 4, 43, 55);
         this.time.delayedCall(620, () => descent
-            ? this.scene.start('UnderwaterDescentScene') : this.takeExit(target, entry));
+            ? this.scene.start('UnderwaterDescentScene', { ascent: false }) : this.takeExit(target, entry));
+    }
+
+    private surfaceArrow(ascent: boolean, gift?: Phaser.GameObjects.Image) {
+        if (this.children.getByName('surfaceReturn')) return;
+        const box = waterHost(this.builder, 'surfaceReturnHost');
+        const [idle, hover] = UNDERWATER_WAYMARK_TEXTURES.arrow;
+        const arrow = waterArtwork(this, idle, box);
+        const root = this.add.container(box.x,box.y).setDepth(box.depth).setSize(box.width,box.height)
+            .setName('surfaceReturn').setInteractive({useHandCursor:true});
+        root.add(arrow.setPosition(0,0));
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+            this.tweens.add({targets:arrow, y:-6, duration:830, yoyo:true, repeat:-1,ease:'Sine.easeInOut'});
+        const leave = () => {
+            // The guardian's gift is already saved. An early tap during the
+            // arrival fade must work, even if the last ripple is still playing.
+            if (this.transitioning || this.ui.modal || this.hud?.isBookOpen() || this.hud?.isMenuOpen()) return;
+            root.disableInteractive();
+            gift?.disableInteractive();
+            sfx(this,'water.splash');
+            if (ascent) {
+                this.transitioning=true;
+                this.scene.start('UnderwaterDescentScene',{ascent:true});
+            } else {
+                // A seal sends even a disposable player to Pythia. Leaving the
+                // shallows through the old menu exit still ends the preview.
+                this.transitioning = true;
+                this.eachPlayer(player => { getUnderwaterProgress(player).active = false; });
+                this.scene.start('SilverpondTownMockScene', {});
+            }
+        };
+        // The pearl and the sign above it are one destination. The pearl's
+        // own hit area stays off until it reaches the sign.
+        for (const target of [root, gift]) {
+            target?.on('pointerover', () => arrow.setTexture(hover));
+            target?.on('pointerout', () => arrow.setTexture(idle));
+            target?.on('pointerdown', leave);
+        }
+    }
+
+    private heartPearl(id: 'heartGiftHost' | 'heartPearlHost') {
+        const pearl = this.builder.get<Phaser.GameObjects.Image>(id)!;
+        const { width, height } = waterHost(this.builder,id);
+        return pearl.setScale(Math.min(width / pearl.width, height / pearl.height))
+            .setVisible(true).setData('waterArtwork', true);
+    }
+
+    private guardianGift(fresh: boolean) {
+        const to = waterHost(this.builder,'heartGiftHost');
+        const pearl = this.heartPearl('heartGiftHost').setName('guardianPearl');
+        this.surfaceArrow(true, pearl);
+        if (fresh) this.time.delayedCall(430,()=>lakeGuide(this,'calm','held','up'));
+        if (!fresh || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            pearl.setInteractive({ useHandCursor: true });
+            return;
+        }
+        const origin = waterHost(this.builder,this.room.finale!.guardianArrivalHost);
+        const path = new Phaser.Curves.QuadraticBezier(
+            new Phaser.Math.Vector2(origin.x-30,origin.y+26),
+            new Phaser.Math.Vector2((origin.x+to.x)/2,origin.y-125),
+            new Phaser.Math.Vector2(to.x,to.y));
+        pearl.setPosition(origin.x-30,origin.y+26).setAlpha(0);
+        this.tweens.add({targets:pearl,alpha:1,duration:350,delay:260});
+        this.tweens.addCounter({from:0,to:1,delay:430,duration:1740,ease:'Sine.easeInOut',
+            onUpdate: tween=>{const p=path.getPoint(tween.getValue()??0);pearl.setPosition(p.x,p.y);},
+            onComplete:()=>{
+                pearl.setInteractive({ useHandCursor: true });
+                waterRipple(this,to.x,to.y,to.depth-1,0xffecb2,.8);
+            }});
     }
 
     private createFinale(): void {
@@ -1188,7 +1326,24 @@ export class UnderwaterRoomScene extends Phaser.Scene {
                 });
             }
         }
-        crystal.setVisible(!this.progress().depthCrystalClaimed);
+        const alive = lakeAwake(this.player(), LAKE_HEART.id);
+        if (won && hasLakePearl(this.player())) this.guardianGift(Boolean(this.entry.guardianFreed && !this.entry.battleLost));
+        if (won && this.progress().depthCrystalClaimed) this.surfaceArrow(true);
+        if (alive || this.progress().depthCrystalClaimed) {
+            const heart = waterHost(this.builder,'heartPearlHost');
+            const pearl = this.heartPearl('heartPearlHost').setName('lakeHeart');
+            if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                this.tweens.add({targets:pearl,scale:pearl.scaleX*1.1, duration:350,ease:'Sine.easeInOut',
+                    yoyo:true,repeat:-1,repeatDelay:710});
+                this.time.addEvent({loop:true,delay:1410,callback:()=>waterRipple(this,heart.x,heart.y,heart.depth-1,0x78ffee,.98)});
+            }
+            if (this.entry.awakened) {
+                this.time.delayedCall(580,()=>lakeGuide(this,'free'));
+                waterRipple(this,heart.x,heart.y,heart.depth-1,0xe9ffff,1.9);
+            }
+        }
+        crystal.setName('zyxDepthCrystal').setVisible(!this.progress().depthCrystalClaimed);
+        if (won && !alive) crystal.setAlpha(.64);
         const glow = this.createHotspot({
             kind: 'crystal'
         }, finale.crystalHost, 'depthCrystalMarkerHost', 'spring', () => {
@@ -1200,11 +1355,32 @@ export class UnderwaterRoomScene extends Phaser.Scene {
                 }
                 this.eachPlayer(player => claimUnderwaterDepthCrystal(player));
                 sfx(this, 'reward.crystal');
+                lakeGuide(this,'ship');
                 crystal.setVisible(false);
                 glow.refresh();
-                this.ui.dialog('KRYSTAL ZACHRÁNĚN', '💎 → 🚀', 'K LODI', () => this.takeExit('surface', 'surface'), () => this.ui.close(), 'JEŠTĚ PROZKOUMAT');
+                this.showReturnToShip();
             });
         });
+    }
+
+    private showReturnToShip(): void {
+        const { builder } = this.ui;
+        this.ui.open('KRYSTAL ZACHRÁNĚN');
+        const zyx = createZyxDialogPortrait(this, waterHost(builder, 'modalPortraitHost'));
+        this.ui.modal!.add([
+            zyx.setData('waterArtwork', true),
+            waterArtwork(this, 'underwater-depth-crystal', waterHost(builder, 'modalDepthCrystalHost')),
+            waterArtwork(this, 'enamel-continue-normal', waterHost(builder, 'modalToShipHost')),
+            waterArtwork(this, 'zyx-rocket-interlude-bg', waterHost(builder, 'modalShipHost')),
+        ]);
+        this.ui.button(builder, 'modalNextHost', 'K LODI', () => {
+            this.ui.close();
+            this.takeExit('surface', 'surface');
+        }, true, 20, 'continue');
+        this.ui.button(builder, 'modalCloseHost', 'ZŮSTAT', () => {
+            this.ui.close();
+            this.surfaceArrow(true);
+        }, true, 20, 'close');
     }
 
     private takeExit(target: string, entryId: string): void {

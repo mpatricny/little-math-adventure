@@ -94,7 +94,7 @@ export async function confirmDive(page: Page): Promise<void> {
  * a test that is about what a victory leads to passes `enemyHp` to start them nearly beaten. Nothing else
  * about the battle is touched.
  */
-export async function fightWithAnswers(page: Page, options: { enemyHp?: number; speed?: number; timeout?: number } = {}): Promise<number> {
+export async function fightWithAnswers(page: Page, options: { enemyHp?: number; speed?: number; timeout?: number; usePotion?:boolean } = {}): Promise<number> {
     await page.waitForFunction(() => {
         const battle = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
         return battle.scene.isActive() && battle.battleState?.enemies?.length > 0 && Boolean(battle.mathBoard);
@@ -106,7 +106,7 @@ export async function fightWithAnswers(page: Page, options: { enemyHp?: number; 
     let answers = 0;
     const until = Date.now() + (options.timeout ?? 60_000);
     while (Date.now() < until) {
-        const step = await page.evaluate(speed => {
+        const step = await page.evaluate(({speed,usePotion}) => {
             const battle = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
             if (!battle.scene.isActive()) return 'over';
             battle.time.timeScale = speed; battle.tweens.timeScale = speed;
@@ -116,10 +116,18 @@ export async function fightWithAnswers(page: Page, options: { enemyHp?: number; 
                 if (board.acceptingAnswer && problem) { board.submitChoice(problem.choices.indexOf(problem.answer)); return 'answered'; }
                 // One problem at a time: the board waits for its arrow before it shows the next.
                 board.sequentialView?.advance();
-            } else if (['player_turn', 'player_b_turn'].includes(battle.battleState.phase)) battle.onAttackClicked();
+            } else if (['player_turn', 'player_b_turn'].includes(battle.battleState.phase)) {
+                if (usePotion) {
+                    const state = battle.battleState;
+                    const health = state.phase === 'player_turn' ? state.playerHp : state.playerBHp;
+                    const owner = battle.gameState.getPlayer();
+                    if (owner.potions && health <= owner.maxHp * .34) battle.usePotion();
+                }
+                battle.onAttackClicked();
+            }
             else if (['pet_turn', 'pet_b_turn'].includes(battle.battleState.phase)) battle.onPetAttackClicked();
             return 'waiting';
-        }, options.speed ?? 4);
+        }, {speed:options.speed ?? 4,usePotion:options.usePotion});
         if (step === 'over') break;
         if (step === 'answered') answers++;
         await page.waitForTimeout(120);

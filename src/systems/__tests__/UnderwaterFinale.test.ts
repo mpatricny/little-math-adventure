@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { lakeHistory, LAKE_HEART, LAKE_SITES, hasLakePearl } from '../SilverpondRituals';
 import { describe, expect, it } from 'vitest';
 import bossHudSource from '../../ui/UnderwaterBossHud.ts?raw';
 import layouts from '../../../public/assets/data/scenes.json';
@@ -26,6 +27,11 @@ describe('lake finale', () => {
         getUnderwaterProgress(p).restoredMechanisms = ['shrine-memory'];
         expect(canUseUnderwaterExit(p, 'sp_bell_hub', 'depths')).toBe(false);
         getUnderwaterProgress(p).restoredMechanisms!.push('chamber-routes');
+        expect(canUseUnderwaterExit(p, 'sp_bell_hub', 'depths')).toBe(false);
+        for (const key of ['current','shell']) {
+            const site=LAKE_SITES.find(s=>s.unlock===key)!;
+            lakeHistory(p).completed.push({siteId:site.id,roundId:'done-'+key});
+        }
         expect(canUseUnderwaterExit(p, 'sp_bell_hub', 'depths')).toBe(true);
         expect(canUseUnderwaterExit(p, 'sp_depth_gate', 'heart')).toBe(false);
         completeUnderwaterEncounter(p, 'silverpond-depth-watch');
@@ -36,6 +42,10 @@ describe('lake finale', () => {
         const p = {} as PlayerState, guest = {} as PlayerState;
         completeUnderwaterEncounter(p, 'silverpond-depth-guardian');
         const loaded = JSON.parse(JSON.stringify(p));
+        expect(hasLakePearl(loaded)).toBe(true);
+        expect(claimUnderwaterDepthCrystal(loaded)).toBe(false);
+        lakeHistory(loaded).completed.push({siteId:LAKE_HEART.id,roundId:'heart-ritual'});
+        expect(hasLakePearl(loaded)).toBe(false);
         expect(claimUnderwaterDepthCrystal(loaded)).toBe(true);
         expect(claimUnderwaterDepthCrystal(JSON.parse(JSON.stringify(loaded)))).toBe(false);
         expect(claimUnderwaterDepthCrystal(guest)).toBe(false);

@@ -2,7 +2,9 @@ import { test as base, expect, type Page } from 'playwright/test';
 import { openSeededGame, activateCoopSession } from '../arena/helpers/arena-harness';
 import items from '../../public/assets/data/items.json';
 import pets from '../../public/assets/data/pets.json';
-import enemies from '../../public/assets/data/enemies.json';
+import sites from '../../public/assets/data/puzzles/silverpond-sites.json';
+import { step, view } from './lake-steps';
+import { isIsolatedOfflineResponse } from '../helpers/isolated-dev-profile';
 import { FORGE_GUIDES } from '../../src/data/forgeGuides';
 import textures from '../../public/assets/data/textures.json';
 import { collectSceneAssets } from '../../scripts/scene-assets.mjs';
@@ -22,7 +24,11 @@ const test = base.extend<{ runtimeErrors: string[] }>({
     runtimeErrors: [async ({ page }, use) => {
         const errors: string[] = [];
         page.on('pageerror', error => errors.push(error.message));
-        page.on('console', message => { if (message.type() === 'error') errors.push(`${message.text()} (${message.location().url})`); });
+        page.on('console', message => {
+            if (message.type() !== 'error') return;
+            if (message.text().includes('503 (Service Unavailable)') && isIsolatedOfflineResponse(page, message.location().url)) return;
+            errors.push(`${message.text()} (${message.location().url})`);
+        });
         await use(errors);
         expect(errors, errors.join('\n')).toEqual([]);
     }, { auto: true }],
@@ -277,7 +283,7 @@ test('all six local offers retain their art through payment, purchase, book and 
     expect((await player(page)).seenGuides).toEqual([]);
 });
 
-test('Silverpond skips familiar explanations with an empty guide history and retains only the prism demonstration', async ({ page }, info) => {
+test('Silverpond skips familiar explanations and links the first rescued creature to the local bench', async ({ page }, info) => {
     const crab = localPets.find(pet => pet.unlockedByEnemy === 'silverpond_bubble_crab')!;
     await openSeededGame(page, false, {}, {}, {
         storyProgress: story, seenGuides: [], unlockedPets: [crab.unlockedByEnemy],
@@ -298,15 +304,19 @@ test('Silverpond skips familiar explanations with an empty guide history and ret
 
     await start(page, WORKSHOP); await waitGuideDelay(page, WORKSHOP);
     expect(await visibleGuides(page, WORKSHOP)).toEqual([]);
-    await tap(page, await page.evaluate(({ key, id }) => {
-        const s = (window as any)[key].scene.keys.SilverpondPythiaWorkshopMockScene;
-        const bounds = s.petRows.find((row: any) => row.pet?.id === id).container.getBounds();
-        return { x: bounds.centerX, y: bounds.centerY };
-    }, { key: KEY, id: crab.id }));
-    await waitGuideDelay(page, WORKSHOP);
-    expect(await visibleGuides(page, WORKSHOP)).toEqual([]);
-    expect(await page.evaluate(key => (window as any)[key].scene.keys.SilverpondPythiaWorkshopMockScene.selectedPet?.id, KEY)).toBe(crab.id);
+    await step(page, 'guide');
+    await view(page, 'guide');
+    const site = sites.sites.find(s => s.petId === crab.id)!;
+    await expect(page.locator('.pythia-atelier')).toHaveAttribute('data-site', site.id);
+    await expect(page.locator('#following')).toHaveCount(0);
     await shot(page, info.project.name, 'pet-missing-crystal-no-guides');
+    await step(page, 'forge');
+    await ready(page, FORGE);
+    await view(page, 'forge');
+    await waitGuideDelay(page, FORGE);
+    expect(await visibleGuides(page, FORGE)).toEqual([]);
+    expect((await player(page)).silverpondRituals.forge.work.id).toBe(crab.id);
+    await shot(page, info.project.name, 'rescue-bench-no-guides');
 
     for (const scene of ['SilverpondArenaMockScene', 'SilverpondGuildMockScene']) {
         await start(page, scene); await waitGuideDelay(page, scene);
@@ -330,100 +340,52 @@ test('Silverpond skips familiar explanations with an empty guide history and ret
     await withoutWords(page, info.project.name, 'guild-exam-no-guides');
     expect((await player(page)).seenGuides).toEqual([]);
 
-    await start(page, FORGE); await waitGuideDelay(page, FORGE);
-    expect(await visibleGuides(page, FORGE)).toEqual([FORGE_GUIDES.createPrism.id]);
-    expect(await page.evaluate(key => (window as any)[key].scene.keys.SilverpondCrystalForgeMockScene.currentOperation, KEY)).toBe('createPrism');
-    await page.waitForFunction(key => (window as any)[key].scene.keys.SilverpondCrystalForgeMockScene
-        .children.getByName('guide:forge.createPrism.v1').getData('ready') === true, KEY);
-    await shot(page, info.project.name, 'prism-only-guide');
-    await withoutWords(page, info.project.name, 'prism-only-guide');
-    await hostTap(page, FORGE, 'guideConfirmHost');
-    expect((await player(page)).seenGuides).toEqual([FORGE_GUIDES.createPrism.id]);
-    await start(page, FORGE); await waitGuideDelay(page, FORGE);
-    expect(await visibleGuides(page, FORGE)).toEqual([]);
-    await start(page, 'CrystalForgeScene'); await waitGuideDelay(page, 'CrystalForgeScene');
-    expect(await visibleGuides(page, 'CrystalForgeScene')).toEqual([FORGE_GUIDES.merge.id]);
-});
-
-test('historical defeats offer six companions; tier 3 forging and tier 2/3 binding use exact crystals', async ({ page }, info) => {
-    const crystals = [{ id: 'forge-shard', tier: 'shard', value: 14, locked: false },
-        { id: 'forge-fragment', tier: 'fragment', value: 18, locked: false },
-        { id: 'wrong-shard', tier: 'shard', value: 9, locked: false },
-        ...localPets.map(pet => ({ id: `amulet-${pet.id}`, ...pet.requiredAmulet, locked: false }))];
-    await openSeededGame(page, false, {}, {}, { storyProgress: story, seenGuides: guides,
-        unlockedPets: enemies.filter(e => e.id.startsWith('silverpond_')).map(e => e.id),
-        crystals: { crystals, maxCapacity: 60 }, mana: 50, coins: { copper: 50, silver: 0, gold: 0, pouch: 0 } });
     await start(page, FORGE);
-    expect(await page.evaluate(key => [...(window as any)[key].scene.keys.SilverpondCrystalForgeMockScene.operationPanelButtons].every(([, item]: any) => !item.locked), KEY)).toBe(true);
-    await tap(page, await page.evaluate(key => { const r = (window as any)[key].scene.keys.SilverpondCrystalForgeMockScene.children.getByName('forge-operation-createPrism'); return { x: r.x, y: r.y }; }, KEY));
-    for (const id of ['forge-shard', 'forge-fragment']) await tap(page, await page.evaluate(({ key, id }) => {
-        const s = (window as any)[key].scene.keys.SilverpondCrystalForgeMockScene;
-        const b = s.crystalHolders.find((h: any) => h.crystal?.id === id).container.getBounds();
-        return { x: b.centerX, y: b.centerY };
-    }, { key: KEY, id }));
-    await tap(page, await page.evaluate(key => { const b = (window as any)[key].scene.keys.SilverpondCrystalForgeMockScene.operationButton.getBounds(); return { x: b.centerX, y: b.centerY }; }, KEY));
-    await page.waitForFunction(key => (window as any)[key].scene.keys.SilverpondCrystalForgeMockScene.equationVisible, KEY);
-    await shot(page, info.project.name, 'prism-forge');
-    await tap(page, await page.evaluate(key => { const s = (window as any)[key].scene.keys.SilverpondCrystalForgeMockScene; const b = s.answerButtons.find((b: any) => b.getData('correct')).getBounds(); return { x: b.centerX, y: b.centerY }; }, KEY));
-    await expect.poll(async () => (await player(page)).crystals.crystals.some((c: any) => c.tier === 'prism' && c.value === 12 && !c.id.startsWith('amulet'))).toBe(true);
-    await shot(page, info.project.name, 'prism-success');
-    await start(page, WORKSHOP);
-    const available = await page.evaluate(key => { const s = (window as any)[key].scene.keys.SilverpondPythiaWorkshopMockScene; return s.getSortedUnlockedPets(s.cache.json.get('pets'), s.gameState.getPlayer()).map((p: any) => p.id); }, KEY);
-    expect(available.sort()).toEqual(localPets.map(pet => pet.id).sort());
-    await shot(page, info.project.name, 'pets');
-    await withoutWords(page, info.project.name, 'pets');
-    // Strongest prism pet is visible first; the fragment pet becomes visible after scrolling.
-    for (const id of ['pet_silverpond_depth_guardian', 'pet_silverpond_bubble_crab']) {
-        const pet = localPets.find(pet => pet.id === id)!;
-        if (id.endsWith('bubble_crab')) {
-            await tap(page, await page.evaluate(key => {
-                const arrow = (window as any)[key].scene.keys.SilverpondPythiaWorkshopMockScene.sceneBuilder.get('NewArrow_3');
-                const b = arrow.getBounds(); return { x: b.centerX, y: b.centerY };
-            }, KEY));
-            await page.waitForFunction(key => (window as any)[key].scene.keys.SilverpondPythiaWorkshopMockScene.petScrollOffset === 1, KEY);
-            await page.waitForFunction(key => {
-                const s = (window as any)[key].scene.keys.SilverpondPythiaWorkshopMockScene;
-                return s.petRows.some((r: any) => r.pet?.id === 'pet_silverpond_bubble_crab') && s.petRows.every((r: any) => r.container.alpha === 1);
-            }, KEY);
-        }
-        await tap(page, await page.evaluate(({ key, id }) => {
-            const s = (window as any)[key].scene.keys.SilverpondPythiaWorkshopMockScene;
-            const b = s.petRows.find((r: any) => r.pet?.id === id).container.getBounds();
-            return { x: b.centerX, y: b.centerY };
-        }, { key: KEY, id }));
-        if (id.endsWith('depth_guardian')) {
-            await tap(page, await page.evaluate(key => {
-                const s = (window as any)[key].scene.keys.SilverpondPythiaWorkshopMockScene;
-                const b = s.crystalRows.flatMap((r: any) => r.holders).find((h: any) => h.crystal?.id === 'wrong-shard').container.getBounds();
-                return { x: b.centerX, y: b.centerY };
-            }, KEY));
-            expect(await page.evaluate(key => (window as any)[key].scene.keys.SilverpondPythiaWorkshopMockScene.canPerformBinding(), KEY)).toBe(false);
-            await hostTap(page, WORKSHOP, 'Green_button_1');
-            expect((await player(page)).ownedPets).toEqual([]);
-            await shot(page, info.project.name, 'wrong-crystal');
-        }
-        const crystalId = `amulet-${id}`;
-        await tap(page, await page.evaluate(({ key, crystalId }) => {
-            const s = (window as any)[key].scene.keys.SilverpondPythiaWorkshopMockScene;
-            const b = s.crystalRows.flatMap((r: any) => r.holders).find((h: any) => h.crystal?.id === crystalId).container.getBounds();
-            return { x: b.centerX, y: b.centerY };
-        }, { key: KEY, crystalId }));
-        await shot(page, info.project.name, `binding-${pet.requiredAmulet.tier}`);
-        await hostTap(page, WORKSHOP, 'Green_button_1');
-        await expect.poll(async () => (await player(page)).ownedPets.includes(id)).toBe(true);
-        expect((await player(page)).crystals.crystals.some((c: any) => c.id === crystalId)).toBe(false);
-        await page.waitForFunction(key => {
-            const s = (window as any)[key].scene.keys.SilverpondPythiaWorkshopMockScene;
-            return s.selectedPet === null && !s.load.isLoading() && s.petRows.length === 5;
-        }, KEY);
-        await ready(page, WORKSHOP);
-    }
-    await start(page, TOWN); await page.waitForTimeout(450);
-    expect((await player(page)).activePet).toBe('pet_silverpond_depth_guardian');
-    await shot(page, info.project.name, 'walking-pet');
+    await view(page, 'shelf');
+    await step(page, 'recipe-' + site.prop);
+    await view(page, 'forge');
+    expect((await player(page)).silverpondRituals.forge.work.id).toBe(crab.id);
+    await start(page, 'CrystalForgeScene');
+    await view(page, 'shelf');
+    await expect(page.locator('#recipe-' + site.prop)).toHaveCount(0);
 });
 
-test('water arena renders the actual roster, records victory and opens companion offers', async ({ page }, info) => {
+test('historical discoveries fill the regional book and forge but never bypass the guardian fight', async ({ page }, info) => {
+    const known = sites.sites.filter(site => site.unlock !== 'heart');
+    const unlockedPets = known.map(site => localPets.find(pet => pet.id === site.petId)!.unlockedByEnemy);
+    await openSeededGame(page, false, {}, {}, { storyProgress: story, seenGuides: guides, unlockedPets,
+        crystals: { crystals: [{ id: 'legacy', tier: 'fragment', value: 18, locked: true }], maxCapacity: 60 },
+        mana: 50, coins: { copper: 50, silver: 0, gold: 0, pouch: 0 } });
+    await start(page, FORGE);
+    await view(page, 'shelf');
+    const recipeIds = () => page.locator('.geode-forge [id^="recipe-"]').evaluateAll(els => els.map(el => el.id));
+    const first = await recipeIds();
+    await step(page, 'next');
+    expect([...first, ...await recipeIds()].sort()).toEqual(known.map(s => 'recipe-' + s.prop).sort());
+    await shot(page, info.project.name, 'second-recipe-page');
+    const p = await player(page);
+    expect(p.crystals.crystals).toContainEqual(expect.objectContaining({ id: 'legacy', tier: 'fragment', value: 18, locked: true }));
+    expect(p.silverpondRituals.completed).toEqual([]);
+    await start(page, WORKSHOP);
+    await step(page, 'guide');
+    await view(page, 'guide');
+    const current = () => page.locator('.pythia-atelier').getAttribute('data-site');
+    const pages = [await current()];
+    for (let i = 1; i < known.length; i++) {
+        await step(page, 'following');
+        await expect.poll(current).not.toBe(pages.at(-1));
+        pages.push(await current());
+    }
+    await step(page, 'following');
+    await expect.poll(current).toBe(pages[0]);
+    expect(pages.sort()).toEqual(known.map(site => site.id).sort());
+    await step(page, 'atlas');
+    await view(page, 'map');
+    await expect(page.locator('#enter')).toBeDisabled();
+    await shot(page, info.project.name, 'historical-lake-map');
+});
+
+test('water arena renders the actual roster, records victory and adds the rescued species to the book', async ({ page }, info) => {
     await openSeededGame(page, false, { completedArenaLevels: [1, 2, 3] }, {}, { storyProgress: story, seenGuides: guides });
     await start(page, 'SilverpondArenaMockScene');
     await shot(page, info.project.name, 'arena');
@@ -449,19 +411,34 @@ test('water arena renders the actual roster, records victory and opens companion
     for (const id of defeated) expect((await player(page)).unlockedPets).toContain(id);
     await shot(page, info.project.name, 'pet-unlocked');
     await start(page, WORKSHOP);
-    const offers = await page.evaluate(key => { const s = (window as any)[key].scene.keys.SilverpondPythiaWorkshopMockScene; return s.petRows.filter((r: any) => r.pet).map((r: any) => r.pet.unlockedByEnemy); }, KEY);
-    for (const id of defeated) expect(offers).toContain(id);
+    await step(page, 'guide');
+    await view(page, 'guide');
+    const first = sites.sites.find(s => defeated.includes(localPets.find(p => p.id === s.petId)!.unlockedByEnemy))!;
+    await expect(page.locator('.pythia-atelier')).toHaveAttribute('data-site', first.id);
+    await expect(page.locator('#forge')).toBeEnabled();
     await shot(page, info.project.name, 'new-pet-offers');
 });
 
-test('co-op book loads new equipment and a new pet for both saved profiles', async ({ page }, info) => {
+test('co-op book keeps both sets of gear, the travelling fox and historical rescues', async ({ page }, info) => {
     await openSeededGame(page, true, {}, {}, { storyProgress: story, seenGuides: guides,
         equippedWeapon: 'sword_silverpond_tide', equippedShield: 'shield_silverpond_tide' },
     { storyProgress: story, seenGuides: guides, equippedWeapon: 'sword_silverpond_depth', equippedShield: 'shield_silverpond_depth',
-        ownedPets: ['pet_silverpond_bubble_crab'], activePet: 'pet_silverpond_bubble_crab' });
+        ownedPets: ['pet_catacomb_A', 'pet_silverpond_bubble_crab'], activePet: 'pet_silverpond_bubble_crab' });
     await activateCoopSession(page, TOWN); await ready(page, TOWN); await page.waitForTimeout(500);
-    for (const texture of ['silverpond-sword-tide', 'silverpond-shield-tide', 'silverpond-sword-depth', 'silverpond-shield-depth', 'silverpond-bubble-crab-idle-sheet'])
+    const fox = pets.find(p => p.id === 'pet_catacomb_A')!;
+    const crab = localPets.find(p => p.id === 'pet_silverpond_bubble_crab')!;
+    for (const texture of ['silverpond-sword-tide', 'silverpond-shield-tide', 'silverpond-sword-depth', 'silverpond-shield-depth', fox.spriteKey])
         expect(await page.evaluate(({ key, texture }) => (window as any)[key].textures.exists(texture), { key: KEY, texture }), texture).toBe(true);
+    const guest = await page.evaluate(async () => {
+        const { CoopSessionManager } = await import('/src/systems/CoopSessionManager.ts' as string);
+        const { GameStateManager } = await import('/src/systems/GameStateManager.ts' as string);
+        const coop = CoopSessionManager.getInstance();
+        coop.activatePlayerB();
+        try { return structuredClone(GameStateManager.getInstance().getPlayer()); }
+        finally { coop.activatePlayerA(); }
+    });
+    expect(guest.activePet).toBe(fox.id);
+    expect(guest.unlockedPets).toContain(crab.unlockedByEnemy);
     await tap(page, { x: 245, y: 65 });
     await shot(page, info.project.name, 'coop-book-a');
     await hostTap(page, TOWN, 'characterBookTabBHost');

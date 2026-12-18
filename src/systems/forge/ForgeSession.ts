@@ -1,6 +1,7 @@
 import type { Crystal, MasteryData, PlayerState } from '../../types';
 import pets from '../../../public/assets/data/pets.json';
 import homes from '../../../public/assets/data/puzzles/ritual-sites.json';
+import { LAKE_SITES, lakeAwake, lakeKnown, lakeSite, lakeHistory, type WorkshopRegion } from '../SilverpondRituals';
 import tuning from '../../data/geodes.json';
 import { isPetUnlocked } from '../PetCatalog';
 import { ManaSystem } from '../ManaSystem';
@@ -8,6 +9,8 @@ import {
     finishedGem,
     inventory,
     loose,
+    lakeLoose,
+    prepareLakeForge,
     piece,
     prepareForge,
     ritualCrystal,
@@ -15,11 +18,12 @@ import {
 } from './GeodeSystem';
 import { draw, empty, fits, move, poolFor, sum } from './geodes.js';
 
-export function forgeSession(player: PlayerState, mastery: MasteryData, save: () => void) {
-    const { course, prices } = prepareForge(player, mastery);
-    const progress = player.geodeForge!;
+export function forgeSession(player: PlayerState, mastery: MasteryData, save: () => void, region: WorkshopRegion = 'mathoria') {
+    const lake = region === 'silverpond';
+    const { course, prices } = lake ? prepareLakeForge(player, mastery) : prepareForge(player, mastery);
+    const progress = lake ? lakeHistory(player).forge : player.geodeForge!;
     const list = inventory(player);
-    const animals = homes.sites.map((site, index) => {
+    const animals = (lake ? LAKE_SITES : homes.sites).map((site, index) => {
         const pet = pets.find((p) => p.id === site.petId)!;
         const gem = ritualCrystal(player, pet.id);
         return {
@@ -27,8 +31,9 @@ export function forgeSession(player: PlayerState, mastery: MasteryData, save: ()
             name: pet.name,
             site,
             index,
-            known: isPetUnlocked(pet as import('../../types').PetDefinition, player),
-            mineral: pet.id === 'pet_catacomb_A' ? 3 : 0,
+            lake,
+            known: lake ? lakeKnown(player, lakeSite(site.id)!) : isPetUnlocked(pet as import('../../types').PetDefinition, player),
+            mineral: lake ? (site.prop === 7 ? 3 : 2) : pet.id === 'pet_catacomb_A' ? 3 : 0,
             cost: gem?.value ?? prices[pet.id],
             extra: pet.requiredSpecialCrystal,
         };
@@ -36,9 +41,9 @@ export function forgeSession(player: PlayerState, mastery: MasteryData, save: ()
     type Animal = (typeof animals)[number];
     const ready = (p: Animal) => !!ritualCrystal(player, p.id);
     const awake = (p: Animal) =>
-        player.mathoriaRituals?.completed.some((c) => c.siteId === p.site.id) ?? false;
+        lake ? lakeAwake(player, p.site.id) : player.mathoriaRituals?.completed.some((c) => c.siteId === p.site.id) ?? false;
     const seal = (p: Animal) => list.find((c) => c.tier === p.extra && !c.locked);
-    const free = list.filter(loose);
+    const free = list.filter(lake ? lakeLoose : loose);
     const values = () => free.map((c) => c.value);
     const ids = () => free.map((c) => c.id);
     const state = {
@@ -47,7 +52,7 @@ export function forgeSession(player: PlayerState, mastery: MasteryData, save: ()
         work: progress.work,
     };
     const canMake = (p: Animal) =>
-        p.known && !ready(p) && (!p.extra || !!seal(p)) && sum(state.book.bag) >= p.cost;
+        p.known && !ready(p) && (!lake || (!awake(p) && !(p.site.prop === 7 && player.underwaterProgress?.depthCrystalClaimed))) && (!p.extra || !!seal(p)) && sum(state.book.bag) >= p.cost;
     const work = state.work;
     if (work) {
         const p = animals.find((a) => a.id === work.id);
@@ -105,6 +110,7 @@ export function forgeSession(player: PlayerState, mastery: MasteryData, save: ()
     }
     function add(value: number) {
         const c = piece(value);
+        if (lake) delete c.mathoria;
         free.push(c);
         list.push(c);
     }
@@ -183,6 +189,7 @@ export function forgeSession(player: PlayerState, mastery: MasteryData, save: ()
         return 'cut';
     }
     return {
+        region,
         state,
         animals,
         course,

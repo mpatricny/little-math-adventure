@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlayerState } from '../../types';
 import { getSilverpondQuestStage, hasUnseenSilverpondQuest } from '../SilverpondQuestProgress';
+import { LAKE_SURFACE, lakeHistory } from '../SilverpondRituals';
 import { StorySystem } from '../StorySystem';
 
 const fixture = vi.hoisted(() => ({ players: [] as PlayerState[], active: 0, coop: false, save: vi.fn() }));
@@ -41,6 +42,22 @@ describe('Silverpond quest attention', () => {
         story.markSilverpondQuestSeen('crystal');
         expect(hasUnseenSilverpondQuest(fixture.players[0])).toBe(false);
         expect(fixture.save).toHaveBeenCalledTimes(4);
+    });
+
+    it('shows the five rites before a first dive and changes the advice after lighting them', () => {
+        const story = StorySystem.getInstance();
+        const p = fixture.players[0];
+        const lake = lakeHistory(p);
+        story.completeLakeFairyQuest();
+        expect(getSilverpondQuestStage(p)).toBe('rituals');
+        story.markSilverpondQuestSeen('rituals');
+        expect(hasUnseenSilverpondQuest(p)).toBe(false);
+        for (const site of LAKE_SURFACE) {
+            expect(getSilverpondQuestStage(p)).toBe('rituals');
+            lake.completed.push({siteId:site.id,roundId:'awakened-'+site.id});
+        }
+        expect(getSilverpondQuestStage(p)).toBe('dive');
+        expect(hasUnseenSilverpondQuest(p)).toBe(true);
     });
 
     it('does not acknowledge new progress when an older open page is closed', () => {

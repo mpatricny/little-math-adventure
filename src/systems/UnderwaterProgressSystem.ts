@@ -1,3 +1,4 @@
+import { LAKE_HEART, guardianCalmed, lakeAwake, lakeSealReady, lakeSurfaceReady } from './SilverpondRituals';
 import roomsJson from '../../public/assets/data/underwater-rooms.json';
 import type { PlayerState } from '../types';
 import type { UnderwaterProgress, UnderwaterRoom } from '../types/underwater';
@@ -7,7 +8,8 @@ export const UNDERWATER_START = roomsJson.startRoom;
 export const UNDERWATER_ROOMS = roomsJson.rooms as Record<string, UnderwaterRoom>;
 
 export function canEnterUnderwater(player: PlayerState): boolean {
-    return player.storyProgress?.hasWaterBreathingScale === true || shouldBackfillLakeFairyReward(player);
+    return (player.storyProgress?.hasWaterBreathingScale === true || shouldBackfillLakeFairyReward(player))
+        && lakeSurfaceReady(player);
 }
 
 /** Hydrates old saves without a database/schema migration or resetting known progress. */
@@ -81,11 +83,9 @@ export function completeUnderwaterMechanismStage(player: PlayerState, roomId: st
     return true;
 }
 
-/** Seals are permanent story keys derived from claimed mechanisms, not spendable inventory. */
+/** Repair opens the shortcut. Its matching creature lights the seal. */
 export function getUnderwaterSeals(player: PlayerState): Array<'shell' | 'current'> {
-    const restored = getUnderwaterProgress(player).restoredMechanisms ?? [];
-    return Object.values(UNDERWATER_ROOMS).flatMap(room => room.mechanism?.seal && restored.includes(room.mechanism.id)
-        ? [room.mechanism.seal] : []);
+    return (['shell', 'current'] as const).filter(key => lakeSealReady(player, key));
 }
 
 export function recordUnderwaterMechanismAttempt(player: PlayerState, roomId: string, assisted: boolean): void {
@@ -115,11 +115,15 @@ export function completeUnderwaterEncounter(player: PlayerState, encounterId: st
     return true;
 }
 
+export function canClaimDepthCrystal(player: PlayerState) {
+    return guardianCalmed(player) && lakeAwake(player, LAKE_HEART.id) &&
+        !player.underwaterProgress?.depthCrystalClaimed && !player.underwaterProgress?.depthCrystalInstalled;
+}
+
 /** Permanent story reward, outside the limited/spendable crystal inventory. */
 export function claimUnderwaterDepthCrystal(player: PlayerState): boolean {
     const progress = getUnderwaterProgress(player);
-    const bossId = UNDERWATER_ROOMS.sp_lake_heart?.encounter?.id;
-    if (!bossId || !progress.defeatedEncounters.includes(bossId) || progress.depthCrystalClaimed) return false;
+    if (!canClaimDepthCrystal(player)) return false;
     progress.depthCrystalClaimed = true;
     return true;
 }

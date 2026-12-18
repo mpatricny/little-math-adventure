@@ -2,17 +2,21 @@ import { outfitPortrait } from '../appearance/PlayerArt';
 import Phaser from 'phaser';
 import { SceneBuilder } from '../systems/SceneBuilder';
 import { StorySystem } from '../systems/StorySystem';
+import { PracticeSystem } from '../systems/PracticeSystem';
 import { GameStateManager } from '../systems/GameStateManager';
 import { SaveSystem } from '../systems/SaveSystem';
 import { playerPortrait } from '../systems/PlayerIdentity';
 import { getSilverpondQuestStage, hasUnseenSilverpondQuest, type SilverpondQuestStage } from '../systems/SilverpondQuestProgress';
+import { LAKE_SURFACE, lakeAwake } from '../systems/SilverpondRituals';
+import type { PetDefinition } from '../types';
+import { actorPortraitKey } from '../loading/actor-portraits';
 import { gameAudio } from '../audio/AudioDirector';
 import { GuideConfirmButton, blockGuidePointer } from './GuideConfirmButton';
 import { waterArtwork, type WaterBox } from './WaterArtwork';
 import { createZyxDialogPortrait } from './ZyxDialogPortrait';
 
 type HostLayout = WaterBox & { depth: number };
-type QuestSymbol = 'lake-crystal' | 'confused-fairy' | 'water-scale' | 'saved-crystal';
+type QuestSymbol = 'rituals' | 'lake-crystal' | 'confused-fairy' | 'water-scale' | 'saved-crystal';
 type QuestPage = { title: string; symbol: QuestSymbol; voice: string };
 
 const PAGES: Record<SilverpondQuestStage, QuestPage[]> = {
@@ -21,6 +25,7 @@ const PAGES: Record<SilverpondQuestStage, QuestPage[]> = {
         { title: 'OSVOBOĎ VÍLU', symbol: 'confused-fairy', voice: 'vo.silverpond.quest.fairy' },
         { title: 'KOUZELNÁ ŠUPINA', symbol: 'water-scale', voice: 'vo.silverpond.quest.scale' },
     ],
+    rituals: [{title:'PĚT RITUÁLŮ',symbol:'rituals',voice:'vo.silverpond.heart.lake'}],
     dive: [{ title: 'POD HLADINU', symbol: 'water-scale', voice: 'vo.silverpond.quest.dive' }],
     crystal: [{ title: 'KRYSTAL ZACHRÁNĚN', symbol: 'saved-crystal', voice: 'vo.silverpond.quest.complete' }],
 };
@@ -67,7 +72,9 @@ export class SilverpondQuestDialog {
         const hit = this.host('silverpondQuestZyxHitHost');
         scene.add.zone(hit.x, hit.y, hit.width, hit.height).setName('silverpondQuestZyx')
             .setDepth(hit.depth).setInteractive({ useHandCursor: true }).on('pointerup', () => {
-                if (openPaths && !this.marker.visible) openPaths();
+                // New story and training lessons come first. The paths badge stays available afterwards.
+                this.refreshAttention();
+                if (openPaths && !this.marker.visible && PracticeSystem.getOverview()?.introductionAvailable) openPaths();
                 else this.show();
             });
         if (openPaths) {
@@ -103,7 +110,7 @@ export class SilverpondQuestDialog {
         this.actionButton.setEnabled(false);
         if (this.pageIndex >= this.pages.length - 1) {
             // Capture the stage shown when opened: later progress must retain its new alert.
-            this.story.markSilverpondQuestSeen(this.displayedStage);
+            if (this.marker.visible) this.story.markSilverpondQuestSeen(this.displayedStage);
             this.refreshAttention();
             this.scene.tweens.add({ targets: this.root, alpha: 0, duration: 180,
                 onComplete: () => this.root.setVisible(false) });
@@ -169,6 +176,27 @@ export class SilverpondQuestDialog {
             this.symbolRoot.add(aura);
             this.symbolRoot.bringToTop(fairy);
             this.scene.tweens.add({ targets: aura, alpha: 0.4, duration: 850, yoyo: true, repeat: -1 });
+        } else if (symbol === 'rituals') {
+            const player = GameStateManager.getInstance().getPlayer();
+            const strip = this.host('silverpondQuestSymbolHost');
+            // The fairy hands over a single scale. Show the five actual
+            // residents in map order, with a tick under each restored home.
+            const pets = this.scene.cache.json.get('pets') as PetDefinition[];
+            const pitch = strip.width / LAKE_SURFACE.length;
+            LAKE_SURFACE.forEach((site, index) => {
+                const x = strip.x + (index - (LAKE_SURFACE.length - 1) / 2) * pitch;
+                const z = Math.min(pitch * .94, strip.height * .64);
+                const pet = pets.find(p => p.id === site.petId)!;
+                const icon = waterArtwork(this.scene, actorPortraitKey(this.scene, pet.spriteKey), {
+                    x, y: strip.y - 10, width: z, height: z,
+                }).setName('lake-home-' + site.id);
+                this.symbolRoot.add(icon);
+                if (lakeAwake(player,site.id)) {
+                    this.symbolRoot.add(waterArtwork(this.scene,'enamel-check-active',{
+                        x, y: strip.y + 35, width: 24, height: 24,
+                    }));
+                }
+            });
         } else if (symbol === 'saved-crystal') {
             art('underwater-depth-crystal', 'silverpondQuestLeftHost');
             art('enamel-check-active', 'silverpondQuestRightHost');

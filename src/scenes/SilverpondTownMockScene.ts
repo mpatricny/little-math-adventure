@@ -1,3 +1,6 @@
+import { lakeGuide } from '../audio/LakeGuide';
+import { LAKE_HEART, LAKE_SURFACE, hasLakePearl, lakeAwake, lakeKnown } from '../systems/SilverpondRituals';
+import { ritualCrystal } from '../systems/forge/GeodeSystem';
 import { SaveSystem } from '../systems/SaveSystem';
 import { chapterSpeech, stopChapterSpeech } from '../audio/ChapterSpeech';
 import { CoopSessionManager } from '../systems/CoopSessionManager';
@@ -15,7 +18,7 @@ import { hasUnseenSilverpondQuest } from '../systems/SilverpondQuestProgress';
 import { needsDepthCrystalShipReturn, hasNextCityAccess } from '../systems/DepthCrystalProgressSystem';
 import { UnderwaterButton } from '../ui/UnderwaterTheme';
 import { getPlayerSpriteConfig, type PlayerSpriteConfig } from '../utils/characterUtils';
-import { canEnterUnderwater } from '../systems/UnderwaterProgressSystem';
+import { canClaimDepthCrystal, canEnterUnderwater } from '../systems/UnderwaterProgressSystem';
 import { MedievalActionButton } from '../ui/MedievalActionButton';
 import { recoverTownPlayers } from '../systems/TownRecoverySystem';
 import { SilverpondTownAtmosphere } from '../ui/SilverpondTownAtmosphere';
@@ -61,7 +64,7 @@ const DOORS: DoorConfig[] = [
     },
     {
         hostId: 'forgeDoorHost',
-        message: 'KOVÁRNA',
+        message: 'BRUSÍRNA',
         archRatio: 0.42,
         destinationScene: 'SilverpondCrystalForgeMockScene',
     },
@@ -92,6 +95,7 @@ export class SilverpondTownMockScene extends Phaser.Scene {
 
     create(): void {
         this.input.enabled = true;
+        CoopSessionManager.getInstance().activatePlayerA();
         recoverTownPlayers();
         this.sceneBuilder = new SceneBuilder(this);
         this.sceneBuilder.buildScene('SilverpondTownMockScene');
@@ -102,7 +106,8 @@ export class SilverpondTownMockScene extends Phaser.Scene {
             this.scene.start('ZyxRocketInterludeScene');
             return;
         }
-        this.atmosphere = new SilverpondTownAtmosphere(this, this.sceneBuilder);
+        const mill = LAKE_SURFACE.find(site => site.biome === 'zatoka')!;
+        this.atmosphere = new SilverpondTownAtmosphere(this, this.sceneBuilder, lakeAwake(gameState.getPlayer(), mill.id));
         const story = StorySystem.getInstance();
         if (story.getProgress().hasUnlockedSilverpond) {
             // Reaching this scene is the persistent regional checkpoint.
@@ -120,7 +125,22 @@ export class SilverpondTownMockScene extends Phaser.Scene {
         }
         DOORS.forEach((config) => this.createDoorInteraction(config));
         this.createGuildNotification();
-        if (canEnterUnderwater(gameState.getPlayer())) {
+        const local = gameState.getPlayer();
+        const arrival = this.sys.settings.data as {pearlArrival?:boolean};
+        const pearlArrival = arrival.pearlArrival;
+        delete arrival.pearlArrival;
+        const withPearl = hasLakePearl(local);
+        if (withPearl || canClaimDepthCrystal(local)) {
+            const cut = !withPearl || !!ritualCrystal(local, LAKE_HEART.petId);
+            const door = cut ? 'workshopDoorHost' : 'forgeDoorHost';
+            this.time.delayedCall(560,()=>{
+                if (!this.input.enabled) return;
+                this.flashDoor(door);
+                if (!cut && pearlArrival)
+                    lakeGuide(this,'back');
+            });
+        }
+        if (canEnterUnderwater(local)) {
             let heardBoots = false;
             const player = gameState.getPlayer();
             if (!player.underwaterProgress?.introSeen) {
@@ -137,13 +157,27 @@ export class SilverpondTownMockScene extends Phaser.Scene {
             }
             const host = this.requireHost('underwaterEntryHost');
             new MedievalActionButton(this, {
-                ...host, label: '↓ PONOŘIT SE', layout: 'text', accent: 0x76e7df, labelFontSize: 20,
+                ...host, label: 'PONOŘIT SE', layout:'icon', normalIcon:{texture:'silverpond-water-breathing-scale'},
+                accent: 0x76e7df, labelFontSize: 19, labelMaxWidth:133,labelCenterRatio:.635,
                 name: 'underwaterEntry',
                 onClick: () => {
                     if (!this.input.enabled) return;
                     this.input.enabled = false;
                     this.scene.start('UnderwaterRoomScene', { fromSurface: true, heardBoots: heardBoots && gameState.getPlayer() === player });
                 },
+            });
+        } else if (local.storyProgress?.hasWaterBreathingScale) {
+            const complete = LAKE_SURFACE.filter(s => lakeAwake(local,s.id)).length;
+            const next = LAKE_SURFACE.find(s=>!lakeAwake(local,s.id)&&lakeKnown(local,s));
+            const host = this.requireHost('underwaterEntryHost');
+            new MedievalActionButton(this, {
+                ...host, name:'lakeRituals', label:`RITUÁLY ${complete}/${LAKE_SURFACE.length}`,
+                normalIcon: {texture:'silverpond-water-breathing-scale'}, layout:'icon', accent:0x76e7df,labelFontSize:18, labelMaxWidth:133,labelCenterRatio:.635,
+                onClick:()=>{
+                    if(!this.input.enabled) return;
+                    this.input.enabled=false;
+                    this.scene.start('SilverpondPythiaWorkshopMockScene',{ritualPetId:next?.petId});
+                }
             });
         }
         this.walkingHud = new WalkingSceneHud(this, {
@@ -318,7 +352,9 @@ export class SilverpondTownMockScene extends Phaser.Scene {
                     if (door.destinationScene) {
                         this.input.enabled = false;
                         this.cameras.main.fadeOut(280, 8, 30, 35);
-                        this.time.delayedCall(300, () => this.scene.start(door.destinationScene));
+                        // A fresh door visit has no explicit wave or recipe. Phaser keeps
+                        // settings.data from the previous visit when no data is passed.
+                        this.time.delayedCall(300, () => this.scene.start(door.destinationScene, {}));
                     }
                 },
             });

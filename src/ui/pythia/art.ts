@@ -1,6 +1,7 @@
 /// <reference lib="dom.iterable" />
-import forge from '../../data/forge-art.json';
+import { atelierKeys, workshopImage } from '../../loading/workshop-images';
 import manifest from '../../data/pythia-art.json';
+import { lakeSite } from '../../systems/SilverpondRituals';
 import type { Artwork } from './scenery';
 import type { RitualSite } from '../../systems/puzzles/RitualNetwork';
 
@@ -27,16 +28,11 @@ export function loadFonts() {
 
 /** Release decoded sheets with the Phaser scene. A visit to the shop shouldn't fetch either habitat. */
 export class AtelierArt {
-    constructor(private accelerated: boolean) {}
+    constructor(private accelerated: boolean, private game: Phaser.Game) {}
     readonly images: Artwork = {};
     private jobs = new Map<string, Promise<void>>();
     private async read(key: string) {
-        const image = new Image();
-        const surface = (forge as Record<string, string>)[key];
-        if (!names[key] && !surface) throw new Error('Missing workshop surface ' + key);
-        image.src = surface ? '/assets/ui/forge/' + surface : directory + names[key];
-        await image.decode();
-        this.images[key] = image;
+        this.images[key] = await workshopImage(this.game, key);
     }
     private load(keys: string[]) {
         return Promise.all(
@@ -53,33 +49,10 @@ export class AtelierArt {
             }),
         );
     }
-    async prepare(known: RitualSite[], coop: boolean, complete: boolean) {
+    async prepare(known: RitualSite[], coop: boolean, complete: boolean, lake = false) {
         await Promise.all([
             loadFonts(),
-            this.load([
-                ...Object.keys(names).filter((k) => /^a[0-4]$|-(ink|light)$/.test(k)),
-                ...(this.accelerated ? ['adepth', 'anormal'] : []),
-                'book',
-                'bottle',
-                'purse',
-                'grove',
-                'herbs',
-                'stars',
-                'mana',
-                'path',
-                'gate',
-                'coin',
-                'gem0',
-                'gem3',
-                'mill',
-                'map',
-                'habitats',
-                'spring-0',
-                'den-0',
-                ...known.map((site) => 'idle-' + site.petId),
-                ...(coop ? ['hero', 'heroine'] : []),
-                ...(complete ? ['heart', 'guardian'] : []),
-            ]),
+            this.load(atelierKeys(known, coop, complete, lake, this.accelerated)),
         ]);
         const art = this.images;
         art.biomes = art.habitats;
@@ -99,7 +72,7 @@ export class AtelierArt {
         }
     }
     async portrait(key: string) {
-        if (this.detail === key) return;
+        if (this.detail === key || key.startsWith('pet_silverpond_')) return;
         const old = this.detail;
         this.detail = key;
         if (old) {
@@ -115,6 +88,14 @@ export class AtelierArt {
         if (this.detail !== key) this.images[key] = this.images['idle-' + key];
     }
     async habitat(site: RitualSite, last: boolean) {
+        if (lakeSite(site.id)) {
+            const next = 'lake-' + site.biome;
+            if (this.activeBank && this.activeBank !== next) this.release([this.activeBank]);
+            this.activeBank = next;
+            await this.load([next, 'atlas', 'hero', 'heroine', 'pad-stone', 'pad-readout', 'pad-erase',
+                'idle-' + site.petId, 'lake-pearl']);
+            return;
+        }
         const bank = ['runes', 'storm', 'thorns'].includes(site.biome) ? 'den-' : 'spring-';
         const pet = site.petId;
         const layers = ['1', '2', '3', '4', ...(this.accelerated ? ['depth', 'normal'] : [])];

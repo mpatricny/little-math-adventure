@@ -185,7 +185,9 @@ export class StorySystem {
     }
 
     markLakeFairyRewardSeen(): void {
-        this.setFlag('hasSeenLakeFairyReward');
+        const coop = CoopSessionManager.getInstance();
+        if (coop.isCoopActive()) coop.forBothPlayers(() => { this.getProgress().hasSeenLakeFairyReward = true; });
+        else this.setFlag('hasSeenLakeFairyReward');
     }
 
     /** A shared dialogue acknowledges only its displayed stage for both heroes. */

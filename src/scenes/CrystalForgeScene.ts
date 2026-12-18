@@ -11,8 +11,7 @@ import { Crystal } from '../types';
 import { CoopSwitchUI } from '../ui/CoopSwitchUI';
 
 /**
- * Mathoria opens the animal geode bench in ForgeView. The Silverpond subclass
- * keeps the following operations on its independent stock.
+ * Both regions use ForgeView. Only legacy scene configurations use these operations.
  *
  * Basic Operations (available from start):
  * - Merge Shards: 💎 + 💎 → 💎 (a + b = ?)
@@ -113,8 +112,7 @@ export class CrystalForgeScene extends Phaser.Scene {
     }
 
     create(): void {
-        // Silverpond retains its separate upgrade bench and resources.
-        if (this.scene.key === 'CrystalForgeScene') {
+        if (this.scene.key === 'CrystalForgeScene' || this.scene.key === 'SilverpondCrystalForgeMockScene') {
             const life=new AbortController();
             this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>life.abort());
             const petId=(this.sys.settings.data as {ritualPetId?:string})?.ritualPetId;
@@ -123,7 +121,7 @@ export class CrystalForgeScene extends Phaser.Scene {
             }).catch(error=>{
                 if(life.signal.aborted)return;
                 console.error('[Brusírna]',error);
-                this.scene.start('TownScene');
+                this.scene.start(this.backSceneKey);
             });
             return;
         }

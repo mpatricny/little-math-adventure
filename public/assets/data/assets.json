@@ -53,6 +53,10 @@
       "type": "image",
       "texture": "underwater-sealed-kelp"
     },
+    "pearl-heart": {
+      "type": "image",
+      "texture": "underwater-pearl-heart"
+    },
     "pearl-nacre": {
       "type": "image",
       "texture": "underwater-pearl-nacre"

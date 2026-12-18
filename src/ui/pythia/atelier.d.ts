@@ -15,6 +15,8 @@ export interface AtelierElements {
 }
 export interface WorkshopActions {
     town(): void;
+    heart(): void;
+    dive(): void;
     ritualPetId?: string;
     forge(petId?: string): void;
     switchPlayer(): void;
@@ -26,6 +28,6 @@ export function openAtelier(
     layout: WorkshopLayout,
     actions: WorkshopActions & {
         webMusic?(active: boolean): void;
-        ritual(site: RitualSite, round: NumberWebRound, close: () => void): void;
+        ritual(site: RitualSite, round: NumberWebRound, close: (toHeart?: boolean) => void): void;
     },
 ): (time: number) => void;

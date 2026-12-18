@@ -1,0 +1,157 @@
+{
+  "regionId": "silverpond",
+  "version": 1,
+  "sites": [
+    {
+      "id": "silverpond-zatoka",
+      "petId": "pet_silverpond_mill_turtle",
+      "name": "Mlýnská zátoka",
+      "prop": 0,
+      "biome": "zatoka",
+      "color": "#5df4e6",
+      "map": {
+        "x": 266,
+        "y": 154
+      },
+      "rank": 0,
+      "shares": [
+        2,
+        3
+      ],
+      "unlock": "surface"
+    },
+    {
+      "id": "silverpond-lazne",
+      "petId": "pet_silverpond_ruin_axolotl",
+      "name": "Zatopené lázně",
+      "prop": 1,
+      "biome": "lazne",
+      "color": "#ffbf75",
+      "map": {
+        "x": 873,
+        "y": 88
+      },
+      "rank": 1,
+      "shares": [
+        2,
+        2,
+        3
+      ],
+      "unlock": "surface"
+    },
+    {
+      "id": "silverpond-melciny",
+      "petId": "pet_silverpond_silverfin_scalefish",
+      "name": "Stříbrné mělčiny",
+      "prop": 2,
+      "biome": "melciny",
+      "color": "#bcf5ff",
+      "map": {
+        "x": 345,
+        "y": 621
+      },
+      "rank": 2,
+      "shares": [
+        3,
+        2,
+        3
+      ],
+      "unlock": "surface"
+    },
+    {
+      "id": "silverpond-stavidlo",
+      "petId": "pet_silverpond_bubble_crab",
+      "name": "Račí stavidlo",
+      "prop": 3,
+      "biome": "stavidlo",
+      "color": "#66c2ff",
+      "map": {
+        "x": 287,
+        "y": 765
+      },
+      "rank": 3,
+      "shares": [
+        4,
+        2,
+        3
+      ],
+      "unlock": "surface"
+    },
+    {
+      "id": "silverpond-ostrovy",
+      "petId": "pet_silverpond_pearl_jellyfish",
+      "name": "Perlové ostrovy",
+      "prop": 4,
+      "biome": "ostrovy",
+      "color": "#ffa4dc",
+      "map": {
+        "x": 1452,
+        "y": 342
+      },
+      "rank": 4,
+      "shares": [
+        2,
+        3,
+        4
+      ],
+      "unlock": "surface"
+    },
+    {
+      "id": "silverpond-staj",
+      "petId": "pet_silverpond_armored_seahorse",
+      "name": "Korálová stáj",
+      "prop": 5,
+      "biome": "staj",
+      "color": "#ffd078",
+      "map": {
+        "x": 250,
+        "y": 411
+      },
+      "rank": 5,
+      "shares": [
+        2,
+        3,
+        5
+      ],
+      "unlock": "current"
+    },
+    {
+      "id": "silverpond-utes",
+      "petId": "pet_silverpond_rune_nautilus",
+      "name": "Spirálový útes",
+      "prop": 6,
+      "biome": "utes",
+      "color": "#d49fff",
+      "map": {
+        "x": 1473,
+        "y": 387
+      },
+      "rank": 5,
+      "shares": [
+        2,
+        4,
+        4
+      ],
+      "unlock": "shell"
+    },
+    {
+      "id": "silverpond-hlubina",
+      "petId": "pet_silverpond_depth_guardian",
+      "name": "Tichá hlubina",
+      "prop": 7,
+      "biome": "hlubina",
+      "color": "#8becff",
+      "map": {
+        "x": 861,
+        "y": 762
+      },
+      "rank": 6,
+      "shares": [
+        4,
+        2,
+        4
+      ],
+      "unlock": "heart"
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { lakeHistory, LAKE_HEART, LAKE_SITES } from '../SilverpondRituals';
 import { describe, expect, it } from 'vitest';
 import type { PlayerState } from '../../types';
 import { UNDERWATER_ROOMS, canUseUnderwaterExit, getUnderwaterProgress } from '../UnderwaterProgressSystem';
@@ -61,6 +62,9 @@ describe('underwater truthful idle waymarks', () => {
             icon: null, action: 'none'
         });
         progress.defeatedEncounters.push('silverpond-depth-guardian');
+        expect(underwaterHotspotState(p, 'sp_lake_heart', {kind:'crystal'}))
+            .toMatchObject({state:'blocked',icon:null,action:'none'});
+        lakeHistory(p).completed.push({siteId:LAKE_HEART.id,roundId:'solved'});
         expect(underwaterHotspotState(p, 'sp_lake_heart', {
             kind: 'crystal'
         })).toMatchObject({
@@ -79,10 +83,16 @@ describe('underwater truthful idle waymarks', () => {
             state: 'complete', icon: null, action: 'none'
         });
     });
-    it('covers all 25 exits and both noninteractive arrivals, including restored receiving currents', () => {
+    it('covers all 25 exits and both currents before and after the seahorse ritual', () => {
         const p = player(), progress = getUnderwaterProgress(p);
         progress.defeatedEncounters = Object.values(UNDERWATER_ROOMS).flatMap(r => r.encounter ? [r.encounter.id] : []);
         progress.restoredMechanisms = Object.values(UNDERWATER_ROOMS).flatMap(r => r.mechanism ? [r.mechanism.id] : []);
+        for (const arrival of UNDERWATER_ROOMS.sp_bell_hub.arrivals!) {
+            expect(underwaterHotspotState(p,'sp_bell_hub',{kind:'arrival',id:arrival.id}))
+                .toMatchObject({state:'arrival',icon:null,action:'none',flow:true});
+        }
+        for(const site of LAKE_SITES.filter(s=>['shell','current'].includes(s.unlock)))
+            lakeHistory(p).completed.push({siteId:site.id,roundId:'done-'+site.id});
         let exits = 0, arrivals = 0;
         for (const [id, room] of Object.entries(UNDERWATER_ROOMS)) {
             const layout = (scenes.scenes as unknown as Record<string, {
@@ -110,7 +120,7 @@ describe('underwater truthful idle waymarks', () => {
                 expect(underwaterHotspotState(p, id, {
                     kind: 'arrival', id: arrival.id
                 })).toMatchObject({
-                    state: 'arrival', icon: null, action: 'none', flow: true
+                    state: 'available', icon: 'arrow', action: 'enter', flow: true
                 });
             }
             if (room.mechanism)

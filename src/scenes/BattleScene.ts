@@ -7,7 +7,7 @@ import { sfx, voice, gameAudio } from '../audio/AudioDirector';
 import { createEnemyRankBadge } from '../ui/EnemyRankBadge';
 import { waterHost } from '../ui/SceneLayoutHost';
 import { recordDefeatedEnemy } from '../systems/EnemyUnlockSystem';
-import { CATACOMB_FOX_PET, getPetAttackPower } from '../systems/CatacombPetProgress';
+import { CATACOMB_FOX_PET, getPetAttackPower, hasActiveFox } from '../systems/CatacombPetProgress';
 import { BattleFoxAbilitySession } from '../systems/BattleFoxAbilitySession';
 import { FOX_ABILITY_IDS, getFoxJourney } from '../systems/FoxAbilitySystem';
 import type { FoxAbilityId, FoxAbilityState, FoxOwnerId } from '../types/foxAbilities';
@@ -74,6 +74,7 @@ import { completeForestGuardianJourneyProgress } from '../systems/ForestCrystalP
 import { completeUnderwaterEncounter, hasUnderwaterBlessing } from '../systems/UnderwaterProgressSystem';
 import { resolveTidalWave } from '../systems/UnderwaterTidalWave';
 import { UnderwaterBossHud } from '../ui/UnderwaterBossHud';
+import { RuneFishSprite } from '../ui/RuneFishSprite';
 import { MermaidSprite, hasMermaidForm } from '../ui/MermaidSprite';
 import { battleBodyBounds } from '../ui/BattleActorGeometry';
 import { StorySystem } from '../systems/StorySystem';
@@ -531,7 +532,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         // Create the hero independently from the UI-layer status plate. The
         // plate follows this container during attacks and knockback.
         this.heroContainer = this.add.container(heroX, heroY);
-        this.hero = this.createHeroSprite(player.characterType, this.playerSpriteConfig, heroScale, 7);
+        this.hero = this.createHeroSprite(player, this.playerSpriteConfig, heroScale, 7);
         wearLook(this.hero, player);
         this.heroContainer.add(this.hero);
         const referencePlayer = referenceSpawnPoints?.player ?? { x: 239, y: 445 };
@@ -903,12 +904,12 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
     }
 
     /** Battles reached from the underwater rooms are fought swimming; everywhere else the knight walks. */
-    private createHeroSprite(characterType: Parameters<typeof hasMermaidForm>[0], config: PlayerSpriteConfig,
+    private createHeroSprite(player: PlayerState, config: PlayerSpriteConfig,
         scale: number, seed: number): Phaser.GameObjects.Sprite {
-        if (this.returnScene === 'UnderwaterRoomScene' && hasMermaidForm(characterType)) {
+        if (this.returnScene === 'UnderwaterRoomScene' && hasMermaidForm(player.characterType)) {
             // Sized by the walking knight who would stand here.
             const height = MermaidSprite.heightBeside(this, config.idleTexture, scale);
-            return this.add.existing(new MermaidSprite(this, 0, 0, { height, config, seed }));
+            return this.add.existing(new MermaidSprite(this, 0, 0, { height, config, seed, player }));
         }
         return this.add.sprite(0, 0, config.idleTexture).setScale(scale).play(config.idleAnim);
     }
@@ -1486,6 +1487,12 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         // Create pet container at the specified position
         this.petContainer = this.add.container(petX, petY);
 
+        if (this.returnScene === 'UnderwaterRoomScene' && hasActiveFox(player)) {
+            this.petSprite = this.add.existing(new RuneFishSprite(this, player, 104, 0));
+            this.petContainer.add(this.petSprite.play(`${petDef.animPrefix}-idle`));
+            return;
+        }
+
         // Get pet scale from definition
         const PET_BASE_SCALE = 0.5;
         const petScale = (petDef.scale ?? 1.0) * PET_BASE_SCALE;
@@ -1535,7 +1542,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
 
         // Create Player B hero container
         this.heroBContainer = this.add.container(heroBX, heroBY);
-        this.heroB = this.createHeroSprite(playerB.characterType, this.heroBSpriteConfig, heroScale, 8);
+        this.heroB = this.createHeroSprite(playerB, this.heroBSpriteConfig, heroScale, 8);
         wearLook(this.heroB, playerB);
         this.heroBContainer.add(this.heroB);
         const referencePlayerB = referenceSpawnPoints?.playerB ?? { x: 340, y: 539 };
@@ -1672,6 +1679,11 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         this.equippedPetBDef = { ...petDef, damageMultiplier: getPetAttackPower(petDef, playerB) };
 
         this.petBContainer = this.add.container(petX, petY);
+        if (this.returnScene === 'UnderwaterRoomScene' && hasActiveFox(playerB)) {
+            this.petBSprite = this.add.existing(new RuneFishSprite(this, playerB, 104, 1));
+            this.petBContainer.add(this.petBSprite.play(`${petDef.animPrefix}-idle`));
+            return;
+        }
         const PET_BASE_SCALE = 0.5;
         const petScale = (petDef.scale ?? 1.0) * PET_BASE_SCALE;
 
@@ -4864,6 +4876,11 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         return this.arenaDefinition.metadata.completionEncounterId === this.encounterId;
     }
 
+    private grantsLakeScale(firstCompletion: boolean): boolean {
+        return firstCompletion && this.arenaStory === 'silverpond-lake-fairy'
+            && this.arenaDefinition?.cityId === 'silverpond' && this.arenaDefinition.cityArenaLevel === 3;
+    }
+
     private getNextArenaLevel(): number | undefined {
         const nextArenaId = this.arenaDefinition?.metadata.nextArenaId;
         if (!nextArenaId || !this.encounterCatalog) return undefined;
@@ -5279,8 +5296,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
             if (!player.arena.completedArenaLevels.includes(this.arenaLevel)) player.arena.completedArenaLevels.push(this.arenaLevel);
             const unlock = `arena_level_${this.arenaLevel}`;
             if (!player.unlockedPets.includes(unlock)) player.unlockedPets.push(unlock);
-            if (this.arenaStory === 'silverpond-lake-fairy' && this.arenaDefinition?.cityId === 'silverpond'
-                && this.arenaDefinition.cityArenaLevel === 3 && isFirstArenaCompletion) StorySystem.getInstance().completeLakeFairyQuest();
+            if (this.grantsLakeScale(isFirstArenaCompletion)) StorySystem.getInstance().completeLakeFairyQuest();
         }
         this.completeForestGuardianJourney();
         // Save game
@@ -5312,10 +5328,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
             if (this.fromArena) {
                 // Completion is identified by encounter metadata, not a hardcoded array index.
                 if (this.isArenaCompletionWave()) {
-                    const grantsLakeFairyReward = this.arenaStory === 'silverpond-lake-fairy'
-                        && this.arenaDefinition?.cityId === 'silverpond'
-                        && this.arenaDefinition.cityArenaLevel === 3
-                        && isFirstArenaCompletion;
+                    const grantsLakeFairyReward = this.grantsLakeScale(isFirstArenaCompletion);
                     // Arena completed! Go to VictoryScene, then show the story
                     // reward before returning to the Silverpond hub.
                     this.scene.start('VictoryScene', {
@@ -5521,6 +5534,9 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                     ) || crystalOverflow;
 
                     player.arena.completedArenaLevels.push(this.arenaLevel);
+                    // The callback runs in the recipient's own active slot. Keep
+                    // the scale even if the pair stops at the victory screen.
+                    if (this.grantsLakeScale(isFirstArenaCompletion)) StorySystem.getInstance().completeLakeFairyQuest();
                     const arenaUnlockKey = `arena_level_${this.arenaLevel}`;
                     if (!player.unlockedPets.includes(arenaUnlockKey)) {
                         player.unlockedPets.push(arenaUnlockKey);
@@ -5566,6 +5582,8 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         rewardsB: typeof rewardsA, primaryEnemy: EnemyDefinition, isPerfect: boolean): VictoryData {
         const coop = this.coopSession!;
         const arenaCompleted = this.fromArena && this.isArenaCompletionWave();
+        const showFairy = arenaCompleted && this.grantsLakeScale(
+            Boolean(rewardsA.firstArenaCompletion || rewardsB.firstArenaCompletion));
         const playerA = this.gameState.getPlayer();
         coop.activatePlayerB();
         const playerB = this.gameState.getPlayer();
@@ -5578,6 +5596,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
             this.finishArenaRunWithoutCompletion();
         }
 
+        const returnToTown = arenaCompleted || (this.fromArena && nextArenaWave === null);
         const victoryData: VictoryData = {
             practiceRewardA: this.practiceVictoryResult('A', rewardsA.practiceReward),
             practiceRewardB: this.practiceVictoryResult('B', rewardsB.practiceReward),
@@ -5587,10 +5606,8 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
             ownerSlots: [coop.getPlayerASlotIndex(), coop.getPlayerBSlotIndex()],
             playerACharacterType: playerA.characterType,
             playerBCharacterType: playerB.characterType,
-            returnScene: arenaCompleted || (this.fromArena && nextArenaWave === null)
-                ? this.arenaExitScene
-                : this.returnScene,
-            returnData: arenaCompleted || (this.fromArena && nextArenaWave === null) ? {} : (this.fromArena ? {
+            returnScene: showFairy ? 'SilverpondFairyRewardScene' : returnToTown ? this.arenaExitScene : this.returnScene,
+            returnData: showFairy ? { returnScene: this.arenaExitScene } : returnToTown ? {} : (this.fromArena ? {
                 arenaLevel: this.arenaLevel,
                 wave: nextArenaWave,
                 encounterId: this.getEncounterIdForWave(nextArenaWave!),
@@ -5622,8 +5639,6 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
             victoryData.cityArenaLevel = this.arenaDefinition?.cityArenaLevel;
             victoryData.nextArenaLevel = this.getNextArenaLevel();
             victoryData.nextCityArenaLevel = this.getNextCityArenaLevel();
-            victoryData.returnScene = this.arenaExitScene;
-            victoryData.returnData = {};
         }
 
         return victoryData;

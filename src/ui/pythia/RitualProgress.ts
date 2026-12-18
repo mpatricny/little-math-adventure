@@ -41,11 +41,14 @@ export function portraitPose(
   // Return along the outside edge. The newcomer follows the shorter inside
   // path. The two faces never cross, even next to a six-node web.
   const arc = playing ? 4 * t * (1 - t) : 0;
+  // Lake portraits share the top margin, clear of the creature and every web.
+  // Arc down only after passing the top-right node, so the two faces can trade places.
+  const horizontal = Math.abs(active.y - second.y) < active.height / 2;
   const start = Math.min(from.width, from.height);
   const end = Math.min(to.width, to.height);
   return {
-    x: from.x + (to.x - from.x) * t + (second.x - active.x) * 0.66 * arc,
-    y: from.y + (to.y - from.y) * t + (active.y - second.y) * 0.21 * arc,
+    x: from.x + (to.x - from.x) * t + (second.x - active.x) * (horizontal ? .35 : .66) * arc,
+    y: from.y + (to.y - from.y) * t + (horizontal ? active.height * 1.235 : (active.y - second.y) * .21) * arc,
     size: start + (end - start) * t,
     emphasis: playing ? 1 - t : complete ? 0 : t,
   };

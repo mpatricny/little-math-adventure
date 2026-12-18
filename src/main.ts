@@ -25,6 +25,8 @@ if (isControllerMode()) {
 }
 
 async function startGame(): Promise<void> {
+    const playtest = import.meta.env.DEV && DEV_TOOLS_ENABLED &&
+        !!(await import('./dev/SilverpondStart')).selectLakeSave();
     let atFamilyMenu = () => false;
     void gameFont();
     // Share the network wait without exposing any slots until family sync
@@ -40,7 +42,7 @@ async function startGame(): Promise<void> {
         throw scenes.error;
     }
     if (IS_PILOT) bootImportReady();
-    const stopAnalytics=startAnalytics('game');
+    const stopAnalytics = playtest ? () => {} : startAnalytics('game');
     const reportError=()=>analytics()?.emit('client_error',{code:'runtime_error',scene:analytics()?.contextSnapshot()?.scene??'BootScene',fingerprint:'window',count:1});
     window.addEventListener('error',reportError);window.addEventListener('unhandledrejection',reportError);
     const { GAME_SCENES } = scenes;
@@ -134,10 +136,10 @@ async function startGame(): Promise<void> {
         }
     }
 
-    if (DEV_TOOLS_ENABLED) repairBrokenT4BandPlacement();
+    if (DEV_TOOLS_ENABLED && !playtest) repairBrokenT4BandPlacement();
 
     let stopDevSaveSync = () => {};
-    if (import.meta.env.DEV && DEV_TOOLS_ENABLED) {
+    if (import.meta.env.DEV && DEV_TOOLS_ENABLED && !playtest) {
         const { startDevSaveSync } = await import('./systems/DevSaveSync');
         stopDevSaveSync = await startDevSaveSync();
     }

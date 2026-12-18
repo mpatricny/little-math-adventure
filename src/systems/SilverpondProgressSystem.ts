@@ -1,5 +1,6 @@
 import type { PlayerState } from '../types';
 import { SILVERPOND_ENABLED } from '../config/buildVariant';
+import { lakeSurfaceReady } from './SilverpondRituals';
 import { needsDepthCrystalShipReturn } from './DepthCrystalProgressSystem';
 import { getForestStoryResumeScene } from './ForestCrystalProgression';
 
@@ -25,7 +26,9 @@ export function getPlayerResumeScene(player: PlayerState): PlayerResumeScene {
     if (player.storyProgress?.hasCompletedIntro === false) {
         return CRASH_SITE_SCENE;
     }
-    if (SILVERPOND_ENABLED && player.underwaterProgress?.active && (player.storyProgress?.hasWaterBreathingScale || shouldBackfillLakeFairyReward(player))) {
+    if (SILVERPOND_ENABLED && player.underwaterProgress?.active &&
+        (player.storyProgress?.hasWaterBreathingScale || shouldBackfillLakeFairyReward(player)) &&
+        (!player.silverpondRituals || lakeSurfaceReady(player))) {
         return 'UnderwaterRoomScene';
     }
     if (SILVERPOND_ENABLED && needsDepthCrystalShipReturn(player)) return 'ZyxRocketInterludeScene';

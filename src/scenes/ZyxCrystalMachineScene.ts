@@ -352,7 +352,9 @@ export class ZyxCrystalMachineScene extends Phaser.Scene {
             { x: 0, y: 0, width: 150, height: 150 });
         this.crystalRoot.setName('machineLooseCrystal');
         this.crystalRoot.add(this.crystalImage);
-        this.crystalRoot.setSize(110, 160);
+        // Register both hit areas on the first frame. Phaser queues newly created
+        // inputs until preUpdate, so two taps in one slow frame used to lose the second.
+        this.crystalRoot.setSize(110, 160).setInteractive({ useHandCursor: true }).disableInteractive();
     }
 
     private enableCrystal(): void {
@@ -396,7 +398,8 @@ export class ZyxCrystalMachineScene extends Phaser.Scene {
             .setAlpha(0);
         this.questSlotZone = this.add.container(this.questSlotHost.x, this.questSlotHost.y)
             .setDepth(this.questSlotHost.depth + 2)
-            .setSize(140, 180).setName('machineCrystalSocket');
+            .setSize(140, 180).setName('machineCrystalSocket')
+            .setInteractive({ useHandCursor: true }).disableInteractive();
     }
 
     private createInstalledForestCrystal(): void {
@@ -468,7 +471,9 @@ export class ZyxCrystalMachineScene extends Phaser.Scene {
         }).setOrigin(0.5);
         this.actionSurface.add([this.actionHighlight, this.actionLabel]);
         this.actionRoot.add(this.actionSurface);
-        this.actionRoot.setSize(238, 72);
+        // Register with Phaser from the first frame, even when disabled. A
+        // new interactive root is queued until the next input pre-update.
+        this.actionRoot.setSize(238, 72).setInteractive({ useHandCursor: true });
         this.setActionEnabled(false);
     }
 

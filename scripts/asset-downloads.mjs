@@ -43,8 +43,21 @@ export async function collectAssetDownloads(root, dataDir) {
     for (const key of ['FoxLessonScene', 'CatacombTrialScene']) {
         if (scenes[key]) scenes[key] = [...new Set([...scenes[key], ...observatory])];
     }
-    if (scenes.PythiaWorkshopScene) scenes.PythiaWorkshopScene.push(...workshop.filter(url => !url.includes('/forge/') || /\/(gem[03]|mill)\.webp$/.test(url)));
-    if (scenes.CrystalForgeScene) scenes.CrystalForgeScene.push(...workshop.filter(url => url.includes('/forge/') || /idle-|purse|mana|arrow-light|loop-light|play-light|\.woff2$/.test(url)));
+    // Keep the entire atlas available offline. A regional forecast must not
+    // pull the other chapter's residents and full-size ritual rooms into town.
+    for (const [book, forge, lake] of [
+        ['PythiaWorkshopScene', 'CrystalForgeScene', false],
+        ['SilverpondPythiaWorkshopMockScene', 'SilverpondCrystalForgeMockScene', true],
+    ]) {
+        const local = workshop.filter(url => {
+            if (!lake) return !url.includes('/pythia/lake/');
+            if (url.includes('/pythia/lake/')) return /\/(idle-|lake-(?:map|banks|scale|deep|bed|pearl|page-))/.test(url);
+            return !/\/(idle-|pet_|relief-|den-|spring-|map\.|habitats\.|guardian\.|heart\.)/.test(url);
+        });
+        const bookGems = lake ? /\/(gem[023]|mill)\.webp$/ : /\/(gem[03]|mill)\.webp$/;
+        if (scenes[book]) scenes[book].push(...local.filter(url => !url.includes('/forge/') || bookGems.test(url)));
+        if (scenes[forge]) scenes[forge].push(...local.filter(url => url.includes('/forge/') || /idle-|lake-pearl|purse|mana|arrow-light|loop-light|play-light|\.woff2$/.test(url)));
+    }
     return { images, sceneKeys: keys, scenes, all };
 }
 

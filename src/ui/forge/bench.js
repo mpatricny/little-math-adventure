@@ -287,6 +287,7 @@ export function attachBench({ root, art, controls, pictures, scene, model, actio
     } else {
       v.finish = model.settle(picking());
       if (v.finish) {
+        actions.cut?.(picking().id);
         const stamp = v.stamp;
         speak?.('finished', () => !!v.finish && v.stamp === stamp, picking().id);
       }
@@ -462,7 +463,7 @@ export function attachBench({ root, art, controls, pictures, scene, model, actio
   }
   function shelfButtons() {
     add('journal', 'Pythiina kniha', 'book', () => actions.book(picking().id));
-    add('town', 'Do vesnice', 'town', actions.town);
+    add('town', model.region === 'silverpond' ? 'Do města' : 'Do vesnice', 'town', actions.town);
     if (actions.swap) add('switch', 'Vyměnit hráče', 'switch', actions.swap);
     const all = model.animals
       .filter((p) => p.known)

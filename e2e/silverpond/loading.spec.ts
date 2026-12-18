@@ -253,3 +253,32 @@ test('a failed shop image offers a retry without creating an incomplete shop or 
     expect(errors).toEqual([]);
     await page.screenshot({ path: `artifacts/loading/${info.project.name}-retried-shop.png` });
 });
+
+test('a failed lake map download retries just that image before showing the town', async ({page}) => {
+    const errors: string[] = [];
+    page.on('pageerror', e => errors.push(e.message));
+    let failures = true, countMap = 0, countBook = 0;
+    await page.route('**/assets/ui/pythia/**', async route => {
+        if (route.request().resourceType() === 'xhr') {
+            if (route.request().url().endsWith('/lake-map.webp')) {
+                ++countMap;
+                if (failures) return route.fulfill({ status:503, body:'' });
+            }
+            if (route.request().url().endsWith('/book.webp')) ++countBook;
+        }
+        await route.continue();
+    });
+    await page.goto('/?silverpond=town');
+    const retry = page.locator('.scene-loading[data-failed] button');
+    await expect(retry).toBeVisible({timeout:60000});
+    const attempts = countMap;
+    expect(attempts).toBeGreaterThan(0);
+    expect(countBook).toBe(1);
+    failures = false;
+    await retry.click();
+    await ready(page,TOWN);
+    expect(countMap).toBe(attempts+1);
+    expect(countBook).toBe(1);
+    await expect(retry).toHaveCount(0);
+    expect(errors).toEqual([]);
+});

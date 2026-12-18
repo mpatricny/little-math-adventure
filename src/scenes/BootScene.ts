@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { LocalizationService } from '../systems/LocalizationService';
 import { registerLoadedAnimations } from '../systems/SceneAssetPlugin';
 import { uiTemplateLoader } from '../systems/UiTemplateLoader';
+import { DEV_TOOLS_ENABLED } from '../config/buildVariant';
 import { isTvMode } from '../remote/remoteMode';
 import { SceneLoadingScreen } from '../loading/SceneLoadingScreen';
 import { gameFont } from '../loading/gameBoot';
@@ -94,11 +95,15 @@ export class AssetLoaderScene extends Phaser.Scene {
             if (!active || starting) return;
             starting = true;
             loading.progress(0);
-            void Promise.all([uiTemplateLoader.load(), fontReady]).then(() => {
+            void Promise.all([uiTemplateLoader.load(), fontReady]).then(async () => {
+                if (!active) return;
+                const route = import.meta.env.DEV && DEV_TOOLS_ENABLED &&
+                    (await import('../dev/SilverpondStart')).enterLakeSave();
                 if (!active) return;
                 active = false;
                 loading.destroy();
-                this.scene.start(isTvMode() ? 'TvPairingScene' : 'MenuScene');
+                if (route) this.scene.start(route.scene, route.data);
+                else this.scene.start(isTvMode() ? 'TvPairingScene' : 'MenuScene');
             }).catch(error => {
                 if (!active) return;
                 starting = false;

@@ -108,18 +108,25 @@ for (const coop of [false, true]) test(`continuous descent and three-phase guard
         return { freshVictory: s.entry.guardianFreed, animation: guardian.anims.currentAnim?.key,
             clear: s.party.every((actor: any) => g.bottom + 2 < actor.getBounds().top) };
     })).toEqual({ freshVictory: true, animation: 'depth-guardian-friendly-idle', clear: true });
-    const pending = await page.evaluate(() => [0, 1].map(i => localStorage.getItem(`littleMathAdventure_slot_${i}`)));
-    await page.addInitScript(saves => saves.forEach((saved, i) => { if (saved) localStorage.setItem(`littleMathAdventure_slot_${i}`, saved); }), pending);
+    await page.evaluate(() => sessionStorage.setItem('lma-e2e-preserve-saves', 'true'));
     await page.reload(); await waitForScene(page, 'MenuScene');
     if (coop) await activateCoopSession(page, 'UnderwaterRoomScene');
     else await page.evaluate(() => { (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.MenuScene.scene.start('UnderwaterRoomScene'); });
     await ready(page, 'sp_lake_heart');
-    await page.screenshot({ path: `artifacts/underwater/finale-${coop}-freed.png` });
+    await page.waitForFunction(() => {
+        const s = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene;
+        return s.children.getByName('guardianPearl')?.visible && s.children.getByName('surfaceReturn')?.input?.enabled;
+    });
+    await page.screenshot({ path: `artifacts/underwater/finale-${coop}-pearl.png` });
     await hostTap(page, 'depthCrystalHost');
-    await page.waitForFunction(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.progress().depthCrystalClaimed);
-    await audit(page); await page.screenshot({ path: `artifacts/underwater/finale-${coop}-reward.png` });
+    expect(await page.evaluate(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.progress().depthCrystalClaimed)).toBeFalsy();
+    await hostTap(page, 'surfaceReturnHost');
+    await waitForScene(page, 'UnderwaterDescentScene');
+    await waitForScene(page, 'SilverpondTownMockScene');
     const saves = await page.evaluate(() => [0, 1].map(i => JSON.parse(localStorage.getItem(`littleMathAdventure_slot_${i}`) ?? 'null')).filter(Boolean));
-    for (const save of saves) { expect(save.player.underwaterProgress.depthCrystalClaimed).toBe(true);
+    for (const save of saves) { expect(save.player.underwaterProgress.depthCrystalClaimed).toBeFalsy();
+        expect(save.player.underwaterProgress.defeatedEncounters).toContain('silverpond-depth-guardian');
+        expect(save.player.underwaterProgress.active).toBe(false);
         expect(save.player.underwaterProgress.descentSeen).toBe(true); expect(save.mathStats.dailyAttempts).toBeGreaterThan(0); }
     console.log(`Finale ${coop ? 'coop' : 'solo'}: ${answers} real answers`);
 });

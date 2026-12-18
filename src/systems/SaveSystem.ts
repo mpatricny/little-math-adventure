@@ -35,6 +35,16 @@ export type SaveBundleImportResult =
 export type SaveChange = 'progress' | 'slots';
 
 export class SaveSystem {
+    /** Dedicated development slots. Family and ordinary slots must not be read or changed. */
+    static usePlaytestStorage(name: string): void {
+        if (!import.meta.env.DEV || import.meta.env.MODE === 'pilot' || !/^[a-z0-9-]+$/.test(name))
+            throw new Error('Invalid local playtest');
+        const prefix = 'playtest_' + name + '_';
+        SAVE_DATA_PREFIX = prefix + 'slot_';
+        ACTIVE_SLOT_KEY = prefix + 'activeSlot';
+        OLD_SAVE_KEY = prefix + 'saveData';
+    }
+
     /** Set only after the server has verified this browser's Google session. */
     static useFamilyStorage(familyId: string): void {
         const prefix = `littleMathAdventure_family_${familyId}_`;

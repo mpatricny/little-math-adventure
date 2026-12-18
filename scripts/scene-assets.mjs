@@ -39,7 +39,7 @@ export function collectSceneAssets(root, dataDir = path.join(root, 'public/asset
     indexEncounters(load('encounters.json'));
     // These files pick words and voices by actor id without drawing the actor: who is on screen is
     // resolved from the encounter when the scene starts. Everything else they name still counts.
-    const namesActorsWithoutDrawing = /\/(?:MathoriaFeedback|TownScene|ChapterSpeech|ArenaScene)\.ts$/;
+    const namesActorsWithoutDrawing = /\/(?:MathoriaFeedback|TownScene|ChapterSpeech|ArenaScene|SwimmingLook)\.ts$/;
     const playerHubs = new Set(['PlayersHubScene', 'MenuNewScene', 'SaveSlotScene', 'CoopSetupScene']);
     const sourceCache = new Map();
     function sourceGraph(filename, entry, visited = new Set()) {
@@ -57,6 +57,7 @@ export function collectSceneAssets(root, dataDir = path.join(root, 'public/asset
         // species. Their full catalogs are arithmetic inputs, not battle artwork.
         // The two workshop views load their own illustrated portraits.
         if (filename.startsWith(path.join(root, 'src/systems/forge/')) ||
+            filename === path.join(root, 'src/systems/SilverpondRituals.ts') ||
             filename === path.join(root, 'src/systems/puzzles/Pythia.ts') ||
             filename === path.join(root, 'src/systems/puzzles/RitualNetwork.ts')) return [];
         // Debug inventories and progress-only actor IDs do not describe visual dependencies.

@@ -1,6 +1,7 @@
+import { lakeSealReady } from './SilverpondRituals';
 import type { PlayerState } from '../types';
 import {
-    UNDERWATER_ROOMS, canUseUnderwaterExit, canRestoreUnderwaterMechanism,
+    UNDERWATER_ROOMS, canClaimDepthCrystal, canUseUnderwaterExit, canRestoreUnderwaterMechanism,
     canOpenUnderwaterChest, getUnderwaterProgress,
 } from './UnderwaterProgressSystem';
 
@@ -34,10 +35,10 @@ export function underwaterHotspotState(
     if (!room) return state('complete', null, 'none');
     if (target.kind === 'arrival') {
         const arrival = room.arrivals?.find(arrival => arrival.id === target.id);
-        return {
-            ...state('arrival', null, 'none'),
-            flow: !!arrival && !!progress.restoredMechanisms?.includes(arrival.requiresMechanism),
-        };
+        const flow = !!arrival && !!progress.restoredMechanisms?.includes(arrival.requiresMechanism);
+        if (flow && lakeSealReady(player, 'current'))
+            return { ...state('available', 'arrow', 'enter'), flow };
+        return { ...state('arrival', null, 'none'), flow };
     }
     if (target.kind === 'exit') {
         const exit = room.exits.find(exit => exit.id === target.id);
@@ -81,7 +82,7 @@ export function underwaterHotspotState(
         return state('available', 'heart', 'rest');
     }
     if (!room.finale || progress.depthCrystalClaimed) return state('complete', null, 'none');
-    if (room.encounter && progress.defeatedEncounters.includes(room.encounter.id)) {
+    if (canClaimDepthCrystal(player)) {
         return state('available', 'hand', 'claim');
     }
     return state('blocked', null, 'none');

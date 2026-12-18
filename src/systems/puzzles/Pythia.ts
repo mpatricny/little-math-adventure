@@ -1,3 +1,4 @@
+import { LAKE_SITES, lakeHistory, lakeKnown, lakeAwake, lakeSite, lakeReadyForRitual } from '../SilverpondRituals';
 import { ritualCrystal } from '../forge/GeodeSystem';
 import type { MasteryData, PetDefinition, PlayerState } from '../../types';
 import pets from '../../../public/assets/data/pets.json';
@@ -32,6 +33,9 @@ export const residents = RITUAL_SITES.map((site) => {
     const pet = pets.find((p) => p.id === site.petId) as PetDefinition;
     return { ...site, petName: pet.name };
 });
+export const lakeResidents = LAKE_SITES.map(site => ({
+    ...site, petName: pets.find(p => p.id === site.petId)!.name,
+}));
 export interface Reader {
     id: string;
     player: PlayerState;
@@ -58,15 +62,19 @@ export function networkFor(player: PlayerState, owners: string[]) {
 
 export function ritualAccess(player: PlayerState, site: RitualSite) {
     const crystal = !!ritualCrystal(player, site.petId);
-    const known = networkFor(player, ['reader']).discoveredSiteIds.includes(site.id);
-    const awake = history(player).completed.some((c) => c.siteId === site.id);
+    const lake = lakeSite(site.id);
+    const known = lake ? lakeKnown(player, lake) : networkFor(player, ['reader']).discoveredSiteIds.includes(site.id);
+    const awake = lake ? lakeAwake(player, lake.id) || (lake.unlock === 'heart' && !!player.underwaterProgress?.depthCrystalClaimed)
+        : history(player).completed.some((c) => c.siteId === site.id);
+    const mechanism = !lake || lakeReadyForRitual(player, lake);
     const mana = ManaSystem.getMana(player);
     return {
         known,
         awake,
         crystal,
         mana,
-        ready: known && !awake && crystal && mana >= RITUAL_MANA,
+        mechanism,
+        ready: known && !awake && mechanism && crystal && mana >= RITUAL_MANA,
     };
 }
 
@@ -168,9 +176,10 @@ function sameParticipants(round: NumberWebRound, readers: Reader[]) {
 /** The active book owner supplies the catalyst and mana. Their co-op partner has a separate
  * validated web. A lesson is always personal and awards mana only to the reader. */
 export function openWeb(readers: Reader[], siteId: string, id: string): NumberWebRound | null {
-    const site = residents.find((s) => s.id === siteId);
+    const lake = lakeSite(siteId);
+    const site = lake ?? residents.find((s) => s.id === siteId);
     const player = readers[0].player,
-        saved = history(player);
+        saved = lake ? lakeHistory(player) : history(player);
     if (siteId !== BOOK && (!site || !ritualAccess(player, site).ready)) return null;
     const slot = site ? 'ritual' : 'lesson';
     const participants = site ? readers : readers.slice(0, 1);
@@ -258,9 +267,10 @@ export function submitWeb(
     const slot = isLesson ? 'lesson' : 'ritual';
     const group = isLesson ? readers.slice(0, 1) : readers;
     const reader = group.find((r) => r.id === ownerId);
+    const lake = lakeSite(round.siteId);
     const player = group[0].player,
-        saved = history(player);
-    const site = residents.find((s) => s.id === round.siteId);
+        saved = lake ? lakeHistory(player) : history(player);
+    const site = lake ?? residents.find((s) => s.id === round.siteId);
     // Check the live save again, including resources, *before* accepting a final answer.
     if (
         !reader ||
@@ -300,14 +310,12 @@ export function submitWeb(
         return { ...answer, nextRound };
     }
     if (site) {
-        const network = networkFor(
-            player,
-            group.map((r) => r.id),
-        );
-        completeRitualSite(network, site.id, round);
+        // The shared session has validated every owner's three submissions.
+        // Only the village network can reveal the forest, the lake has its own gates.
+        if (!lake) completeRitualSite(networkFor(player, group.map(r => r.id)), site.id, round);
         ManaSystem.spend(player, RITUAL_MANA);
         for (const member of group) {
-            const memberHistory = history(member.player);
+            const memberHistory = lake ? lakeHistory(member.player) : history(member.player);
             // Helping does not reveal a creature the second child has yet to meet.
             const { known, awake } = ritualAccess(member.player, site);
             if (known && !awake) memberHistory.completed.push({ siteId: site.id, roundId: round.series!.id });

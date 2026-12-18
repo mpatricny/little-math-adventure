@@ -1,3 +1,4 @@
+import { lakeHistory, LAKE_SITES } from '../SilverpondRituals';
 import { describe, expect, it } from 'vitest';
 import { underwaterReverseChallenge, evaluateReverse } from '../UnderwaterReverseProblems';
 import { underwaterRoutingChallenge, evaluateRouting } from '../UnderwaterRoutingProblems';
@@ -61,6 +62,12 @@ describe('seal state and physical passage contracts', () => {
             } else completeUnderwaterEncounter(p, UNDERWATER_ROOMS[room].encounter!.id);
             expect(restoreUnderwaterMechanism(p, room)).toBe(true);
             expect(restoreUnderwaterMechanism(p, room)).toBe(false);
+            const key = UNDERWATER_ROOMS[room].mechanism!.seal!;
+            expect(getUnderwaterSeals(p)).not.toContain(key);
+            const site = LAKE_SITES.find(s=>s.unlock===key)!;
+            lakeHistory(p).completed.push({siteId:site.id,roundId:'solved-'+key});
+            expect(getUnderwaterSeals(p)).toContain(key);
+            expect(getUnderwaterSeals(p)).toHaveLength(order.indexOf(room)+1);
         }
         expect(getUnderwaterSeals(p).sort()).toEqual(['current', 'shell']);
         const reloaded = JSON.parse(JSON.stringify(p));

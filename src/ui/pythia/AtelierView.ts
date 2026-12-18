@@ -8,6 +8,7 @@ import { openAtelier, type WorkshopActions } from './atelier.js';
 import { playRitual } from './RitualRoom';
 import { Stage, W, H } from './scenery';
 import { RITUAL_SITES } from '../../systems/puzzles/RitualNetwork';
+import { LAKE_SITES } from '../../systems/SilverpondRituals';
 import './atelier.css';
 
 function canvas(parent: HTMLElement, width: number, height: number) {
@@ -34,16 +35,21 @@ export async function showAtelier(
     commands: WorkshopActions,
     intro?: (done: () => void) => void,
 ) {
-    const { signal } = lifetime,
-        layout = workshopLayout(builder),
-        { host } = layout;
     const visit = new WorkshopVisit(scene);
+    const { signal } = lifetime,
+        layout = workshopLayout(builder, visit.lake),
+        { host } = layout;
     const accelerated = scene.game.renderer.type === Phaser.WEBGL;
-    const art = new AtelierArt(accelerated);
+    const art = new AtelierArt(accelerated, scene.game);
     const network = visit.network;
-    const known = RITUAL_SITES.filter((site) => network.discoveredSiteIds.includes(site.id));
-    await art.prepare(known, visit.readers.length === 2, network.forestCrystalLocated);
+    const known = (visit.lake ? LAKE_SITES : RITUAL_SITES).filter((site) => network.discoveredSiteIds.includes(site.id));
+    await art.prepare(known, visit.readers.length === 2, network.forestCrystalLocated, visit.lake);
     if (signal.aborted) return;
+    if (visit.lake) {
+        // Use the very same two emblems seen by the bell in the playable room.
+        art.images['seal-shell'] = scene.textures.get('underwater-pearl-shell').getSourceImage() as HTMLImageElement;
+        art.images['seal-current'] = scene.textures.get('underwater-pump-impeller').getSourceImage() as HTMLImageElement;
+    }
 
     const root = document.createElement('section');
     root.className = 'pythia-atelier';
@@ -78,13 +84,15 @@ export async function showAtelier(
         ...commands,
         webMusic(active) { sceneCue(scene, active ? circleMusic : undefined); },
         ritual(site, round, close) {
-            world ??= new Stage(landscape, stage, accelerated, art.images, ctx);
-            room = playRitual(stage, touch, world, ctx, art.images, visit, round, site, layout.ritual, hide, () => {
+            // Lake layers render into the same foreground compositor as the web.
+            // Avoid compiling the forest shader or reserving a second GPU context here.
+            world ??= new Stage(landscape, stage, accelerated && !visit.lake, art.images, ctx);
+            room = playRitual(stage, touch, world, ctx, art.images, visit, round, site, layout.ritual, hide, (toHeart) => {
                 room?.destroy();
                 room = undefined;
                 stage.hidden = true;
                 sheet.hidden = targets.hidden = false;
-                close();
+                close(toHeart);
                 last = 0;
             });
             sceneCue(scene, circleMusic);
@@ -109,7 +117,7 @@ export async function showAtelier(
             room?.destroy();
             if (accelerated) {
                 for (const layer of [backdrop, landscape]) {
-                    if (layer === landscape && !world) continue;
+                    if (layer === landscape && (!world || visit.lake)) continue;
                     layer.getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext();
                 }
             }

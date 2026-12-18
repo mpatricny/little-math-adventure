@@ -1,3 +1,4 @@
+import { lakeSurfaceReady } from '../systems/SilverpondRituals';
 import { wearLook } from '../appearance/PlayerArt';
 import Phaser from 'phaser';
 import { SceneBuilder } from '../systems/SceneBuilder';
@@ -197,8 +198,9 @@ export class SilverpondFairyRewardScene extends Phaser.Scene {
         const to = this.host('fairyRewardGiftTargetHost');
         this.tweens.add({ targets: this.giftMotion, x: to.x, y: to.y,
             duration: 780, ease: 'Cubic.easeInOut', onComplete: () => {
-                this.rewardTitle.setText('MŮŽEŠ POD VODU');
-                voice(this, 'vo.lake.dive');
+                const dive = this.testMode || lakeSurfaceReady(GameStateManager.getInstance().getPlayer());
+                this.rewardTitle.setText(dive ? 'MŮŽEŠ POD VODU' : 'PĚT RITUÁLŮ');
+                voice(this, dive ? 'vo.lake.dive' : 'vo.silverpond.heart.lake');
                 this.tweens.add({ targets: this.completionCheck, alpha: 1, duration: 300 });
                 this.revealAction();
             } });

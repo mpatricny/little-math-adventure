@@ -123,6 +123,7 @@ export interface PlayerState {
             started: number; context: string; stone?: number }[];
     };
     puzzleProgress?: import('./puzzles').PuzzleProgress;
+    silverpondRituals?: import('../systems/SilverpondRituals').LakeProgress;
     mathoriaRituals?: import('../systems/MathoriaProgress').MathoriaProgress;
     geodeForge?: import('../systems/forge/GeodeSystem').ForgeProgress;
     name: string;
@@ -552,6 +553,7 @@ export interface StoryProgress {
     hasInstalledForestCrystal: boolean;
     hasUnlockedSilverpond: boolean;
     hasSeenSilverpondQuest: boolean;
+    hasSeenSilverpondRitualHint?: boolean;
     hasSeenSilverpondDiveHint?: boolean;
     hasSeenSilverpondCrystalHint?: boolean;
     hasFreedLakeFairy: boolean;

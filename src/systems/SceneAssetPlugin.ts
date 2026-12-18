@@ -10,9 +10,12 @@ import { CoopSessionManager } from './CoopSessionManager';
 import { SaveSystem } from './SaveSystem';
 import { checkpointLocalPlayTime } from './LocalPlayTimeBridge';
 import { isPetUnlocked } from './PetCatalog';
+import { getSilverpondQuestStage } from './SilverpondQuestProgress';
+import { LAKE_SURFACE } from './SilverpondRituals';
 import { getShopEquipment, type ShopCity } from './ShopCatalog';
 import { createEncounterCatalog } from './EncounterCatalog';
 import { getArenaChoiceOptions } from './ArenaChoiceSystem';
+import { lakeWorkshopKeys, missingWorkshopImages, queueWorkshopImages } from '../loading/workshop-images';
 import { townBuildings } from '../loading/town-scenes';
 import { SceneLoadingScreen } from '../loading/SceneLoadingScreen';
 import { actorPortraitKey } from '../loading/actor-portraits';
@@ -61,6 +64,7 @@ export class SceneAssetPlugin extends Phaser.Plugins.ScenePlugin {
         const originalCreate = (scene as Phaser.Scene & { create?: (data: unknown) => void }).create;
         let loading: SceneLoadingScreen | undefined;
         let required = new Set<string>();
+        let surfaces: string[] = [];
         const loadError = () => analytics()?.emit('asset_error', {
             code: 'asset_load', scene: scene.sys.settings.key,
             fingerprint: scene.sys.settings.key, count: 1,
@@ -75,6 +79,8 @@ export class SceneAssetPlugin extends Phaser.Plugins.ScenePlugin {
                     ? 'SilverpondTownMockScene' : 'TownScene';
                 assetPreparation(scene.game).entering(scene.sys.settings.key, homeTown);
                 required = this.queueSceneTextures();
+                surfaces = lakeWorkshopKeys(scene, () => this.playerProfiles());
+                queueWorkshopImages(scene, surfaces);
                 originalPreload?.call(scene);
                 if (scene.load.list.size > 0) loading = new SceneLoadingScreen(scene);
             },
@@ -93,7 +99,7 @@ export class SceneAssetPlugin extends Phaser.Plugins.ScenePlugin {
                 });
                 const create = (retry: boolean) => {
                     const missing = [...required].filter(key => !scene.textures.exists(key));
-                    if (missing.length) {
+                    if (missing.length || missingWorkshopImages(scene.game, surfaces).length) {
                         // Phaser normally creates a scene even after a failed
                         // image request. Keep uninitialized gameplay paused and
                         // let the DOM retry control reload only missing files.
@@ -103,6 +109,7 @@ export class SceneAssetPlugin extends Phaser.Plugins.ScenePlugin {
                             loading?.progress(0);
                             const catalog = scene.cache.json.get('textures') as TexturesFile;
                             missing.forEach(key => queueTexture(scene, key, catalog));
+                            queueWorkshopImages(scene, surfaces);
                             scene.load.once(Phaser.Loader.Events.COMPLETE, () => create(true));
                             scene.load.start();
                         });
@@ -245,6 +252,9 @@ export class SceneAssetPlugin extends Phaser.Plugins.ScenePlugin {
             } else if (Array.isArray(value)) value.forEach(addDynamic);
             else if (value && typeof value === 'object') Object.values(value).forEach(addDynamic);
         };
+        if (sceneKey === 'SilverpondPythiaWorkshopMockScene') {
+            addDynamic(['underwater-pearl-shell', 'underwater-pump-impeller']);
+        }
         // init() has already resolved combat data from EncounterCatalog.
         const state = scene as any;
         const addIdle = (actor: { spriteKey: string; animPrefix?: string }) => {
@@ -265,6 +275,9 @@ export class SceneAssetPlugin extends Phaser.Plugins.ScenePlugin {
             }
             const room = sceneKey === scene.sys.settings.key && state.room
                 ? state.room : UNDERWATER_ROOMS[profiles[0]?.underwaterProgress?.roomId ?? 'sp_shallows'];
+            // Only the reward in the last room needs the illustration of the crash site.
+            if (room?.finale) addDynamic('zyx-rocket-interlude-bg');
+            else required.delete('zyx-rocket-interlude-bg');
             if (room?.encounter) {
                 const catalog = createEncounterCatalog(scene.cache.json.get('encounters'), { core: enemies });
                 catalog.resolveJourneyEncounter(room.encounter.id, 'solo').enemies.forEach(addIdle);
@@ -352,13 +365,16 @@ export class SceneAssetPlugin extends Phaser.Plugins.ScenePlugin {
                 player.equippedWeapon === item.id || player.equippedShield === item.id)).map(item => item.spriteKey));
             // Walking scenes need equipped idle art; the workshop shows every unlocked pet.
             // Avoid decoding the entire later-region animation catalog in the first town.
+            const showHomes = sceneKey === 'SilverpondGuildMockScene'
+                && profiles.some(player => getSilverpondQuestStage(player) === 'rituals');
             for (const pet of (scene.cache.json.get('pets') ?? []) as PetDefinition[]) {
                 const equipped = profiles.some(player => player.activePet === pet.id);
                 const available = /Workshop|Witch/.test(sceneKey)
                     && profiles.some(player => isPetUnlocked(pet, player));
                 // Combat controls also display the equipped pet's compact portrait.
                 // Keep it ready before create(), without loading other pets' art.
-                if (available || (equipped && /Battle|Catacomb/.test(sceneKey))) {
+                if (available || (showHomes && LAKE_SURFACE.some(site => site.petId === pet.id))
+                    || (equipped && /Battle|Catacomb/.test(sceneKey))) {
                     addDynamic(actorPortraitKey(scene, pet.spriteKey));
                 }
                 if (!equipped) continue;

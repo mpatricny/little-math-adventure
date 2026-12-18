@@ -1,3 +1,4 @@
+import { canClaimDepthCrystal, canEnterUnderwater } from '../systems/UnderwaterProgressSystem';
 import { residents, ritualAccess, RITUAL_MANA } from '../systems/puzzles/Pythia';
 import { VisualGuide, hasSeenGuide } from '../ui/VisualGuide';
 import Phaser from 'phaser';
@@ -18,7 +19,7 @@ export interface PythiaWorkshopSceneOptions {
     showGuides?: boolean;
 }
 
-/** Mathoria hosts the ritual book. Silverpond keeps its local potion counter. */
+/** Both towns share the atelier, lessons and portal controls. */
 export class PythiaWorkshopScene extends Phaser.Scene {
     private gameState!: GameStateManager;
     private sceneBuilder!: SceneBuilder;
@@ -44,7 +45,7 @@ export class PythiaWorkshopScene extends Phaser.Scene {
         this.gameState = GameStateManager.getInstance();
         this.captureTransientState();
         this.sceneBuilder = new SceneBuilder(this);
-        if (this.scene.key === 'PythiaWorkshopScene') {
+        if (this.scene.key === 'PythiaWorkshopScene' || this.scene.key === 'SilverpondPythiaWorkshopMockScene') {
             void this.openWorkshop();
             return;
         }
@@ -91,8 +92,23 @@ export class PythiaWorkshopScene extends Phaser.Scene {
             if (lifetime.signal.aborted) return;
             await showAtelier(this, this.sceneBuilder, lifetime, {
                 town: () => this.scene.start(this.backSceneKey),
+                heart: () => {
+                    CoopSessionManager.getInstance().activatePlayerA();
+                    const player = this.gameState.getPlayer();
+                    if (canEnterUnderwater(player) && canClaimDepthCrystal(player)) {
+                        this.scene.start('UnderwaterRoomScene', { roomId:'sp_lake_heart', entryId:'gate',
+                            arriving:true, awakened:true });
+                    } else this.scene.start(this.backSceneKey);
+                },
+                dive: () => {
+                    CoopSessionManager.getInstance().activatePlayerA();
+                    if (canEnterUnderwater(this.gameState.getPlayer()))
+                        this.scene.start('UnderwaterRoomScene', { fromSurface:true });
+                    else this.scene.start(this.backSceneKey);
+                },
                 ritualPetId: (this.sys.settings.data as { ritualPetId?: string })?.ritualPetId,
-                forge: ritualPetId => this.scene.start('CrystalForgeScene', { ritualPetId }),
+                forge: ritualPetId => this.scene.start(this.scene.key === 'SilverpondPythiaWorkshopMockScene'
+                    ? 'SilverpondCrystalForgeMockScene' : 'CrystalForgeScene', { ritualPetId }),
                 switchPlayer: () => {
                     const coop = CoopSessionManager.getInstance();
                     if (!coop.isCoopActive()) return;

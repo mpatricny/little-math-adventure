@@ -1,5 +1,6 @@
 import { teachingHand } from './TeachingHand';
 import { NumberEntry, keys, previewStone as basePreview, type PadKey } from './number-pad';
+import { lakeHabitat, type LakeHabitatLayout } from './lake/home.js';
 import { drawHabitat } from './habitat';
 import {
   evaluateNumberWeb,
@@ -15,6 +16,7 @@ import {
   type NumberWebRound,
 } from '../../systems/puzzles/NumberWebSession';
 import type { RitualSite } from '../../systems/puzzles/RitualNetwork';
+import { LAKE_HEART } from '../../systems/SilverpondRituals';
 import { drawHandoff, energyColumn, lightRim, passLight, rimEnd, ritualFloor } from './EnergyEffects';
 import { Stage, W, H, atmosphere, star, halo, ripple, type XY, type Artwork } from './scenery';
 import { Inlay } from './inlay';
@@ -23,6 +25,7 @@ import { portraitPose, type PortraitSeat, type PortraitPose } from './RitualProg
 import type { WorkshopVisit } from './WorkshopVisit';
 
 export interface RitualLayout {
+  lake?: LakeHabitatLayout;
   graph: { x: number; y: number; width: number; height: number };
   legend: XY;
   help: XY;
@@ -46,7 +49,7 @@ export function playRitual(
   site: RitualSite,
   layout: RitualLayout,
   hideWords: boolean,
-  leave: () => void,
+  leave: (toHeart?: boolean) => void,
   destination: 'map' | 'nest' = 'map',
 ) {
   const lifetime = new AbortController();
@@ -55,6 +58,8 @@ export function playRitual(
   const glow = (x: number, y: number, r: number, color: string, power = 1) =>
     halo(ctx, x, y, r, color, power);
   const denSite = () => ['runes', 'storm', 'thorns'].includes(site.biome);
+  const lake = layout.lake ? lakeHabitat(ctx, sprites, site, layout.lake) : null;
+  const atHeart = site.id === LAKE_HEART.id;
   const surface = ritualFloor(layout.graph, denSite());
   const ornament = destination === 'map' ? new RitualOrnament(layout.graph, denSite(), site.biome === 'runes') : null;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -75,8 +80,10 @@ export function playRitual(
   let hurryAt: number | undefined;
   const handoffTime = () => (reduced.matches ? 0.65 : participants.length === 2 ? 1.8 : 1.3);
   const playerTurns = (id: string) => turn.number - 1 + Number(round.owners[id].completed);
-  const actionLabel = () =>
-    round.rewarded ? (destination === 'map' ? 'Mapa' : 'Dál') : pending ? 'Dál' : turn.solved + 1 === turn.total ? 'Probudit' : 'Ověřit';
+  const actionLabel = () => {
+    if (round.rewarded) return atHeart ? 'K srdci' : destination === 'map' ? 'Mapa' : 'Dál';
+    return pending ? 'Dál' : turn.solved + 1 === turn.total ? 'Probudit' : 'Ověřit';
+  };
   stage.setAttribute('role', 'group');
   let invalidUntil = 0,
     hover = '',
@@ -281,7 +288,7 @@ export function playRitual(
     if (signal.aborted || demoAt !== null) return;
     const o = view()!;
     if (round.rewarded) {
-      mapView();
+      leave(atHeart);
       return;
     }
     if (pending) {
@@ -306,6 +313,7 @@ export function playRitual(
         visit.speak('h04', 940, () => !stage.hidden && round.rewarded && demoAt === null);
       }
       turn = webTurn(round);
+      if (lake && site.prop === 7) visit.heartPulse(turn.solved,turn.total);
       pending = result.nextRound;
       transfer = drag = null;
       awakenAt = clock;
@@ -1024,10 +1032,12 @@ export function playRitual(
         light = { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u };
     }
 
-    world.draw(site.petId, den, time, charge, site.color, reduced.matches, site.biome === 'runes', light);
+    if (lake) lake(time, lit / turn.total, k, since, 'back', participants.length === 2);
+    else world.draw(site.petId, den, time, charge, site.color, reduced.matches, site.biome === 'runes', light);
     if (p) sanctuary(time, ornament ? charge * 0.18 : charge, den, Object.keys(answers()).length / Math.max(1, p.unknowns.length), lit);
     ornament?.draw(ctx, time, lit, turn.total, world.view);
-    drawHabitat(
+    if (lake) lake(time, lit / turn.total, k, since, 'front', participants.length === 2);
+    else drawHabitat(
       ctx,
       sprites,
       site.petId,
@@ -1076,7 +1086,12 @@ export function playRitual(
       const x = layout.check.x + (hideWords ? 0 : 101);
       if (!hideWords)
         lettering(actionLabel(), layout.check.x - 38, y + 2, 36, disabled ? '#cdc19c' : '#fff1c1');
-      if (round?.rewarded && destination === 'map') drawMapGlyph(x, y, 25, '#fff4b1');
+      if (round.rewarded && atHeart) {
+        const pearl = sprites['lake-pearl'];
+        const scale = 66 / Math.max(pearl.width, pearl.height);
+        const w = pearl.width * scale, h = pearl.height * scale;
+        ctx.drawImage(pearl, x - w / 2, y - h / 2, w, h);
+      } else if (round.rewarded && destination === 'map') drawMapGlyph(x, y, 25, '#fff4b1');
       else lettering(owner.completed ? '➜' : '✓', x, y + 3, 49, disabled ? '#bfb48e' : '#ffefa9');
     }
     const back = stone(layout.back.x, layout.back.y, 133, false, 'back-map');

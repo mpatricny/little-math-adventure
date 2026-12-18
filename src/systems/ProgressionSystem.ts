@@ -1,3 +1,4 @@
+import { migrateLakeProgress, newLakeProgress } from './SilverpondRituals';
 import { migrateMathoriaProgress, newMathoriaProgress } from './MathoriaProgress';
 import { migrateCatacombPets, hasCatacombFox, joinFox } from './CatacombPetProgress';
 import petCatalog from '../../public/assets/data/pets.json';
@@ -275,6 +276,7 @@ export class ProgressionSystem {
             defeatedBosses: [],
             // === TOWN PROGRESS ===
             mathoriaRituals: newMathoriaProgress(),
+            silverpondRituals: newLakeProgress(),
             townProgress: createInitialTownProgress()
         };
     }
@@ -447,6 +449,7 @@ export class ProgressionSystem {
         }
 
         migrateMathoriaProgress(player);
+        migrateLakeProgress(player);
         return player;
     }
 }

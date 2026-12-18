@@ -3,11 +3,13 @@ import type { CharacterType } from '../types';
 import type { PlayerSpriteConfig } from '../utils/characterUtils';
 import { captureBattleBody } from './BattleActorGeometry';
 import { MERMAID_RIG, MermaidRig } from './MermaidRigModel';
+import { swimmingLook, type Swimmer } from './SwimmingLook';
 import { paintMermaid } from './MermaidRigPainter';
 
 export interface MermaidSpriteOptions {
     /** Height in game pixels of her figure as she floats, from the top of her head to the tip of her fin. */
     height: number;
+    player?: Swimmer;
     /** The sprite animations she stands in for: `play()` with one of these keys starts the matching motion. */
     config: Pick<PlayerSpriteConfig, 'idleAnim' | 'attackAnim' | 'defendAnim'>;
     /** Two swimmers given different seeds do not blink together. */
@@ -74,9 +76,9 @@ function strikePoint(): { x: number; y: number } {
     return blade;
 }
 
-/** Under water the girl knight swims as a mermaid; the boy has no such form yet and keeps his sprite. */
+/** Both playable knights keep their equipment and adopt a swimming body. */
 export function hasMermaidForm(characterType: CharacterType | undefined): boolean {
-    return (characterType ?? 'girl_knight') === 'girl_knight';
+    return !characterType || characterType === 'girl_knight' || characterType === 'boy_knight';
 }
 
 /**
@@ -110,6 +112,7 @@ export class MermaidSprite extends Phaser.GameObjects.Sprite {
     /** Texture pixels per rig unit. */
     private readonly pixels: number;
     private readonly light: boolean;
+    private readonly look?: ReturnType<typeof swimmingLook>;
     private readonly world = new Phaser.GameObjects.Components.TransformMatrix();
     private readonly last = { x: 0, y: 0, known: false };
     private readonly velocity = { x: 0, y: 0 };
@@ -134,6 +137,7 @@ export class MermaidSprite extends Phaser.GameObjects.Sprite {
 
         this.sheet = scene.textures.get(key) as Phaser.Textures.CanvasTexture;
         this.keys = options.config;
+        if (options.player) this.look = swimmingLook(options.player);
         this.pixels = pixels;
         this.light = scene.game.renderer.type !== Phaser.WEBGL;
         this.rig = new MermaidRig(options.seed);
@@ -275,7 +279,8 @@ export class MermaidSprite extends Phaser.GameObjects.Sprite {
         pen.setTransform(1, 0, 0, 1, 0, 0);
         pen.clearRect(0, 0, sheet.width, sheet.height);
         pen.setTransform(pixels, 0, 0, pixels, -left * pixels, -top * pixels);
-        paintMermaid(pen, this.rig.frame, { zoom: pixels, light: this.light });
+        paintMermaid(pen, this.rig.frame, { zoom: pixels, light: this.light, look: this.look?.knight,
+            shortHairPhase: this.look?.shortHair ? this.clock * 3 : undefined });
         sheet.refresh();
     }
 }

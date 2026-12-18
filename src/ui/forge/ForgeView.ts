@@ -2,15 +2,19 @@ import Phaser from 'phaser';
 import { SceneBuilder } from '../../systems/SceneBuilder';
 import { GameStateManager } from '../../systems/GameStateManager';
 import { CoopSessionManager } from '../../systems/CoopSessionManager';
+import { LAKE_HEART, hasLakePearl } from '../../systems/SilverpondRituals';
+import { lakeGuide } from '../../audio/LakeGuide';
 import { canHear, chapterSpeech } from '../../audio/ChapterSpeech';
 import { CATACOMB_FOX_PET } from '../../systems/CatacombPetProgress';
 import { forgeSession } from '../../systems/forge/ForgeSession';
-import manifest from '../../data/forge-art.json';
-import common from '../../data/pythia-art.json';
-import motion from '../pythia/windows.json';
+import { forgeKeys, workshopImage } from '../../loading/workshop-images';
+import original from '../pythia/windows.json';
+import aquatic from '../pythia/lake-motion.json';
 import { loadFonts } from '../pythia/art';
 import { attachBench } from './bench.js';
 import '../pythia/atelier.css';
+
+const motion = { ...original, ...aquatic };
 
 export async function showForge(scene: Phaser.Scene, signal: AbortSignal, petId?: string) {
     const builder = new SceneBuilder(scene);
@@ -41,23 +45,18 @@ export async function showForge(scene: Phaser.Scene, signal: AbortSignal, petId?
         if (active()) game.save();
     };
     const lake = scene.scene.key === 'SilverpondCrystalForgeMockScene';
-    const model = forgeSession(current, mastery, save);
+    const model = forgeSession(current, mastery, save, lake ? 'silverpond' : 'mathoria');
     const pictures: Record<string, HTMLImageElement> = {};
-    const load = async (name: string, url: string) => {
-        const im = new Image();
-        im.src = url;
-        await im.decode();
-        pictures[name] = im;
-    };
-    const shared = ['mana', 'play-light', 'loop-light', 'purse'];
+    const known: string[] = [];
     for (const p of model.animals) {
         Object.assign(p, { m: motion[p.id as keyof typeof motion] });
-        if (p.known) shared.push('idle-' + p.id);
+        if (p.known) known.push(p.id);
     }
     await Promise.all([
         loadFonts(),
-        ...Object.entries(manifest).map(([k, path]) => load(k, '/assets/ui/forge/' + path)),
-        ...shared.map((k) => load(k, '/assets/ui/pythia/' + common[k as keyof typeof common])),
+        ...forgeKeys(known, lake).map(async key => {
+            pictures[key] = await workshopImage(scene.game, key);
+        }),
     ]);
     if (!active()) return;
     save();
@@ -78,6 +77,9 @@ export async function showForge(scene: Phaser.Scene, signal: AbortSignal, petId?
         root.inert = true;
         scene.scene.start(name, data);
     };
+    const pearl = lake && hasLakePearl(current) && !model.state.work &&
+        (!petId || petId === LAKE_HEART.petId) && model.animals.some(p => p.id===LAKE_HEART.petId && model.canMake(p));
+    if (pearl) lakeGuide(scene,'forge');
     const draw = attachBench({
         root,
         art,
@@ -97,9 +99,10 @@ export async function showForge(scene: Phaser.Scene, signal: AbortSignal, petId?
         },
         blind: scene.registry.get('hidePythiaWords') === true,
         actions: {
-            petId,
-            town: () => leave('TownScene'),
-            book: (id) => leave('PythiaWorkshopScene', { ritualPetId: id }),
+            petId: pearl ? LAKE_HEART.petId : petId,
+            cut(id) { if (id === LAKE_HEART.petId) lakeGuide(scene,'cut'); },
+            town: () => leave(lake ? 'SilverpondTownMockScene' : 'TownScene'),
+            book: (id) => leave(lake ? 'SilverpondPythiaWorkshopMockScene' : 'PythiaWorkshopScene', { ritualPetId: id }),
             swap: !coop.isCoopActive()
                 ? undefined
                 : () => {

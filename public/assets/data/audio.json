@@ -1085,6 +1085,206 @@
       "text": "Můžeš zkusit zkoušku v katakombách!",
       "voice": "Zyx"
     },
+    "vo.silverpond.heart.lake": {
+      "url": "/assets/audio/voice/cs/vo.silverpond.heart.lake.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.414875283446712,
+      "text": "Každý rituál probudí kousek jezera.",
+      "voice": "Zyx"
+    },
+    "vo.silverpond.heart.wheel": {
+      "url": "/assets/audio/voice/cs/vo.silverpond.heart.wheel.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.089795918367347,
+      "text": "Podívej, mlýnské kolo už se točí!",
+      "voice": "Zyx"
+    },
+    "vo.silverpond.heart.five": {
+      "url": "/assets/audio/voice/cs/vo.silverpond.heart.five.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 3.297233560090703,
+      "text": "Všech pět proudů se spojilo! Stačí se dotknout šupiny.",
+      "voice": "Jezerní víla"
+    },
+    "vo.silverpond.heart.solo": {
+      "url": "/assets/audio/voice/cs/vo.silverpond.heart.solo.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 3.111473922902494,
+      "text": "Máš ploutve! A z tvojí lišky je runová rybka!",
+      "voice": "Jezerní víla"
+    },
+    "vo.silverpond.heart.duo": {
+      "url": "/assets/audio/voice/cs/vo.silverpond.heart.duo.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 3.2043537414965986,
+      "text": "Máte ploutve! A z vašich lišek jsou runové rybky!",
+      "voice": "Jezerní víla"
+    },
+    "vo.silverpond.heart.seals": {
+      "url": "/assets/audio/voice/cs/vo.silverpond.heart.seals.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.693514739229025,
+      "text": "Koník a loděnka nám pomůžou otevřít bránu.",
+      "voice": "Jezerní víla"
+    },
+    "vo.silverpond.heart.sea": {
+      "url": "/assets/audio/voice/cs/vo.silverpond.heart.sea.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.36843537414966,
+      "text": "S koníkem teď můžeme plavat i proti proudu!",
+      "voice": "Jezerní víla"
+    },
+    "vo.silverpond.heart.shell": {
+      "url": "/assets/audio/voice/cs/vo.silverpond.heart.shell.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.414875283446712,
+      "text": "Ozvěna loděnky odhalí i poklad ve skále.",
+      "voice": "Jezerní víla"
+    },
+    "vo.silverpond.heart.gate": {
+      "url": "/assets/audio/voice/cs/vo.silverpond.heart.gate.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.972154195011338,
+      "text": "Obě pečeti září! Cesta ke strážci je volná.",
+      "voice": "Jezerní víla"
+    },
+    "vo.silverpond.heart.calm": {
+      "url": "/assets/audio/voice/cs/vo.silverpond.heart.calm.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.786394557823129,
+      "text": "Hloubek se uklidnil. Podává nám perlu!",
+      "voice": "Zyx"
+    },
+    "vo.silverpond.heart.held": {
+      "url": "/assets/audio/voice/cs/vo.silverpond.heart.held.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 3.9938321995464854,
+      "text": "Modrý krystal dává jezeru život. Ještě ho nemůžeme vzít.",
+      "voice": "Zyx"
+    },
+    "vo.silverpond.heart.up": {
+      "url": "/assets/audio/voice/cs/vo.silverpond.heart.up.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.7647165532879818,
+      "text": "Šipka vede rovnou na hladinu.",
+      "voice": "Jezerní víla"
+    },
+    "vo.silverpond.heart.back": {
+      "url": "/assets/audio/voice/cs/vo.silverpond.heart.back.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.486077097505669,
+      "text": "S perlou do brusírny!",
+      "voice": "Zyx"
+    },
+    "vo.silverpond.heart.forge": {
+      "url": "/assets/audio/voice/cs/vo.silverpond.heart.forge.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.182675736961451,
+      "text": "Z perly vybrousíme nové srdce jezera.",
+      "voice": "Pythia"
+    },
+    "vo.silverpond.heart.cut": {
+      "url": "/assets/audio/voice/cs/vo.silverpond.heart.cut.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.57,
+      "text": "Hloubkův krystal je hotový.",
+      "voice": "Zyx"
+    },
+    "vo.silverpond.heart.portal": {
+      "url": "/assets/audio/voice/cs/vo.silverpond.heart.portal.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.136235827664399,
+      "text": "Můj portál vede přímo k Hloubkovi.",
+      "voice": "Pythia"
+    },
+    "vo.silverpond.heart.web1": {
+      "url": "/assets/audio/voice/cs/vo.silverpond.heart.web1.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.8792743764172335,
+      "text": "Upleť tři pavučiny a probuď srdce jezera.",
+      "voice": "Pythia"
+    },
+    "vo.silverpond.heart.web2": {
+      "url": "/assets/audio/voice/cs/vo.silverpond.heart.web2.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.6006349206349206,
+      "text": "Střídejte se. Každý utká tři pavučiny.",
+      "voice": "Pythia"
+    },
+    "vo.silverpond.heart.seed": {
+      "url": "/assets/audio/voice/cs/vo.silverpond.heart.seed.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.182675736961451,
+      "text": "Loděnka našla v krystalu semínko!",
+      "voice": "Jezerní víla"
+    },
+    "vo.silverpond.heart.reverse": {
+      "url": "/assets/audio/voice/cs/vo.silverpond.heart.reverse.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.36843537414966,
+      "text": "Koník obrátil proudy. Semínko roste!",
+      "voice": "Jezerní víla"
+    },
+    "vo.silverpond.heart.pulse": {
+      "url": "/assets/audio/voice/cs/vo.silverpond.heart.pulse.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.5541950113378684,
+      "text": "Už bije! Jezero má vlastní srdce.",
+      "voice": "Jezerní víla"
+    },
+    "vo.silverpond.heart.free": {
+      "url": "/assets/audio/voice/cs/vo.silverpond.heart.free.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.461315192743764,
+      "text": "Teď nám Hloubek může dát modrý krystal.",
+      "voice": "Zyx"
+    },
+    "vo.silverpond.heart.ship": {
+      "url": "/assets/audio/voice/cs/vo.silverpond.heart.ship.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.461315192743764,
+      "text": "Děkuju! Pojďme krystal zapojit do rakety.",
+      "voice": "Zyx"
+    },
+    "vo.silverpond.heart.tails": {
+      "url": "/assets/audio/voice/cs/vo.silverpond.heart.tails.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.6006349206349206,
+      "text": "Kouzlo šupiny funguje. Máme ploutve!",
+      "voice": "Jezerní víla"
+    },
+    "vo.silverpond.heart.one": {
+      "url": "/assets/audio/voice/cs/vo.silverpond.heart.one.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.972154195011338,
+      "text": "Jedna pečeť září. Zbývá ještě druhá.",
+      "voice": "Zyx"
+    },
     "vo.h02.girl": {
       "url": "/assets/audio/voice/cs/vo.h02.girl.wav",
       "kind": "voice",

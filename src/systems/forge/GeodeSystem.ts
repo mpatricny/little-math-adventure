@@ -1,5 +1,6 @@
 import type { MasteryData, Crystal, PlayerState } from '../../types';
 import type { ArenaCrystalBonus } from '../../types/encounters';
+import { LAKE_SITES, lakeHistory, lakeKnown, lakePet, type WorkshopRegion } from '../SilverpondRituals';
 import tuning from '../../data/geodes.json';
 import encounters from '../../../public/assets/data/encounters.json';
 import sites from '../../../public/assets/data/puzzles/ritual-sites.json';
@@ -42,15 +43,16 @@ function distribute(total: number, weights: number[], course: Course) {
 // Share only immutable arithmetic and generated pools. Draw order and all
 // physical pieces are personal, even for two children with the same profile.
 const plans = new Map<string, Plan>();
-export function forgePlan(mastery: MasteryData, player?: PlayerState): Plan {
+const lakeRecipes = Object.fromEntries(LAKE_SITES.map(site => [site.petId, site]));
+export function forgePlan(mastery: MasteryData, player?: PlayerState, region: WorkshopRegion = 'mathoria'): Plan {
     const course = curriculum(mastery, player?.puzzleProgress);
     const { band, max, subtraction, allowedSteps } = course.profile;
-    const key = JSON.stringify([course.key, band, max, subtraction, allowedSteps]);
+    const key = JSON.stringify([region, course.key, band, max, subtraction, allowedSteps]);
     const cached = plans.get(key);
     if (cached) return cached;
     const prices: Plan['prices'] = {},
         pieces: Plan['pieces'] = {};
-    for (const [id, recipe] of Object.entries(tuning.recipes)) {
+    for (const [id, recipe] of Object.entries(region === 'silverpond' ? lakeRecipes : tuning.recipes)) {
         let cost = Math.min(tuning.targets[band][recipe.rank], max);
         while (cost >= 5 && poolFor(course, cost).length < 2) cost--;
         if (cost < 5) throw Error('No supported geode for ' + course.key);
@@ -77,14 +79,19 @@ export function inventory(player: PlayerState) {
 export function loose(c: Crystal) {
     return c.mathoria && !c.locked && !c.ritualPetId && c.tier === 'shard';
 }
+export function lakeLoose(c: Crystal) {
+    return !c.mathoria && !c.locked && !c.ritualPetId && c.tier === 'shard';
+}
 export function finishedGem(petId: string, value: number): Crystal {
-    return { ...piece(value), id: 'geode-' + petId + '-' + value, ritualPetId: petId };
+    const gem = { ...piece(value), id: 'geode-' + petId + '-' + value, ritualPetId: petId };
+    if (lakePet(petId)) delete gem.mathoria;
+    return gem;
 }
 export function ritualCrystal(player: PlayerState, petId: string) {
     return player.crystals?.crystals.find(
         (c) =>
             c.ritualPetId === petId &&
-            c.mathoria &&
+            !!c.mathoria === !lakePet(petId) &&
             !c.locked &&
             c.tier === 'shard' &&
             c.id === 'geode-' + petId + '-' + c.value &&
@@ -157,29 +164,7 @@ export function prepareForge(player: PlayerState, mastery: MasteryData) {
             }
         }
     }
-    // A transfer from a higher band, or a legacy denomination, may need
-    // smaller pieces. Preserve its value and leave locked/story items alone.
-    const sizes = [...plan.course.combos.keys()].reverse();
-    function make(total: number) {
-        while (total > 0) {
-            const value = sizes.find((v) => v <= total)!;
-            list.push(piece(value));
-            total -= value;
-        }
-    }
-    for (const c of list.filter(loose)) {
-        if (!plan.course.combos.has(c.value)) {
-            list.splice(list.indexOf(c), 1);
-            if (Number.isSafeInteger(c.value) && c.value > 0 && c.value <= 100) make(c.value);
-        }
-    }
-    // Restore the same denominations as the first clears, up to the exact deficit.
-    let deficit = budget - sum(list.filter(loose).map((c) => c.value));
-    for (const value of earned) {
-        if (deficit <= 0) break;
-        make(Math.min(value, deficit));
-        deficit -= value;
-    }
+    reconcile(list, plan.course, earned, budget, false);
     // Old saves may have spent the unique seal on a retired amulet.
     if (
         complete(2) &&
@@ -188,4 +173,46 @@ export function prepareForge(player: PlayerState, mastery: MasteryData) {
     )
         list.push({ ...piece(1), tier: 'special_porcupine' });
     return plan;
+}
+
+/** A rescue makes its own material available. Count normal wave and exploration shards
+ * first. Reopening the bench, undo and changing course never duplicate a rescued animal. */
+export function prepareLakeForge(player: PlayerState, mastery: MasteryData) {
+    const plan = forgePlan(mastery, player, 'silverpond');
+    lakeHistory(player);
+    const earned = LAKE_SITES.filter(site => lakeKnown(player, site) &&
+        !ritualCrystal(player, site.petId) && !player.silverpondRituals?.completed.some(c => c.siteId === site.id) &&
+        !(site.unlock === 'heart' && player.underwaterProgress?.depthCrystalClaimed))
+        .flatMap(site => plan.pieces[site.petId]);
+    reconcile(inventory(player), plan.course, earned, sum(earned), true);
+    return plan;
+}
+
+function reconcile(list: Crystal[], course: Course, earned: number[], budget: number, lake: boolean) {
+    const eligible = lake ? lakeLoose : loose;
+    // A transfer from a higher band, or a legacy denomination, may need
+    // smaller pieces. Preserve its value and leave locked/story items alone.
+    const sizes = [...course.combos.keys()].reverse();
+    function make(total: number) {
+        while (total > 0) {
+            const value = sizes.find((v) => v <= total)!;
+            const chip = piece(value);
+            if (lake) delete chip.mathoria;
+            list.push(chip);
+            total -= value;
+        }
+    }
+    for (const c of list.filter(eligible)) {
+        if (!course.combos.has(c.value)) {
+            list.splice(list.indexOf(c), 1);
+            if (Number.isSafeInteger(c.value) && c.value > 0 && c.value <= 100) make(c.value);
+        }
+    }
+    // Restore the same denominations as the first clears, up to the exact deficit.
+    let deficit = budget - sum(list.filter(eligible).map((c) => c.value));
+    for (const value of earned) {
+        if (deficit <= 0) break;
+        make(Math.min(value, deficit));
+        deficit -= value;
+    }
 }

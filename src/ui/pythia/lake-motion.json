@@ -1,0 +1,130 @@
+{
+  "pet_silverpond_mill_turtle": {
+    "source": 512,
+    "span": 337,
+    "height": 253,
+    "anchor": [
+      248,
+      379
+    ],
+    "start": 0,
+    "end": 48,
+    "pause": 0,
+    "reverse": true,
+    "feet": [
+      0
+    ]
+  },
+  "pet_silverpond_ruin_axolotl": {
+    "source": 512,
+    "span": 384,
+    "height": 270,
+    "anchor": [
+      262.5,
+      384
+    ],
+    "start": 0,
+    "end": 48,
+    "pause": 0,
+    "reverse": true,
+    "feet": [
+      0
+    ]
+  },
+  "pet_silverpond_silverfin_scalefish": {
+    "source": 512,
+    "span": 316,
+    "height": 355,
+    "anchor": [
+      255.5,
+      432
+    ],
+    "start": 0,
+    "end": 48,
+    "pause": 0,
+    "reverse": true,
+    "feet": [
+      0
+    ]
+  },
+  "pet_silverpond_bubble_crab": {
+    "source": 512,
+    "span": 381,
+    "height": 301,
+    "anchor": [
+      255,
+      400
+    ],
+    "start": 0,
+    "end": 48,
+    "pause": 0,
+    "reverse": true,
+    "feet": [
+      0
+    ]
+  },
+  "pet_silverpond_pearl_jellyfish": {
+    "source": 512,
+    "span": 318,
+    "height": 344,
+    "anchor": [
+      269.5,
+      425
+    ],
+    "start": 0,
+    "end": 48,
+    "pause": 0,
+    "reverse": true,
+    "feet": [
+      0
+    ]
+  },
+  "pet_silverpond_armored_seahorse": {
+    "source": 512,
+    "span": 280,
+    "height": 451,
+    "anchor": [
+      270.5,
+      474
+    ],
+    "start": 0,
+    "end": 48,
+    "pause": 0,
+    "reverse": true,
+    "feet": [
+      0
+    ]
+  },
+  "pet_silverpond_rune_nautilus": {
+    "source": 512,
+    "span": 440,
+    "height": 418,
+    "anchor": [
+      265.5,
+      466
+    ],
+    "start": 0,
+    "end": 48,
+    "pause": 0,
+    "reverse": true,
+    "feet": [
+      0
+    ]
+  },
+  "pet_silverpond_depth_guardian": {
+    "source": 512,
+    "span": 391,
+    "height": 458,
+    "anchor": [
+      255,
+      484
+    ],
+    "start": 0,
+    "end": 48,
+    "pause": 0,
+    "reverse": true,
+    "feet": [
+      0
+    ]
+  }
+}

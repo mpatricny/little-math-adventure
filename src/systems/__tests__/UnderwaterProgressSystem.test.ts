@@ -1,3 +1,4 @@
+import { LAKE_SURFACE, lakeHistory, migrateLakeProgress } from '../SilverpondRituals';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { canEnterUnderwater, canUseUnderwaterExit, claimUnderwaterChest, completeUnderwaterEncounter,
     canRestoreUnderwaterMechanism, restoreUnderwaterMechanism, recordUnderwaterMechanismAttempt, canOpenUnderwaterChest,
@@ -46,15 +47,24 @@ describe('underwater exploration state', () => {
         expect(getPlayerResumeScene(p)).not.toBe('UnderwaterRoomScene');
     });
 
-    it('requires the fairy scale, and supports old arena-six saves', () => {
+    it('requires the scale and all five rites for a new player, preserving the old arena-six saves', () => {
         const p = player();
         StorySystem.getInstance().getProgress().hasUnlockedSilverpond = true;
         p.arena.completedArenaLevels = [6];
-        expect(canEnterUnderwater(p)).toBe(true);
-        p.arena.completedArenaLevels = [];
         expect(canEnterUnderwater(p)).toBe(false);
+        const legacy = structuredClone(p);
+        delete legacy.silverpondRituals;
+        migrateLakeProgress(legacy);
+        expect(canEnterUnderwater(legacy)).toBe(true);
+        p.arena.completedArenaLevels = [];
         p.storyProgress!.hasWaterBreathingScale = true;
+        for (const site of LAKE_SURFACE) {
+            expect(canEnterUnderwater(p)).toBe(false);
+            lakeHistory(p).completed.push({siteId:site.id,roundId:'solo-'+site.id});
+        }
         expect(canEnterUnderwater(p)).toBe(true);
+        p.storyProgress!.hasWaterBreathingScale = false;
+        expect(canEnterUnderwater(p)).toBe(false);
     });
 
     it('gates only the forward route, not the escape to the surface', () => {
@@ -101,6 +111,8 @@ describe('underwater exploration state', () => {
         visitUnderwaterRoom(p, 'sp_bell_hub', 'shallows');
         expect(getPlayerResumeScene(p)).toBe('SilverpondTownMockScene');
         p.storyProgress!.hasWaterBreathingScale = true;
+        expect(getPlayerResumeScene(p)).toBe('SilverpondTownMockScene');
+        lakeHistory(p).completed = LAKE_SURFACE.map(site => ({siteId:site.id, roundId:'ready-'+site.id}));
         expect(getPlayerResumeScene(p)).toBe('UnderwaterRoomScene');
         getUnderwaterProgress(p).active = false;
         expect(getPlayerResumeScene(p)).toBe('SilverpondTownMockScene');
@@ -144,6 +156,9 @@ describe('underwater exploration state', () => {
         const originalActiveSlot = SaveSystem.getActiveSlot();
         state.beginUnderwaterPreview();
         expect(state.getActiveSlotIndex()).toBeNull();
+        expect(canEnterUnderwater(state.getPlayer())).toBe(true);
+        expect(lakeHistory(state.getPlayer()).completed.map(s => s.siteId)).toEqual(LAKE_SURFACE.map(s => s.id));
+        expect(state.getPlayer().activePet).toBe('pet_catacomb_A');
         state.getPlayer().mana = 999;
         claimUnderwaterChest(state.getPlayer(), 'sp_shallows');
         state.save();

@@ -117,7 +117,9 @@ export function paint(c, img, v, s, model, picking) {
   function stone(p, x, y, h, polished = false) {
     // All four clusters have one central point. Place the etched sign in
     // that face, and stay inside the narrower table of the final pendant.
-    pic((polished ? 'gem' : 'raw') + p.mineral, x, y, h, h, h > 90 ? 7 : 3);
+    const pearl = p.lake && p.site.unlock === 'heart' && !polished;
+    const raw = pearl ? 'lake-pearl' : 'raw' + (p.mineral === 2 ? 0 : p.mineral);
+    pic(polished ? 'gem' + p.mineral : raw, x, y, h, h, h > 90 ? 7 : 3);
     if (h >= 35) boardMark(c, num, p, x, y, h, polished);
   }
   function actor(p, x, base, w, h, moving = false) {

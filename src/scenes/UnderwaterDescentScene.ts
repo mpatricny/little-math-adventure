@@ -8,7 +8,10 @@ import { canUseUnderwaterExit, getUnderwaterProgress, visitUnderwaterRoom } from
 import { UnderwaterButton, waterArtwork, fitWaterText } from '../ui/UnderwaterTheme';
 import { waterHost } from '../ui/UnderwaterUI';
 import { getPlayerSpriteConfig } from '../utils/characterUtils';
+import { RuneFishSprite } from '../ui/RuneFishSprite';
 import { MermaidSprite, hasMermaidForm } from '../ui/MermaidSprite';
+import { guardianCalmed, hasLakePearl } from '../systems/SilverpondRituals';
+import { needsDepthCrystalShipReturn } from '../systems/DepthCrystalProgressSystem';
 import { DESCENT, descentCollides, descentHitHp } from '../systems/UnderwaterDescentRules';
 import { waterRipple } from '../ui/UnderwaterWorldFX';
 
@@ -29,13 +32,20 @@ export class UnderwaterDescentScene extends Phaser.Scene {
     private health!: Phaser.GameObjects.Text;
     constructor() { super('UnderwaterDescentScene'); }
 
+    private ascending = false;
+    init(data: { ascent?: boolean } = {}): void {
+        this.ascending = data.ascent === true;
+    }
+
     create(): void {
         this.finished = false; this.progress = { value: 0 };
         this.actors = []; this.hazards = []; this.hp = []; this.immuneUntil = [];
         this.manual = false; this.calm = false; this.elapsed = 0; this.desiredX = 640;
         const state = GameStateManager.getInstance();
         const coop = CoopSessionManager.getInstance(); coop.activatePlayerA();
-        if (!canUseUnderwaterExit(state.getPlayer(), 'sp_depth_gate', 'heart')) {
+        this.ascending = this.ascending && guardianCalmed(state.getPlayer())
+            && getUnderwaterProgress(state.getPlayer()).roomId === 'sp_lake_heart';
+        if (!this.ascending && !canUseUnderwaterExit(state.getPlayer(), 'sp_depth_gate', 'heart')) {
             this.scene.start('UnderwaterRoomScene', { roomId: 'sp_depth_gate', entryId: 'heart' }); return;
         }
         const builder = new SceneBuilder(this); builder.buildScene('UnderwaterDescent');
@@ -51,22 +61,28 @@ export class UnderwaterDescentScene extends Phaser.Scene {
         const actors = players.map((player, index) => {
             this.hp.push(player.hp); this.immuneUntil.push(0);
             const cfg = getPlayerSpriteConfig(player.characterType);
-            const root = this.add.container(route[0].x - index * 80, route[0].y - index * 35).setDepth(actorHost.depth).setName(`descentPlayer${index}`);
+            const root = this.add.container(route[0].x - index * 116, route[0].y - index * 35).setDepth(actorHost.depth).setName(`descentPlayer${index}`);
             const sheet = this.textures.get(cfg.idleTexture).get();
             const scale = Math.min(actorHost.width / sheet.realWidth, actorHost.height / sheet.realHeight);
-            // The girl knight dives as the code-drawn mermaid, sized by the knight she stands in for,
-            // and turns to wherever she is steered.
+            // Both knights turn into the direction they are steered.
             const sprite = hasMermaidForm(player.characterType)
                 ? this.add.existing(new MermaidSprite(this, 0, 0, {
-                    height: MermaidSprite.heightBeside(this, cfg.idleTexture, scale), config: cfg, seed: 7 + index,
-                })).followTravel()
+                    height: MermaidSprite.heightBeside(this, cfg.idleTexture, scale) * 2.3, config: cfg, seed: 7 + index, player,
+                })).setScale(.5).followTravel()
                 : this.add.sprite(0, 0, cfg.idleTexture).setScale(scale);
             if (this.anims.exists(cfg.idleAnim)) sprite.play(cfg.idleAnim);
             wearLook(sprite, player);
             const aura = this.add.ellipse(0, 0, actorHost.width, actorHost.height, 0xa6efee, 0.09).setStrokeStyle(2, 0xc5fff6, 0.4);
-            root.add([aura, sprite]); return root;
+            root.add([aura, sprite]);
+            RuneFishSprite.companion(this, player, root, actorHost.width, actorHost.height, 0, index, players.length > 1);
+            return root;
         });
         this.actors = actors;
+        const path = new Phaser.Curves.Spline(route.map(p => new Phaser.Math.Vector2(p.x, p.y)));
+        if (this.ascending) {
+            this.rise(path, bg.height);
+            return;
+        }
         // Existing real creature motion, translated through the water as separate actors.
         [0, 1, 2, 3].forEach(i => {
             const h = waterHost(builder, `descentFish${i}Host`);
@@ -101,7 +117,6 @@ export class UnderwaterDescentScene extends Phaser.Scene {
         };
         this.input.on('pointerdown', steer);
         this.input.on('pointermove', (p: Phaser.Input.Pointer) => { if (p.isDown) steer(p); });
-        const path = new Phaser.Curves.Spline(route.map(p => new Phaser.Math.Vector2(p.x, p.y)));
         const descentTween = this.tweens.add({ targets: this.progress, value: 1, duration: DESCENT.durationMs, delay: 500,
             onUpdate: () => {
                 const p = path.getPoint(Phaser.Math.Easing.Sine.InOut(this.progress.value));
@@ -127,14 +142,14 @@ export class UnderwaterDescentScene extends Phaser.Scene {
     }
 
     update(_time: number, delta: number): void {
-        if (this.audioBriefing || this.finished || !this.actors.length) return;
+        if (this.ascending || this.audioBriefing || this.finished || !this.actors.length) return;
         this.elapsed += delta;
         const step = DESCENT.speed * Math.min(delta, 50) / 1000;
         const direction = Number(Boolean(this.cursors?.right.isDown)) - Number(Boolean(this.cursors?.left.isDown));
         if (direction) { this.manual = true; this.desiredX = Phaser.Math.Clamp(this.actors[0].x + direction * step, DESCENT.minX, DESCENT.maxX); }
         const x = this.actors[0].x + Phaser.Math.Clamp(this.desiredX - this.actors[0].x, -step, step);
         this.actors.forEach((actor, index) => {
-            actor.x = x - index * 80;
+            actor.x = x - index * 116;
             if (this.calm || this.elapsed < DESCENT.graceMs || this.elapsed < this.immuneUntil[index]) return;
             const hazard = this.hazards.find(h => !h.touched.has(index) && descentCollides(actor, { x: h.sprite.x, y: h.sprite.y, radius: h.radius }));
             if (!hazard) return;
@@ -148,6 +163,47 @@ export class UnderwaterDescentScene extends Phaser.Scene {
             this.tweens.add({ targets: actor, alpha: 0.4, duration: 150, yoyo: true, repeat: 3 });
             this.updateHealth();
         });
+    }
+
+    /** Same shaft, camera and live party as the descent. Nothing can hurt the children
+     * during this optional trip back with the pearl. The checkpoint remains at Hloubek
+     * if the game closes before they reach the surface. */
+    private rise(path: Phaser.Curves.Spline, height: number) {
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const place = () => {
+            const p = path.getPoint(1 - this.progress.value);
+            this.actors.forEach((actor,i) => actor.setPosition(p.x - 125*i, p.y + 44*i));
+            this.cameras.main.setScroll(0, Phaser.Math.Clamp(p.y - 360, 0, height - 720));
+        };
+        place();
+        sfx(this,'water.bubbles');
+        if (!reduced) {
+            this.cameras.main.fadeIn(330,3,24,48);
+            this.time.addEvent({ delay: 95, repeat: 23, callback: () => {
+                for (const swimmer of this.actors) {
+                    const x = swimmer.x + Math.sin(this.progress.value*49+swimmer.y)*38;
+                    const bubble = this.add.circle(x, swimmer.y+25, 2+Math.abs(x%6), 0xbcfffe,.43)
+                        .setDepth(swimmer.depth-1);
+                    this.tweens.add({targets:bubble, y:bubble.y-165, x:x-24, alpha:0, duration:830,
+                        onComplete:()=>bubble.destroy()});
+                }
+            }});
+        }
+        this.tweens.add({targets:this.progress, value:1, duration:reduced? 100 : 2850,
+            ease:'Sine.easeInOut', onUpdate:place, onComplete:()=>{
+                this.finished=true;
+                this.cameras.main.fadeOut(240,149,233,238);
+                this.time.delayedCall(250,()=>{
+                    const state=GameStateManager.getInstance(), coop=CoopSessionManager.getInstance();
+                    const out=()=>{getUnderwaterProgress(state.getPlayer()).active=false;};
+                    if (coop.isCoopActive()) coop.forBothPlayers(out); else {out(); state.save();}
+                    coop.activatePlayerA();
+                    const player = state.getPlayer();
+                    if (needsDepthCrystalShipReturn(player)) {
+                        this.scene.start('ZyxRocketInterludeScene', { crystal: 'depth' });
+                    } else this.scene.start('SilverpondTownMockScene', { pearlArrival: hasLakePearl(player) });
+                });
+            }});
     }
 
     private updateHealth(): void {

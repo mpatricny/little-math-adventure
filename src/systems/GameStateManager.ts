@@ -2,6 +2,7 @@ import { PlayerState, MathStats, ProblemStats, CharacterType, MasteryData, BandI
 import { ensureAdvancedLearningBands, restoreLearningPlacement } from './LearningProgress';
 import { MasteryMigration } from './MasteryMigration';
 import { ProgressionSystem } from './ProgressionSystem';
+import { prepareSilverpondPlaytest } from './SilverpondPlaytest';
 import { SaveSystem } from './SaveSystem';
 import { checkpointLocalPlayTime } from './LocalPlayTimeBridge';
 import { sanitizeLook, type HeroLook } from '../appearance/appearance.js';
@@ -198,11 +199,10 @@ export class GameStateManager {
         this.previewSnapshot = { player: this.player, mathStats: this.mathStats, slot: this.activeSlotIndex };
         this.player = ProgressionSystem.createInitialPlayer(this.player.characterType);
         this.player.name = 'Průzkumník';
-        this.player.maxHp = this.player.hp = 24;
-        this.player.attack = 8;
-        // Representative, disposable exploration kit for the multi-enemy Silverpond rooms.
-        this.player.equippedWeapon = 'sword_iron';
-        this.player.equippedShield = 'shield_iron';
+        // The menu starts at the first dive. This disposable profile has the same
+        // access to the two shore workshops on return as a real visitor.
+        this.player.heroLook = this.previewSnapshot.player.heroLook && { ...this.previewSnapshot.player.heroLook };
+        prepareSilverpondPlaytest(this.player, true, true);
         this.player.potions = 3;
         this.mathStats = this.createInitialMathStats();
         this.activeSlotIndex = null;

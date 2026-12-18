@@ -1,13 +1,15 @@
+import { lakeAtlas } from './lake/atlas.js';
 import { boardMark } from '../forge/markers.js';
 import { webgl } from './attic.js';
 import { BookLesson, coverWeb } from './BookLesson';
 import { TeachingSequence, workshopTour } from './Teaching';
 import { teachingHand } from './TeachingHand';
 import { keys } from './number-pad';
-import { LESSON_MANA, RITUAL_MANA, POTION_COPPER, residents } from '../../systems/puzzles/Pythia';
+import { LESSON_MANA, RITUAL_MANA, POTION_COPPER, residents, lakeResidents } from '../../systems/puzzles/Pythia';
 import { RITUAL_MAP } from '../../systems/puzzles/RitualNetwork';
 import { energyColumn, energyRay } from './EnergyEffects';
-import motion from './windows.json';
+import original from './windows.json';
+import aquatic from './lake-motion.json';
 
 // All painter state, press targets and artwork belong to this particular scene visit.
 export function openAtelier(view, visit, assets, layout, actions) {
@@ -26,7 +28,8 @@ export function openAtelier(view, visit, assets, layout, actions) {
     { signal },
   );
   let lesson;
-  const allSites = residents.map((site) => ({ ...site, m: motion[site.petId] }));
+  const motion = visit.lake ? aquatic : original;
+  const allSites = (visit.lake ? lakeResidents : residents).map((site) => ({ ...site, m: motion[site.petId] }));
   let network = visit.network,
     links = visit.links;
   const sites = allSites.filter((s) => network.discoveredSiteIds.includes(s.id));
@@ -42,6 +45,9 @@ export function openAtelier(view, visit, assets, layout, actions) {
       0,
       sites.findIndex((s) => !awakened(s)),
     );
+  // Reloading after the last web must still offer the short trip to the
+  // crystal. An explicit selection in the book or forge wins below.
+  if (visit.heartReady) selected = Math.max(0, sites.findIndex(s => s.unlock === 'heart'));
   const focus = sites.findIndex(s => s.petId === actions.ritualPetId);
   const tour = focus < 0 && workshopTour(visit, sites);
   let tourSequence = tour ? new TeachingSequence(tour.steps) : null;
@@ -60,6 +66,7 @@ export function openAtelier(view, visit, assets, layout, actions) {
   if (focus >= 0) selected = focus;
   let destination = sites[selected] || allSites[0];
   let status = visit.access(destination);
+  const toHeart = () => destination.unlock==='heart' && visit.heartReady;
   let page = focus >= 0 ? 'guide' : 'room',
     phase = null,
     pending = null,
@@ -264,16 +271,35 @@ export function openAtelier(view, visit, assets, layout, actions) {
     });
   }
   function gemstone(site,x,y,h) {
-    const mineral = site.id === 'fox-den' ? 3 : 0;
+    const mineral = visit.lake ? (site.unlock === 'heart' ? 3 : 2) : site.id === 'fox-den' ? 3 : 0;
     sprite('gem' + mineral, x, y, h);
-    const p = {cost: visit.crystalValue(site.petId), index: allSites.indexOf(site), mineral};
+    const p = {cost: visit.crystalValue(site.petId), index: allSites.indexOf(site), lake: visit.lake, mineral};
     boardMark(c, number, p, x, y, h, true);
+  }
+  // Print the lake illustration with the book's original irregular ink edge.
+  const plates = new Map();
+  function lakePlate(site, portrait) {
+    const key = portrait ? 'portrait' + site.prop : site.prop;
+    if (plates.has(key)) return plates.get(key);
+    const view = art['lake-page-' + site.biome];
+    const page = document.createElement('canvas');
+    const w = page.width = 672;
+    const h = page.height = Math.round(w * art.grove.height / art.grove.width);
+    const ink = page.getContext('2d');
+    const scale = Math.max(w / view.width, h / view.height) * (portrait ? 1.48 : 1);
+    // Opposite banks of the same home frame the creature and the destination.
+    ink.drawImage(view, (w - view.width * scale) * (portrait ? .09 : .87),
+      (h - view.height * scale) * (portrait ? .15 : .5), view.width * scale, view.height * scale);
+    ink.globalCompositeOperation = 'destination-in';
+    ink.drawImage(art.grove,0,0,w,h);
+    plates.set(key,page);
+    return page;
   }
   function guide() {
     const site = entries[selected];
     if (!site) {
       title('Tvorové', left);
-      title('Mathoria', right);
+      title(visit.lake ? 'Silverpond' : 'Mathoria', right);
       sprite('grove', left, 261, 321, 216);
       sprite('atlas-ink', right, 270, 209);
       pen(0, left, 399, 29);
@@ -281,7 +307,8 @@ export function openAtelier(view, visit, assets, layout, actions) {
     }
     title(site.petName, left);
     title(site.name, right);
-    sprite('grove', left, 257, 336, 232);
+    sprite(visit.lake ? lakePlate(site,true) : 'grove', left, 257, 336, 232);
+    if (visit.lake) glow(238,250,101,site.color,.48);
     const size = Math.min(151, (149 * site.m.span) / site.m.height);
     animal(site, 237, 319, size, site.prop === 6 || site.prop === 4, petFrame(site, time));
     glow(365, 295, 43, '#380f11', 0.56, 0.18);
@@ -299,7 +326,7 @@ export function openAtelier(view, visit, assets, layout, actions) {
     if (site.id === 'fox-den') sprite('path', right, 257, 336, 232);
     else {
       // V6 habitat cutouts double as the destination illustration and the gate landmark.
-      sprite(landscape(site).v, right, 257, 336, 232);
+      sprite(visit.lake ? lakePlate(site,false) : landscape(site).v, right, 257, 336, 232);
       for (let i = 0; i < 9; i++)
         gleam(right + 101 * Math.sin(i * 7), 229 + Math.sin(i * 8) * 73, 2 + 1.6 * Math.sin(i * 3 + time * 3));
     }
@@ -892,7 +919,17 @@ export function openAtelier(view, visit, assets, layout, actions) {
     landscape(site);
     sprite(habitats[site.prop], x, y, size);
   }
+  const atlas = visit.lake && lakeAtlas(c, art);
+  const [chartX, chartY, chartWidth] = layout.chart;
+  const chartScale = chartWidth / 1672;
+  const deep = () => destination.prop >= 5;
+  const onChart = (site) => !atlas || (site.prop >= 5) === deep();
+  function lakeMarker(site) {
+    const host = layout.markers.get(site.biome);
+    return { x: host.x, y: host.y + 23, flip: host.data.flip, host };
+  }
   function landing(site) {
+    if (atlas) return [chartX + (site.map.x-836)*chartScale, chartY + (site.map.y-470.5)*chartScale];
     return [(site.map.x * H) / layout.map.height + mapShift(), (site.map.y * H) / layout.map.height];
   }
   function treeGate(t) {
@@ -917,11 +954,22 @@ export function openAtelier(view, visit, assets, layout, actions) {
       c.lineTo(894, 1131);
       c.closePath();
       c.clip();
+      if (visit.lake) {
+        const view = art['lake-page-' + site.biome] ?? art[deep() ? 'lake-deep' : 'lake-map'];
+        const w = 1080 * view.width / view.height;
+        c.drawImage(view, 560 - w / 2, 125, w, 1080);
+        if (known(site)) {
+          const width = Math.min(484, 492 * site.m.span / site.m.height);
+          glow(555,680,359,site.color,.58);
+          animal(site,555,status.ready || status.awake ? 933 : 845,width,[4,6].includes(site.prop),petFrame(site,t));
+        }
+      } else {
       const view = [0, 3, 4].includes(site.prop) ? art.springs : art.sunset;
       const sw = view.height * 0.73;
       c.drawImage(view, (view.width - sw) / 2, 0, sw, view.height, 175, 148, 765, 1050);
       if (site.id === 'fox-den') c.drawImage(art.path, 310, 47, 292, 400, 202, 179, 703, 963);
       else c.drawImage(landscape(site).panel, 264, 0, 432, 640, 174, 124, 774, 1080);
+      }
       if (focus) glow(554, 745, 536, '#ffffb3', 0.34 * focus, 1.3);
       // Soft shafts of sunlight in the gate, with a handful of pollen specks.
       c.globalCompositeOperation = 'screen';
@@ -956,7 +1004,7 @@ export function openAtelier(view, visit, assets, layout, actions) {
       gleam(558, 126, 37 + 10 * Math.sin(3 * t), '#67ffed');
       gleam(949, 625, 23 + 9 * Math.sin(2 * t));
     });
-    const label = known(site) ? site.name : site.prop === 6 ? 'Katakomby' : 'Aréna ' + (site.prop < 3 ? 1 : 2);
+    const label = known(site) ? site.name : visit.lake ? (deep() ? 'Hlubina' : 'Hladina') : site.prop === 6 ? 'Katakomby' : 'Aréna ' + (site.prop < 3 ? 1 : 2);
     type(label, x, y + 578 * s, label.length > 14 ? 21 : 24, cream, false, 224);
     if (focus) {
       for (let i = 0; i < 5; i++) {
@@ -994,7 +1042,82 @@ export function openAtelier(view, visit, assets, layout, actions) {
       glow(775, 436, 200, '#050b1a', 0.91, 0.37);
     }
   }
+  // Both charts use the same portal, access checks and buttons as the forest.
+  function lakeChart(t) {
+    const under = deep();
+    // Keep islands at the atlas scale all the way to the edges. Hide the
+    // eastern join behind the portal and its shadow, not a second map window.
+    const east = chartX + chartWidth / 2;
+    const view = art[under ? 'lake-deep' : 'lake-map'];
+    c.save();
+    c.translate(2*east,0);
+    c.scale(-1,1);
+    c.drawImage(view, chartX-chartWidth/2,chartY-470.5*chartScale,chartWidth,941*chartScale);
+    c.restore();
+    c.save();
+    c.translate(chartX,chartY);
+    c.scale(chartScale,chartScale);
+    c.translate(-836,-470.5);
+    c.beginPath();c.rect(0,0,1672,941);c.clip();
+    atlas(under,t,allSites.map(awakened),destination.prop,still ? 10 : now-arrived,visit.diveReady);
+    c.restore();
+    const shade = c.createLinearGradient(650,0,W,0);
+    shade.addColorStop(0,'#05172900');
+    shade.addColorStop(.52,'#031521cc');
+    shade.addColorStop(1,'#031521bf');
+    c.fillStyle=shade;
+    c.fillRect(650,0,W-650,H);
+    for(const s of allSites.filter(onChart)) {
+      const [x,y]=landing(s), yes=s===destination;
+      const marker=lakeMarker(s);
+      if (!known(s)) {
+        const lx=marker.x, ly=marker.y-23;
+        glow(lx,ly,31,'#031421',.9);
+        keyhole(lx,ly,1);
+        continue;
+      }
+      const f=light('pet'+s.prop);
+      const {x:px,y:py,flip}=marker;
+      if (yes||f) glow(px,py-22,53,'#ffec93',yes?.71:.36*f);
+      const size=Math.min(yes?66:55, (yes?65:53)*s.m.span/s.m.height);
+      animal(s,px,py,size,flip,petFrame(s,t));
+      if (awakened(s)) {
+        energyColumn(c,x,y,Math.min(83,y-26),21,t,s.color,.84,still);
+        glow(px+19,py-3,13,'#102517',.95);
+        sprite('check-light',px+19,py-3,23);
+      }
+      if(yes){
+        gleam(px-23,py-10,6+Math.cos(t*2));
+        gleam(px+26,py-43,6+Math.sin(t*3));
+      }
+    }
+    if (visit.diveReady) {
+      const [x,centre]=under ? layout.depthPier : layout.surfacePier;
+      const y=centre-13;
+      glow(x,y,58,'#063445',.88);
+      glow(x,y,47,'#5efdee',.45+.32*light('dive'));
+      sprite('lake-scale',x,y,55,61);
+      at(x,y+39+Math.sin(4*t)*4,()=>{
+        c.rotate(pi/2);
+        shadow('#082721',4,1);
+        sprite('play-light',0,0,31);
+      });
+    }
+    if (visit.diveReady || under) {
+      const [x,y]=layout.chartSwitch;
+      glow(x,y,116,'#031421',.98,.44);
+      glow(x,y,84,'#031421',.98,.5);
+      glow(x-37,y,46,'#38ddec',.25+light('chartSwitch')*.59);
+      sprite('atlas-light',x-(hide ? 12 : 49),y,49,47);
+      if(!hide) type(under ? 'Hladina' : 'Hlubina',x+8,y,19,cream);
+      at(x+(hide ? 24 : 62),y+Math.sin(t*3)*2,()=>{
+        c.rotate(under?-pi/2:pi/2);sprite('play-light',0,0,25);
+      });
+    }
+    treeGate(t);price();counter();sign('exitMap');
+  }
   function mapArt(t = 0) {
+    if (atlas) return lakeChart(t);
     if (!mapPaper || fullMap !== network.forestCrystalLocated) {
       fullMap = network.forestCrystalLocated;
       mapBase();
@@ -1182,7 +1305,8 @@ export function openAtelier(view, visit, assets, layout, actions) {
     at(x, y, () => {
       glow(0, 0, 69, '#0c2022', 0.98, 0.56);
       shadow('#14200b', 3, 1);
-      number(network.awakenedSiteIds.length + '/' + allSites.length, 0, 0, 27, cream);
+      const layer=allSites.filter(onChart);
+      number(layer.filter(awakened).length + '/' + layer.length, 0, 0, 27, cream);
     });
   }
   function price() {
@@ -1195,6 +1319,12 @@ export function openAtelier(view, visit, assets, layout, actions) {
       }
       if (status.awake) {
         glow(0, 0, 71, destination.color, 0.38, 0.51);
+        if (toHeart()) {
+          glow(0, 0, 63, '#ffe4ad', light('heartCrystal') * .6, .7);
+          sprite('lake-pearl', -24, 0, 51);
+          sprite('play-light', 25, 0, 39);
+          return;
+        }
         sprite('check-light', 0, 0, 57);
         return;
       }
@@ -1217,8 +1347,12 @@ export function openAtelier(view, visit, assets, layout, actions) {
       if (!enough) sprite('play-light', 111, 0, 41);
       else sprite('check-light', 106, 0, 36);
       if (!status.ready) {
-        glow(0, -220, 61, '#241625', 0.93);
-        keyhole(0, -220, 2.05);
+        const lockY=visit.lake ? -131 : -220;
+        glow(0, lockY, 61, '#241625', 0.93);
+        if (atlas && !status.mechanism && ['current','shell'].includes(destination.unlock)) {
+          sprite('seal-'+destination.unlock, -7, lockY, 56);
+          keyhole(19,lockY+12,1);
+        } else keyhole(0, lockY, 2.05);
       }
     });
   }
@@ -1564,7 +1698,7 @@ export function openAtelier(view, visit, assets, layout, actions) {
     root.dataset.site = destination.id;
     if (page === 'room') {
       if (!tourSequence) visit.speak('h02', 1350, () => page === 'room' && !pending && !root.inert);
-      target('leave', 'Do vesnice', layout.back, actions.town);
+      target('leave', visit.lake ? 'Do města' : 'Do vesnice', layout.back, actions.town);
       if (visit.forgeOpen) target('toForge', 'Brusírna', layout.forge, () => actions.forge());
       if (visit.readers.length === 2) target('switch', 'Vyměnit hráče', layout.switch, actions.switchPlayer);
       for (const [id, label] of Object.entries({
@@ -1578,14 +1712,32 @@ export function openAtelier(view, visit, assets, layout, actions) {
     }
     if (page === 'map') {
       if (!network.forestCrystalLocated) {
-        for (const s of allSites) {
+        if (atlas && visit.diveReady) {
+          target('dive','Ponořit se',deep() ? layout.depthPier : layout.surfacePier,actions.dive);
+        }
+        // The pier is on both charts, at different coordinates. Change the
+        // targets in the tap itself so a quick second tap uses the new pier.
+        if (atlas && (visit.diveReady || deep())) target('chartSwitch', deep()?'Hladina':'Hlubina', layout.chartSwitch, () => {
+          const next = allSites.filter(s => !onChart(s));
+          destination = next.find(s=>visit.access(s).ready) ?? next.find(known) ?? next[0];
+          if (known(destination)) selected=sites.indexOf(destination);
+          arrived=-100;
+          visit.sound('ui.page');
+          drawTargets();
+          lights.chartSwitch = { since: time, amount: 1 };
+        }, false, true);
+        for (const s of allSites.filter(onChart)) {
           const [x, y] = landing(s);
-          const b = target('pet' + s.prop, known(s) ? s.petName : 'Neobjevený domov', [x, y + 8, 104, 101], () => {
+          const marker = atlas && lakeMarker(s);
+          const b = target('pet' + s.prop, known(s) ? s.petName : 'Neobjevený domov', atlas ?
+             [marker.host.x, marker.host.y, marker.host.width, marker.host.height]
+              : [x, y + 8, 104, 101], () => {
+            if(s !== destination) arrived=-100;
             destination = s;
             if (known(s)) selected = sites.indexOf(s);
             visit.sound('ui.page');
             drawTargets();
-          });
+          }, false, !!atlas);
           b.setAttribute('aria-pressed', String(destination === s));
         }
         const { x, y, hitWidth, hitHeight } = layout.portal;
@@ -1593,9 +1745,10 @@ export function openAtelier(view, visit, assets, layout, actions) {
           'enter',
           'Vstoupit · ' + destination.name,
           [x, y, hitWidth, hitHeight - 34],
-          teleport,
-          !status.ready,
+          toHeart() ? actions.heart : teleport,
+          !status.ready && !toHeart(),
         );
+        if (toHeart()) target('heartCrystal', 'K srdci', layout.price, actions.heart);
         if (status.known && !status.awake) {
           const [px, py] = layout.price;
           if (!status.crystal)
@@ -1662,6 +1815,7 @@ export function openAtelier(view, visit, assets, layout, actions) {
     if (name === 'map' && (page === 'room' || page === 'guide')) returnFromMap = page;
     if (name === 'learn' && (page === 'map' || page === 'room')) studyOrigin = page;
     if (name === 'guide' && entries[selected]) destination = entries[selected];
+    if (name === 'map' && destination.unlock==='heart' && visit.access(destination).ready) visit.heartOpening();
     revealFrom = !still && name === 'map' && page === 'guide' ? { img: snapshot(), start: now } : null;
     if (name !== page) visit.sound(name === 'room' ? 'ui.back' : 'ui.page');
     cancelEdit();
@@ -1698,13 +1852,19 @@ export function openAtelier(view, visit, assets, layout, actions) {
         return;
       }
       visit.save();
-      actions.ritual(destination, round, () => {
+      if (destination.unlock==='heart') visit.heartWeb();
+      actions.ritual(destination, round, (returnToHeart) => {
         inRitual = false;
         network = visit.network;
         links = visit.links;
         // The last pair can be several boards newer than the one we entered with.
         const awakened = network.awakenedSiteIds.includes(destination.id);
         arrived = awakened ? performance.now() / 1000 : -100;
+        if (returnToHeart && awakened && toHeart()) {
+          actions.heart();
+          return;
+        }
+        if (awakened) visit.arrival(destination);
         if (awakened && network.forestCrystalLocated) {
           visit.speak('p08', 1250, () => page === 'map' && !pending && !inRitual);
         }

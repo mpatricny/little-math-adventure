@@ -39,7 +39,7 @@ const knightFigure = `(async () => {
 })()`;
 type KnightFigure = { height: number; swimmer: number; frameWidth: number; frameHeight: number };
 
-test('under water the girl knight swims as the code-drawn mermaid and the boy keeps his sprite', async ({ page }) => {
+test('both knights have independent swimming bodies and turn together', async ({ page }) => {
     test.setTimeout(90_000);
     await openSeededGame(page, true, {}, {}, hero, hero);
     await activateCoopSession(page, 'UnderwaterRoomScene');
@@ -60,14 +60,15 @@ test('under water the girl knight swims as the code-drawn mermaid and the boy ke
     expect(girl.texture).toMatch(/^mermaid-knight-\d+$/);
     expect(girl).toMatchObject({ flipX: false, centred: true, fits: true });
     expect(girl.facing).toBeCloseTo(1, 2);
-    expect(boy.texture).toBe('boy-knight-idle-sheet');
-    // From head to fin she is sized by the knight sprite that would stand in this bubble, a touch smaller,
-    // and not by the bubble.
+    expect(boy.texture).toMatch(/^mermaid-knight-\d+$/);
+    expect(boy.texture).not.toBe(girl.texture);
+    expect(boy).toMatchObject({ flipX: false, centred: true, fits: true });
+    // The supersampled bodies should still fit inside their own auras.
     const knight = await page.evaluate(knightFigure) as KnightFigure;
     expect(knight.height).toBeGreaterThan(knight.frameHeight * 0.5);
     expect(knight.swimmer).toBeLessThan(knight.height);
     expect(knight.swimmer).toBeGreaterThan(knight.height * 0.9);
-    expect(girl.tall).toBeCloseTo(knight.swimmer * Math.min(girl.bubble.width * 0.86 / knight.frameWidth, girl.bubble.height * 0.86 / knight.frameHeight), 0);
+    expect(girl.tall).toBeCloseTo(knight.swimmer * 1.175 * Math.min(girl.bubble.width * 0.86 / knight.frameWidth, girl.bubble.height * 0.86 / knight.frameHeight), 0);
 
     // She is drawn, and drawn afresh as she floats.
     const first = await page.evaluate(drawing('UnderwaterRoomScene', 'party[0].list[1]')) as { inked: number; print: number; area: number };
@@ -77,12 +78,12 @@ test('under water the girl knight swims as the code-drawn mermaid and the boy ke
     expect(second.print).not.toBe(first.print);
     await page.screenshot({ path: 'artifacts/underwater/mermaid-room.png' });
 
-    // Swimming left turns her round through her own profile; the sprite beside her is simply mirrored.
-    await page.evaluate(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.swimTo(140));
-    await page.waitForFunction(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.party[0].list[1].rig.frame.facing < -0.9);
-    const [turned, mirrored] = await party();
-    expect(turned.flipX).toBe(false);
-    expect(mirrored.flipX).toBe(true);
+    await tap(page, 699, 402);
+    await page.waitForFunction(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.party[0].x > 615);
+    await tap(page, 398, 388);
+    await page.waitForFunction(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.party.every((p:any) => p.list[1].rig.frame.facing < -0.9));
+    const turned = await party();
+    expect(turned.every((body: any) => !body.flipX && body.facing < -0.9)).toBe(true);
     await page.screenshot({ path: 'artifacts/underwater/mermaid-room-swim.png' });
 });
 

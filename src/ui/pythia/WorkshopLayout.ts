@@ -1,10 +1,11 @@
 import type Phaser from 'phaser';
 import type { SceneBuilder } from '../../systems/SceneBuilder';
 import type { RitualLayout } from './RitualRoom';
+import { LAKE_SITES } from '../../systems/SilverpondRituals';
 
 /** Scene Editor positions use the game viewport. Authored strokes, paths and sprite anchors
  * are local to the two illustrations, whose original coordinates are 960 and 1672 wide. */
-export function workshopLayout(builder: SceneBuilder) {
+export function workshopLayout(builder: SceneBuilder, lake = false) {
     const read = (id: string, scale = 1) => {
         const obj = builder.get<Phaser.GameObjects.Container>(id)!;
         const def = builder.getElementDef(id)!;
@@ -34,7 +35,7 @@ export function workshopLayout(builder: SceneBuilder) {
             },
         ),
     );
-    const gate = page('portalGate');
+    const gate = page(lake ? 'lake-portal' : 'portalGate');
     const left = page('leftPage'),
         right = page('rightPage');
     const ritual = Object.fromEntries(
@@ -43,9 +44,26 @@ export function workshopLayout(builder: SceneBuilder) {
             read('ritual-' + id, 1672 / 1280),
         ]),
     ) as unknown as RitualLayout;
+    const markers = new Map<string, ReturnType<typeof page>>();
+    if (lake) {
+        const residents = new Map<string, ReturnType<typeof read>>();
+        const terrain = new Map<string, ReturnType<typeof read>>();
+        for (const { biome } of LAKE_SITES) {
+            terrain.set(biome, read('lake-terrain-' + biome, 1672 / 1280));
+            markers.set(biome, page('lake-marker-' + biome));
+            residents.set(biome, read('lake-home-' + biome, 1672 / 1280));
+        }
+        ritual.lake = { terrain, residents, pearl: read('lake-ritual-pearl', 1672 / 1280) };
+        ritual.active = read('lake-ritual-active', 1672 / 1280);
+    }
     return {
         host,
         ritual,
+        chart: area('lake-chart'),
+        chartSwitch: area('lake-chart-switch'),
+        surfacePier: area('lake-surface-pier'),
+        depthPier: area('lake-depth-pier'),
+        markers,
         spread: area('spread'),
         room: { ...host.data, actions },
         map: host.data.map,
@@ -58,7 +76,7 @@ export function workshopLayout(builder: SceneBuilder) {
         back: area('room-leave'),
         forge: area('room-forge'),
         switch: area('room-switch'),
-        price: area('portal-price'),
+        price: area(lake ? 'lake-price' : 'portal-price'),
         counter: area('portal-counter'),
     };
 }
