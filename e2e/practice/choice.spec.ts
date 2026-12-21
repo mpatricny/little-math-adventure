@@ -174,6 +174,14 @@ for (const key of ['GuildScene', 'SilverpondGuildMockScene']) test(`Zyx saves th
     expect(await prefs()).toMatchObject({ introductionSeen: true, selection: { mode: 'practice', targetId: 'A1' } });
     await capture(page, `zyx-${key}-selected`);
     await tap(page, 'practiceChoiceConfirm');
+    if (key === 'SilverpondGuildMockScene') {
+        await page.waitForFunction(() => !(window as any).__LITTLE_MATH_GAME__.scene.keys.SilverpondGuildMockScene.practiceChoice);
+        await tap(page, 'silverpondQuestZyx');
+        await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.SilverpondGuildMockScene
+            .children.getByName('silverpondQuestDialog').visible);
+        expect((await prefs()).selection).toMatchObject({ mode: 'practice', targetId: 'A1' });
+        await capture(page, 'zyx-quest-repeated');
+    }
     await battle(page);
     expect((await snapshot(page)).ui?.choices[0].mode).toBe('practice');
     await tap(page, 'practiceChoiceProgressSolo'); await tap(page, 'practiceChoiceConfirm');

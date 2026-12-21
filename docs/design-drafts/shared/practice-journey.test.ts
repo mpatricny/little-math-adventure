@@ -19,22 +19,22 @@ describe('connected review of the existing catacomb journey', () => {
         const result = s.demoBattle('A');
         expect(result).toMatchObject({ owner: 'A', targetId: 'B1', reward: { mana: 1 }, before: { speed: { value: 9200 } } });
         expect(result.after).toEqual(s.snapshot('A'));
-        expect(result.after).toMatchObject({ readiness: { ready: true }, fox: { status: 'locked', attack: 6 } });
+        expect(result.after).toMatchObject({ readiness: { ready: true }, fox: { status: 'locked', attack: 1 } });
         expect(s.snapshot('B')).toMatchObject({ fox: { status: 'locked' }, speed: { value: 11800 } });
     });
 
-    it('distinguishes rescue, binding and a real 6 to 7 upgrade even before binding', () => {
+    it('rescues the fox at one attack, joins immediately and earns the second point through training', () => {
         const s = createReviewSession();
         expect(s.demoTrial()).toBeNull();
         s.demoBattle();
         const first = s.demoTrial();
-        expect(first).toMatchObject({ kind: 'rescue', attackBefore: 6, attackAfter: 6, after: { state: 'fluent', fox: { status: 'at_pythia' } } });
+        expect(first).toMatchObject({ kind: 'rescue', attackBefore: 1, attackAfter: 1, after: { state: 'fluent', fox: { status: 'owned' } } });
         expect(s.demoTrial()).toBeNull();
         s.demoBattle();
         const second = s.demoTrial();
-        expect(second).toMatchObject({ kind: 'upgrade', attackBefore: 6, attackAfter: 7, after: { state: 'mastery', fox: { status: 'at_pythia' } } });
+        expect(second).toMatchObject({ kind: 'upgrade', attackBefore: 1, attackAfter: 2, after: { state: 'mastery', fox: { status: 'owned' } } });
         s.demoBind();
-        expect(s.snapshot()).toMatchObject({ lockReason: 'complete', fox: { status: 'owned', attack: 7 } });
+        expect(s.snapshot()).toMatchObject({ lockReason: 'complete', fox: { status: 'owned', attack: 2 } });
         expect(s.chooseTarget('A', 'B1')).toBe(true);
         expect(s.preference()).toEqual({ mode: 'practice', targetId: 'B1' });
         expect(s.demoTrial()).toBeNull();
