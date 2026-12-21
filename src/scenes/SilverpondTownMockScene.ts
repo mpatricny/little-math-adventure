@@ -1,7 +1,8 @@
 import { lakeGuide } from '../audio/LakeGuide';
 import { LAKE_HEART, LAKE_SURFACE, hasLakePearl, lakeAwake, lakeKnown } from '../systems/SilverpondRituals';
 import { ritualCrystal } from '../systems/forge/GeodeSystem';
-import { SaveSystem } from '../systems/SaveSystem';
+import { gameAudio, voice } from '../audio/AudioDirector';
+import type { PlayerState } from '../types';
 import { chapterSpeech, stopChapterSpeech } from '../audio/ChapterSpeech';
 import { CoopSessionManager } from '../systems/CoopSessionManager';
 import { followTownFox } from '../appearance/TownFox';
@@ -18,7 +19,7 @@ import { hasUnseenSilverpondQuest } from '../systems/SilverpondQuestProgress';
 import { needsDepthCrystalShipReturn, hasNextCityAccess } from '../systems/DepthCrystalProgressSystem';
 import { UnderwaterButton } from '../ui/UnderwaterTheme';
 import { getPlayerSpriteConfig, type PlayerSpriteConfig } from '../utils/characterUtils';
-import { canClaimDepthCrystal, canEnterUnderwater } from '../systems/UnderwaterProgressSystem';
+import { canClaimDepthCrystal, canEnterUnderwater, hasBeenUnderwater } from '../systems/UnderwaterProgressSystem';
 import { MedievalActionButton } from '../ui/MedievalActionButton';
 import { recoverTownPlayers } from '../systems/TownRecoverySystem';
 import { SilverpondTownAtmosphere } from '../ui/SilverpondTownAtmosphere';
@@ -95,7 +96,8 @@ export class SilverpondTownMockScene extends Phaser.Scene {
 
     create(): void {
         this.input.enabled = true;
-        CoopSessionManager.getInstance().activatePlayerA();
+        const coop = CoopSessionManager.getInstance();
+        coop.activatePlayerA();
         recoverTownPlayers();
         this.sceneBuilder = new SceneBuilder(this);
         this.sceneBuilder.buildScene('SilverpondTownMockScene');
@@ -117,15 +119,23 @@ export class SilverpondTownMockScene extends Phaser.Scene {
             story.completeLakeFairyQuest();
         }
 
-        this.createPlayer();
-        if (hasNextCityAccess(gameState.getPlayer())) {
+        const local = gameState.getPlayer();
+        const guest = coop.readPartnerSnapshot();
+        const party = guest ? [local, guest] : [local];
+        this.createPlayers(party);
+        // The greeting is shared, so it only makes sense before either hero's first dive.
+        if (!party.some(hasBeenUnderwater)) {
+            this.time.delayedCall(600, () => {
+                if (!gameAudio().voiceBusy) voice(this, 'vo.silverpond.enter', true);
+            });
+        }
+        if (hasNextCityAccess(local)) {
             new UnderwaterButton(this, { ...this.requireHost('depthShipEntryHost'), name: 'depthShipEntry',
                 label: 'ZYXOVA LOĎ', fontSize: 20,
                 onClick: () => this.scene.start('ZyxRocketInterludeScene', { crystal: 'depth' }) });
         }
         DOORS.forEach((config) => this.createDoorInteraction(config));
         this.createGuildNotification();
-        const local = gameState.getPlayer();
         const arrival = this.sys.settings.data as {pearlArrival?:boolean};
         const pearlArrival = arrival.pearlArrival;
         delete arrival.pearlArrival;
@@ -197,12 +207,9 @@ export class SilverpondTownMockScene extends Phaser.Scene {
         });
     }
 
-    private createPlayer(): void {
-        const coop = CoopSessionManager.getInstance();
-        const guest = coop.isCoopActive() ? SaveSystem.readSnapshot(coop.getPlayerBSlotIndex())?.player : undefined;
+    private createPlayers(party: readonly PlayerState[]): void {
         this.walkers = [];
-        for (const [index, player] of [GameStateManager.getInstance().getPlayer(), guest].entries()) {
-            if (!player) continue;
+        for (const [index, player] of party.entries()) {
             const spawn = this.sceneBuilder.getZone(index ? 'playerBSpawn' : 'playerSpawn');
             if (!spawn) throw new Error('Missing Silverpond player spawn ' + index);
             const config = getPlayerSpriteConfig(player.characterType);

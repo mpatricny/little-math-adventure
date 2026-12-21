@@ -2,7 +2,7 @@ import { LAKE_SURFACE, lakeHistory, migrateLakeProgress } from '../SilverpondRit
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { canEnterUnderwater, canUseUnderwaterExit, claimUnderwaterChest, completeUnderwaterEncounter,
     canRestoreUnderwaterMechanism, restoreUnderwaterMechanism, recordUnderwaterMechanismAttempt, canOpenUnderwaterChest,
-    getUnderwaterProgress, recordUnderwaterPuzzleAttempt, UNDERWATER_ROOMS, visitUnderwaterRoom } from '../UnderwaterProgressSystem';
+    getUnderwaterProgress, hasBeenUnderwater, recordUnderwaterPuzzleAttempt, UNDERWATER_ROOMS, visitUnderwaterRoom } from '../UnderwaterProgressSystem';
 import { completeUnderwaterMechanismStage, claimUnderwaterDepthCrystal, setUnderwaterRestPoint } from '../UnderwaterProgressSystem';
 import { getPlayerResumeScene } from '../SilverpondProgressSystem';
 import { GameStateManager } from '../GameStateManager';
@@ -38,6 +38,24 @@ function player(): PlayerState { return GameStateManager.getInstance().getPlayer
 const guardian = UNDERWATER_ROOMS.sp_shallows.encounter!.id;
 
 describe('underwater exploration state', () => {
+    it('distinguishes unlocking the lake from diving, even after surfacing and reloading', () => {
+        const p = player();
+        const before = structuredClone(p);
+        expect(hasBeenUnderwater(p)).toBe(false);
+        expect(p).toEqual(before);
+        StorySystem.getInstance().getProgress().hasWaterBreathingScale = true;
+        const water = getUnderwaterProgress(p);
+        expect(hasBeenUnderwater(p)).toBe(false);
+        water.introSeen = true;
+        expect(hasBeenUnderwater(p)).toBe(true);
+
+        // An older co-op guest can have a room visit without their own intro.
+        water.introSeen = false;
+        visitUnderwaterRoom(p, 'sp_shallows', 'surface');
+        water.active = false;
+        expect(hasBeenUnderwater(JSON.parse(JSON.stringify(p)))).toBe(true);
+    });
+
     it('hydrates a legacy save without unlocking water or overwriting story progression', () => {
         const p = player();
         const story = structuredClone(p.storyProgress);

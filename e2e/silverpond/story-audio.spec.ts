@@ -99,6 +99,49 @@ test.beforeEach(async ({ page }, info) => {
 });
 test.afterEach(async ({ page }) => expect((page as any).__storyErrors).toEqual([]));
 
+for (const visit of ['first', 'return', 'return as guest', 'pearl'] as const) {
+    test(`Silverpond arrival speech on a fresh page: ${visit}`, async ({ page }) => {
+        const pair = visit === 'return as guest';
+        const fresh = { storyProgress: { ...story, hasWaterBreathingScale: true } };
+        await openSeededGame(page, pair, {}, {}, fresh);
+        await page.mouse.click(3, 3);
+        await expect.poll(async () => (await snapshot(page)).unlocked).toBe(true);
+        await page.evaluate(async ({ visit, pair }) => {
+            const state = (await import('/src/systems/GameStateManager.ts' as string)).GameStateManager.getInstance();
+            const { getUnderwaterProgress, visitUnderwaterRoom, UNDERWATER_START } =
+                await import('/src/systems/UnderwaterProgressSystem.ts' as string);
+            state.loadSlot(pair ? 1 : 0);
+            const player = state.getPlayer();
+            const water = getUnderwaterProgress(player);
+            if (visit !== 'first') {
+                visitUnderwaterRoom(player, UNDERWATER_START, 'surface');
+                water.introSeen = true;
+                water.active = false;
+            }
+            if (visit === 'pearl') {
+                const { LAKE_GUARDIAN } = await import('/src/systems/SilverpondRituals.ts' as string);
+                water.defeatedEncounters.push(LAKE_GUARDIAN);
+            }
+            state.save();
+            if (pair) {
+                const { CoopSessionManager } = await import('/src/systems/CoopSessionManager.ts' as string);
+                if (!CoopSessionManager.getInstance().startSession(0, 1)) throw new Error('Co-op setup failed');
+            }
+        }, { visit, pair });
+
+        await start(page, 'SilverpondTownMockScene', { pearlArrival: visit === 'pearl' });
+        // Wait past both scheduled cues on the game clock, even on a slow tablet.
+        await page.evaluate(() => new Promise<void>(resolve => {
+            (window as any).__LITTLE_MATH_GAME__.scene.keys.SilverpondTownMockScene.time.delayedCall(1000, resolve);
+        }));
+        await expect.poll(() => page.evaluate(async () =>
+            (await import('/src/audio/AudioDirector.ts' as string)).gameAudio().voiceBusy)).toBe(false);
+        const lines = (await snapshot(page)).events.filter((e: any) => e.type === 'voice').map((e: any) => e.id);
+        expect(lines).toEqual(visit === 'first' ? ['vo.silverpond.enter']
+            : visit === 'pearl' ? ['vo.silverpond.heart.back'] : []);
+    });
+}
+
 test('Zyx speaks, acknowledges only viewed stages, and persists attention after reload', async ({ page }, info) => {
     await openSeededGame(page, false, {}, {}, { storyProgress: story });
     await page.mouse.click(3, 3);
