@@ -21,9 +21,9 @@ export class AudioDirector {
     private ambientOwner: object = {};
     private ambientGeneration = 0;
     private voiceGeneration = 0;
-    private pendingVoice?: number;
+    private pendingVoice?: { token: number; owner: object };
     get voiceRevision(): number { return this.voiceGeneration; }
-    get voiceBusy(): boolean { return this.pendingVoice === this.voiceGeneration || this.voiceCount > 0; }
+    get voiceBusy(): boolean { return !!this.pendingVoice || this.voiceCount > 0; }
     private voiceMuteGeneration = 0;
     get voiceMuteRevision(): number { return this.voiceMuteGeneration; }
     private ownerGenerations = new WeakMap<object, number>();
@@ -136,9 +136,9 @@ export class AudioDirector {
         if (!assets[id] || !this.context || !this.settings.voice || this.paused || (onceKey && this.spoken.has(onceKey))) return;
         this.stopVoice();
         const token = this.voiceGeneration, generation = this.ownerGenerations.get(owner) ?? 0;
-        this.pendingVoice = token;
+        this.pendingVoice = { token, owner };
         const buffer = await this.buffer(id);
-        if (this.pendingVoice === token) this.pendingVoice = undefined;
+        if (this.pendingVoice?.token === token) this.pendingVoice = undefined;
         if (!buffer || this.destroyed || token !== this.voiceGeneration || generation !== (this.ownerGenerations.get(owner) ?? 0) || !this.settings.voice || this.paused || stillRelevant?.() === false) return;
         if (onceKey) this.spoken.add(onceKey);
         return new Promise(resolve => {
@@ -148,10 +148,14 @@ export class AudioDirector {
     }
     stopVoice(): void {
         this.voiceGeneration++;
+        this.pendingVoice = undefined;
         [...this.sounds].filter(s => s.kind === 'voice').forEach(s => s.stop());
     }
     cancel(owner: object): void {
         this.ownerGenerations.set(owner, (this.ownerGenerations.get(owner) ?? 0) + 1);
+        // A dismissed card must release the voice channel immediately,
+        // even if its file is still in flight. Leave a new speaker alone.
+        if (this.pendingVoice?.owner === owner) this.pendingVoice = undefined;
         [...this.sounds].filter(s => s.owner === owner).forEach(s => s.stop());
         this.pausedOwners.delete(owner);
         this.refreshPause();
@@ -250,7 +254,7 @@ export class AudioDirector {
         }
     }
     destroy(): void {
-        this.destroyed = true; this.voiceGeneration++; this.ambientGeneration++;
+        this.destroyed = true; this.voiceGeneration++; this.pendingVoice = undefined; this.ambientGeneration++;
         clearInterval(this.timer); [...this.sounds].forEach(s => s.stop());
         this.clearDecks();
         document.removeEventListener('pointerdown', this.onGesture, true);

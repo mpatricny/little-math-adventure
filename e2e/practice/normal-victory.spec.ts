@@ -1,3 +1,4 @@
+import { finishVictory, victoryStep } from '../arena/helpers/victory-steps';
 import { mkdir } from 'node:fs/promises';
 import type { Page } from 'playwright/test';
 import { test, expect, openSeededGame, startDefaultArenaPreview, activateCoopSession, waitForScene, winBattleToVictory } from '../arena/helpers/arena-harness';
@@ -9,7 +10,7 @@ const canvas = (page: Page) => page.locator('#game-container canvas');
 test.beforeAll(() => mkdir(review, { recursive: true }).then(() => undefined));
 
 async function prepare(page: Page, { coop = false, final = false, trainB = false } = {}): Promise<void> {
-    await openSeededGame(page, coop, {}, {}, { attack: 38, seenGuides: ['arena.free.v1'] });
+    await openSeededGame(page, coop, {}, {}, { attack: 38, seenGuides: ['arena.free.v1'] }, undefined, '/?renderer=canvas');
     await page.evaluate(async ({ coop, final, trainB }) => {
         const { GameStateManager } = await import('/src/systems/GameStateManager.ts');
         const { createInitialComparisonChapterState } = await import('/src/systems/ComparisonLearningSystem.ts');
@@ -22,8 +23,8 @@ async function prepare(page: Page, { coop = false, final = false, trainB = false
             data.comparisonChapter = createInitialComparisonChapterState('complete');
             data.practice = { mode: 'progress', defaultMode: 'progress', introductionSeen: true };
             if (trainB && slot === 1) {
-                data.subAtoms.A1.state = 'training';
-                data.practice.pinnedTargetId = 'A1';
+                data.subAtoms.A1.state = 'secure';
+                data.practice = { mode: 'practice', targetId: 'A1', introductionSeen: true };
             }
             const p = game.getPlayer();
             if (final || slot === 1) {
@@ -38,29 +39,26 @@ async function prepare(page: Page, { coop = false, final = false, trainB = false
     if (coop) await activateCoopSession(page);
 }
 
-async function confirmBattle(page: Page, trainB = false): Promise<void> {
-    await waitForScene(page, 'BattleScene');
-    await page.waitForFunction(() => !!(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.practiceChoice);
-    if (trainB) await tap(page, 'practiceChoicePracticeB');
-    await tap(page, 'practiceChoiceConfirm');
-    await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.battleState.phase === 'player_turn');
-}
-
 async function receipt(page: Page) {
-    await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene.remoteContinueReady);
-    return page.evaluate(() => {
+    await waitForScene(page, 'BattleScene');
+    await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.battleState.phase === 'player_turn');
+    await winBattleToVictory(page);
+    const step = await victoryStep(page);
+    expect(step.kind).toBe('shared');
+    const info = await page.evaluate(() => {
         const s = (window as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene;
-        const result = s.children.getByName('battleVictoryResult');
+        const result = s.children.getByName('twoPaths');
         const all: any[] = [];
         const visit = (object: any) => { all.push(object); object.list?.forEach(visit); };
         visit(result);
-        return { audit: s.auditLayout(), data: s.victoryData, owner: result.getData('owner'),
-            waves: all.filter(o => o.name.startsWith('victoryWave')).map(o => o.getData('done')),
-            next: all.find(o => o.name.startsWith('victoryWave') && o.getData('next'))?.name,
-            heading: result.getByName('victoryRouteTitle').text, friend: all.some(o => o.text === 'Zachráněno'),
-            place: all.find(o => o.name === 'victoryPlace')?.text, landmark: all.find(o => o.name === 'victoryDestinationArt')?.texture.key,
-            art: all.filter(o => o.texture).map(o => o.texture.key), words: all.filter(o => o.text).map(o => o.text) };
+        return { data: s.victoryData, destination: s.destination,
+            actions: all.filter(o => o.input?.enabled && o.name).map(o => o.name),
+            textures: all.filter(o => o.texture).map(o => o.texture.key), words: all.filter(o => o.text).map(o => o.text) };
     });
+    expect(info.actions).toEqual(['pathContinue']);
+    expect(info.textures).not.toContain('__MISSING');
+    expect(step.rescued).toHaveLength(info.data.foes.length);
+    return { ...info, step };
 }
 
 for (const area of ['forest', 'bridge', 'underwater', 'tutorial'] as const) {
@@ -114,82 +112,47 @@ for (const area of ['forest', 'bridge', 'underwater', 'tutorial'] as const) {
             await waitForScene(page, target);
             await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.CrashSiteScene.startBattle());
         }
-        await confirmBattle(page);
-        await winBattleToVictory(page);
         const view = await receipt(page);
-        expect(view.audit).toEqual([]);
         expect(view.data.returnScene).toBe(target);
         expect(view.data.returnData.battleWon).toBe(true);
-        expect(view.waves).toEqual([]);
         const room = { bridge: forestDestination, forest: forestDestination, underwater: ['Vrak poštovní lodi', 'underwater-post-wreck-bg'],
             tutorial: ['Zyxova loď', 'crash-site-background'] }[area];
-        expect([view.place, view.landmark]).toEqual(room);
-        expect(view.friend).toBe(!!view.data.unlockedPet);
-        if (area === 'bridge') expect(view.words).toContain('Houbový obr');
-        expect(view.words).toContain('+' + view.data.goldReward);
-        expect(view.art).not.toContain('__MISSING');
+        expect([view.destination.place, view.destination.texture]).toEqual(room);
+        expect(view.textures).toContain('path-destination-' + room[1]);
+        expect(view.step.art).toBe({ forest: '10b-les', bridge: '10f-most', underwater: '10c-pod-hladinou', tutorial: '10g-lod' }[area]);
+        expect(view.words).not.toContain(room[0]);
+        for (const foe of view.data.foes) expect(view.words).not.toContain(foe.name);
         await canvas(page).screenshot({ path: review + '/' + area + '.png' });
-        await tap(page, 'victoryContinueHost');
+        const steps = await finishVictory(page);
+        expect(steps.some(s => s.kind === 'progress' || s.kind === 'level')).toBe(true);
         await waitForScene(page, target);
         expect(await page.evaluate(target => (window as any).__LITTLE_MATH_GAME__.scene.keys[target].sys.settings.data, target)).toMatchObject(view.data.returnData);
     });
 }
 
-for (const mode of ['coop', 'final'] as const) {
+for (const mode of ['coop', 'mixed', 'final'] as const) {
     test('arena victory shows the saved ' + mode + ' result and next destination', async ({ page }) => {
-        await prepare(page, { coop: mode === 'coop', final: mode === 'final' });
+        await prepare(page, { coop: mode !== 'final', final: mode === 'final', trainB: mode === 'mixed' });
         await startDefaultArenaPreview(page);
         await tap(page, 'startBattleButton');
-        await confirmBattle(page);
-        await winBattleToVictory(page);
-        const view = await receipt(page);
-        expect(view.audit).toEqual([]);
-        expect(view.waves).toHaveLength(5);
-        expect(view.waves[view.data.arenaWave]).toBe(true);
-        if (mode === 'coop') {
-            expect(view.next).toBe('victoryWave' + view.data.returnData.wave);
-            expect(view.friend).toBe(true);
-            expect(view.art).toContain('mana-icon');
-            await canvas(page).screenshot({ path: review + '/arena-coop-a.png' });
-            await tap(page, 'practiceVictoryOwner1');
-            const second = await receipt(page);
-            expect(second.audit).toEqual([]);
-            expect(second.owner).toBe(1);
-            expect(second.waves).toEqual(view.data.personalLoot[1].completedWaves);
-            expect(second.words).toContain('Dva slizové');
-            expect(second.art).not.toContain('mana-icon');
-            expect(second.friend).toBe(false);
-            await canvas(page).screenshot({ path: review + '/arena-coop-b.png' });
+        const { data, step, words } = await receipt(page);
+        expect(step.art).toBe('11-spolu');
+        expect(words).toContain('Vlna ' + (data.arenaWave + 1) + ' / 5');
+        if (mode === 'final') {
+            expect(data.arenaCompleted).toBe(true);
+            expect(data.completedWaves.every(Boolean)).toBe(true);
         } else {
-            expect(view.data.arenaCompleted).toBe(true);
-            expect(view.heading).toBe('Otevřena aréna ' + view.data.nextCityArenaLevel);
-            expect(view.waves.every(Boolean)).toBe(true);
-            await canvas(page).screenshot({ path: review + '/arena-complete.png' });
+            expect(data.personalLoot).toHaveLength(2);
+            expect(data.personalLoot[0].completedWaves[data.arenaWave]).toBe(true);
+            expect(data.personalLoot[0].unlockedPet).toBeTruthy();
+            expect(data.personalLoot[1].unlockedPet).toBeFalsy();
+            expect(data.personalLoot[0].crystalDrops.length).toBeGreaterThan(data.personalLoot[1].crystalDrops.length);
         }
-        await page.keyboard.press('Space');
-        await waitForScene(page, view.data.returnScene);
+        await canvas(page).screenshot({ path: review + '/arena-' + mode + '.png' });
+        const steps = await finishVictory(page);
+        const personal = steps.filter(s => s.kind === 'progress' || s.kind === 'practice');
+        expect(personal.map(s => [s.owner, s.kind])).toEqual(mode === 'final' ? [[0, 'progress']]
+            : [[0, 'progress'], [1, mode === 'mixed' ? 'practice' : 'progress']]);
+        await waitForScene(page, data.returnScene);
     });
 }
-
-test('partners can switch between a training result and the ordinary reward for the same fight', async ({ page }) => {
-    await prepare(page, { coop: true, trainB: true });
-    await startDefaultArenaPreview(page);
-    await tap(page, 'startBattleButton');
-    await confirmBattle(page, true);
-    await winBattleToVictory(page);
-    await page.waitForFunction(() => {
-        const s = (window as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene;
-        return s.remoteContinueReady && s.children.getByName('practiceVictoryResult')?.getData('owner') === 1;
-    });
-    await tap(page, 'practiceVictoryOwner0');
-    const result = await receipt(page);
-    expect(result.owner).toBe(0);
-    expect(result.audit).toEqual([]);
-    expect(result.art).toContain('green-slime-happy');
-    expect(result.waves).toEqual(result.data.personalLoot[0].completedWaves);
-    await tap(page, 'practiceVictoryOwner1');
-    expect(await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene
-        .children.getByName('practiceVictoryResult').getData('targetId'))).toBe('A1');
-    await tap(page, 'victoryContinueHost');
-    await waitForScene(page, result.data.returnScene);
-});

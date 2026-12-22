@@ -2094,6 +2094,414 @@
       "duration": 2.980430839002268,
       "text": "U lodi tě čeká Zyx. Vrať mu prosím krystal.",
       "voice": "Strážce lesa"
+    },
+    "vo.paths.practice.precise": {
+      "url": "/assets/audio/voice/cs/vo.paths.practice.precise.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 3.2834013605442176,
+      "text": "Už počítáš dost přesně. Ještě o kousíček rychleji.",
+      "voice": "Zyx"
+    },
+    "vo.paths.level.both": {
+      "url": "/assets/audio/voice/cs/vo.paths.level.both.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 4.068956916099773,
+      "text": "Postupuješ na další úroveň! Máš víc zdraví a silnější útok.",
+      "voice": "Zyx"
+    },
+    "vo.paths.choice.ask": {
+      "url": "/assets/audio/voice/cs/vo.paths.choice.ask.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.129954648526077,
+      "text": "Chceš ještě trénovat, nebo půjdeme dál?",
+      "voice": "Zyx"
+    },
+    "vo.paths.practice.both": {
+      "url": "/assets/audio/voice/cs/vo.paths.practice.both.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.4495238095238094,
+      "text": "Zkus počítat přesněji a trochu rychleji.",
+      "voice": "Zyx"
+    },
+    "vo.paths.practice.speed": {
+      "url": "/assets/audio/voice/cs/vo.paths.practice.speed.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.9117913832199547,
+      "text": "Teď zkus počítat o něco rychleji.",
+      "voice": "Zyx"
+    },
+    "vo.paths.practice.aim": {
+      "url": "/assets/audio/voice/cs/vo.paths.practice.aim.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.796780045351474,
+      "text": "Zkus teď počítat bez chybičky.",
+      "voice": "Zyx"
+    },
+    "vo.paths.practice.first": {
+      "url": "/assets/audio/voice/cs/vo.paths.practice.first.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.0199319727891156,
+      "text": "Zkus pár příkladů bez nápovědy.",
+      "voice": "Zyx"
+    },
+    "vo.paths.practice.faster": {
+      "url": "/assets/audio/voice/cs/vo.paths.practice.faster.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 3.2292743764172336,
+      "text": "Počítáš rychleji! Zkus si ještě pohlídat chybičky.",
+      "voice": "Zyx"
+    },
+    "vo.paths.practice.cleaner": {
+      "url": "/assets/audio/voice/cs/vo.paths.practice.cleaner.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.322199546485261,
+      "text": "Počítáš přesněji! Teď zkus trochu přidat.",
+      "voice": "Zyx"
+    },
+    "vo.paths.practice.faster-again": {
+      "url": "/assets/audio/voice/cs/vo.paths.practice.faster-again.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.758140589569161,
+      "text": "Jde ti to rychleji! Jen tak dál!",
+      "voice": "Zyx"
+    },
+    "vo.paths.practice.cleaner-again": {
+      "url": "/assets/audio/voice/cs/vo.paths.practice.cleaner-again.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.0932426303854874,
+      "text": "Počítáš přesněji! Jen tak dál!",
+      "voice": "Zyx"
+    },
+    "vo.paths.practice.nearly-fast": {
+      "url": "/assets/audio/voice/cs/vo.paths.practice.nearly-fast.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 3.2206802721088437,
+      "text": "Počítáš rychleji! Ke zkoušce už chybí jen kousek.",
+      "voice": "Zyx"
+    },
+    "vo.paths.practice.nearly-precise": {
+      "url": "/assets/audio/voice/cs/vo.paths.practice.nearly-precise.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 3.2700680272108844,
+      "text": "Počítáš přesněji! Ke zkoušce už chybí jen kousek.",
+      "voice": "Zyx"
+    },
+    "vo.paths.practice.improved": {
+      "url": "/assets/audio/voice/cs/vo.paths.practice.improved.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.718707482993197,
+      "text": "Počítáš rychleji i přesněji. Jen tak dál!",
+      "voice": "Zyx"
+    },
+    "vo.paths.practice.near": {
+      "url": "/assets/audio/voice/cs/vo.paths.practice.near.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 3.887936507936508,
+      "text": "Počítáš rychleji i přesněji. Ke zkoušce už chybí jen kousek!",
+      "voice": "Zyx"
+    },
+    "vo.paths.practice.fast": {
+      "url": "/assets/audio/voice/cs/vo.paths.practice.fast.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 3.7278004535147393,
+      "text": "Už počítáš dost rychle. Teď zkus udělat o chybičku míň.",
+      "voice": "Zyx"
+    },
+    "vo.paths.fox.door": {
+      "url": "/assets/audio/voice/cs/vo.paths.fox.door.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 4.233265306122449,
+      "text": "Dveře s packou se otevřely! V katakombách tě čeká zkouška pro lišku.",
+      "voice": "Zyx"
+    },
+    "vo.paths.fox.open": {
+      "url": "/assets/audio/voice/cs/vo.paths.fox.open.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 3.3585714285714285,
+      "text": "Máš to! V katakombách se otevřela nová zkouška pro lišku.",
+      "voice": "Zyx"
+    },
+    "vo.paths.fox.several": {
+      "url": "/assets/audio/voice/cs/vo.paths.fox.several.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 3.6007256235827665,
+      "text": "Podívej! V katakombách se otevřelo víc zkoušek pro lišku!",
+      "voice": "Zyx"
+    },
+    "vo.paths.route.steady": {
+      "url": "/assets/audio/voice/cs/vo.paths.route.steady.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 0.9962358276643991,
+      "text": "Jen tak dál!",
+      "voice": "Zyx"
+    },
+    "vo.paths.route.closer": {
+      "url": "/assets/audio/voice/cs/vo.paths.route.closer.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 3.264126984126984,
+      "text": "Jde ti to! Ke zkoušce v cechu máš zase o krok blíž.",
+      "voice": "Zyx"
+    },
+    "vo.paths.route.near": {
+      "url": "/assets/audio/voice/cs/vo.paths.route.near.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 3.7939909297052155,
+      "text": "Jen tak dál! Ke zkoušce v cechu už ti chybí jen kousek.",
+      "voice": "Zyx"
+    },
+    "vo.paths.route.coop": {
+      "url": "/assets/audio/voice/cs/vo.paths.route.coop.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 3.016167800453515,
+      "text": "Výborně! K další úrovni máš zase o krok blíž.",
+      "voice": "Zyx"
+    },
+    "vo.paths.route.guild": {
+      "url": "/assets/audio/voice/cs/vo.paths.route.guild.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 4.25501133786848,
+      "text": "Tvoje schopnosti se zlepšily! V cechu tě čeká zkouška o další úroveň.",
+      "voice": "Zyx"
+    },
+    "vo.paths.route.fox-near": {
+      "url": "/assets/audio/voice/cs/vo.paths.route.fox-near.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 4.634013605442177,
+      "text": "Liška už může na zkoušku do katakomb! Ke zkoušce v cechu ještě kousek chybí.",
+      "voice": "Zyx"
+    },
+    "vo.paths.route.both": {
+      "url": "/assets/audio/voice/cs/vo.paths.route.both.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 4.393537414965986,
+      "text": "V cechu na tebe čeká zkouška. A podívej, otevřely se i dveře pro lišku!",
+      "voice": "Zyx"
+    },
+    "vo.paths.level.up": {
+      "url": "/assets/audio/voice/cs/vo.paths.level.up.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.7448526077097506,
+      "text": "Postupuješ na další úroveň!",
+      "voice": "Zyx"
+    },
+    "vo.paths.level.health": {
+      "url": "/assets/audio/voice/cs/vo.paths.level.health.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.7668934240362812,
+      "text": "Postupuješ na další úroveň! Máš víc zdraví.",
+      "voice": "Zyx"
+    },
+    "vo.paths.level.attack": {
+      "url": "/assets/audio/voice/cs/vo.paths.level.attack.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 3.0593197278911566,
+      "text": "Postupuješ na další úroveň! Máš silnější útok.",
+      "voice": "Zyx"
+    },
+    "vo.paths.level.next": {
+      "url": "/assets/audio/voice/cs/vo.paths.level.next.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.4701814058956917,
+      "text": "Čekají tě nové příklady!",
+      "voice": "Zyx"
+    },
+    "vo.paths.choice.intro": {
+      "url": "/assets/audio/voice/cs/vo.paths.choice.intro.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 3.3934467120181404,
+      "text": "Chceš procvičit známé příklady, nebo se naučit něco nového?",
+      "voice": "Zyx"
+    },
+    "vo.paths.hall.enter": {
+      "url": "/assets/audio/voice/cs/vo.paths.hall.enter.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.0841950113378687,
+      "text": "Tady tě s liškou čeká další zkouška.",
+      "voice": "Zyx"
+    },
+    "vo.paths.hall.first": {
+      "url": "/assets/audio/voice/cs/vo.paths.hall.first.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.8135600907029479,
+      "text": "Nejdřív tě čeká zkouška v cechu.",
+      "voice": "Zyx"
+    },
+    "vo.paths.hall.continue": {
+      "url": "/assets/audio/voice/cs/vo.paths.hall.continue.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.7270068027210885,
+      "text": "Zatím pokračuj po cestě dál.",
+      "voice": "Zyx"
+    },
+    "vo.paths.hall.rest": {
+      "url": "/assets/audio/voice/cs/vo.paths.hall.rest.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 3.727437641723356,
+      "text": "Všechny tyhle zkoušky už máš za sebou. Liška si může odpočinout!",
+      "voice": "Zyx"
+    },
+    "vo.paths.trial.lost": {
+      "url": "/assets/audio/voice/cs/vo.paths.trial.lost.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 3.0382312925170067,
+      "text": "Liška tu na tebe počká. Příště to spolu zvládnete.",
+      "voice": "Zyx"
+    },
+    "vo.paths.trial.legend": {
+      "url": "/assets/audio/voice/cs/vo.paths.trial.legend.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.366530612244898,
+      "text": "Šest hvězd! Tohle už s liškou umíte.",
+      "voice": "Zyx"
+    },
+    "vo.paths.trial.point": {
+      "url": "/assets/audio/voice/cs/vo.paths.trial.point.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.5426530612244898,
+      "text": "Tvoje liška má další bod!",
+      "voice": "Zyx"
+    },
+    "vo.paths.trial.attack": {
+      "url": "/assets/audio/voice/cs/vo.paths.trial.attack.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.8799319727891157,
+      "text": "Tvoje liška teď útočí silněji!",
+      "voice": "Zyx"
+    },
+    "vo.paths.trial.saved": {
+      "url": "/assets/audio/voice/cs/vo.paths.trial.saved.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.415986394557823,
+      "text": "Zkouška je splněná!",
+      "voice": "Zyx"
+    },
+    "vo.paths.trial.unsaved": {
+      "url": "/assets/audio/voice/cs/vo.paths.trial.unsaved.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.850249433106576,
+      "text": "Výsledek se nepodařilo uložit.",
+      "voice": "Zyx"
+    },
+    "vo.paths.win.arena": {
+      "url": "/assets/audio/voice/cs/vo.paths.win.arena.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.8678004535147392,
+      "text": "Výborně! Tahle vlna je za námi.",
+      "voice": "Zyx"
+    },
+    "vo.paths.win.water-arena": {
+      "url": "/assets/audio/voice/cs/vo.paths.win.water-arena.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 3.624716553287982,
+      "text": "Další vlna je za námi! Pod hladinou je zase veselo.",
+      "voice": "Zyx"
+    },
+    "vo.paths.win.final": {
+      "url": "/assets/audio/voice/cs/vo.paths.win.final.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.088684807256236,
+      "text": "Hurá! Všechny vlny jsou za námi!",
+      "voice": "Zyx"
+    },
+    "vo.paths.win.forest": {
+      "url": "/assets/audio/voice/cs/vo.paths.win.forest.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.9786394557823128,
+      "text": "V lese je zase o něco veseleji!",
+      "voice": "Zyx"
+    },
+    "vo.paths.win.water": {
+      "url": "/assets/audio/voice/cs/vo.paths.win.water.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.3692743764172337,
+      "text": "Hurá! Pod hladinou je zase veselo!",
+      "voice": "Zyx"
+    },
+    "vo.paths.win.mountain": {
+      "url": "/assets/audio/voice/cs/vo.paths.win.mountain.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.7325396825396826,
+      "text": "Máme to! V horách je zase veseleji.",
+      "voice": "Zyx"
+    },
+    "vo.paths.win.mine": {
+      "url": "/assets/audio/voice/cs/vo.paths.win.mine.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.0630839002267574,
+      "text": "Povedlo se! Průchod je volný.",
+      "voice": "Zyx"
+    },
+    "vo.paths.win.bridge": {
+      "url": "/assets/audio/voice/cs/vo.paths.win.bridge.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.7880725623582767,
+      "text": "Houbový obr je v bezpečí!",
+      "voice": "Zyx"
+    },
+    "vo.paths.win.ship": {
+      "url": "/assets/audio/voice/cs/vo.paths.win.ship.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.6302721088435375,
+      "text": "Slizáček je v bezpečí! Vrátíme se k lodi.",
+      "voice": "Zyx"
+    },
+    "vo.paths.win.crystals": {
+      "url": "/assets/audio/voice/cs/vo.paths.win.crystals.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.1418367346938774,
+      "text": "Krystaly najdete nahoře u obrázků.",
+      "voice": "Zyx"
     }
   },
   "music": {

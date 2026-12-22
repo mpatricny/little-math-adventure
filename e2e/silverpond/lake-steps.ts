@@ -1,3 +1,4 @@
+import { finishVictory, victoryStep } from '../arena/helpers/victory-steps';
 import { test as base, expect, type Page } from 'playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -364,43 +365,10 @@ export async function install(page: Page, duo: boolean) {
 }
 export async function fight(page: Page, id: string) {
     await scene(page, 'BattleScene');
-    // Longer runs may unlock the real practice selector mid-chapter. Use its
-    // existing progress path and confirm it for both children before starting.
     await page.waitForFunction(
-        () => {
-            const battle = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
-            return battle.practiceChoice?.action?.root || battle.battleState?.phase === 'player_turn';
-        },
-        null,
-        { timeout: 75_000 },
+        () => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.battleState?.phase === 'player_turn',
+        null, { timeout: 75_000 },
     );
-    const choice = await page.evaluate(() => {
-        const panel = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.practiceChoice;
-        if (!panel) return null;
-        const point = (button: any) => {
-            const { x, y } = button.root.getWorldTransformMatrix().transformPoint(0, 0);
-            return [x, y] as const;
-        };
-        return [
-            ...['ProgressSolo', 'ProgressA', 'ProgressB'].flatMap((id) => {
-                const control = panel.controls.get(id);
-                return control ? [point(control)] : [];
-            }),
-            point(panel.action),
-        ];
-    });
-    if (choice) {
-        await snap(page, id + '-choice', 460);
-        for (const [x, y] of choice) {
-            await tap(page, x, y);
-            await page.waitForTimeout(210);
-        }
-        await page.waitForFunction(
-            () =>
-                (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.battleState?.phase ===
-                'player_turn',
-        );
-    }
     await snap(page, id, 500);
     const log = setInterval(async () => {
         const status = await page
@@ -423,11 +391,9 @@ export async function fight(page: Page, id: string) {
         clearInterval(log);
     }
     await scene(page, 'VictoryScene');
-    await page.waitForFunction(
-        () => (window as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene.remoteContinueReady,
-    );
+    await victoryStep(page);
     await snap(page, id + '-won');
-    await page.keyboard.press('Space');
+    await finishVictory(page);
 }
 
 export async function arenaButton(page: Page, key: string) {

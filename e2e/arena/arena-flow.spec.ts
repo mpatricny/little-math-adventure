@@ -1,4 +1,6 @@
 import ritualSites from '../../public/assets/data/puzzles/ritual-sites.json';
+import { finishVictory, victoryStep } from './helpers/victory-steps';
+import rescues from '../../src/ui/paths/rescues.json';
 import type { Page } from 'playwright/test';
 import {
     activateCoopSession,
@@ -128,8 +130,7 @@ test.describe('scene-first arena flow', () => {
         await startBattleFromPreview(page);
         await getBattleSnapshot(page); // Captures the active co-op session for post-victory inspection.
         await winBattleToVictory(page);
-        await page.waitForTimeout(1_600);
-        await page.keyboard.press('Space');
+        await finishVictory(page);
         await waitForScene(page, 'TownScene');
 
         const progress = await getCoopProgress(page, 'arena-1-wave-2', 1);
@@ -266,9 +267,10 @@ test.describe('scene-first arena flow', () => {
         expect(battle.sheet).toBeGreaterThan(0);
 
         await winBattleToVictory(page);
-        const victory = await art('VictoryScene');
-        expect(victory.missing).toBe(0);
-        expect(victory.portrait).toBeGreaterThan(0);
+        const victory = await victoryStep(page);
+        expect(victory.kind).toBe('shared');
+        expect(victory.rescued).toContain(rescues.groups.purple_demon[0]);
+        expect((await art('VictoryScene')).missing).toBe(0);
 
         // A fight without the demon asks for none of its sheets...
         await startArenaBattleFromCoordinates(page, otherWave.target, otherWave.resolvedRoster[0].id);

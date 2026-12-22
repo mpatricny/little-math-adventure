@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 import { createHash } from 'node:crypto';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const phase = process.argv[2] ?? 'playtest';
-if (!['playtest', 'story', 'mathoria', 'practice', 'companions', 'pythia', 'verdant'].includes(phase)) throw new Error('Unsupported voice phase: ' + phase);
+if (!['playtest', 'story', 'mathoria', 'practice', 'companions', 'pythia', 'verdant', 'paths'].includes(phase)) throw new Error('Unsupported voice phase: ' + phase);
 const reportPath = path.join(root, 'docs/audio/elevenlabs-generated.json');
 const report = JSON.parse(await fs.readFile(reportPath, 'utf8'));
 const manifestPath = path.join(root, 'public/assets/data/audio.json');
@@ -30,6 +30,24 @@ try {
                 while (end && Math.abs(samples[end - 1]) < 0.009) end--;
                 if (first >= 0) samples = samples.subarray(Math.max(0, first - 3087), end + 5292);
             }
+            // These two guild takes have a nearly one-second silent
+            // gap. Keep a natural breath and guard against cutting a new take.
+            const gap = id === 'vo.paths.route.guild' ? [1.76, 2.34] : id === 'vo.paths.route.fox-near' ? [2.16, 2.71] : null;
+            if (gap) {
+                const [from, to] = gap.map(s => Math.round(s * source.sampleRate));
+                const blend = Math.round(source.sampleRate * .005);
+                if (to + blend >= samples.length || samples.subarray(from, to + blend).some(x => Math.abs(x) > .003)) {
+                    throw new Error('Review the silence in ' + id);
+                }
+                const shortened = new Float32Array(samples.length - (to - from));
+                shortened.set(samples.subarray(0, from));
+                shortened.set(samples.subarray(to), from);
+                for (let i = 0; i < blend; i++) {
+                    const t = i / blend;
+                    shortened[from + i] = samples[from + i] * (1 - t) + samples[to + i] * t;
+                }
+                samples = shortened;
+            }
             let peak = 0, squares = 0;
             for (const value of samples) { peak = Math.max(peak, Math.abs(value)); squares += value * value; }
             const rms = Math.sqrt(squares / samples.length);
@@ -48,8 +66,8 @@ try {
             }
             const bytes = new Uint8Array(buffer); let binary = '';
             for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-            return { wav: btoa(binary), duration: samples.length / source.sampleRate, peak, gain, rms };
-        }, { base64, companion: phase === 'companions' || phase === 'pythia' || phase === 'verdant', id });
+            return { wav: btoa(binary), duration: samples.length / source.sampleRate, peak, gain, rms, ...(gap ? { silenceCut: gap } : {}) };
+        }, { base64, companion: phase === 'companions' || phase === 'pythia' || phase === 'verdant' || phase === 'paths', id });
         if (check.rms < 0.0001 || check.duration < 0.3) throw new Error(`Empty voice: ${asset.id}`);
         const url = `/assets/audio/voice/cs/${id}.wav`;
         await fs.writeFile(path.join(root, 'public', url), Buffer.from(check.wav, 'base64'));
@@ -64,6 +82,19 @@ try {
 if (phase === 'playtest') {
     manifest.assets['vo.battle.intro'] = { ...manifest.assets['vo.battle.sword'] };
     manifest.assets['vo.arena.intro'] = { ...manifest.assets['vo.arena.free'] };
+}
+if (phase === 'paths') {
+    // The local review page must work via file://, without a web server.
+    const book = path.join(root, 'docs/audio/dve-cesty.html');
+    const page = await fs.readFile(book, 'utf8');
+    const batch = JSON.parse(await fs.readFile(path.join(root, 'docs/audio/elevenlabs-batch.json'), 'utf8'));
+    const lines = batch.items.filter(take => take.phase === phase).map(({ id, trigger, text }) => {
+        if (manifest.assets[id]?.text !== text) throw new Error('Review the recording for ' + id);
+        return JSON.stringify([id.slice('vo.paths.'.length), text, trigger, manifest.assets[id].duration]).replaceAll('<', '\\u003c');
+    });
+    const data = /(<script type="application\/json" id="takes">)[\s\S]*?(<\/script>)/;
+    if (!data.test(page)) throw new Error('Missing local listening list');
+    await fs.writeFile(book, page.replace(data, (_, start, end) => start + '[\n' + lines.join(',\n') + '\n]' + end));
 }
 await fs.writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
 await fs.writeFile(reportPath, JSON.stringify(report, null, 2) + '\n');

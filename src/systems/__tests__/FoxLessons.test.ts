@@ -18,9 +18,9 @@ describe('introductory fox abilities', () => {
     it('unlocks with mastery elsewhere, then uses the current practice module even for an old cached selection', () => {
         const { player, data } = fresh();
         data.practice = { mode: 'practice', targetId: 'C1' };
-        expect(getFoxLessonProgress(player, data)).toMatchObject({ ready: true, targetId: 'A1' });
-        expect(admitFoxLesson(player, data, 'A1', 'shield', 'try')).toBeTruthy();
-        data.practice.pinnedTargetId = 'C1';
+        expect(getFoxLessonProgress(player, data)).toMatchObject({ ready: true, targetId: 'C1' });
+        expect(admitFoxLesson(player, data, 'C1', 'shield', 'try')).toBeTruthy();
+        data.practice.pinnedTargetId = 'A1';
         expect(getFoxLessonProgress(player, data).targetId).toBe('C1');
         data.subAtoms.C1.state = 'fluent';
         expect(admitFoxLesson(player, data, 'A1', 'shield', 'try')).toBeNull();

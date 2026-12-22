@@ -4049,6 +4049,472 @@
         }
       ]
     },
+    "TwoPathsLayout": {
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "elements": [
+        {
+          "id": "pathTray1",
+          "asset": "ui.containers.empty",
+          "x": 207,
+          "y": 232,
+          "width": 344,
+          "height": 106,
+          "depth": 753
+        },
+        {
+          "id": "pathTray2",
+          "asset": "ui.containers.empty",
+          "x": 207,
+          "y": 359,
+          "width": 344,
+          "height": 106,
+          "depth": 753
+        },
+        {
+          "id": "pathTray3",
+          "asset": "ui.containers.empty",
+          "x": 207,
+          "y": 485,
+          "width": 344,
+          "height": 106,
+          "depth": 753
+        },
+        {
+          "id": "pathCatCount",
+          "asset": "ui.containers.empty",
+          "x": 203,
+          "y": 666,
+          "width": 183,
+          "height": 64,
+          "depth": 753
+        },
+        {
+          "id": "pathPrev",
+          "asset": "ui.containers.empty",
+          "x": 48,
+          "y": 669,
+          "width": 68,
+          "height": 70,
+          "depth": 753
+        },
+        {
+          "id": "pathNextPage",
+          "asset": "ui.containers.empty",
+          "x": 356,
+          "y": 669,
+          "width": 68,
+          "height": 70,
+          "depth": 753
+        },
+        {
+          "id": "pathDetail",
+          "asset": "ui.containers.empty",
+          "x": 677,
+          "y": 259,
+          "width": 346,
+          "height": 45,
+          "depth": 753
+        },
+        {
+          "id": "pathDetailStage",
+          "asset": "ui.containers.empty",
+          "x": 677,
+          "y": 298,
+          "width": 342,
+          "height": 36,
+          "depth": 753
+        },
+        {
+          "id": "pathDetailSpeed",
+          "asset": "ui.containers.empty",
+          "x": 715,
+          "y": 355,
+          "width": 249,
+          "height": 80,
+          "depth": 753
+        },
+        {
+          "id": "pathDetailAim",
+          "asset": "ui.containers.empty",
+          "x": 715,
+          "y": 452,
+          "width": 249,
+          "height": 80,
+          "depth": 753
+        },
+        {
+          "id": "pathAdmit",
+          "asset": "ui.containers.empty",
+          "x": 939,
+          "y": 629,
+          "width": 491,
+          "height": 93,
+          "depth": 753
+        },
+        {
+          "id": "pathPanel",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": 750,
+          "data": {
+            "safeContentInset": {
+              "left": 168,
+              "top": 45,
+              "right": 168,
+              "bottom": 29
+            }
+          }
+        },
+        {
+          "id": "pathTitle",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 123,
+          "width": 271,
+          "height": 53,
+          "depth": 752
+        },
+        {
+          "id": "pathContinue",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 647,
+          "width": 278,
+          "height": 70,
+          "depth": 752
+        },
+        {
+          "id": "pathGuildContinue",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 606,
+          "width": 424,
+          "height": 73,
+          "depth": 752
+        },
+        {
+          "id": "pathMiningContinue",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 588,
+          "width": 259,
+          "height": 63,
+          "depth": 752
+        },
+        {
+          "id": "pathOwnerA",
+          "asset": "ui.containers.empty",
+          "x": 426,
+          "y": 211,
+          "width": 400,
+          "height": 86,
+          "depth": 752
+        },
+        {
+          "id": "pathOwnerB",
+          "asset": "ui.containers.empty",
+          "x": 854,
+          "y": 211,
+          "width": 400,
+          "height": 86,
+          "depth": 752
+        },
+        {
+          "id": "pathSolo",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 211,
+          "width": 680,
+          "height": 86,
+          "depth": 752
+        },
+        {
+          "id": "pathChild",
+          "asset": "ui.containers.empty",
+          "x": 341,
+          "y": 210,
+          "width": 212,
+          "height": 83,
+          "depth": 752
+        },
+        {
+          "id": "pathDivider",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 211,
+          "width": 2,
+          "height": 70,
+          "depth": 752
+        },
+        {
+          "id": "pathExample",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 211,
+          "width": 350,
+          "height": 68,
+          "depth": 752
+        },
+        {
+          "id": "pathLoot",
+          "asset": "ui.containers.empty",
+          "x": 928,
+          "y": 211,
+          "width": 245,
+          "height": 65,
+          "depth": 752
+        },
+        {
+          "id": "pathMural",
+          "asset": "ui.containers.empty",
+          "x": 402,
+          "y": 431,
+          "width": 408,
+          "height": 251,
+          "depth": 752
+        },
+        {
+          "id": "pathWave",
+          "asset": "ui.containers.empty",
+          "x": 410,
+          "y": 383,
+          "width": 362,
+          "height": 59,
+          "depth": 752
+        },
+        {
+          "id": "pathWaves",
+          "asset": "ui.containers.empty",
+          "x": 410,
+          "y": 466,
+          "width": 360,
+          "height": 66,
+          "depth": 752
+        },
+        {
+          "id": "pathAnimal",
+          "asset": "ui.containers.empty",
+          "x": 852,
+          "y": 443,
+          "width": 298,
+          "height": 228,
+          "depth": 752
+        },
+        {
+          "id": "pathShipAnimal",
+          "asset": "ui.containers.empty",
+          "x": 790,
+          "y": 449,
+          "width": 244,
+          "height": 204,
+          "depth": 752
+        },
+        {
+          "id": "pathStage",
+          "asset": "ui.containers.empty",
+          "x": 491,
+          "y": 297,
+          "width": 315,
+          "height": 38,
+          "depth": 752
+        },
+        {
+          "id": "pathClock",
+          "asset": "ui.containers.empty",
+          "x": 491,
+          "y": 372,
+          "width": 278,
+          "height": 89,
+          "depth": 752
+        },
+        {
+          "id": "pathTarget",
+          "asset": "ui.containers.empty",
+          "x": 491,
+          "y": 496,
+          "width": 278,
+          "height": 89,
+          "depth": 752
+        },
+        {
+          "id": "pathBadge",
+          "asset": "ui.containers.empty",
+          "x": 1023,
+          "y": 333,
+          "width": 94,
+          "height": 58,
+          "depth": 752
+        },
+        {
+          "id": "pathPercent",
+          "asset": "ui.containers.empty",
+          "x": 590,
+          "y": 362,
+          "width": 368,
+          "height": 76,
+          "depth": 752
+        },
+        {
+          "id": "pathSkill",
+          "asset": "ui.containers.empty",
+          "x": 590,
+          "y": 301,
+          "width": 346,
+          "height": 43,
+          "depth": 752
+        },
+        {
+          "id": "pathBothGuild",
+          "asset": "ui.containers.empty",
+          "x": 436,
+          "y": 570,
+          "width": 355,
+          "height": 49,
+          "depth": 752
+        },
+        {
+          "id": "pathBothFox",
+          "asset": "ui.containers.empty",
+          "x": 874,
+          "y": 570,
+          "width": 286,
+          "height": 49,
+          "depth": 752
+        },
+        {
+          "id": "pathRank",
+          "asset": "ui.containers.empty",
+          "x": 413,
+          "y": 346,
+          "width": 358,
+          "height": 98,
+          "depth": 752
+        },
+        {
+          "id": "pathGains",
+          "asset": "ui.containers.empty",
+          "x": 413,
+          "y": 450,
+          "width": 339,
+          "height": 63,
+          "depth": 752
+        },
+        {
+          "id": "pathNext",
+          "asset": "ui.containers.empty",
+          "x": 413,
+          "y": 539,
+          "width": 392,
+          "height": 67,
+          "depth": 752
+        },
+        {
+          "id": "pathBonus",
+          "asset": "ui.containers.empty",
+          "x": 938,
+          "y": 427,
+          "width": 310,
+          "height": 196,
+          "depth": 752
+        },
+        {
+          "id": "pathChoiceTitle",
+          "asset": "ui.containers.empty",
+          "x": 746,
+          "y": 77,
+          "width": 340,
+          "height": 65,
+          "depth": 752
+        },
+        {
+          "id": "pathChoiceOwner",
+          "asset": "ui.containers.empty",
+          "x": 412,
+          "y": 77,
+          "width": 211,
+          "height": 88,
+          "depth": 752
+        },
+        {
+          "id": "pathPractice",
+          "asset": "ui.containers.empty",
+          "x": 530,
+          "y": 404,
+          "width": 351,
+          "height": 489,
+          "depth": 752
+        },
+        {
+          "id": "pathProgress",
+          "asset": "ui.containers.empty",
+          "x": 946,
+          "y": 404,
+          "width": 351,
+          "height": 489,
+          "depth": 752
+        },
+        {
+          "id": "pathRestTitle",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 68,
+          "width": 337,
+          "height": 55,
+          "depth": 752
+        },
+        {
+          "id": "pathRestOwnerA",
+          "asset": "ui.containers.empty",
+          "x": 110,
+          "y": 62,
+          "width": 104,
+          "height": 104,
+          "depth": 752
+        },
+        {
+          "id": "pathRestOwnerB",
+          "asset": "ui.containers.empty",
+          "x": 240,
+          "y": 62,
+          "width": 104,
+          "height": 104,
+          "depth": 752
+        },
+        {
+          "id": "pathRestBack",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 657,
+          "width": 368,
+          "height": 76,
+          "depth": 752
+        },
+        {
+          "id": "pathRestFox",
+          "asset": "ui.containers.empty",
+          "x": 1090,
+          "y": 62,
+          "width": 96,
+          "height": 96,
+          "depth": 752
+        },
+        {
+          "id": "pathRestClose",
+          "asset": "ui.containers.empty",
+          "x": 1210,
+          "y": 63,
+          "width": 70,
+          "height": 70,
+          "depth": 752
+        }
+      ]
+    },
     "VictoryScene": {
       "viewport": {
         "width": 1280,

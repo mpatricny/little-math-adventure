@@ -1,3 +1,4 @@
+import { finishVictory, victoryStep } from '../arena/helpers/victory-steps';
 import { test, expect, openSeededGame, waitForScene, activateCoopSession } from '../arena/helpers/arena-harness';
 import encounters from '../../public/assets/data/encounters.json';
 
@@ -38,7 +39,7 @@ test('co-op guardian victory shows both receipts and continues directly to the c
     expect(battle).toMatchObject({ coop: true, story: 'forest-crystal', mock: false });
     expect(battle.phases).toBeGreaterThan(1);
     await waitForScene(page, 'VictoryScene');
-    await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene.remoteContinueReady);
+    expect(await victoryStep(page)).toMatchObject({ kind: 'shared', art: '10b-les' });
     const reward = await page.evaluate(async () => {
         const { JourneySystem } = await import('/src/systems/JourneySystem.ts');
         const { CoopSessionManager } = await import('/src/systems/CoopSessionManager.ts');
@@ -76,14 +77,13 @@ test('co-op guardian victory shows both receipts and continues directly to the c
         expect(player.storyProgress.hasClaimedForestCrystal).not.toBe(true);
     }
     await page.screenshot({ path: 'artifacts/forest-guardian/coop-victory.png' });
-    await page.keyboard.press('ArrowRight');
     const partner = await page.evaluate(() => {
         const scene = (window as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene;
-        const card = scene.children.getByName('battleVictoryResult');
-        const title = card.getByName('victoryRewardTitle');
-        const box = title.getData('waterTextBox');
+        const card = scene.children.getByName('twoPaths');
+        const title = card.list.find((o: any) => o.type === 'Text' && o.text.startsWith('Max'));
+        const box = title.getData('safeRegion');
         return {
-            owner: card.getData('owner'),
+            rightSide: title.x > 640,
             fits: title.width <= box.width && title.height <= box.height,
             caption: title.text,
             fontSize: parseInt(title.style.fontSize, 10),
@@ -91,17 +91,11 @@ test('co-op guardian victory shows both receipts and continues directly to the c
             saved: JSON.parse(localStorage.getItem('littleMathAdventure_slot_1')!).player.name,
         };
     });
-    expect(partner).toMatchObject({ owner: 1, fits: true, name: longName, saved: longName });
-    expect(partner.fontSize).toBeGreaterThanOrEqual(22);
-    expect(partner.caption).toMatch(/^Maxmilián.*…$/);
-    await page.keyboard.press('ArrowLeft');
-
-    const point = await page.evaluate(() => {
-        const b = (window as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene.children.getByName('victoryContinueHost').getBounds();
-        return { x: b.centerX, y: b.centerY };
-    });
-    const canvas = (await page.locator('canvas').boundingBox())!;
-    await page.mouse.click(canvas.x + point.x * canvas.width / 1280, canvas.y + point.y * canvas.height / 720);
+    expect(partner).toMatchObject({ rightSide: true, fits: true, name: longName, saved: longName });
+    expect(partner.fontSize).toBeGreaterThanOrEqual(18);
+    expect(partner.caption).toMatch(/^Max.*…$/);
+    const steps = await finishVictory(page);
+    expect(steps.filter(s => s.kind === 'progress' || s.kind === 'practice').map(s => s.owner)).toEqual([0, 1]);
     await waitForScene(page, 'ForestCrystalRewardScene');
     await page.waitForFunction(() => {
         const scene = (window as any).__LITTLE_MATH_GAME__.scene.keys.ForestCrystalRewardScene;

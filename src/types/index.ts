@@ -580,7 +580,7 @@ export type LearningMode = 'progress' | 'practice';
 /** Per-child choice. Absent in older saves means ordinary progression. */
 export interface PracticePreference {
     mode: LearningMode;
-    /** Mode selected at Zyx, offered again at the start of each battle. */
+    /** Legacy value, consumed on the first reconciliation. */
     defaultMode?: LearningMode;
     targetId?: PracticeTargetId;
     /** Remembers the guild choice while the child temporarily chooses Dál. */
@@ -648,6 +648,12 @@ export interface BandState {
 export interface MasteryData {
     advancedStages?: Partial<Record<SubAtomId, import('../systems/AdvancedScheduler').AdvancedNodeProgress>>;
     practice?: PracticePreference;
+    /** One earned, unconsumed entry per skill. Stored within the owner's mastery record. */
+    catacombEntries?: Partial<Record<PracticeTargetId, {
+        stage: import('../systems/CatacombProgress').CatacombStage;
+        earnedAt: number;
+        readiness: import('../systems/CatacombRequirements').CatacombEntryReadiness;
+    }>>;
     /** Board exams and catacomb challenges already announced to this player in the guild. */
     seenGuildOffers?: string[];
     /** Highest speed trial previously entered for this module. Entering does not award its rune. */

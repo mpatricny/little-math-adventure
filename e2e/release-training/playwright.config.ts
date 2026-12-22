@@ -10,6 +10,7 @@ export default defineConfig({
     testDir: '..',
     testMatch: [
         '**/practice/v3-victory.spec.ts',
+        '**/practice/speech.spec.ts',
         '**/catacombs/trial-receipts.spec.ts',
         '**/catacombs/door-entry.spec.ts',
         '**/catacombs/accuracy-feedback.spec.ts',

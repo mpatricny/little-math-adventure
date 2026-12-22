@@ -1,3 +1,4 @@
+import { finishVictory, victoryStep } from '../arena/helpers/victory-steps';
 import type { Page } from 'playwright/test';
 import { test, expect, openSeededGame, waitForScene } from '../arena/helpers/arena-harness';
 import { tap } from '../underwater/hands-on-helpers';
@@ -192,11 +193,11 @@ for (const muted of [false, true]) {
         ]);
         await hit();
         await waitForScene(page, 'VictoryScene');
-        await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene.remoteContinueReady);
+        expect((await victoryStep(page)).kind).toBe('shared');
         const receipt = await page.evaluate(async () => {
             const { StorySystem } = await import('/src/systems/StorySystem.ts');
             const scene = (window as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene;
-            const { x, y } = scene.children.getByName('victoryContinueHost');
+            const { x, y } = scene.children.getByName('twoPaths').getByName('pathContinue');
             return { x, y, next: scene.victoryData.returnScene, coins: scene.victoryData.goldReward,
                 claimed: StorySystem.getInstance().getProgress().hasClaimedForestCrystal };
         });
@@ -204,6 +205,7 @@ for (const muted of [false, true]) {
         expect(receipt.coins).toBeGreaterThan(0);
         expect(receipt.claimed).toBe(false);
         await tap(page, receipt.x, receipt.y);
+        await finishVictory(page);
         await waitForScene(page, 'ForestCrystalRewardScene');
         await page.waitForFunction(() => {
             const scene = (window as any).__LITTLE_MATH_GAME__.scene.keys.ForestCrystalRewardScene;

@@ -6441,6 +6441,1332 @@
       "status": "listened_locally",
       "integrated": true,
       "sha256": "e1f25db574667da60408b0c4160ac2c93fcbab91563aa6fab18c68e2e504becb"
+    },
+    {
+      "id": "vo.paths.practice.precise",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Už počítáš dost přesně. Ještě o kousíček rychleji.",
+      "trigger": "Nově splněná přesnost.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.practice.precise.mp3",
+      "request": {
+        "text": "Už počítáš dost přesně. Ještě o kousíček rychleji.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:55:45.199437+00:00",
+      "reported_credit_cost": "20",
+      "bytes": 56885,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "5b21f2f5e621ff825d8835ea07f3e7aba736af9ad2723bc8b70e01cc81945b26"
+    },
+    {
+      "id": "vo.paths.level.both",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Postupuješ na další úroveň! Máš víc zdraví a silnější útok.",
+      "trigger": "Zvýšily se životy i útok.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.level.both.mp3",
+      "request": {
+        "text": "Postupuješ na další úroveň! Máš víc zdraví a silnější útok.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:55:47.796570+00:00",
+      "reported_credit_cost": "24",
+      "bytes": 70260,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "b189841b10bc2588af7628b98b6ec6298e7a05c5e52c282eecc18004826eff7a"
+    },
+    {
+      "id": "vo.paths.choice.ask",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Chceš ještě trénovat, nebo půjdeme dál?",
+      "trigger": "Další osobní volba po výsledku.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.choice.ask.mp3",
+      "request": {
+        "text": "Chceš ještě trénovat, nebo půjdeme dál?",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:55:50.329021+00:00",
+      "reported_credit_cost": "16",
+      "bytes": 38913,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "2599a367b81b85e6316c1854fb74ae88dbecd3b11dbc9e362145e381279c648f"
+    },
+    {
+      "id": "vo.paths.practice.both",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Zkus počítat přesněji a trochu rychleji.",
+      "trigger": "Čas i přesnost zatím pod cílem.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.practice.both.mp3",
+      "request": {
+        "text": "Zkus počítat přesněji a trochu rychleji.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:56:47.958933+00:00",
+      "reported_credit_cost": "16",
+      "bytes": 42674,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "52ceb1eb7a22213e06184b3d2b1400f6e108c670419392f665a49cf835ad28dc"
+    },
+    {
+      "id": "vo.paths.practice.speed",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Teď zkus počítat o něco rychleji.",
+      "trigger": "Zbývá zlepšit čas.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.practice.speed.mp3",
+      "request": {
+        "text": "Teď zkus počítat o něco rychleji.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:56:50.467768+00:00",
+      "reported_credit_cost": "13",
+      "bytes": 35151,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "107be12d4906c133976c669cf13136e542bd1b2dce0e067b7efae9b4db2bbd22"
+    },
+    {
+      "id": "vo.paths.practice.aim",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Zkus teď počítat bez chybičky.",
+      "trigger": "Zbývá zlepšit přesnost.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.practice.aim.mp3",
+      "request": {
+        "text": "Zkus teď počítat bez chybičky.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:56:53.070989+00:00",
+      "reported_credit_cost": "12",
+      "bytes": 33061,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "bf59d7b499be8fe3d5b0d60816dd532db8c689b315ebf39bc9b0c1ec8c169265"
+    },
+    {
+      "id": "vo.paths.practice.first",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Zkus pár příkladů bez nápovědy.",
+      "trigger": "Ještě není dost platných měření.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.practice.first.mp3",
+      "request": {
+        "text": "Zkus pár příkladů bez nápovědy.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:56:55.589198+00:00",
+      "reported_credit_cost": "12",
+      "bytes": 35987,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "99bb7e7d4cd673a797f285c30feaa279c4baa9d3a1f8f7e091c655e7b7f97be5"
+    },
+    {
+      "id": "vo.paths.practice.faster",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Počítáš rychleji! Zkus si ještě pohlídat chybičky.",
+      "trigger": "Posun v čase, oba cíle ještě čekají.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.practice.faster.mp3",
+      "request": {
+        "text": "Počítáš rychleji! Zkus si ještě pohlídat chybičky.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:56:58.133311+00:00",
+      "reported_credit_cost": "20",
+      "bytes": 56049,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "b117ff704c8fc9fe88ddc8cdbb8db75b672918af21a20284d1102af754248187"
+    },
+    {
+      "id": "vo.paths.practice.cleaner",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Počítáš přesněji! Teď zkus trochu přidat.",
+      "trigger": "Posun v přesnosti, oba cíle ještě čekají.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.practice.cleaner.mp3",
+      "request": {
+        "text": "Počítáš přesněji! Teď zkus trochu přidat.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:57:00.653678+00:00",
+      "reported_credit_cost": "16",
+      "bytes": 41838,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "d32e008f8daacaeec1f9ee811705f54647d664109eb545fc5233caa87f85904e"
+    },
+    {
+      "id": "vo.paths.practice.faster-again",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Jde ti to rychleji! Jen tak dál!",
+      "trigger": "Čas se zlepšil, přesnost už stačí.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.practice.faster-again.mp3",
+      "request": {
+        "text": "Jde ti to rychleji! Jen tak dál!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:57:03.639243+00:00",
+      "reported_credit_cost": "13",
+      "bytes": 31390,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "0671e0b11d4d01cc1f30fb0d959180bab0a16e9f12c46275bfec0bfa98baba7d"
+    },
+    {
+      "id": "vo.paths.practice.cleaner-again",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Počítáš přesněji! Jen tak dál!",
+      "trigger": "Přesnost se zlepšila, čas už stačí.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.practice.cleaner-again.mp3",
+      "request": {
+        "text": "Počítáš přesněji! Jen tak dál!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:57:06.147489+00:00",
+      "reported_credit_cost": "12",
+      "bytes": 37659,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "d94fd7a15320bd834317fcc6c5c0b7dc85923de370899a9244ffdebfd0c16ce2"
+    },
+    {
+      "id": "vo.paths.practice.nearly-fast",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Počítáš rychleji! Ke zkoušce už chybí jen kousek.",
+      "trigger": "Čas se zlepšil těsně k cíli, přesnost už stačí.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.practice.nearly-fast.mp3",
+      "request": {
+        "text": "Počítáš rychleji! Ke zkoušce už chybí jen kousek.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:57:08.670868+00:00",
+      "reported_credit_cost": "20",
+      "bytes": 56049,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "adb900befd4240889628578bd388c41dbf7f68bae20d26d6a6dba9972625a3f6"
+    },
+    {
+      "id": "vo.paths.practice.nearly-precise",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Počítáš přesněji! Ke zkoušce už chybí jen kousek.",
+      "trigger": "Přesnost se zlepšila těsně k cíli, čas už stačí.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.practice.nearly-precise.mp3",
+      "request": {
+        "text": "Počítáš přesněji! Ke zkoušce už chybí jen kousek.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:57:11.184204+00:00",
+      "reported_credit_cost": "20",
+      "bytes": 57721,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "8995d08c86a870ffc656815ab74d7af25d7216f2dec429e1549ed145e8bb77c4"
+    },
+    {
+      "id": "vo.paths.practice.improved",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Počítáš rychleji i přesněji. Jen tak dál!",
+      "trigger": "Obojí se zlepšilo.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.practice.improved.mp3",
+      "request": {
+        "text": "Počítáš rychleji i přesněji. Jen tak dál!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:57:13.677713+00:00",
+      "reported_credit_cost": "16",
+      "bytes": 47690,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "acba259e52c5f24d74140c795fef3bad33bf3f054bf973e91694fa1d1944eb29"
+    },
+    {
+      "id": "vo.paths.practice.near",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Počítáš rychleji i přesněji. Ke zkoušce už chybí jen kousek!",
+      "trigger": "Obojí se zlepšilo těsně k cíli.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.practice.near.mp3",
+      "request": {
+        "text": "Počítáš rychleji i přesněji. Ke zkoušce už chybí jen kousek!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:57:16.264814+00:00",
+      "reported_credit_cost": "24",
+      "bytes": 66498,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "385c5c4c7f7baf97321486dd5a74a8306af065c485538311cd4636b2b038aec9"
+    },
+    {
+      "id": "vo.paths.practice.fast",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Už počítáš dost rychle. Teď zkus udělat o chybičku míň.",
+      "trigger": "Nově splněná rychlost.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.practice.fast.mp3",
+      "request": {
+        "text": "Už počítáš dost rychle. Teď zkus udělat o chybičku míň.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:57:18.869165+00:00",
+      "reported_credit_cost": "22",
+      "bytes": 62736,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "b875169856c00bfba53d839c5f15b2f2bc2f7de18f8104f669cc2cc460c3fe45"
+    },
+    {
+      "id": "vo.paths.fox.door",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Dveře s packou se otevřely! V katakombách tě čeká zkouška pro lišku.",
+      "trigger": "Nová zkouška při tréninku.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.fox.door.mp3",
+      "request": {
+        "text": "Dveře s packou se otevřely! V katakombách tě čeká zkouška pro lišku.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:57:21.461507+00:00",
+      "reported_credit_cost": "27",
+      "bytes": 71514,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "1f76f18fae94a3bf129a60241c94ca05fe1da8381c2d4d716213ea4199714592"
+    },
+    {
+      "id": "vo.paths.fox.open",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Máš to! V katakombách se otevřela nová zkouška pro lišku.",
+      "trigger": "Nová zkouška při postupu nebo ve společné hře.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.fox.open.mp3",
+      "request": {
+        "text": "Máš to! V katakombách se otevřela nová zkouška pro lišku.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:57:24.022356+00:00",
+      "reported_credit_cost": "23",
+      "bytes": 58975,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "848119fcaf6bd82a35ce8a1136b78dbe7d5f4166c8716f22939c2bbfcf8298c7"
+    },
+    {
+      "id": "vo.paths.fox.several",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Podívej! V katakombách se otevřelo víc zkoušek pro lišku!",
+      "trigger": "Více nových zkoušek v jedné činnosti.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.fox.several.mp3",
+      "request": {
+        "text": "Podívej! V katakombách se otevřelo víc zkoušek pro lišku!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:57:26.675388+00:00",
+      "reported_credit_cost": "23",
+      "bytes": 61901,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "83fc8ab00aa13b1acf36119537fa068e0ee1facc22bb1374a565d5aa352fc130"
+    },
+    {
+      "id": "vo.paths.route.steady",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Jen tak dál!",
+      "trigger": "Běžná činnost bez nového milníku.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.route.steady.mp3",
+      "request": {
+        "text": "Jen tak dál!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:57:29.328678+00:00",
+      "reported_credit_cost": "5",
+      "bytes": 19687,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "a820f7ed1d912132ee1d04dcc6937cc945db153d26a5e3a38a12385c02232e3e"
+    },
+    {
+      "id": "vo.paths.route.closer",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Jde ti to! Ke zkoušce v cechu máš zase o krok blíž.",
+      "trigger": "Viditelný posun na cestě v sólu.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.route.closer.mp3",
+      "request": {
+        "text": "Jde ti to! Ke zkoušce v cechu máš zase o krok blíž.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:57:31.862322+00:00",
+      "reported_credit_cost": "20",
+      "bytes": 55213,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "e378048785a6b37019dd6c95ff49f25cc7d346c273ee925f3f26c878caf6ca90"
+    },
+    {
+      "id": "vo.paths.route.near",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Jen tak dál! Ke zkoušce v cechu už ti chybí jen kousek.",
+      "trigger": "V sólu se rozsvítila čtvrtá runa.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.route.near.mp3",
+      "request": {
+        "text": "Jen tak dál! Ke zkoušce v cechu už ti chybí jen kousek.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:57:34.434504+00:00",
+      "reported_credit_cost": "22",
+      "bytes": 64408,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "507fd008c66d4ed2d31e3f2b703c946cebd90a24cc67d279ab2d01ab4f6bbde3"
+    },
+    {
+      "id": "vo.paths.route.coop",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Výborně! K další úrovni máš zase o krok blíž.",
+      "trigger": "Posun v automatickém postupu ve dvou.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.route.coop.mp3",
+      "request": {
+        "text": "Výborně! K další úrovni máš zase o krok blíž.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:57:36.970323+00:00",
+      "reported_credit_cost": "18",
+      "bytes": 52287,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "4549aa4a6215849d97819e59d3473cf3bcd873cbcd3a65f6462d0d89c0054efc"
+    },
+    {
+      "id": "vo.paths.route.guild",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Tvoje schopnosti se zlepšily! V cechu tě čeká zkouška o další úroveň.",
+      "trigger": "Nově přístupná cechovní zkouška.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.route.guild.mp3",
+      "request": {
+        "text": "Tvoje schopnosti se zlepšily! V cechu tě čeká zkouška o další úroveň.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:57:39.585450+00:00",
+      "reported_credit_cost": "28",
+      "bytes": 81963,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "fd6a4ec69cfbd20502ec7e2e3f698ebb78574bae1347241dddd00a997d83537f"
+    },
+    {
+      "id": "vo.paths.route.fox-near",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Liška už může na zkoušku do katakomb! Ke zkoušce v cechu ještě kousek chybí.",
+      "trigger": "Nová liščí zkouška při téměř otevřeném cechu.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.route.fox-near.mp3",
+      "request": {
+        "text": "Liška už může na zkoušku do katakomb! Ke zkoušce v cechu ještě kousek chybí.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:57:42.474972+00:00",
+      "reported_credit_cost": "30",
+      "bytes": 85724,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "5eef183023ee854517a61eb540708a1580eef585156a0f7c1064ce75f3f6fccb"
+    },
+    {
+      "id": "vo.paths.route.both",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "V cechu na tebe čeká zkouška. A podívej, otevřely se i dveře pro lišku!",
+      "trigger": "Oba druhy zkoušek se právě zpřístupnily.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.route.both.mp3",
+      "request": {
+        "text": "V cechu na tebe čeká zkouška. A podívej, otevřely se i dveře pro lišku!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:57:45.072611+00:00",
+      "reported_credit_cost": "28",
+      "bytes": 74439,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "dc004147f4e51dda37a5eb4f5839c977d119f9f73b2bd2d1edd079160feab2b7"
+    },
+    {
+      "id": "vo.paths.level.up",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Postupuješ na další úroveň!",
+      "trigger": "Úroveň bez změny životů a útoku.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.level.up.mp3",
+      "request": {
+        "text": "Postupuješ na další úroveň!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:57:47.544233+00:00",
+      "reported_credit_cost": "11",
+      "bytes": 32225,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "4dd29e4f08478c8824ef2005a0c4bca4a6bdbde65c8740b25753e312a999cfe3"
+    },
+    {
+      "id": "vo.paths.level.health",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Postupuješ na další úroveň! Máš víc zdraví.",
+      "trigger": "Zvýšily se jen životy.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.level.health.mp3",
+      "request": {
+        "text": "Postupuješ na další úroveň! Máš víc zdraví.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:57:50.045813+00:00",
+      "reported_credit_cost": "17",
+      "bytes": 47690,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "627995d3caefd6b62e83c2b363d1e75039238dcac4b4f5a7d2e32fb6121b1437"
+    },
+    {
+      "id": "vo.paths.level.attack",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Postupuješ na další úroveň! Máš silnější útok.",
+      "trigger": "Zvýšil se jen útok.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.level.attack.mp3",
+      "request": {
+        "text": "Postupuješ na další úroveň! Máš silnější útok.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:57:52.576209+00:00",
+      "reported_credit_cost": "18",
+      "bytes": 53959,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "06888b028a27e3ff6a03723dc5220d4afb742ca3156e44d12ec15b4a975c10e3"
+    },
+    {
+      "id": "vo.paths.level.next",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Čekají tě nové příklady!",
+      "trigger": "Na kartě přibyl jiný cíl.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.level.next.mp3",
+      "request": {
+        "text": "Čekají tě nové příklady!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:57:55.057102+00:00",
+      "reported_credit_cost": "10",
+      "bytes": 27628,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "3014ba9455e47a8ebcf63542cb1fca470c473feca3f57def3f2daab443d8af62"
+    },
+    {
+      "id": "vo.paths.choice.intro",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Chceš procvičit známé příklady, nebo se naučit něco nového?",
+      "trigger": "První volba a rozhovor u Zyxe v cechu.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.choice.intro.mp3",
+      "request": {
+        "text": "Chceš procvičit známé příklady, nebo se naučit něco nového?",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:57:57.679275+00:00",
+      "reported_credit_cost": "24",
+      "bytes": 58975,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "5c8fcd9d20d2570296a2cb0cfd880c06ba1369613506b64f16cd6e1da9e1cccf"
+    },
+    {
+      "id": "vo.paths.hall.enter",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Tady tě s liškou čeká další zkouška.",
+      "trigger": "Otevřené dveře v katakombách.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.hall.enter.mp3",
+      "request": {
+        "text": "Tady tě s liškou čeká další zkouška.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:58:00.159649+00:00",
+      "reported_credit_cost": "14",
+      "bytes": 38077,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "dc52786ef57285d65885af18925866795afc7e0a929eeb27a89e7e16010c207f"
+    },
+    {
+      "id": "vo.paths.hall.first",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Nejdřív tě čeká zkouška v cechu.",
+      "trigger": "V sólu zatím chybí cechovní zkouška.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.hall.first.mp3",
+      "request": {
+        "text": "Nejdřív tě čeká zkouška v cechu.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:58:02.665722+00:00",
+      "reported_credit_cost": "13",
+      "bytes": 33897,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "23637d3709b7ab4823e0ee224b6730e8b661d3ad618944e928987601c5256711"
+    },
+    {
+      "id": "vo.paths.hall.continue",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Zatím pokračuj po cestě dál.",
+      "trigger": "Čeká se na zpřístupnění v automatickém postupu.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.hall.continue.mp3",
+      "request": {
+        "text": "Zatím pokračuj po cestě dál.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:58:05.137566+00:00",
+      "reported_credit_cost": "11",
+      "bytes": 30972,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "a1806cb9875239ce64d9a511a623c356eebb5e6fdb521d1209586dd8e90ae37f"
+    },
+    {
+      "id": "vo.paths.hall.rest",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Všechny tyhle zkoušky už máš za sebou. Liška si může odpočinout!",
+      "trigger": "Všechny dostupné moduly jsou na Legendě.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.hall.rest.mp3",
+      "request": {
+        "text": "Všechny tyhle zkoušky už máš za sebou. Liška si může odpočinout!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:58:07.732795+00:00",
+      "reported_credit_cost": "26",
+      "bytes": 63572,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "776d900a133dd3e08bb31528071608899fa09ea7f51418177c936a6426263ae8"
+    },
+    {
+      "id": "vo.paths.trial.lost",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Liška tu na tebe počká. Příště to spolu zvládnete.",
+      "trigger": "Nesplněná zkouška pro lišku.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.trial.lost.mp3",
+      "request": {
+        "text": "Liška tu na tebe počká. Příště to spolu zvládnete.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:58:10.259496+00:00",
+      "reported_credit_cost": "20",
+      "bytes": 52287,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "0c1afe8f8390560a4e8513ee23a6b953161dc77ef20cd44ddda578a8a397f232"
+    },
+    {
+      "id": "vo.paths.trial.legend",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Šest hvězd! Tohle už s liškou umíte.",
+      "trigger": "Potvrzená Legenda.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.trial.legend.mp3",
+      "request": {
+        "text": "Šest hvězd! Tohle už s liškou umíte.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:58:12.746421+00:00",
+      "reported_credit_cost": "14",
+      "bytes": 41838,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "6da34198cc1be0ee8313341c3cd639c917219a1cbe2e75682cf73f63409f94be"
+    },
+    {
+      "id": "vo.paths.trial.point",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Tvoje liška má další bod!",
+      "trigger": "Potvrzený Velmistr.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.trial.point.mp3",
+      "request": {
+        "text": "Tvoje liška má další bod!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:58:15.359865+00:00",
+      "reported_credit_cost": "10",
+      "bytes": 29300,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "ed75cea9fd6dd2e50364ca56fc472b0a53e4d5388b8b093a2c7f3d65b5fc6f3b"
+    },
+    {
+      "id": "vo.paths.trial.attack",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Tvoje liška teď útočí silněji!",
+      "trigger": "Potvrzené posílení útoku lišky.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.trial.attack.mp3",
+      "request": {
+        "text": "Tvoje liška teď útočí silněji!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:58:18.417985+00:00",
+      "reported_credit_cost": "12",
+      "bytes": 34315,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "cf2b3a1ed6e02249106676b4b05fb1cb68f50a03c08d618a8e2f5ccafa4b2f07"
+    },
+    {
+      "id": "vo.paths.trial.saved",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Zkouška je splněná!",
+      "trigger": "Potvrzené splnění bez zvýšení síly útoku.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.trial.saved.mp3",
+      "request": {
+        "text": "Zkouška je splněná!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:58:20.903664+00:00",
+      "reported_credit_cost": "8",
+      "bytes": 26374,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "af0ba0cc8707c2ec2286fef3b1b264c95371977db4e6924819cedfd16ef7ab15"
+    },
+    {
+      "id": "vo.paths.trial.unsaved",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Výsledek se nepodařilo uložit.",
+      "trigger": "Úspěšně dopočítaná sada bez potvrzené odměny.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.trial.unsaved.mp3",
+      "request": {
+        "text": "Výsledek se nepodařilo uložit.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:58:23.403791+00:00",
+      "reported_credit_cost": "12",
+      "bytes": 33061,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "35250b51c1801be6f4b40d540604136489025f543604b313cc090d00751b98c8"
+    },
+    {
+      "id": "vo.paths.win.arena",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Výborně! Tahle vlna je za námi.",
+      "trigger": "Vlna v aréně.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.win.arena.mp3",
+      "request": {
+        "text": "Výborně! Tahle vlna je za námi.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:58:25.943678+00:00",
+      "reported_credit_cost": "12",
+      "bytes": 33897,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "a9d674688fd15930a8b199ff1c175080dcf4c7854ae32b1135c13d7f3bed7575"
+    },
+    {
+      "id": "vo.paths.win.water-arena",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Další vlna je za námi! Pod hladinou je zase veselo.",
+      "trigger": "Vlna ve vodní aréně.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.win.water-arena.mp3",
+      "request": {
+        "text": "Další vlna je za námi! Pod hladinou je zase veselo.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:58:28.565226+00:00",
+      "reported_credit_cost": "20",
+      "bytes": 61901,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "32e5a3f28a07fa3581dd257a1883d383466d5b1cf263674fc5270609f3d9e608"
+    },
+    {
+      "id": "vo.paths.win.final",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Hurá! Všechny vlny jsou za námi!",
+      "trigger": "Dokončená aréna.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.win.final.mp3",
+      "request": {
+        "text": "Hurá! Všechny vlny jsou za námi!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:58:31.105840+00:00",
+      "reported_credit_cost": "13",
+      "bytes": 38077,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "93a3be7963a01ad3817e27dbfee444fd7db4369f4ec90c8c88eddf9682d6bdb4"
+    },
+    {
+      "id": "vo.paths.win.forest",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "V lese je zase o něco veseleji!",
+      "trigger": "Záchrana v lese.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.win.forest.mp3",
+      "request": {
+        "text": "V lese je zase o něco veseleji!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:58:33.667942+00:00",
+      "reported_credit_cost": "12",
+      "bytes": 34315,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "8efd1464a6ef90bc416ca29e22a347fc06aabd885e6905ce13dc6ecda3c551bc"
+    },
+    {
+      "id": "vo.paths.win.water",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Hurá! Pod hladinou je zase veselo!",
+      "trigger": "Záchrana v jezeře.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.win.water.mp3",
+      "request": {
+        "text": "Hurá! Pod hladinou je zase veselo!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:58:36.190270+00:00",
+      "reported_credit_cost": "14",
+      "bytes": 41838,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "58b69324236f3edbc4934ccc3f4bd31f3714400b9ed18e3f40dc68df3c45e2c0"
+    },
+    {
+      "id": "vo.paths.win.mountain",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Máme to! V horách je zase veseleji.",
+      "trigger": "Vítězství v Kamenohradu.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.win.mountain.mp3",
+      "request": {
+        "text": "Máme to! V horách je zase veseleji.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:58:38.748978+00:00",
+      "reported_credit_cost": "14",
+      "bytes": 47272,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "1aa930986c3dbf2f81a4301473026faf58345d2852745fb17016de42bbc47aa0"
+    },
+    {
+      "id": "vo.paths.win.mine",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Povedlo se! Průchod je volný.",
+      "trigger": "Dokončená těžba.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.win.mine.mp3",
+      "request": {
+        "text": "Povedlo se! Průchod je volný.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:58:41.276228+00:00",
+      "reported_credit_cost": "12",
+      "bytes": 37659,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "18fb1fefb6b206a644531cd8d18aaf1e781c4c00c235e950644e3343ad4af72a"
+    },
+    {
+      "id": "vo.paths.win.bridge",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Houbový obr je v bezpečí!",
+      "trigger": "Záchrana houbového obra u mostu.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.win.bridge.mp3",
+      "request": {
+        "text": "Houbový obr je v bezpečí!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:58:43.946830+00:00",
+      "reported_credit_cost": "10",
+      "bytes": 32225,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "cacc5a463c12732c9d83f4ac39fa5fb26007c11af83051b0afd18148b736640e"
+    },
+    {
+      "id": "vo.paths.win.ship",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Slizáček je v bezpečí! Vrátíme se k lodi.",
+      "trigger": "Úvodní záchrana slizu u lodi.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.win.ship.mp3",
+      "request": {
+        "text": "Slizáček je v bezpečí! Vrátíme se k lodi.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:58:46.509685+00:00",
+      "reported_credit_cost": "16",
+      "bytes": 46436,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "732a84bf644f0efa66982a49513504b8c829786d1ac1dffa2b859b177176d41c"
+    },
+    {
+      "id": "vo.paths.win.crystals",
+      "phase": "paths",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Krystaly najdete nahoře u obrázků.",
+      "trigger": "Společný výsledek s přiznanými krystaly u obou portrétů.",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.paths.win.crystals.mp3",
+      "request": {
+        "text": "Krystaly najdete nahoře u obrázků.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T15:58:49.042313+00:00",
+      "reported_credit_cost": "14",
+      "bytes": 38077,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "03881dd5d9f3c32783d77da09c520623543a4b37f9768fedbd7970c769d10a03"
     }
   ],
   "in_flight": null,

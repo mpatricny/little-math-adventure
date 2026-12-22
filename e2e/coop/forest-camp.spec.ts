@@ -1,3 +1,4 @@
+import { finishVictory } from '../arena/helpers/victory-steps';
 import type { Page } from 'playwright/test';
 import { test, expect, openSeededGame, waitForScene, activateCoopSession,
     winBattleToVictory, markBattleAttemptImperfect } from '../arena/helpers/arena-harness';
@@ -400,8 +401,7 @@ async function winTree(page: Page, imperfect: boolean) {
     await winBattleToVictory(page);
     const receipt = await snapshot(page);
     expect(receipt.run?.roomStates?.ancient_grove.treant_1.defeated).toBe(true);
-    await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene.remoteContinueReady);
-    await page.keyboard.press('Space');
+    await finishVictory(page);
     await waitForScene(page, 'ForestRoomScene');
     await page.evaluate(() => {
         const s = (window as any).__LITTLE_MATH_GAME__.scene.keys.ForestRoomScene;

@@ -105,7 +105,7 @@ describe('guild notices for the displayed activity', () => {
 });
 
 describe('practice runtime and save integration', () => {
-    it('uses each child’s Legend and explicit catacomb choice regardless of whose profile is active', () => {
+    it('uses each child’s Legend and last confirmed mode regardless of whose profile is active', () => {
         prepare(0);
         const game = GameStateManager.getInstance(), a = game.getPlayer();
         awardFoxRune(a, 'A1', 1, { evidenceId: 'a-first', earnedAt: 1 });
@@ -125,13 +125,13 @@ describe('practice runtime and save integration', () => {
         }
         ms.setActiveData(null);
         PracticeSystem.setMode('progress', undefined, 'B', 'battle');
-        PracticeSystem.setTarget('B1', 'B');
-        expect(PracticeSystem.getOverview('B')?.selection).toEqual({ mode:'practice', targetId:'B1' });
+        expect(PracticeSystem.setTarget('B1', 'B')).toBe(false);
+        expect(PracticeSystem.getOverview('B')?.selection).toEqual({ mode:'progress' });
         expect(coop.getPlayerBMasteryData()?.practice?.mode).toBe('progress');
         coop.endSession();
         expect(coop.startSession(0, 1)).toBe(true);
         expect(PracticeSystem.getOverview('A')?.practiceTargetId).toBe('A2');
-        expect(PracticeSystem.getOverview('B')?.practiceTargetId).toBe('B1');
+        expect(PracticeSystem.getOverview('B')?.practiceTargetId).toBe('A1');
         coop.endSession();
     });
     it('persists a solo choice, generates real earlier-skill problems and resumes progression after restart', () => {
@@ -212,12 +212,13 @@ describe('practice runtime and save integration', () => {
     it('preserves chapter demonstrations and later offers independent comparison practice without rerunning an exam', () => {
         prepare(); const data = GameStateManager.getInstance().getMasteryData();
         data.comparisonChapter = createInitialComparisonChapterState('training');
-        PracticeSystem.setMode('practice', 'comparison_symbols');
+        expect(PracticeSystem.setMode('practice', 'comparison_symbols')).toBe(false);
         const mastery = MasterySystem.getInstance();
-        const first = mastery.drawPracticeBattleProblems(3, () => { throw new Error('Chapter is not an arithmetic key'); })!;
+        const first = mastery.generateComparisonBattleProblems(3)!;
         expect(first.every(p => p.comparisonMeta?.stage === 'size_crocodile')).toBe(true);
         expect(mastery.needsComparisonStageIntro()).toBe(true);
         data.comparisonChapter = createInitialComparisonChapterState('complete');
+        expect(PracticeSystem.setMode('practice', 'comparison_symbols')).toBe(true);
         const review = mastery.drawPracticeBattleProblems(4, () => null)!;
         expect(new Set(review.map(p => p.comparisonMeta?.representation))).toEqual(new Set(['number', 'expression']));
         expect(review.every(p => !p.comparisonMeta?.exam && !p.comparisonMeta?.diagnosticMode)).toBe(true);

@@ -48,22 +48,25 @@ for (const { target, coop, slot, comparisonComplete } of [
     await tapNamed(page, 'catacombDoorway');
     if (coop) await tapNamed(page, `catacombOwner:${slot}`);
     await tapNamed(page, `catacombModule:${target}`);
-    await tapNamed(page, 'catacombStage:mastery_challenge');
+    await page.waitForFunction(() => {
+        const panel = (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene.children.getByName('catacombProgress');
+        return panel?.list.some((item: any) => item.getByName?.('twoPaths')?.getData('ready'));
+    }, undefined, { timeout: 8000 });
     const door = await page.evaluate(() => {
         const scene = (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene;
         const find = (o: any, name: string): any => o.name === name ? o : o.list?.map((child: any) => find(child, name)).find(Boolean);
         const root = scene.children.getByName('catacombProgress');
-        const enter = find(root, 'catacombEnter');
-        return { ready: enter.getData('ready'), enabled: enter.input?.enabled, reward: find(root, 'catacombRewardAmount').text };
+        const enter = find(root, 'catacombEnterTrial');
+        return { ready: enter.getData('ready'), enabled: enter.input?.enabled, stage: enter.getData('stage') };
     });
-    expect(door).toEqual({ ready: true, enabled: true, reward: alreadyHasFox ? '+1' : '1' });
+    expect(door).toEqual({ ready: true, enabled: true, stage: 'mastery_challenge' });
     if (target === 'D3') expect(await page.evaluate(() => {
         const root = (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene.children.getByName('catacombProgress');
         const matches = (o: any): boolean => o.visible !== false && (o.text === '11 + 3 − 2' || !!o.list?.some(matches));
         return matches(root);
     })).toBe(true);
     await page.screenshot({ path: testInfo.outputPath('open-door-tablet.png') });
-    await tapNamed(page, 'catacombEnter');
+    await tapNamed(page, 'catacombEnterTrial');
     await expect.poll(() => page.evaluate(() => {
         const game = (window as any).__LITTLE_MATH_GAME__;
         return game.scene.isActive('CatacombTrialScene') && !!game.scene.keys.CatacombTrialScene.round;

@@ -18,6 +18,7 @@ import { consumeObservation, observationKey } from '../telemetry/ProblemObservat
 import { DailyProgressSystem } from './DailyProgressSystem';
 import { isArithmeticTiming, retainLearningHistory } from './LearningHistory';
 import { getCatacombReadiness, reconcilePracticeSelection } from './PracticeProgress';
+import { rememberCatacombEntries } from './CatacombProgress';
 import { CoopSessionManager } from './CoopSessionManager';
 import { drawPracticeProblemKeys } from './PracticeProblems';
 import { generateComparisonPracticeProblem } from './ComparisonLearningSystem';
@@ -198,6 +199,7 @@ export class MasterySystem {
         if(attempt){const key=observationKey(problem);attempt.observation=consumeObservation(key,
             `comparison:${attempt.sequenceIndex}:${attempt.timestamp}:${key}`);}
         retainLearningHistory(data);
+        rememberCatacombEntries(data, CoopSessionManager.getInstance().getFoxProgressForMastery(data), ['comparison_symbols']);
         // Co-op checkpoints use their explicit player tracks in CoopSessionManager.
         if (!this.activeData) this.gameState.save();
     }
@@ -738,6 +740,8 @@ export class MasterySystem {
 
         // Check automatic state transitions
         this.checkAutomaticTransitions(problem.subAtomId);
+        rememberCatacombEntries(data, CoopSessionManager.getInstance().getFoxProgressForMastery(data),
+            problem.form.startsWith('compare_') ? [problem.subAtomId, 'comparison_symbols'] : [problem.subAtomId]);
         if (!this.activeData) this.gameState.save();
     }
 
@@ -1052,6 +1056,13 @@ export class MasterySystem {
     // ========================================
     // Available Exams for Guild
     // ========================================
+
+    inspectRoute(data: MasteryData) {
+        const inspector = new MasterySystem();
+        inspector.activeData = structuredClone(data);
+        const progress = inspector.getComparisonExamProgress() ?? inspector.getNextSubAtomExamProgress();
+        return { progress, exams: inspector.getAvailableExams() };
+    }
 
     /** Get all available exams for the Guild scene */
     getAvailableExamsForData(data: MasteryData): ReturnType<MasterySystem['getAvailableExams']> {

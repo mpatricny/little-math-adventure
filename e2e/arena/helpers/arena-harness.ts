@@ -1,4 +1,5 @@
 import { expect, test as base, type Page } from 'playwright/test';
+import { finishVictory } from './victory-steps';
 import { isolateDevProfile, isIsolatedOfflineResponse } from '../../helpers/isolated-dev-profile';
 
 type RuntimeErrorFixtures = {
@@ -482,9 +483,7 @@ export async function getVictorySnapshot(page: Page): Promise<{
 export async function winBattleAndContinue(page: Page): Promise<void> {
     await winBattleToVictory(page);
 
-    // VictoryScene intentionally enables its Space shortcut after the reveal animation.
-    await page.waitForTimeout(1_600);
-    await page.keyboard.press('Space');
+    await finishVictory(page);
     await waitForScene(page, 'ArenaScene');
 }
 

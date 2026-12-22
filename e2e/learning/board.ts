@@ -1,5 +1,4 @@
 import type { Page } from 'playwright/test';
-import { tapNamed } from '../catacombs/helpers/observatory';
 
 /**
  * Where a math board lives under `game.scene.keys`, for example `BattleScene.mathBoard` or
@@ -86,20 +85,7 @@ export async function submitAnswer(page: Page, path: BoardPath, choice: number |
     }, { path, choice, time });
 }
 
-/**
- * Waits for the first turn of a battle that has just been started. Players who have been shown the
- * two paths are first asked whether to train or to go on; every one of them goes on.
- */
+/** The saved path already applies to the first turn. */
 export async function beginBattle(page: Page): Promise<void> {
-    await page.waitForFunction(() => {
-        const battle = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
-        return battle.battleState?.phase === 'player_turn' || battle.practiceChoice?.state.screen === 'choice';
-    });
-    const asked = await page.evaluate(() =>
-        ((window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.practiceChoice?.state.choices.length ?? 0) as number);
-    if (asked) {
-        for (const player of asked > 1 ? ['A', 'B'] : ['Solo']) await tapNamed(page, 'practiceChoiceProgress' + player);
-        await tapNamed(page, 'practiceChoiceConfirm');
-    }
     await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.battleState.phase === 'player_turn');
 }

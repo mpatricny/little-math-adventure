@@ -1,3 +1,4 @@
+import { finishVictory } from '../arena/helpers/victory-steps';
 import { test, expect, openSeededGame, activateCoopSession, waitForScene } from '../arena/helpers/arena-harness';
 import { tapPracticeControl } from '../practice/controls';
 import { tap, solveOpenChest, fightWithAnswers } from './hands-on-helpers';
@@ -45,7 +46,7 @@ for (const coop of [false, true]) test(`wreck corridor, real optional fight, two
     await waitForScene(page, 'VictoryScene'); await page.waitForTimeout(1650);
     expect(await page.evaluate(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene.auditLayout())).toEqual([]);
     await page.screenshot({ path: `artifacts/underwater/wreck-${coop ? 'coop' : 'solo'}-victory.png` });
-    await page.keyboard.press('Space'); await ready(page, 'sp_post_wreck');
+    await finishVictory(page); await ready(page, 'sp_post_wreck');
     expect(await page.evaluate(() => { const s = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene; return s.party[0].x - s.builder.get('guardianHost').x; })).toBeCloseTo(0);
     await hostTap(page, 'chestHost');
     await page.waitForFunction(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.progress().openedChests.includes('wreck-satchel'));

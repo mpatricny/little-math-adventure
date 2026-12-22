@@ -2,7 +2,7 @@ import type { LearningMode, MasteryData, PracticeTargetId } from '../types';
 import { CoopSessionManager } from './CoopSessionManager';
 import { GameStateManager } from './GameStateManager';
 import { getLearningLevel } from './LearningProgress';
-import { getOpenPracticeTargets, getPracticeOverview, setPracticeSelection, type PracticeOverview } from './PracticeProgress';
+import { preferredPracticeTarget, getPracticeOverview, setPracticeSelection, type PracticeOverview } from './PracticeProgress';
 
 export type PracticePlayer = 'active' | 'A' | 'B';
 
@@ -11,9 +11,11 @@ export class PracticeSystem {
     /** Selecting a module does not change the separately confirmed battle mode. */
     static setTarget(targetId: PracticeTargetId, player: PracticePlayer = 'active'): boolean {
         const data = this.getData(player);
-        if (!data || !getOpenPracticeTargets(data).includes(targetId)) return false;
-        if (data.practice?.mode === 'practice') setPracticeSelection(data, 'practice', targetId);
-        else data.practice = { ...data.practice, mode: 'progress', pinnedTargetId: targetId, lastTargetId: targetId };
+        if (!data) return false;
+        const fox = CoopSessionManager.getInstance().getFoxProgressForMastery(data);
+        if (preferredPracticeTarget({ ...data, practice: { mode: 'practice', targetId } }, fox) !== targetId) return false;
+        if (data.practice?.mode === 'practice') return this.setMode('practice', targetId, player);
+        data.practice = { ...data.practice, mode: 'progress', lastTargetId: targetId };
         this.persist(); return true;
     }
     static getOverview(player: PracticePlayer = 'active'): PracticeOverview | null {
@@ -24,15 +26,9 @@ export class PracticeSystem {
     static setMode(mode: LearningMode, targetId?: PracticeTargetId, player: PracticePlayer = 'active', source?: 'guild' | 'battle'): boolean {
         const data = this.getData(player);
         if (!data) return false;
-        const previousDefault = data.practice?.defaultMode ?? data.practice?.mode ?? 'progress';
         const fox = CoopSessionManager.getInstance().getFoxProgressForMastery(data);
         if (!setPracticeSelection(data, mode, targetId, fox)) return false;
-        if (source === 'guild') {
-            data.practice!.defaultMode = mode;
-            data.practice!.introductionSeen = true;
-        } else if (source === 'battle') {
-            data.practice!.defaultMode = previousDefault;
-        }
+        if (source) data.practice!.introductionSeen = true;
         this.persist();
         return true;
     }

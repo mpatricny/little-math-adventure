@@ -22,7 +22,12 @@ export class MathoriaNarration {
             if (generation !== this.generation) return;
             onCue?.(id);
             if (!voiceWasOn || !this.audio.settings.voice || muteRevision !== this.audio.voiceMuteRevision) return;
-            await this.audio.speak(id, this.owner, undefined, onStarted);
+            const playback = this.audio.speak(id, this.owner, undefined, onStarted);
+            const revision = this.audio.voiceRevision;
+            await playback;
+            // Another speaker replaced this clip. Do not steal the channel
+            // back for the previous card's next sentence.
+            if (revision !== this.audio.voiceRevision) return;
         }
     }
 }

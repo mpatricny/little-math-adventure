@@ -3,7 +3,8 @@ import { type MasteryData, type MathStats, type PlayerState, type ProblemForm, t
 import { MasteryMigration } from '../MasteryMigration';
 import { createInitialComparisonChapterState, generateComparisonReviewProblems, recordComparisonAttempt } from '../ComparisonLearningSystem';
 import { getCatacombReadiness, getOpenPracticeTargets, getPracticeOverview, getPracticeSelection,
-    reconcilePracticeSelection, setPracticeSelection } from '../PracticeProgress';
+    holdPracticeSelection, reconcilePracticeSelection, setPracticeSelection, visibleCatacombTargets } from '../PracticeProgress';
+import { rememberCatacombEntries } from '../CatacombProgress';
 import { drawPracticeProblemKeys } from '../PracticeProblems';
 import { ProblemDatabase } from '../ProblemDatabase';
 import { awardFoxRune } from '../FoxAbilitySystem';
@@ -26,8 +27,36 @@ function evidence(data: MasteryData, id: SubAtomId, count: number, time = 4000,
 }
 
 describe('practice choice and readiness', () => {
+    it('keeps the active module through a fight and saves the open door after slower answers', () => {
+        const data = fresh();
+        data.subAtoms.A1.state = 'secure';
+        data.subAtoms.A2.state = 'secure';
+        setPracticeSelection(data, 'practice', 'A1');
+        const release = holdPracticeSelection(data, getPracticeSelection(data));
+        evidence(data, 'A1', 30, 2100);
+        rememberCatacombEntries(data, {});
+        expect(data.catacombEntries?.A1?.stage).toBe('fluency_challenge');
+        expect(reconcilePracticeSelection(data)).toEqual({ mode: 'practice', targetId: 'A1' });
+        evidence(data, 'A1', 60, 20000);
+        release();
+        const restored: MasteryData = JSON.parse(JSON.stringify(data));
+        expect(getCatacombReadiness(restored, 'A1', 'fluency_challenge').ready).toBe(true);
+        expect(reconcilePracticeSelection(restored)).toEqual({ mode: 'practice', targetId: 'A2' });
+        expect(visibleCatacombTargets(restored, {})).toContain('A1');
+    });
+
+    it('wraps at the end of the map and excludes Legends from the hall', () => {
+        const data = fresh(), player: Pick<PlayerState, 'catacombFoxJourney'> = {};
+        data.subAtoms.A1.state = 'secure';
+        data.subAtoms.A2.state = 'mastery';
+        setPracticeSelection(data, 'practice', 'A2', player);
+        awardFoxRune(player, 'A2', 1, { evidenceId: 'tier1', earnedAt: 1 });
+        awardFoxRune(player, 'A2', 2, { evidenceId: 'tier2', earnedAt: 2 });
+        expect(visibleCatacombTargets(data, player)).toEqual(['A1']);
+        expect(reconcilePracticeSelection(data, player)).toEqual({ mode: 'practice', targetId: 'A1' });
+    });
     it('remembers the chosen module across Dál, reload and earned mastery', () => {
-        let data = fresh(); data.subAtoms.A2.state = 'training';
+        let data = fresh(); data.subAtoms.A2.state = 'secure';
         setPracticeSelection(data, 'practice', 'A2'); setPracticeSelection(data, 'progress');
         data = JSON.parse(JSON.stringify(data));
         expect(getPracticeOverview(data, 5)).toMatchObject({ selection: { mode: 'progress' }, practiceTargetId: 'A2' });
@@ -41,7 +70,7 @@ describe('practice choice and readiness', () => {
     it('reads old saves as progression without modifying any evidence or scheduling state', () => {
         const data = fresh(); data.currentPool = ['old']; data.retryPool = ['retry'];
         const before = JSON.stringify(data);
-        expect(getPracticeOverview(data, 1)).toMatchObject({ selection: { mode: 'progress' }, available: true, introductionAvailable: false });
+        expect(getPracticeOverview(data, 1)).toMatchObject({ selection: { mode: 'progress' }, available: false, introductionAvailable: false });
         expect(JSON.stringify(data)).toBe(before);
     });
 
@@ -58,7 +87,7 @@ describe('practice choice and readiness', () => {
     });
 
     it('keeps voluntary practice open after every available module reaches mastery', () => {
-        const data = fresh(); setPracticeSelection(data, 'practice', 'A1');
+        const data = fresh(); data.subAtoms.A1.state = 'secure'; setPracticeSelection(data, 'practice', 'A1');
         data.subAtoms.A1.state = 'mastery';
         expect(reconcilePracticeSelection(data)).toEqual({ mode: 'practice', targetId: 'A1' });
         expect(getPracticeOverview(data, 5)).toMatchObject({ available: true, allMastered: true, remainingCount: 0,
@@ -66,7 +95,7 @@ describe('practice choice and readiness', () => {
         expect(setPracticeSelection(data, 'practice')).toBe(true);
         data.subAtoms.A2.state = 'training';
         expect(getPracticeOverview(data, 5)).toMatchObject({ available: true, allMastered: false, remainingCount: 1 });
-        expect(getPracticeOverview(data, 5).recommendations[0].targetId).toBe('A2');
+        expect(getPracticeOverview(data, 5).recommendations[0].targetId).toBe('A1');
         expect(getPracticeSelection(data)).toEqual({ mode: 'practice', targetId: 'A1' });
         const before = JSON.stringify(data.subAtoms);
         const keys = drawPracticeProblemKeys(data, 'A1', 20);
@@ -75,8 +104,21 @@ describe('practice choice and readiness', () => {
         expect(JSON.stringify(data.subAtoms)).toBe(before);
     });
 
+    it('recovers the only saved practice target once, without overriding newer choices', () => {
+        const data = fresh();
+        data.subAtoms.A1.state = data.subAtoms.A2.state = 'secure';
+        data.practice = { mode: 'practice', pinnedTargetId: 'A2' };
+        expect(reconcilePracticeSelection(data)).toEqual({ mode: 'practice', targetId: 'A2' });
+        expect(data.practice.pinnedTargetId).toBeUndefined();
+        data.practice = { mode: 'practice', lastTargetId: 'A1', pinnedTargetId: 'A2' };
+        expect(reconcilePracticeSelection(data)).toEqual({ mode: 'practice', targetId: 'A1' });
+        data.practice = { mode: 'progress', pinnedTargetId: 'A2' };
+        expect(reconcilePracticeSelection(data)).toEqual({ mode: 'progress' });
+    });
+
     it('replaces unmarked legacy recommendations with the earliest open module', () => {
         const data = fresh();
+        data.subAtoms.A1.state = 'secure';
         data.practice = { mode: 'practice', targetId: 'E4', lastTargetId: 'E4', introductionSeen: true };
         expect(getPracticeSelection(data)).toEqual({ mode: 'practice', targetId: 'A1' });
         expect(getPracticeOverview(data, 5).practiceTargetId).toBe('A1');
@@ -85,11 +127,11 @@ describe('practice choice and readiness', () => {
         expect(data.practice?.pinnedTargetId).toBeUndefined();
     });
 
-    it('continues past mastery and grandmaster, advances at Legend, and respects a manually selected Legend', () => {
+    it('continues past mastery and grandmaster, advances at Legend, and rejects a manual Legend', () => {
         const data = fresh(), player: Pick<PlayerState, 'catacombFoxJourney'> = {};
         data.subAtoms.A1.state = 'mastery';
         data.subAtoms.A2.state = 'secure';
-        data.practice = { mode: 'practice', targetId: 'A2', lastTargetId: 'A2' };
+        data.practice = { mode: 'practice', targetId: 'A1', lastTargetId: 'A1' };
         expect(awardFoxRune(player, 'A1', 1, { evidenceId: 'first', earnedAt: 1 })).toBe(true);
         expect(reconcilePracticeSelection(data, player)).toEqual({ mode: 'practice', targetId: 'A1' });
         expect(awardFoxRune(player, 'A1', 2, { evidenceId: 'second', earnedAt: 2 })).toBe(true);
@@ -100,13 +142,13 @@ describe('practice choice and readiness', () => {
         data.comparisonChapter = createInitialComparisonChapterState('complete');
         data.subAtoms.A3.state = 'secure';
         expect(getPracticeOverview(data, 5, player).practiceTargetId).toBe('comparison_symbols');
-        setPracticeSelection(data, 'practice', 'A1', player);
-        expect(getPracticeSelection(data, player)).toEqual({ mode: 'practice', targetId: 'A1' });
+        expect(setPracticeSelection(data, 'practice', 'A1', player)).toBe(false);
+        expect(getPracticeSelection(data, player)).toEqual({ mode: 'practice', targetId: 'comparison_symbols' });
     });
 
     it('preserves the target after mastery and leaves the progression pool and history untouched', () => {
-        const data = fresh(); data.subAtoms.A2.state = 'secure'; data.currentPool = ['resume-me']; data.currentPoolIndex = 1;
-        data.retryPool = ['retry-me']; evidence(data, 'A1', 5);
+        const data = fresh(); data.subAtoms.A1.state = 'secure'; data.subAtoms.A2.state = 'secure'; data.currentPool = ['resume-me']; data.currentPoolIndex = 1;
+        data.retryPool = ['retry-me']; evidence(data, 'A1', 5, 8000);
         const records = JSON.stringify(data.problemRecords);
         setPracticeSelection(data, 'practice', 'A1'); data.subAtoms.A1.state = 'mastery';
         expect(reconcilePracticeSelection(data)).toEqual({ mode: 'practice', targetId: 'A1' });
@@ -117,10 +159,11 @@ describe('practice choice and readiness', () => {
         expect(JSON.stringify(data.problemRecords)).toBe(records);
     });
 
-    it('introduces the choice at level five or an unfinished earlier band and remembers completion', () => {
+    it('introduces the choice when there is a goal with the basic exam completed, independently of level', () => {
         const data = fresh();
         expect(getPracticeOverview(data, 4).introductionAvailable).toBe(false);
-        expect(getPracticeOverview(data, 5).introductionAvailable).toBe(true);
+        expect(getPracticeOverview(data, 5).introductionAvailable).toBe(false);
+        data.subAtoms.A1.state = 'secure';
         data.bands.B.state = 'training'; data.subAtoms.B1.state = 'training';
         expect(getPracticeOverview(data, 2).introductionAvailable).toBe(true);
         data.practice = { mode: 'progress', introductionSeen: true };
@@ -184,7 +227,7 @@ describe('practice choice and readiness', () => {
         expect(getCatacombReadiness(data, 'A1', 'mastery_challenge').speed.value).toBeNull();
     });
 
-    it('offers the nearest three actual trials and uses two representations for completed comparison review', () => {
+    it('skips open trials in map order and uses two representations for completed comparison review', () => {
         const data = fresh(); data.comparisonChapter = createInitialComparisonChapterState('complete');
         data.comparisonChapter.fluencyChallengeResult = 'pass';
         for (let i = 0; i < 50; i++) {
@@ -197,8 +240,8 @@ describe('practice choice and readiness', () => {
         data.subAtoms.A1.state = 'secure'; evidence(data, 'A1', 30, 4000);
         data.subAtoms.A2.state = 'secure'; data.subAtoms.A3.state = 'secure'; data.subAtoms.A4.state = 'secure';
         const view = getPracticeOverview(data, 5);
-        expect(view.recommendations).toHaveLength(3);
-        expect(view.recommendations.slice(0, 2).every(target => target.readiness.ready)).toBe(true);
+        expect(view.targets.filter(t => t.readiness.ready)).toHaveLength(2);
+        expect(view.recommendations.map(t => t.targetId)).toEqual(['A2']);
         data.comparisonChapter.attempts.forEach(attempt => attempt.assisted = true);
         expect(getCatacombReadiness(data, 'comparison_symbols', 'mastery_challenge').ready).toBe(false);
     });
@@ -219,7 +262,7 @@ describe('focused problem scheduling', () => {
     });
 
     it('resumes its own pool after serialization and removes invalid cached entries without skipping valid ones', () => {
-        const data = fresh(); setPracticeSelection(data, 'practice', 'A1'); drawPracticeProblemKeys(data, 'A1', 1);
+        const data = fresh(); data.subAtoms.A1.state = 'secure'; setPracticeSelection(data, 'practice', 'A1'); drawPracticeProblemKeys(data, 'A1', 1);
         const next = data.practice!.pool!.keys[1];
         const restored = JSON.parse(JSON.stringify(data)) as MasteryData;
         restored.practice!.pool!.keys.splice(1, 0, 'deleted-catalog-key');

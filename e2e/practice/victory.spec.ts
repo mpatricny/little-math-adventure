@@ -1,20 +1,23 @@
+import { enableNarration, hear, sound } from '../helpers/path-voices';
+import { finishVictory, victoryStep } from '../arena/helpers/victory-steps';
 import { mkdir } from 'node:fs/promises';
 import { tapPracticeControl as tap } from './controls';
 import { test, expect, openSeededGame, startDefaultArenaPreview, waitForScene } from '../arena/helpers/arena-harness';
 
 const review = 'artifacts/practice-victory-review';
 
-test('a one-battle training choice shows the actual change, links its module and continues the arena once', async ({ page }) => {
+test('training measures actual answers, shows a single action and continues the arena once', async ({ page }) => {
     await mkdir(review, { recursive: true });
-    await openSeededGame(page, false, {}, {}, { attack: 35, seenGuides: ['arena.free.v1'] });
+    await openSeededGame(page, false, {}, {}, { attack: 35, seenGuides: ['arena.free.v1'] }, undefined, '/?renderer=canvas');
+    await enableNarration(page);
     await page.evaluate(async () => {
         const { GameStateManager } = await import('/src/systems/GameStateManager.ts');
         const { createInitialComparisonChapterState } = await import('/src/systems/ComparisonLearningSystem.ts');
         const game = GameStateManager.getInstance(); game.loadSlot(0);
         const data = game.getMasteryData();
         data.comparisonChapter = createInitialComparisonChapterState('complete');
-        data.subAtoms.A1.state = 'training';
-        data.practice = { mode: 'progress', defaultMode: 'progress', introductionSeen: true, pinnedTargetId: 'A1' };
+        data.subAtoms.A1.state = 'secure';
+        data.practice = { mode: 'practice', introductionSeen: true, targetId: 'A1' };
         const key = 'A1:2+2:result_unknown';
         data.problemRecords[key] = { problemKey: key, subAtomId: 'A1', form: 'result_unknown', attempts: [{
             timestamp: Date.now() - 60000, sequenceIndex: ++data.globalSolveSequence,
@@ -25,45 +28,47 @@ test('a one-battle training choice shows the actual change, links its module and
     await startDefaultArenaPreview(page);
     await tap(page, 'startBattleButton');
     await waitForScene(page, 'BattleScene');
-    await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.practiceChoice);
-    await tap(page, 'practiceChoicePracticeSolo'); await tap(page, 'practiceChoiceConfirm');
+
     await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.battleState.phase === 'player_turn');
     await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.onAttackClicked());
     const count = await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.problems.length);
     for (let i = 0; i < count; i++) {
         await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.acceptingAnswer);
-        await page.evaluate(() => {
+        await page.evaluate(async () => {
+            const { catacombProblemWeight } = await import('/src/systems/CatacombTiming.ts');
             const board = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard;
             const problem = board.problems[board.currentProblemIndex];
-            board.activeTimeMs = 6600;
+            // Deliver the same pace even when a missing operand or comparison is drawn.
+            board.activeTimeMs = 8400 * catacombProblemWeight(problem);
             board.submitChoice(problem.choices.indexOf(problem.answer));
         });
         await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.mathBoard.sequentialView.state.pendingNext);
         await tap(page, 'nextProblem');
     }
     await waitForScene(page, 'VictoryScene');
-    await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene.remoteContinueReady);
+    let step = await victoryStep(page);
+    while (step.kind === 'shared') {
+        await tap(page, step.button);
+        step = await victoryStep(page);
+    }
+    expect(step).toMatchObject({ kind: 'practice', owner: 0 });
     const result = await page.evaluate(() => {
         const s = (window as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene;
-        const body = s.children.getByName('practiceVictoryResult');
-        return { reward: s.victoryData.practiceReward, delta: body.getByName('practiceTimeChange').text,
-            violations: s.auditLayout(), next: s.victoryData.returnData.wave,
+        const body = s.children.getByName('twoPaths');
+        return { reward: s.victoryData.practiceReward, times: body.list.map((o: any) => o.text).filter(Boolean),
+            actions: body.list.filter((o: any) => o.input?.enabled && o.name).map((o: any) => o.name), next: s.victoryData.returnData.wave,
             coins: s.gameState.getPlayer().coins, mana: s.gameState.getPlayer().mana };
     });
     expect(result.reward).toMatchObject({ mana: 0, targetId: 'A1', journey: {
-        before: { medianMs: 9200 }, after: { medianMs: 6600, door: 'locked' },
+        before: { medianMs: 9200 }, after: { medianMs: 8400, door: 'locked' },
     } });
-    expect(result.delta).toBe('−2,6 s');
-    expect(result.violations).toEqual([]);
+    expect(result.times).toEqual(expect.arrayContaining(['9,2 s', '8,4 s']));
+    expect(result.actions).toEqual(['pathContinue']);
+    await hear(page, 'vo.paths.practice.faster-again');
+    expect((await sound(page)).lines.filter(id => id.startsWith('practice.'))).toEqual(['practice.faster-again']);
     await page.locator('#game-container canvas').screenshot({ path: review + '/solo-finished-wave.png' });
-    await tap(page, 'practiceVictoryJourney');
-    await waitForScene(page, 'CatacombOverviewScene');
-    expect(await page.evaluate(() => {
-        const o = (window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombOverviewScene.children.getByName('catacombProgress');
-        return [o.getData('target'), o.getData('slot')];
-    })).toEqual(['A1', 0]);
-    await tap(page, 'catacombProgressClose'); await waitForScene(page, 'VictoryScene');
-    await tap(page, 'victoryContinueHost'); await waitForScene(page, 'ArenaScene');
+    await tap(page, 'pathContinue');
+    await waitForScene(page, 'ArenaScene');
     const next = await page.evaluate(() => {
         const arena = (window as any).__LITTLE_MATH_GAME__.scene.keys.ArenaScene;
         return { wave: arena.sys.settings.data.wave, coins: arena.gameState.getPlayer().coins, mana: arena.gameState.getPlayer().mana };
@@ -73,8 +78,8 @@ test('a one-battle training choice shows the actual change, links its module and
 
 for (const mode of ['practice', 'progress'] as const) {
     test(`forest guardian in ${mode} mode preserves the story crystal and routes the training result`, async ({ page }) => {
-        await openSeededGame(page);
-        await page.evaluate(async () => {
+        await openSeededGame(page, false, {}, {}, {}, {}, '/?renderer=canvas');
+        await page.evaluate(async mode => {
             const { GameStateManager } = await import('/src/systems/GameStateManager.ts');
             const { createInitialComparisonChapterState } = await import('/src/systems/ComparisonLearningSystem.ts');
             const { JourneySystem } = await import('/src/systems/JourneySystem.ts');
@@ -82,20 +87,18 @@ for (const mode of ['practice', 'progress'] as const) {
             game.loadSlot(0);
             const data = game.getMasteryData();
             data.comparisonChapter = createInitialComparisonChapterState('complete');
-            data.subAtoms.A1.state = 'training';
-            data.practice = { mode: 'progress', defaultMode: 'progress', pinnedTargetId: 'A1', introductionSeen: true };
+            data.subAtoms.A1.state = 'secure';
+            data.practice = { mode, targetId: mode === 'practice' ? 'A1' : undefined, introductionSeen: true };
             game.save();
             const journey = JourneySystem.getInstance();
             journey.startRoomJourney('verdant_forest', 'guardian_lair', true);
             journey.setObjectState('guardian_lair', 'puzzle_offering', { interacted: true, completed: true });
             (window as any).__LITTLE_MATH_GAME__.scene.keys.MenuScene.scene.start('GuardianLairScene');
-        });
+        }, mode);
         await waitForScene(page, 'GuardianLairScene');
         await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.GuardianLairScene.startRealBattle());
         await waitForScene(page, 'BattleScene');
-        await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.practiceChoice);
-        if (mode === 'practice') await tap(page, 'practiceChoicePracticeSolo');
-        await tap(page, 'practiceChoiceConfirm');
+
         await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.battleState.phase === 'player_turn');
         await page.evaluate(() => {
             const battle = (window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
@@ -104,7 +107,7 @@ for (const mode of ['practice', 'progress'] as const) {
             battle.checkVictoryOrContinue();
         });
         await waitForScene(page, 'VictoryScene');
-        await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene.remoteContinueReady);
+        expect(await victoryStep(page)).toMatchObject({ kind: 'shared', art: '10b-les', rescued: [8] });
         const result = await page.evaluate(() => {
             const data = (window as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene.victoryData;
             const practice = data.practiceReward?.journey;
@@ -114,7 +117,8 @@ for (const mode of ['practice', 'progress'] as const) {
         expect(result.next).toBe('ForestCrystalRewardScene');
         if (mode === 'practice') expect(result).toMatchObject({ target: 'A1', before: null });
         else expect(result.target).toBeUndefined();
-        await tap(page, 'victoryContinueHost');
+        const steps = await finishVictory(page);
+        expect(steps.filter(s => s.kind !== 'shared').map(s => s.kind)).toEqual([mode]);
         await waitForScene(page, 'ForestCrystalRewardScene');
         const crystal = await page.evaluate(async () => {
             const { JourneySystem } = await import('/src/systems/JourneySystem.ts');

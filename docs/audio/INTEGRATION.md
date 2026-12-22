@@ -1,5 +1,9 @@
 # Audio ve hře
 
+## Dvě cesty a katakomby
+
+[Poslech všech replik](dve-cesty.html) funguje přímo z disku. [Záznam ze hry](DVE_CESTY.md) popisuje výběr replik, chování při přerušení a kontrolu obou variant Výpravy.
+
 Historický stav 8. 9. 2026: uživatel schválil ElevenLabs nahrávky a dodal všech deset MP3 ze Suno. Tehdy bylo zapojeno 10 skladeb, 45 efektů, 5 ambientů a 37 českých replik. Zyx používá hlas Will, Pythia hlas Lily. Aktuální doplnění příběhu a víly je popsané níže.
 
 ## Zyx a jezerní víla — doplnění 7. 11. 2026

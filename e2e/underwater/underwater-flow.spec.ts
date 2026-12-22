@@ -1,3 +1,4 @@
+import { finishVictory } from '../arena/helpers/victory-steps';
 import type { Page } from 'playwright/test';
 import { test, expect, openSeededGame, activateCoopSession, waitForScene } from '../arena/helpers/arena-harness';
 import { tap, tapRoomHost, confirmDive, fightWithAnswers, solveChest, answerPearl } from './hands-on-helpers';
@@ -45,8 +46,7 @@ async function winWithAnswers(page: Page): Promise<number> {
     // Two elite fish outlast any hero these saves hold; the test is about what the victory leads to.
     const answers = await fightWithAnswers(page, { enemyHp: 1 });
     await waitForScene(page, 'VictoryScene');
-    await page.waitForTimeout(1650);
-    await page.keyboard.press('Space');
+    await finishVictory(page);
     await waterReady(page);
     return answers;
 }
@@ -165,8 +165,7 @@ test('production co-op: guest protection, per-player learning and persistent roo
     await startFish(page);
     await page.evaluate(name => (globalThis as any)[name].scene.keys.BattleScene.debugInstantWin(), WORLD);
     await waitForScene(page, 'VictoryScene');
-    await page.waitForTimeout(1650);
-    await page.keyboard.press('Space');
+    await finishVictory(page);
     await waterReady(page);
     await tapRoomHost(page, exitToBell);
     await waterReady(page, 'sp_bell_hub');

@@ -1,3 +1,5 @@
+import type { ActivityResult } from '../systems/ActivityProgress';
+import { PathFlow } from '../ui/paths/PathFlow';
 import Phaser from 'phaser';
 import { SceneDebugger } from '../systems/SceneDebugger';
 import { GameStateManager } from '../systems/GameStateManager';
@@ -40,11 +42,13 @@ export interface VictoryData extends VictoryLoot {
     practiceReward?: PracticeVictoryResult;
     practiceRewardA?: PracticeVictoryResult;
     practiceRewardB?: PracticeVictoryResult;
+    learningResults?: ActivityResult[];
     mathoriaFeedback?: boolean;
     /** Frozen after the battle's final updates; card changes only read this receipt. */
     mathoriaProgress?: (MathoriaProgressAdvice | undefined)[];
     enemyName?: string;
     foes?: { id: string; name: string; spriteKey: string }[];
+    mountainRoom?: string;
     battleBackground?: string | null;
     personalLoot?: [VictoryLoot, VictoryLoot];
 
@@ -170,6 +174,39 @@ export class VictoryScene extends Phaser.Scene {
                 await audio.effect('reward.milestone', this);
             }
         })();
+        const count = data.coopMode ? 2 : 1;
+        if (data.learningResults?.length === count && data.players?.length === count
+            && data.learningResults.every((r, i) => r.after.slot === (data.ownerSlots?.[i] ?? -1))
+            && (!data.coopMode || data.personalLoot)) {
+            let choice = false;
+            const flow = new PathFlow(this, data, this.destination, {
+                afterJingle: () => celebration,
+                visible: step => {
+                    this.selectedOwner = step.owner;
+                    choice = step.kind === 'choice';
+                    if (!choice) this.publishRemoteVictoryState();
+                    else if (this.remoteInput.getRoom()) this.remoteInput.publishState({
+                        screen: 'feedback', owner: visiblePlayerIdentity(data.players![step.owner]!), title: 'Dvě cesty',
+                        actions: [
+                            { id: 'answerChoice', label: 'Trénovat', command: { type: 'answerChoice', index: 0 } },
+                            { id: 'answerChoice', label: 'Dál', command: { type: 'answerChoice', index: 1 } },
+                        ],
+                    });
+                },
+                finish: () => { this.remoteContinueReady = true; this.returnToNextScene(); },
+            });
+            this.unsubscribeRemoteCommand = this.remoteInput.onCommand(command => {
+                if (choice && command.type === 'answerChoice' && command.index < 2) flow.select(command.index ? 'progress' : 'practice');
+                else if (command.type === 'continue') flow.advance();
+            });
+            this.events.once('shutdown', () => {
+                cancelNarration();
+                this.unsubscribeRemoteCommand?.();
+                this.unsubscribeRemoteCommand = null;
+                this.events.off('pause', cancelNarration).off('sleep', cancelNarration);
+            });
+            return;
+        }
         const refreshRemoteFeedback = () => { if (this.remoteContinueReady) this.publishRemoteVictoryState(); };
         const forward = createVictoryFrame(this, this.builder, data, this.destination, () => this.returnToNextScene());
         const rewards = data.coopMode ? [data.practiceRewardA, data.practiceRewardB] : [data.practiceReward];

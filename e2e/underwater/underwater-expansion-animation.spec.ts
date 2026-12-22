@@ -1,3 +1,4 @@
+import { finishVictory } from '../arena/helpers/victory-steps';
 import { test, expect, openSeededGame, activateCoopSession, waitForScene } from '../arena/helpers/arena-harness';
 import { tap } from './hands-on-helpers';
 import encounters from '../../public/assets/data/encounters.json';
@@ -172,8 +173,7 @@ for (const scenario of [
         expect(await page.evaluate(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.__finishedNewAttacks))
             .toEqual(expect.arrayContaining(newPrefixes.map(prefix => `${prefix}-attack`)));
         console.log(`New gate ${suffix}: ${answers} real answers`);
-        await page.waitForFunction(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene.remoteContinueReady);
-        await page.keyboard.press('Space'); await waitForScene(page, 'UnderwaterRoomScene');
+        await finishVictory(page); await waitForScene(page, 'UnderwaterRoomScene');
         expect(await page.evaluate(() => {
             const s = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene;
             return s.player().unlockedPets;

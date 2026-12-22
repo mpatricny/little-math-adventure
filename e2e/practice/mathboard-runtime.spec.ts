@@ -299,14 +299,6 @@ test('first advanced battle shows the tens transfer before scoring the first que
   (window as any).__LITTLE_MATH_GAME__.scene.keys.MenuScene.scene.start('BattleScene',{enemyId:'slime_green',returnScene:'TownScene'});
  });
  await waitForScene(page,'BattleScene');
- await page.waitForFunction(()=>(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.practiceChoice);
- const confirm=await page.evaluate(()=>{
-  const battle=(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;
-  const find=(obj:any):any=>obj.name==='practiceChoiceConfirm'?obj:obj.list?.map(find).find(Boolean);
-  return find(battle.children).getWorldTransformMatrix().transformPoint(0,0);
- });
- const canvas=(await page.locator('#game-container canvas').boundingBox())!;
- await page.touchscreen.tap(canvas.x+confirm.x/1280*canvas.width,canvas.y+confirm.y/720*canvas.height);
  await page.waitForFunction(()=>(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.battleState.phase==='player_turn');
  const opening=await page.evaluate(()=>{
   const battle=(window as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene;

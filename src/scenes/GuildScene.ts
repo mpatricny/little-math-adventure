@@ -25,9 +25,12 @@ import { getExamPresentation } from '../ui/ExamPresentation';
 import { MathBoard } from '../ui/MathBoard';
 import { createMathBoardView } from '../ui/mathboard/MathBoardView';
 import { PracticeSystem } from '../systems/PracticeSystem';
-import { PracticeChoiceOverlay } from '../ui/PracticeChoiceOverlay';
+import { PathSurface } from '../ui/paths/PathSurface';
+import { pathChoice } from '../ui/paths/PathChoice';
+import { beginActivity } from '../ui/paths/ActivityWindow';
 import { SaveSystem } from '../systems/SaveSystem';
-import { visiblePlayerIdentity } from '../systems/PlayerIdentity';
+import { activitySnapshot } from '../systems/ActivityProgress';
+import { readLearningProfiles } from '../systems/LearningProfileView';
 import { practiceArt } from '../ui/PracticeChoiceControl';
 import { acknowledgeGuildOffers, guildBoardExam } from '../systems/GuildNotices';
 
@@ -127,7 +130,8 @@ export class GuildScene extends Phaser.Scene {
     // Info overlays
     private dailyProgressOverlay!: DailyProgressOverlay;
     private masteryMapOverlay!: MasteryMapOverlay;
-    private practiceChoice: PracticeChoiceOverlay | null = null;
+    private practiceChoice: PathSurface | null = null;
+    private finishExam?: ReturnType<typeof beginActivity>;
 
     // Scene Builder
     private sceneBuilder!: SceneBuilder;
@@ -207,7 +211,7 @@ export class GuildScene extends Phaser.Scene {
 
     private createZyxPaths(): (() => void) | undefined {
         const overview = PracticeSystem.getOverview();
-        if (!this.persistChanges || !overview || !(overview.introductionAvailable || overview.introductionSeen)) return;
+        if (!this.persistChanges || !overview || !overview.available) return;
         const host = this.getHostLayout('zyxPathsHost', { x: 385, y: 408, width: 156, height: 76, depth: 94 });
         const badge = this.add.container(host.x, host.y).setDepth(host.depth).setName('zyxPaths')
             .setSize(host.width, host.height).setInteractive({ useHandCursor: true });
@@ -222,19 +226,18 @@ export class GuildScene extends Phaser.Scene {
         badge.add(cue);
         const open = () => {
             if (this.practiceChoice) return;
-            const prefs = PracticeSystem.getOverview();
-            if (!prefs) return;
-            this.practiceChoice = new PracticeChoiceOverlay(this, {
-                location: 'guild',
-                players: [{ owner: 'active', overview: prefs, identity: visiblePlayerIdentity(SaveSystem.getProfileIdentity(
-                    this.gameState.getPlayer(), this.gameState.getActiveSlotIndex())) }],
-                onConfirm: ([choice]) => {
-                    const saved = PracticeSystem.setMode(choice.mode, undefined, 'active', 'guild');
+            const profile = readLearningProfiles().find(p => p.slotIndex === (this.gameState.getActiveSlotIndex() ?? -1));
+            if (!profile) return;
+            const snapshot = activitySnapshot(profile, CoopSessionManager.getInstance().isCoopActive());
+            if (!snapshot.practice) return;
+            const surface = this.practiceChoice = new PathSurface(this);
+            surface.root.once('destroy', () => { this.practiceChoice = null; });
+            pathChoice(surface, SaveSystem.getProfileIdentity(profile.player, profile.slotIndex),
+                snapshot.practice, snapshot.progress?.targetId, mode => {
+                    const saved = PracticeSystem.setMode(mode, undefined, 'active', 'guild');
                     if (saved) cue.setVisible(false);
                     return saved;
-                },
-                onClose: () => { this.practiceChoice = null; },
-            });
+                }, () => surface.destroy());
         };
         badge.on('pointerup', open);
         if (!this.silverpondStory) {
@@ -958,7 +961,10 @@ export class GuildScene extends Phaser.Scene {
             labelFontSize: 20,
             onClick: () => {
                 this.resultsOverlay.setVisible(false);
-                this.scene.restart();
+                const finish = this.finishExam;
+                this.finishExam = undefined;
+                if (finish) finish(() => this.scene.restart(), true);
+                else this.scene.restart();
             },
         });
         this.resultsOverlay.add(this.resultsContinueButton.root);
@@ -1374,6 +1380,7 @@ export class GuildScene extends Phaser.Scene {
             }
 
             // Apply mastery exam result
+            if (this.persistChanges) this.finishExam = beginActivity(this, 'fixed');
             this.applyMasteryExamResult();
         }
 

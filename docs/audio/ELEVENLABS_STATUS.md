@@ -1,5 +1,9 @@
 # ElevenLabs — stav přípravy
 
+## Dvě cesty, 22. prosince 2026
+
+[Poslech Zyxových replik](dve-cesty.html) obsahuje všech 51 nahrávek ve znění ze hry. Hlas Will, čeština, model Eleven Multilingual v2. Celkem 136,6 sekundy a 857 kreditů z předplatného. Všechny repliky prošly místním poslechem, u dvou vět o cechu jsme ještě zkrátili vnitřní ticho. Podrobnosti jsou v [záznamu o zapojení](DVE_CESTY.md).
+
 ## Krystal lesa, 22. prosince 2026
 
 Zyx má pět českých replik pro hlavního strážce. Tři pojmenují fáze boje, další dvě upozorní na silnější úder a na poslední srdce zachráněné štítem. Po potvrzení odměn přehraje hra [film Cesta za Zyxem](../design-drafts/les-v3/index.html) se dvěma replikami strážce.

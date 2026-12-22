@@ -37,9 +37,9 @@ export function collectSceneAssets(root, dataDir = path.join(root, 'public/asset
         Object.values(value).forEach(indexEncounters);
     };
     indexEncounters(load('encounters.json'));
-    // These files pick words and voices by actor id without drawing the actor: who is on screen is
+    // Words, voices and rescue plates use actor ids without the actors' combat sheets. The roster is
     // resolved from the encounter when the scene starts. Everything else they name still counts.
-    const namesActorsWithoutDrawing = /\/(?:MathoriaFeedback|TownScene|ChapterSpeech|ArenaScene|SwimmingLook)\.ts$/;
+    const namesActorsWithoutDrawing = /\/(?:MathoriaFeedback|TownScene|ChapterSpeech|ArenaScene|SwimmingLook|paths\/(?:Guests|PathSpeech))\.ts$/;
     const playerHubs = new Set(['PlayersHubScene', 'MenuNewScene', 'SaveSlotScene', 'CoopSetupScene']);
     const sourceCache = new Map();
     function sourceGraph(filename, entry, visited = new Set()) {

@@ -1,7 +1,7 @@
 import type { MasteryData, MasteryState, MathProblem, PlayerState, PracticeTargetId } from '../types';
 import type { FoxRuneTier } from '../types/foxAbilities';
 import tuning from '../data/fox-speed-levels.json';
-import { getCatacombReadiness, getOpenPracticeTargets, getPracticeTargetState, type CatacombChallenge } from './PracticeProgress';
+import { earnedEntry, getCatacombReadiness, getOpenPracticeTargets, getPracticeTargetState, type CatacombChallenge } from './CatacombEvidence';
 import { catacombBatchGoal, foxSpeedTarget, getCatacombBatchRules,
     type CatacombBatchAnswer, type CatacombBatchRules, type FoxSpeedStage } from './CatacombBatch';
 import { catacombDefinitionWeight, catacombEvidenceTimeMs, catacombProblemWeight, catacombRecordedAttempts, medianCatacombTime } from './CatacombTiming';
@@ -57,8 +57,8 @@ export function catacombProgress(data: MasteryData, player: FoxPlayer, target: P
             : !open ? 'module' : 'previous-stage', Number(open && state === 'mastery' && (rank === 1 || tier >= 1)), 1);
         const targetMs = foxSpeedTarget(target, stage);
         const accuracy = accuracyRequirement(independent.length, current.length, CATACOMB_ENTRY_ACCURACY[stage]);
-        return stageProgress(stage, entryReadiness({ targetId: target, completed, prerequisite,
-            speed: speedRequirement(pace, targetMs), accuracy }));
+        return stageProgress(stage, earnedEntry(data, stage, entryReadiness({ targetId: target, completed, prerequisite,
+            speed: speedRequirement(pace, targetMs), accuracy }), (data.openedCatacombSpeed?.[target] ?? 0) >= rank));
     });
 }
 
@@ -67,6 +67,21 @@ function stageProgress(stage: CatacombStage, readiness: CatacombEntryReadiness):
     return { stage, completed, ready, readiness, speedMs: speed.value, targetMs: speed.target, readinessPercent: percentage,
         lock: completed || ready ? null : !prerequisite.met && prerequisite.id === 'exam' ? 'exam'
             : !prerequisite.met && prerequisite.id === 'previous-stage' ? 'previous' : 'practice' };
+}
+
+/** Run at evidence changes and activity boundaries, never when inspecting a profile. */
+export function rememberCatacombEntries(data: MasteryData, player: FoxPlayer,
+    targets: PracticeTargetId[] = getOpenPracticeTargets(data)): void {
+    for (const id of targets) {
+        const stages = catacombProgress(data, player, id);
+        const previous = data.catacombEntries?.[id];
+        const unlocked = stages.find(s => s.ready && !s.completed);
+        if (unlocked && previous?.stage !== unlocked.stage) {
+            (data.catacombEntries ??= {})[id] = { stage: unlocked.stage, earnedAt: Date.now(), readiness: unlocked.readiness };
+        } else if (previous && stages.some(s => s.stage === previous.stage && s.completed)) {
+            delete data.catacombEntries![id];
+        }
+    }
 }
 
 export type FoxTrialAnswer = CatacombBatchAnswer;
@@ -98,6 +113,7 @@ export function admitFoxSpeedTrial(data: MasteryData, player: FoxPlayer, target:
     for (const problem of questions) if (!isSpeedTrialQuestion(problem, target)) return null;
     const progress = catacombProgress(data, player, target).find(item => item.stage === stage)!;
     if (!progress.ready) return null;
+    rememberCatacombEntries(data, player, [target]);
     const rules = Object.freeze(getCatacombBatchRules(data, target, stage, questions));
     const questionKeys = Object.freeze(questions.map(p => p.masteryKey ?? p.id));
     const rank = tuning[stage].runeTier as FoxRuneTier;

@@ -1,23 +1,10 @@
-import { getAdvancedProblem, isAdvancedNode } from './AdvancedCurriculum';
-import { advancedEvidence } from './AdvancedAssessment';
-import {
-    ALL_BANDS, ALL_SUB_ATOM_NUMBERS,
-    type BandId, type LearningMode, type MasteryAttempt, type MasteryData, type MasteryState,
-    type PlayerState, type PracticeTargetId, type ProblemForm, type SubAtomId,
-} from '../types';
+import type { LearningMode, MasteryData, MasteryState, PlayerState, PracticeTargetId } from '../types';
 import { getFoxJourney } from './FoxAbilitySystem';
-import { getLearningBand, isLearningBandDeferred } from './LearningProgress';
-import { getCatacombPaceTargets } from './MasteryThresholds';
-import { catacombEvidenceTimeMs, medianCatacombTime } from './CatacombTiming';
-import { CATACOMB_ENTRY_ACCURACY, accuracyRequirement, entryReadiness, minimumRequirement, speedRequirement,
-    type CatacombEntryReadiness } from './CatacombRequirements';
+import { catacombProgress, nextCatacombStage } from './CatacombProgress';
+import { getCatacombReadiness, getOpenPracticeTargets, getPracticeTargetState, type CatacombReadiness } from './CatacombEvidence';
 
-export type { PracticeRequirement } from './CatacombRequirements';
+export * from './CatacombEvidence';
 
-export type CatacombChallenge = 'fluency_challenge' | 'mastery_challenge';
-export interface CatacombReadiness extends CatacombEntryReadiness {
-    readonly challenge: CatacombChallenge;
-}
 export interface PracticeTarget {
     targetId: PracticeTargetId;
     state: MasteryState;
@@ -41,91 +28,6 @@ export interface PracticeOverview {
     recommendations: PracticeTarget[];
 }
 
-/** Includes mastered targets for completion detection, but never placement-only or deferred work. */
-export function getOpenPracticeTargets(data: MasteryData): PracticeTargetId[] {
-    const floor = Math.max(0, ALL_BANDS.indexOf(data.selectedStartBand ?? 'A'));
-    const result: PracticeTargetId[] = [];
-    for (const band of ALL_BANDS.slice(floor)) {
-        if (!data.bands[band] || data.bands[band].state === 'locked' || isLearningBandDeferred(data, band)) continue;
-        for (const n of ALL_SUB_ATOM_NUMBERS) {
-            // The learning map introduces comparison after A2, before A3.
-            if (band === 'A' && n === 3 && data.comparisonChapter && data.comparisonChapter.status !== 'locked') {
-                result.push('comparison_symbols');
-            }
-            const id = `${band}${n}` as SubAtomId;
-            if (data.subAtoms[id] && data.subAtoms[id].state !== 'locked'
-                && !(band === 'A' && n > 2 && data.comparisonChapter?.status !== 'complete')) result.push(id);
-        }
-    }
-    return result;
-}
-
-export function getPracticeTargetState(data: MasteryData, id: PracticeTargetId): MasteryState {
-    if (id !== 'comparison_symbols') return data.subAtoms[id]?.state ?? 'locked';
-    const chapter = data.comparisonChapter;
-    if (!chapter || chapter.status === 'locked') return 'locked';
-    if (chapter.status !== 'complete') return 'training';
-    return chapter.masteryChallengeResult === 'pass' ? 'mastery'
-        : chapter.fluencyChallengeResult === 'pass' ? 'fluent' : 'secure';
-}
-
-interface Attempt {
-    sequenceIndex: number; independent: boolean; normalizedTimeMs: number | null;
-}
-
-function arithmeticAttempt(problemKey: string, form: ProblemForm | undefined, attempt: MasteryAttempt): Attempt {
-    const independent = attempt.correct && !attempt.assisted && !attempt.observation?.assisted;
-    return {
-        sequenceIndex: attempt.sequenceIndex, independent,
-        normalizedTimeMs: independent ? catacombEvidenceTimeMs({ source: 'mastery', problemKey, form,
-            responseTimeMs: attempt.observation?.responseTimeMs ?? attempt.responseTimeMs,
-            clockUncertain: attempt.observation?.clockQuality === 'uncertain', context: attempt.context }) : null,
-    };
-}
-
-function attemptsFor(data: MasteryData, id: PracticeTargetId): Attempt[] {
-    if (isAdvancedNode(id)) return advancedEvidence(data, id).map(entry =>
-        arithmeticAttempt(entry.key, getAdvancedProblem(entry.key)?.form, entry.attempt));
-    const arithmetic = Object.entries(data.problemRecords)
-        .filter(([, record]) => id === 'comparison_symbols' ? record.form.startsWith('compare_') : record.subAtomId === id)
-        .flatMap(([key, record]) => record.attempts.filter(attempt => !attempt.synthetic)
-            .map(attempt => arithmeticAttempt(record.problemKey ?? key, record.form, attempt)));
-    const chapter = id === 'comparison_symbols' ? (data.comparisonChapter?.attempts ?? [])
-        .filter(attempt => !attempt.diagnosticMode).map(attempt => ({
-            sequenceIndex: attempt.sequenceIndex,
-            independent: attempt.correct && !attempt.assisted && !attempt.observation?.assisted,
-            normalizedTimeMs: catacombEvidenceTimeMs({ source: 'comparison', problemKey: `comparison:${attempt.stage}`,
-                responseTimeMs: attempt.observation?.responseTimeMs ?? attempt.responseTimeMs,
-                clockUncertain: attempt.observation?.clockQuality === 'uncertain', context: attempt.context }),
-        })) : [];
-    return [...arithmetic, ...chapter].sort((a, b) => a.sequenceIndex - b.sequenceIndex);
-}
-
-/** This is also the runtime unlock predicate: UI does not estimate eligibility separately. */
-export function getCatacombReadiness(data: MasteryData, targetId: PracticeTargetId, challenge: CatacombChallenge): CatacombReadiness {
-    const mastery = challenge === 'mastery_challenge';
-    const comparison = targetId === 'comparison_symbols';
-    const targetMs = getCatacombPaceTargets(targetId)[challenge];
-    const attempts = attemptsFor(data, targetId);
-    const recent = attempts.slice(-20);
-    const correct = (a: Attempt) => a.independent;
-    const measuredSpeed = (sample: Attempt[]) => speedRequirement(
-        medianCatacombTime(sample.flatMap(a => a.independent && a.normalizedTimeMs !== null ? [a.normalizedTimeMs] : [])), targetMs);
-    // Preserve the existing chapter evidence window; arithmetic uses its latest 20 answers.
-    const speed = measuredSpeed(comparison ? attempts : recent);
-    const accuracy = accuracyRequirement(recent.filter(correct).length, recent.length, CATACOMB_ENTRY_ACCURACY[challenge]);
-    const state = getPracticeTargetState(data, targetId);
-    // Trial eligibility retains its existing rules; placement limits only the practice picker.
-    const accessible = comparison ? data.comparisonChapter?.status === 'complete'
-        : state !== 'locked' && !isLearningBandDeferred(data, targetId[0] as BandId)
-            && !(targetId[0] === 'A' && Number(targetId[1]) > 2 && data.comparisonChapter?.status !== 'complete');
-    const completed = state === 'mastery' || (!mastery && state === 'fluent');
-    const prerequisite = minimumRequirement(!accessible && state !== 'training' && state !== 'locked' ? 'module'
-        : state === 'training' || state === 'locked' ? 'exam' : 'previous-stage',
-    Number(accessible && (completed || state === (mastery ? 'fluent' : 'secure'))), 1);
-    return { ...entryReadiness({ targetId, completed, prerequisite, speed, accuracy }), challenge };
-}
-
 export function getPracticeTargets(data: MasteryData): PracticeTarget[] {
     return getOpenPracticeTargets(data).map(targetId => {
         const state = getPracticeTargetState(data, targetId);
@@ -138,57 +40,76 @@ export function getPracticeTargets(data: MasteryData): PracticeTarget[] {
         || a.targetId.localeCompare(b.targetId));
 }
 
-export function preferredPracticeTarget(data: MasteryData, player: FoxProgress = {}): PracticeTargetId | undefined {
-    const open = getOpenPracticeTargets(data);
-    const pinned = data.practice?.pinnedTargetId;
-    if (pinned && open.includes(pinned)) return pinned;
+/** A completed fox trial leaves the history intact, but has no row in the hall. */
+export function visibleCatacombTargets(data: MasteryData, player: FoxProgress): PracticeTargetId[] {
     const { tiers } = getFoxJourney(player);
-    return open.find(target => tiers[target] !== 2);
+    return getOpenPracticeTargets(data).filter(id => tiers[id] !== 2);
+}
+
+export function preferredPracticeTarget(data: MasteryData, player: FoxProgress = {}): PracticeTargetId | undefined {
+    const map = getOpenPracticeTargets(data);
+    const tiers = getFoxJourney(player).tiers;
+    // Older expeditions sometimes saved only the guild pin. It can supply
+    // the starting position once, never override a later choice or a Legend.
+    const last = data.practice?.targetId ?? data.practice?.lastTargetId ?? data.practice?.pinnedTargetId;
+    const start = last ? Math.max(0, map.indexOf(last)) : 0;
+    for (let i = 0; i < map.length; i++) {
+        const id = map[(start + i) % map.length];
+        if (tiers[id] === 2 || getPracticeTargetState(data, id) === 'training') continue;
+        const next = nextCatacombStage(catacombProgress(data, player, id));
+        if (!next.completed && !next.ready && next.readiness.prerequisiteMet) return id;
+    }
+    return undefined;
 }
 
 export function getPracticeSelection(data: MasteryData, player: FoxProgress = {}): PracticeSelection {
-    const targetId = data.practice?.mode === 'practice' ? preferredPracticeTarget(data, player) : undefined;
+    // Legacy defaultMode was a guild override. The last confirmed mode now wins.
+    const mode = data.practice?.mode ?? data.practice?.defaultMode;
+    const targetId = mode === 'practice' ? preferredPracticeTarget(data, player) : undefined;
     return targetId ? { mode: 'practice', targetId } : { mode: 'progress' };
 }
 
-/** Mutates only preference and unanswered practice cache, never earned progress or the progression pool. */
 export function setPracticeSelection(data: MasteryData, mode: LearningMode, targetId?: PracticeTargetId, player: FoxProgress = {}): boolean {
     if (mode !== 'progress' && mode !== 'practice') return false;
-    if (targetId && !getOpenPracticeTargets(data).includes(targetId)) return false;
+    const old = data.practice;
+    if (targetId && preferredPracticeTarget({ ...data, practice: { mode, targetId } }, player) !== targetId) return false;
     const target = mode === 'practice' ? targetId ?? preferredPracticeTarget(data, player) : undefined;
     if (mode === 'practice' && !target) return false;
-    const same = data.practice?.mode === mode && data.practice?.targetId === target;
+    const same = old?.mode === mode && old.targetId === target;
     data.practice = { mode, ...(target ? { targetId: target } : {}),
-        pinnedTargetId: targetId ?? data.practice?.pinnedTargetId,
-        defaultMode: data.practice?.defaultMode,
-        lastTargetId: target ?? data.practice?.targetId ?? data.practice?.lastTargetId,
-        introductionSeen: data.practice?.introductionSeen === true,
-        recentNumberMasks: data.practice?.recentNumberMasks,
-        ...(same ? { pool: data.practice?.pool, comparisonCursor: data.practice?.comparisonCursor } : {}) };
+        lastTargetId: target ?? old?.targetId ?? old?.lastTargetId,
+        introductionSeen: old?.introductionSeen === true,
+        recentNumberMasks: old?.recentNumberMasks,
+        ...(same ? { pool: old?.pool, comparisonCursor: old?.comparisonCursor } : {}) };
     return true;
 }
 
-/** A new automatic target starts a fresh practice pool, without pinning that target. */
+// Freezing is scoped to the live profile object. Restored fights use their checkpoint.
+const active = new WeakMap<MasteryData, PracticeSelection>();
+export function holdPracticeSelection(data: MasteryData, selection: PracticeSelection): () => void {
+    active.set(data, selection);
+    return () => { if (active.get(data) === selection) active.delete(data); };
+}
+
 export function reconcilePracticeSelection(data: MasteryData, player: FoxProgress = {}): PracticeSelection {
+    const held = active.get(data);
+    if (held) return held;
     const selection = getPracticeSelection(data, player);
-    if (data.practice?.mode === 'practice' && (selection.mode === 'progress' || selection.targetId !== data.practice.targetId)) {
+    const old = data.practice;
+    if (old && (old.defaultMode || old.pinnedTargetId || old.mode !== selection.mode
+        || old.targetId !== (selection.mode === 'practice' ? selection.targetId : undefined))) {
         setPracticeSelection(data, selection.mode, undefined, player);
     }
     return selection;
 }
 
-export function getPracticeOverview(data: MasteryData, level: number, player: FoxProgress = {}): PracticeOverview {
+export function getPracticeOverview(data: MasteryData, _level: number, player: FoxProgress = {}): PracticeOverview {
     const targets = getPracticeTargets(data);
-    const band = getLearningBand(data);
-    const unfinished = targets.filter(target => !target.completed);
-    const olderUnmastered = unfinished.some(target => (target.targetId === 'comparison_symbols' ? 'A' : target.targetId[0]) < band);
+    const remaining = targets.filter(t => !t.completed);
     const practiceTargetId = preferredPracticeTarget(data, player);
-    const defaultMode = data.practice?.defaultMode ?? data.practice?.mode;
-    const selection: PracticeSelection = defaultMode === 'practice' && practiceTargetId
-        ? { mode: 'practice', targetId: practiceTargetId } : { mode: 'progress' };
-    return { selection, practiceTargetId, available: !!practiceTargetId,
-        allMastered: targets.length > 0 && unfinished.length === 0,
-        remainingCount: unfinished.length, targets, recommendations: (unfinished.length ? unfinished : targets).slice(0, 3),
+    return { selection: getPracticeSelection(data, player), practiceTargetId, available: !!practiceTargetId,
+        allMastered: targets.length > 0 && !remaining.length, remainingCount: remaining.length, targets,
+        recommendations: targets.filter(t => t.targetId === practiceTargetId),
         introductionSeen: data.practice?.introductionSeen === true,
-        introductionAvailable: targets.length > 0 && data.practice?.introductionSeen !== true && (level >= 5 || olderUnmastered) };
+        introductionAvailable: !!practiceTargetId && !data.practice?.introductionSeen };
 }

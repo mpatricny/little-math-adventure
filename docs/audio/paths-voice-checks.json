@@ -1,0 +1,421 @@
+{
+  "method": "Offline Web Audio decode; peak normalized to at most 0.7",
+  "assets": [
+    {
+      "id": "vo.paths.practice.precise",
+      "duration": 3.2834013605442176,
+      "peak": 0.5520493388175964,
+      "gain": 1.0369664167430859,
+      "rms": 0.07521940801610832,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.level.both",
+      "duration": 4.068956916099773,
+      "peak": 0.7730712890625,
+      "gain": 0.9054792357492499,
+      "rms": 0.07313941130123675,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.choice.ask",
+      "duration": 2.129954648526077,
+      "peak": 0.672821044921875,
+      "gain": 0.9648224597788316,
+      "rms": 0.08084388916265497,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.practice.both",
+      "duration": 2.4495238095238094,
+      "peak": 0.65960693359375,
+      "gain": 1.061238086425465,
+      "rms": 0.06970796927099131,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.practice.speed",
+      "duration": 1.9117913832199547,
+      "peak": 0.8100222945213318,
+      "gain": 0.8641737452592616,
+      "rms": 0.0742094812362504,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.practice.aim",
+      "duration": 1.796780045351474,
+      "peak": 0.7045503258705139,
+      "gain": 0.9935415176128238,
+      "rms": 0.0756268279601969,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.practice.first",
+      "duration": 2.0199319727891156,
+      "peak": 0.610137939453125,
+      "gain": 1.0836993278157443,
+      "rms": 0.07197568365868907,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.practice.faster",
+      "duration": 3.2292743764172336,
+      "peak": 0.7052827477455139,
+      "gain": 0.9925097448329756,
+      "rms": 0.07363564227521342,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.practice.cleaner",
+      "duration": 2.322199546485261,
+      "peak": 0.725372314453125,
+      "gain": 0.9650216668770246,
+      "rms": 0.07824974756536802,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.practice.faster-again",
+      "duration": 1.758140589569161,
+      "peak": 0.7623218297958374,
+      "gain": 0.7899776793635184,
+      "rms": 0.098736966926514,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.practice.cleaner-again",
+      "duration": 2.0932426303854874,
+      "peak": 0.73553466796875,
+      "gain": 0.9516886565430254,
+      "rms": 0.08007893727212825,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.practice.nearly-fast",
+      "duration": 3.2206802721088437,
+      "peak": 0.816619873046875,
+      "gain": 0.8571919727942,
+      "rms": 0.09047740137381204,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.practice.nearly-precise",
+      "duration": 3.2700680272108844,
+      "peak": 0.636138916015625,
+      "gain": 1.0402958249030942,
+      "rms": 0.07497867253986708,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.practice.improved",
+      "duration": 2.718707482993197,
+      "peak": 0.62445068359375,
+      "gain": 1.0245375525150386,
+      "rms": 0.07613190927802041,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.practice.near",
+      "duration": 3.887936507936508,
+      "peak": 0.702789306640625,
+      "gain": 0.9960310912327933,
+      "rms": 0.07214425861033409,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.practice.fast",
+      "duration": 3.7278004535147393,
+      "peak": 0.68145751953125,
+      "gain": 1.0272100313479624,
+      "rms": 0.0663507546794526,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.fox.door",
+      "duration": 4.233265306122449,
+      "peak": 0.8189697265625,
+      "gain": 0.8547324489491727,
+      "rms": 0.08811782513845527,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.fox.open",
+      "duration": 3.3585714285714285,
+      "peak": 0.83612060546875,
+      "gain": 0.8371997956055186,
+      "rms": 0.08164425115091152,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.fox.several",
+      "duration": 3.6007256235827665,
+      "peak": 0.736083984375,
+      "gain": 0.9509784411276948,
+      "rms": 0.07762722485358758,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.route.steady",
+      "duration": 0.9962358276643991,
+      "peak": 0.73577880859375,
+      "gain": 0.7922144397098134,
+      "rms": 0.09845819022002583,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.route.closer",
+      "duration": 3.264126984126984,
+      "peak": 0.7940916419029236,
+      "gain": 0.8815103485065693,
+      "rms": 0.07624582521692627,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.route.near",
+      "duration": 3.7939909297052155,
+      "peak": 0.7607959508895874,
+      "gain": 0.8785699045428743,
+      "rms": 0.0887806418096963,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.route.coop",
+      "duration": 3.016167800453515,
+      "peak": 0.765594482421875,
+      "gain": 0.9143221588870729,
+      "rms": 0.07683825531123277,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.route.guild",
+      "duration": 4.25501133786848,
+      "peak": 0.600543200969696,
+      "gain": 1.0775004778032111,
+      "rms": 0.07238975908300757,
+      "silenceCut": [
+        1.76,
+        2.34
+      ],
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.route.fox-near",
+      "duration": 4.634013605442177,
+      "peak": 0.69091796875,
+      "gain": 1.0131448763250883,
+      "rms": 0.07183559695968669,
+      "silenceCut": [
+        2.16,
+        2.71
+      ],
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.route.both",
+      "duration": 4.393537414965986,
+      "peak": 0.79193115234375,
+      "gain": 0.8839152215799614,
+      "rms": 0.07322611606663305,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.level.up",
+      "duration": 1.7448526077097506,
+      "peak": 0.670654296875,
+      "gain": 0.8818458089700351,
+      "rms": 0.08845083710393914,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.level.health",
+      "duration": 2.7668934240362812,
+      "peak": 0.7057405114173889,
+      "gain": 0.991865974356694,
+      "rms": 0.077327121027317,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.level.attack",
+      "duration": 3.0593197278911566,
+      "peak": 0.680908203125,
+      "gain": 1.004106716119976,
+      "rms": 0.07768098624158605,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.level.next",
+      "duration": 1.4701814058956917,
+      "peak": 0.697296142578125,
+      "gain": 0.8566159797647184,
+      "rms": 0.09105597121994362,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.choice.intro",
+      "duration": 3.3934467120181404,
+      "peak": 0.7554551959037781,
+      "gain": 0.9265936666999357,
+      "rms": 0.07612409831956111,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.hall.enter",
+      "duration": 2.0841950113378687,
+      "peak": 0.894195556640625,
+      "gain": 0.78282652469199,
+      "rms": 0.08717280476815255,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.hall.first",
+      "duration": 1.8135600907029479,
+      "peak": 0.711669921875,
+      "gain": 0.9836020583190394,
+      "rms": 0.07158566980410618,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.hall.continue",
+      "duration": 1.7270068027210885,
+      "peak": 0.64923095703125,
+      "gain": 1.0293629420123211,
+      "rms": 0.07577502241096451,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.hall.rest",
+      "duration": 3.727437641723356,
+      "peak": 0.61761474609375,
+      "gain": 1.1333926277300128,
+      "rms": 0.06567962238398124,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.trial.lost",
+      "duration": 3.0382312925170067,
+      "peak": 0.572906494140625,
+      "gain": 1.0301155905521306,
+      "rms": 0.07571965778927087,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.trial.legend",
+      "duration": 2.366530612244898,
+      "peak": 0.6478774547576904,
+      "gain": 1.0192927877410967,
+      "rms": 0.07652364554924353,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.trial.point",
+      "duration": 1.5426530612244898,
+      "peak": 0.71319580078125,
+      "gain": 0.8083999232703417,
+      "rms": 0.09648689683746489,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.trial.attack",
+      "duration": 1.8799319727891157,
+      "peak": 0.52130126953125,
+      "gain": 1.0735647025109936,
+      "rms": 0.07265514581241671,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.trial.saved",
+      "duration": 1.415986394557823,
+      "peak": 0.793792724609375,
+      "gain": 0.8741026843851532,
+      "rms": 0.08923436730418631,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.trial.unsaved",
+      "duration": 1.850249433106576,
+      "peak": 0.5163426399230957,
+      "gain": 1.1254224419959675,
+      "rms": 0.06930730816213765,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.win.arena",
+      "duration": 1.8678004535147392,
+      "peak": 0.730712890625,
+      "gain": 0.957968593384564,
+      "rms": 0.080545406869646,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.win.water-arena",
+      "duration": 3.624716553287982,
+      "peak": 0.75677490234375,
+      "gain": 0.9249778207919993,
+      "rms": 0.06985424319397715,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.win.final",
+      "duration": 2.088684807256236,
+      "peak": 0.7854853868484497,
+      "gain": 0.7887279483008562,
+      "rms": 0.09889341460263217,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.win.forest",
+      "duration": 1.9786394557823128,
+      "peak": 0.654205322265625,
+      "gain": 0.9003103730682139,
+      "rms": 0.0866367891932421,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.win.water",
+      "duration": 2.3692743764172337,
+      "peak": 0.72064208984375,
+      "gain": 0.6491375332467858,
+      "rms": 0.12015943618275783,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.win.mountain",
+      "duration": 2.7325396825396826,
+      "peak": 0.651611328125,
+      "gain": 0.9946501263409793,
+      "rms": 0.0784195346025227,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.win.mine",
+      "duration": 2.0630839002267574,
+      "peak": 0.63092041015625,
+      "gain": 1.0131157918304354,
+      "rms": 0.07699021240116531,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.win.bridge",
+      "duration": 1.7880725623582767,
+      "peak": 0.8191472887992859,
+      "gain": 0.8545471731049331,
+      "rms": 0.0812606185778927,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.win.ship",
+      "duration": 2.6302721088435375,
+      "peak": 0.849853515625,
+      "gain": 0.823671358804941,
+      "rms": 0.09112193585330217,
+      "pronunciationReview": "listened_locally"
+    },
+    {
+      "id": "vo.paths.win.crystals",
+      "duration": 2.1418367346938774,
+      "peak": 0.627685546875,
+      "gain": 1.039095942972797,
+      "rms": 0.07506525314384949,
+      "pronunciationReview": "listened_locally"
+    }
+  ]
+}

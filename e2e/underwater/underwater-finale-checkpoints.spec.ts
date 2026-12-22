@@ -1,3 +1,4 @@
+import { finishVictory } from '../arena/helpers/victory-steps';
 import { test, expect, openSeededGame, waitForScene } from '../arena/helpers/arena-harness';
 import type { Page } from 'playwright/test';
 import { tap, tapRoomHost, fightWithAnswers } from './hands-on-helpers';
@@ -99,7 +100,7 @@ for (const roomId of ['sp_glow_grotto', 'sp_depth_gate']) test(`new guardian enc
     // The battle scene closes a moment before the victory screen is up, so look more than once.
     await expect.poll(() => page.evaluate(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.getScenes(true).map((s: any) => s.scene.key)),
         { message: `The fight ended after ${answers} answers` }).toContain('VictoryScene');
-    await waitForScene(page, 'VictoryScene'); await page.waitForTimeout(1500); await page.keyboard.press('Space');
+    await waitForScene(page, 'VictoryScene'); await finishVictory(page);
     await waitForScene(page, 'UnderwaterRoomScene'); await settled(page, roomId);
     expect(answers).toBeGreaterThan(3);
     const snapshot = await page.evaluate(() => { const s = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene;

@@ -1,5 +1,8 @@
 import Phaser from 'phaser';
 import { chapterSpeech } from '../audio/ChapterSpeech';
+import { gameAudio } from '../audio/AudioDirector';
+import { MathoriaNarration } from '../audio/MathoriaNarration';
+import { trialCue } from '../ui/paths/PathSpeech';
 import type { MathProblem, PetDefinition, PracticeTargetId } from '../types';
 import { MathEngine } from '../systems/MathEngine';
 import { MasterySystem } from '../systems/MasterySystem';
@@ -172,7 +175,17 @@ export class CatacombTrialScene extends Phaser.Scene {
                 retryAvailable,
                 ...(next ? { lesson: { ability: next.ability, start: () => this.scene.start('FoxLessonScene', next) } } : {}),
             });
-        if (reward?.kind === 'rescue') chapterSpeech(this, 'h01', {
+        const cue = trialCue(batch.passed, reward, speedStage);
+        if (cue) {
+            const narration = new MathoriaNarration();
+            const cancel = () => narration.cancel();
+            this.events.on('pause', cancel).on('sleep', cancel);
+            this.events.once('shutdown', () => {
+                cancel();
+                this.events.off('pause', cancel).off('sleep', cancel);
+            });
+            void narration.play([cue], () => gameAudio().afterEffects(['reward.victory', 'math.correct', 'math.retry']));
+        } else if (reward?.kind === 'rescue') chapterSpeech(this, 'h01', {
             afterEffects: ['reward.victory'], valid: () => this.owner.isCurrent(),
         });
     }

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyComparisonExamResult, createInitialComparisonChapterState, generateComparisonTrainingProblems, recordComparisonAttempt } from '../ComparisonLearningSystem';
 import { getLearningBand, getLearningFrontier, requireIncompleteLearningBand } from '../LearningProgress';
 import { seededRandom } from '../puzzles/PuzzleRandom';
+import { holdPracticeSelection } from '../PracticeProgress';
 import { applyAttackPowerDistribution } from '../CombatAttackSystem';
 import {
     ALL_BANDS,
@@ -783,9 +784,19 @@ describe('CoopSessionManager per-player progression', () => {
         expect(first).toHaveLength(1);
         expect(first[0]).toMatch(/^E4:/);
         expect(data.advancedStages?.F1).toBeUndefined();
-        data.practice = { mode: 'practice', pinnedTargetId: 'F1' };
+        // A pre-existing fight keeps its confirmed practice through the last
+        // answer. Only a new activity must pass the basic exam first.
+        const release = holdPracticeSelection(data, { mode: 'practice', targetId: 'F1' });
         expect(system.drawKnownAdvancedBlockKeys(1)).toEqual(['F1:add-tens:bridge:10+10']);
         expect(data.advancedStages?.F1).toBeUndefined();
+        release();
+        const eligible = structuredClone(data);
+        eligible.subAtoms.F1.state = 'secure';
+        eligible.practice = { mode: 'practice', targetId: 'F1' };
+        system.setActiveData(eligible);
+        expect(system.drawKnownAdvancedBlockKeys(1)).toEqual([expect.stringMatching(/^F1:[^:]+:target:/)]);
+        expect(eligible.advancedStages?.F1).toBeUndefined();
+        system.setActiveData(data);
         data.practice = { mode: 'progress' };
         expect(system.drawFromPool(2)).toEqual(['F1:add-tens:bridge:10+10','F1:add-tens:bridge:30+10']);
         const solved = system.drawFromPool(1)[0];

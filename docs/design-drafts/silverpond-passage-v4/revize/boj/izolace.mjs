@@ -20,6 +20,22 @@ const stubs={
  'virtual:asset-downloads':'export default { sceneKeys: {}, scenes: {}, images: {}, all: [] }'
 };
 const isolated={name:'training-only',setup(b){
+ // The classic script has no Vite URL loader. Only the existing guild
+ // needs the catacomb panels. The other boards still use their old layouts.
+ b.onLoad({filter:/ui\/paths\/RescueArt\.ts$/},()=>({contents:'export const rescueArt={}'}));
+ b.onLoad({filter:/ui\/paths\/materials\.ts$/},async({path})=>{
+  if(entry!=='mesto-vstup.js')return {contents:'export const materials={}'};
+  const code=await readFile(path,'utf8'),material={};
+  const allowed=['10-hotovo','liska','vavrin','07-katakomby','12-zamek'];
+  const ids=new Set([...allowed,'hvezda','hrdinka','01-liska','02-trenink','05-uroven','06-cesta-k-cechu',
+    '06-zyx','07-cech-otevreny','08-jen-liska','08-oboje']);
+  for(const [,id,channel] of code.matchAll(/\.\/art\/(.+?)-(albedo|normals|depth)\.webp/g)){
+   if(!ids.has(id))continue;
+   const bytes=await readFile(root+'src/ui/paths/art/'+id+'-'+channel+'.webp');
+   (material[id]??={})[channel]='data:image/webp;base64,'+bytes.toString('base64');
+  }
+  return {contents:'export const materials='+JSON.stringify(material)};
+ });
  b.onResolve({filter:/\/SaveSystem$/},()=>({path:file('pamet.js')}));
  b.onResolve({filter:/\/PauseMenu$/},()=>({path:file('pauza.js')}));
  b.onResolve({filter:/.*/},({path})=>{

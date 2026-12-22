@@ -1,3 +1,4 @@
+import { finishVictory } from '../arena/helpers/victory-steps';
 import type { Page } from 'playwright/test';
 import { test, expect, openSeededGame, activateCoopSession, waitForScene } from '../arena/helpers/arena-harness';
 import { tap, fightWithAnswers } from './hands-on-helpers';
@@ -102,7 +103,7 @@ async function fight(page: Page) {
     await waitForScene(page, 'VictoryScene');
     expect(answers).toBeGreaterThan(5);
     console.log(`Chamber battle: ${answers} real submitted answers`);
-    await page.waitForTimeout(1650); await page.keyboard.press('Space'); await ready(page, chamber);
+    await finishVictory(page); await ready(page, chamber);
     expect(await page.evaluate(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene.party[0].x)).toBe(580);
 }
 async function solveRouting(page: Page) {

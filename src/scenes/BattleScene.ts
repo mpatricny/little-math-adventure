@@ -88,6 +88,9 @@ import type { VictoryData, VictoryLoot } from './VictoryScene';
 import { PersonalBattleBonuses, type PracticeImprovementReward, type PracticeVictoryResult } from '../systems/PersonalBattleBonuses';
 import { PracticeSystem, type PracticePlayer } from '../systems/PracticeSystem';
 import { PracticeChoiceOverlay, type PracticeChoicePlayer } from '../ui/PracticeChoiceOverlay';
+import { rememberCatacombEntries } from '../systems/CatacombProgress';
+import { holdPracticeSelection, reconcilePracticeSelection, type PracticeSelection } from '../systems/PracticeProgress';
+import { activityResult, activitySnapshot, type ActivitySnapshot } from '../systems/ActivityProgress';
 import { ManaSystem } from '../systems/ManaSystem';
 
 export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
@@ -106,7 +109,12 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
     private foxTargetOverlay: Phaser.GameObjects.Container | null = null;
     private foxTargetLayout!: { cancel: DockHost; hint: DockHost; retry: DockHost };
     private foxSaveRetry: Phaser.GameObjects.Container | null = null;
+    // Embedded boards without TwoPathsLayout keep the pre-battle choice and
+    // the original receipt until their separate chapter is updated.
     private practiceChoice: PracticeChoiceOverlay | null = null;
+    private usesPathResults = false;
+    private learningBefore: ActivitySnapshot[] = [];
+    private releaseSelections: Array<() => void> = [];
     private awaitingPracticeChoice = false;
     private personalBonuses: { A: PersonalBattleBonuses | null; B: PersonalBattleBonuses | null } = { A: null, B: null };
     private personalBonusBattleId = '';
@@ -324,6 +332,8 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         this.personalBonusBattleId = Phaser.Utils.String.UUID();
         this.personalBonuses = { A: null, B: null };
         this.practiceChoice = null;
+        this.usesPathResults = false;
+        this.learningBefore = [];
         this.awaitingPracticeChoice = !this.mockMode;
 
         // Store journey mode data
@@ -778,6 +788,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         this.events.on('shutdown', () => {
             this.practiceChoice?.destroy();
             this.practiceChoice = null;
+            this.releaseSelections.splice(0).forEach(release => release());
             this.awaitingPracticeChoice = false;
             this.closeFeedbackOverlay();
             this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.followTargetIndicator, this);
@@ -816,9 +827,9 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         // Setup universal debugger
         this.setupDebugger();
 
-        // Every encounter, including arena waves, uses this single confirmation
-        // gate. The first timed problem and bonus snapshots follow its choices.
+        this.usesPathResults = !!this.cache.json.get('scenes')?.scenes?.TwoPathsLayout;
         if (this.foxRestored && this.foxRestored.battle.phase !== 'start') this.resumeFoxBattle();
+        else if (this.usesPathResults) this.beginConfirmedBattle();
         else this.openPracticeChoice();
         // A backgrounded tab retains the unfinished question's active time.
         const saveInterrupted = () => this.checkpointFoxCombat();
@@ -869,14 +880,36 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         });
     }
 
+    private keepPracticeTarget(data: MasteryData, saved?: PracticeSelection): void {
+        const fox = CoopSessionManager.getInstance().getFoxProgressForMastery(data);
+        rememberCatacombEntries(data, fox);
+        const selection = saved ?? reconcilePracticeSelection(data, fox);
+        this.releaseSelections.push(holdPracticeSelection(data, selection));
+    }
+
+    private finishLearningActivity(): void {
+        this.releaseSelections.splice(0).forEach(release => release());
+        const tracks = this.isCoopMode ? [this.coopSession!.getPlayerAMasteryData(), this.coopSession!.getPlayerBMasteryData()]
+            : [this.gameState.getMasteryData()];
+        for (const data of tracks) {
+            if (!data) continue;
+            const fox = CoopSessionManager.getInstance().getFoxProgressForMastery(data);
+            rememberCatacombEntries(data, fox);
+            reconcilePracticeSelection(data, fox);
+        }
+    }
+
     private beginConfirmedBattle(): void {
         if (!this.mockMode) {
             const a = this.isCoopMode ? this.coopSession!.getPlayerAMasteryData()! : this.gameState.getMasteryData();
+            this.keepPracticeTarget(a);
             this.personalBonuses.A = new PersonalBattleBonuses(a, CoopSessionManager.getInstance().getFoxProgressForMastery(a));
             if (this.isCoopMode) {
                 const b = this.coopSession!.getPlayerBMasteryData()!;
+                this.keepPracticeTarget(b);
                 this.personalBonuses.B = new PersonalBattleBonuses(b, this.coopSession!.getFoxProgressForMastery(b));
             }
+            if (this.usesPathResults) this.learningBefore = readLearningProfiles().map(p => activitySnapshot(p, this.isCoopMode));
         }
         this.awaitingPracticeChoice = false;
         if (this.forestGuardian && !this.foxRestored) voice(this, 'vo.verdant.wake');
@@ -1142,6 +1175,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                 blockCorrectCount: this.blockCorrectCount,
                 mathBoard: this.mathBoard?.exportCheckpoint() ?? null, petMathProblem: this.petMathProblem, petAttackDamage: this.petAttackDamage,
                 personalBonuses: { A: this.personalBonuses.A?.exportCheckpoint(), B: this.personalBonuses.B?.exportCheckpoint() },
+                learningBefore: this.learningBefore,
                 coopWrongCounts: this.coopSession ? [this.coopSession.playerAWrongCount, this.coopSession.playerBWrongCount] : [0, 0],
                 selectedAbilityOwner: this.battleActionDock?.abilityOwner,
                 tidalAttacks: this.tidalAttacks, tidalBlessing: this.tidalBlessing, personalBonusBattleId: this.personalBonusBattleId,
@@ -1266,6 +1300,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         const saved = this.foxRestored!;
         const data = saved.resumeData;
         this.awaitingPracticeChoice = false;
+        this.learningBefore = Array.isArray(data.learningBefore) ? data.learningBefore as ActivitySnapshot[] : [];
         if (this.isCoopMode) {
             if (saved.activeOwner === 'B') this.coopSession!.activatePlayerB();
             else this.coopSession!.activatePlayerA();
@@ -1277,6 +1312,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
             this.personalBonuses[owner] = new PersonalBattleBonuses(mastery, CoopSessionManager.getInstance().getFoxProgressForMastery(mastery), 'resume');
             const bonus = (data.personalBonuses as Partial<Record<FoxOwnerId, PersonalBattleBonusCheckpoint>> | undefined)?.[owner];
             if (bonus) this.personalBonuses[owner]!.restoreCheckpoint(bonus);
+            this.keepPracticeTarget(mastery, this.learningBefore[owner === 'A' ? 0 : 1]?.selection);
         }
         this.battleState.enemies.forEach((enemy, i) => {
             if (enemy.hp <= 0) { this.enemyContainers[i].setAlpha(0); this.enemyHpBars[i].setVisible(false); }
@@ -5360,7 +5396,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
             if (this.grantsLakeScale(isFirstArenaCompletion)) StorySystem.getInstance().completeLakeFairyQuest();
         }
         this.completeForestGuardianJourney();
-        // Save game
+        this.finishLearningActivity();
         this.gameState.save();
         const ownerSlot = this.gameState.getActiveSlotIndex();
 
@@ -5627,6 +5663,8 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
 
         // Advance and save both players' learning tracks.
         this.applyCoopSessionPromotions();
+        this.finishLearningActivity();
+        coop.persistMasteryProgress();
 
         // Switch back to A for VictoryScene display.
         coop.activatePlayerA();
@@ -5715,7 +5753,11 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
 
     private victoryEncounter() {
         const mathoriaFeedback = this.usesMathoriaFeedback();
-        const profiles = mathoriaFeedback ? readLearningProfiles() : [];
+        const profiles = this.usesPathResults || mathoriaFeedback ? readLearningProfiles() : [];
+        const results = profiles.flatMap(profile => {
+            const before = this.learningBefore.find(p => p.slot === profile.slotIndex);
+            return before ? [activityResult(before, activitySnapshot(profile, this.isCoopMode))] : [];
+        });
         // The hall has one real door, including its cross-player lesson priority.
         const entrance = guildCatacombEntrance(profiles) ?? null;
         const mathoriaProgress = mathoriaFeedback ? profiles.map((profile, index) => mathoriaProgressAdvice(profile,
@@ -5723,6 +5765,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
             MasterySystem.getInstance().getAvailableExamsForData(profile.stats.masteryData), this.isCoopMode, entrance)) : undefined;
         return {
             mathoriaFeedback, mathoriaProgress,
+            learningResults: this.usesPathResults && results.length === profiles.length ? results : undefined,
             foes: this.enemyDefs.map(({ id, name, nameCs, spriteKey }) => ({ id, name: nameCs ?? name, spriteKey })),
             arenaWave: this.fromArena ? this.arenaWave : undefined,
             arenaCity: this.fromArena ? this.arenaDefinition?.cityId : undefined,

@@ -50,7 +50,7 @@ export interface PracticeVictoryResult extends PracticeImprovementReward {
         readonly after: PracticePaceSnapshot };
 }
 
-function practiceSpeedSnapshot(data: MasteryData, player: Pick<PlayerState, 'catacombFoxJourney'>, target: PracticeTargetId): PracticePaceSnapshot {
+export function practiceSpeedSnapshot(data: MasteryData, player: Pick<PlayerState, 'catacombFoxJourney'>, target: PracticeTargetId): PracticePaceSnapshot {
     const milestone = nextCatacombStage(catacombProgress(data, player, target));
     // Personal pace includes slower children. The door uses the actual trial's stricter evidence.
     const times = catacombTimedAttempts(data, target, tuning.maximumReferenceTimeMs).slice(-20)
@@ -121,7 +121,10 @@ export class PersonalBattleBonuses {
     private claimed = false;
 
     constructor(data: MasteryData, player: Pick<PlayerState, 'catacombFoxJourney'> = {}, phase: 'start' | 'resume' = 'start') {
-        const selection = getPracticeSelection(data, player);
+        // BattleScene resolves the next target once, before freezing the bonus baseline.
+        // A saved or already-started activity must use its recorded target.
+        const selection = data.practice?.mode === 'practice' && data.practice.targetId
+            ? { mode: 'practice' as const, targetId: data.practice.targetId } : getPracticeSelection(data, player);
         if (selection.mode === 'practice') {
             this.practiceTarget = selection.targetId;
             if (phase === 'start') this.practiceBefore = practiceSpeedSnapshot(data, player, selection.targetId);

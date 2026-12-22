@@ -42,7 +42,7 @@ const city={
  summary(rows,books,index){
   const stats=rows.map(({mathStats:m,band,kit:k,pending})=>({
    band,answers:m.totalAttempts+pending.length,correct:m.correctAnswers+pending.filter(a=>a.correct).length,mode:m.masteryData.practice?.mode,
-   target:m.masteryData.practice?.pinnedTargetId,sequence:m.masteryData.globalSolveSequence,
+   target:m.masteryData.practice?.targetId??m.masteryData.practice?.lastTargetId,sequence:m.masteryData.globalSolveSequence,
    coins:ProgressionSystem.getTotalCoinValue(k.coins),mana:k.mana,crystals:k.crystals?.crystals?.length,
    weapon:k.equippedWeapon,shield:k.equippedShield,
    preparation:k.preparation,fox:k.catacombFoxBonus,lessons:Object.keys(k.catacombFoxJourney?.lessons??{}),

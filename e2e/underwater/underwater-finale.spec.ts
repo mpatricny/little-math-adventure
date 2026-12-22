@@ -1,3 +1,4 @@
+import { finishVictory } from '../arena/helpers/victory-steps';
 import { test, expect, openSeededGame, activateCoopSession, waitForScene } from '../arena/helpers/arena-harness';
 import { tap } from './hands-on-helpers';
 import type { Page } from 'playwright/test';
@@ -100,7 +101,7 @@ for (const coop of [false, true]) test(`continuous descent and three-phase guard
     expect([...phases].sort()).toEqual([0, 1, 2]); expect(answers).toBeGreaterThan(10);
     expect(await page.evaluate(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.BattleScene.__finishedAttacks))
         .toEqual(expect.arrayContaining(['depth-guardian-attack', 'depth-guardian-attack-tide', 'depth-guardian-attack-crystal']));
-    await page.keyboard.press('Space'); await ready(page, 'sp_lake_heart');
+    await finishVictory(page); await ready(page, 'sp_lake_heart');
     expect(await page.evaluate(() => {
         const s = (globalThis as any).__LITTLE_MATH_GAME__.scene.keys.UnderwaterRoomScene;
         const guardian = s.children.getByName('friendlyDepthGuardian');

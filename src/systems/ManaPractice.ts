@@ -1,5 +1,5 @@
 import { ALL_BANDS, ALL_SUB_ATOM_NUMBERS, type MasteryData, type PlayerState, type ProblemDefinition, type SubAtomId } from '../types';
-import { getOpenPracticeTargets, getPracticeTargetState } from './PracticeProgress';
+import { getOpenPracticeTargets, getPracticeTargetState, getPracticeSelection } from './PracticeProgress';
 import { learningStage } from './CatacombProgress';
 import { ProblemDatabase } from './ProblemDatabase';
 import { isAdvancedNode } from './AdvancedCurriculum';
@@ -8,8 +8,11 @@ import { knownAdvancedArithmetic } from './AdvancedReview';
 type Owner = Pick<PlayerState, 'catacombFoxJourney'>;
 const order = ALL_BANDS.flatMap(band => ALL_SUB_ATOM_NUMBERS.map(n => `${band}${n}` as SubAtomId));
 
-/** Falling practice advances only after the current module's earned Grandmaster. */
+/** Use the active arithmetic module when possible. A falling binary equation
+ * cannot express a comparison. Retain the lane's own fallback for that case. */
 export function manaPracticeModule(data: MasteryData, owner: Owner = {}): SubAtomId | undefined {
+    const selectedMode = getPracticeSelection(data, owner);
+    if (selectedMode.mode === 'practice' && selectedMode.targetId !== 'comparison_symbols') return selectedMode.targetId;
     const open = new Set(getOpenPracticeTargets(data));
     let selected: SubAtomId | undefined;
     for (const id of order) {

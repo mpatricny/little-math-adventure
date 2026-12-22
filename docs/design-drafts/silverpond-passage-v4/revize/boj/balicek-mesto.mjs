@@ -123,7 +123,7 @@ async function collect(activity,keys){
  rooms[activity]={tables,templates:selected,bank,enamel,face};
 }
 await collect('shop',['ShopScene']);
-await collect('guild',['GuildScene','LearningMapOverlay','LearningPanelLayout','DailyProgressLayout','PracticeChoiceOverlay','CatacombProgressOverlay','CatacombTrialScene','FoxLessonScene']);
+await collect('guild',['GuildScene','LearningMapOverlay','LearningPanelLayout','DailyProgressLayout','PracticeChoiceOverlay','TwoPathsLayout','CatacombProgressOverlay','CatacombTrialScene','FoxLessonScene']);
 if(combined){
  const source=join(process.env.KAMENOHRAD_STUDIE,'fight-art.json');
  const battle=JSON.parse(await readFile(source,'utf8'));

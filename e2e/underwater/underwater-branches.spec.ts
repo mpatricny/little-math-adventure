@@ -1,3 +1,4 @@
+import { finishVictory } from '../arena/helpers/victory-steps';
 import type { Page } from 'playwright/test';
 import { test, expect, openSeededGame, activateCoopSession, waitForScene } from '../arena/helpers/arena-harness';
 import { tap, solveOpenChest, fightWithAnswers } from './hands-on-helpers';
@@ -69,7 +70,7 @@ async function fight(page: Page, room: string, prefix: string) {
         const scenes = await page.evaluate(() => (globalThis as any).__LITTLE_MATH_GAME__.scene.getScenes(true).map((s: any) => s.scene.key));
         throw new Error(`Combat ended after ${answers} answers in ${scenes.join(', ')} instead of a victory`);
     });
-    await page.waitForTimeout(1650); await page.keyboard.press('Space'); await ready(page, room);
+    await finishVictory(page); await ready(page, room);
     expect(answers).toBeGreaterThan(5);
     return answers;
 }

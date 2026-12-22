@@ -1,3 +1,4 @@
+import { enableNarration, hear, sound } from '../helpers/path-voices';
 import { activateCoopSession, expect, openSeededGame, test, waitForScene } from '../arena/helpers/arena-harness';
 import { solve, tapNamed, waitForQuestion } from './helpers/observatory';
 import type { Page } from 'playwright/test';
@@ -23,7 +24,7 @@ async function seedMastery(page: Page, slot: number, accuracyHistory: boolean[])
 async function openMastery(page: Page, slot: number, accuracyHistory = [true]) {
     await seedMastery(page, slot, accuracyHistory);
     await showMasteryDoor(page, slot);
-    await tapNamed(page, 'catacombEnter');
+    await tapNamed(page, 'catacombEnterTrial');
     await waitForScene(page, 'CatacombTrialScene');
     await waitForQuestion(page);
 }
@@ -37,15 +38,19 @@ async function showMasteryDoor(page: Page, slot: number) {
     await tapNamed(page, 'catacombDoorway');
     if (slot === 1) await tapNamed(page, 'catacombOwner:1');
     await tapNamed(page, 'catacombModule:A1');
-    await tapNamed(page, 'catacombStage:mastery_challenge');
+    await page.waitForFunction(() => {
+        const panel = (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene.children.getByName('catacombProgress');
+        return panel?.list.some((item: any) => item.getByName?.('twoPaths')?.getData('ready'));
+    }, undefined, { timeout: 8000 });
 }
 
 async function masteryDoorReady(page: Page) {
     return page.evaluate(() => {
         const root = (window as any).__LITTLE_MATH_GAME__.scene.keys.GuildScene.children.getByName('catacombProgress');
-        const find = (o: any): any => o.name === 'catacombEnter' ? o : o.list?.map(find).find(Boolean);
-        const enter = find(root);
-        return { ready: enter.getData('ready'), enabled: enter.input?.enabled ?? false };
+        const find = (o: any): any => o.name === 'catacombEnterTrial' ? o : o.list?.map(find).find(Boolean);
+        const door = find(root);
+        const enter = door?.getData('stage') === 'mastery_challenge' ? door : null;
+        return { ready: enter?.getData('ready') ?? false, enabled: enter?.input?.enabled ?? false };
     });
 }
 
@@ -82,6 +87,7 @@ test('rejects a stale trial start when fast answers have not met the accuracy ta
 
 test('stores the rescue at the final answer after entry accuracy changes and rejects the completed trial after reload', async ({ page }) => {
     await openSeededGame(page);
+    await enableNarration(page);
     // At entry 17/20 meets 85%. A 9/10 passing trial rotates out ten old correct answers.
     await openMastery(page, 0, [...Array<boolean>(17).fill(true), false, false, false]);
     await page.evaluate(() => sessionStorage.setItem('lma-e2e-preserve-saves', 'true'));
@@ -92,6 +98,10 @@ test('stores the rescue at the final answer after entry accuracy changes and rej
         const { getCatacombReadiness } = await import('/src/systems/PracticeProgress.ts');
         return getCatacombReadiness(GameStateManager.getInstance().getMasteryData(), 'A1', 'mastery_challenge').accuracy;
     })).toMatchObject({ target: .85, met: false, count: { actual: 16, total: 20, required: 17 } });
+    await hear(page, 'vo.h01.fox');
+    expect((await sound(page)).voices.filter(id => id.startsWith('vo.h01.'))).toEqual([
+        expect.stringMatching(/^vo\.h01\.(girl|boy)$/), 'vo.h01.fox',
+    ]);
     await page.reload();
     await waitForScene(page, 'MenuScene');
     await showMasteryDoor(page, 0);
@@ -109,12 +119,14 @@ test('stores the rescue at the final answer after entry accuracy changes and rej
 test('awards only B and continues straight to B’s shield lesson with durable completion', async ({ page }, testInfo) => {
     await openSeededGame(page, true, {}, {}, {}, { ownedPets: ['pet_catacomb_A'], unlockedPets: ['catacomb_creature_A'] });
     await activateCoopSession(page);
+    await enableNarration(page);
     const aBefore = await readReceipt(page, 0);
     await openMastery(page, 1);
     await answerBatch(page);
     expect(await readReceipt(page, 1)).toEqual({ stage: 'mastery', rescued: true, attack: 1, shield: 0 });
     expect(await readReceipt(page, 0)).toEqual(aBefore);
     await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene.resultShown);
+    await hear(page, 'vo.paths.trial.attack');
     await page.screenshot({ path: testInfo.outputPath('next-lesson-desktop.png'), animations: 'disabled' });
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -168,6 +180,7 @@ test('awards only B and continues straight to B’s shield lesson with durable c
 test('refuses a win when storage rejects B’s reward and restores both B state copies', async ({ page }) => {
     await openSeededGame(page, true, {}, {}, {}, { ownedPets: ['pet_catacomb_A'], unlockedPets: ['catacomb_creature_A'] });
     await activateCoopSession(page);
+    await enableNarration(page);
     const aBefore = await readReceipt(page, 0);
     await openMastery(page, 1);
     const total = await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene.round.batch.rules.total);
@@ -191,6 +204,8 @@ test('refuses a win when storage rejects B’s reward and restores both B state 
         };
     })).toEqual({ verdict: 'lost', stage: 'fluent', activeCopy: 'fluent', attack: 0 });
     expect(await readReceipt(page, 1)).toEqual({ stage: 'fluent', rescued: true, attack: 0, shield: 0 });
+    await hear(page, 'vo.paths.trial.unsaved');
+    expect((await sound(page)).lines.filter(id => id.startsWith('trial.'))).toEqual(['trial.unsaved']);
     await page.evaluate(() => (window as any).__restoreWrites());
     await tapNamed(page, 'catacombSecondary');
     await waitForScene(page, 'GuildScene');

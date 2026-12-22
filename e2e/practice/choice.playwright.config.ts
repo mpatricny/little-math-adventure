@@ -2,7 +2,7 @@ import { defineConfig } from 'playwright/test';
 import path from 'node:path';
 
 export default defineConfig({
-    testDir: '.', testMatch: 'choice.spec.ts', workers: 1, timeout: 90000,
+    testDir: '.', testMatch: ['choice.spec.ts', 'normal-victory.spec.ts', 'victory.spec.ts', 'rescues.spec.ts', 'speech.spec.ts'], workers: 1, timeout: 90000,
     outputDir: '../../artifacts/practice-choice', reporter: 'list',
     use: {
         baseURL: 'http://127.0.0.1:8027', viewport: { width: 1280, height: 720 }, hasTouch: true,

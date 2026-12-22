@@ -4,7 +4,7 @@ import type { AudioDirector } from '../AudioDirector';
 
 const deferred = () => { let resolve!: () => void; const promise = new Promise<void>(done => { resolve = done; }); return { promise, resolve }; };
 function fixture() {
-    const audio = { settings: { voice: 1 }, voiceMuteRevision: 0, cancel: vi.fn(), speak: vi.fn(async (_id: string) => {}) };
+    const audio = { settings: { voice: 1 }, voiceMuteRevision: 0, voiceRevision: 0, cancel: vi.fn(), speak: vi.fn(async (_id: string) => {}) };
     return { audio, narration: new MathoriaNarration(audio as unknown as AudioDirector) };
 }
 describe('Mathoria narration lifecycle', () => {
@@ -36,6 +36,15 @@ describe('Mathoria narration lifecycle', () => {
         const { audio, narration } = fixture(); audio.settings.voice = 0;
         const cue = vi.fn(); await narration.play(['reward', 'progress'], undefined, cue);
         expect(cue).toHaveBeenCalledExactlyOnceWith('reward'); expect(audio.speak).not.toHaveBeenCalled();
+    });
+    it('never interrupts a new speaker with the previous reward tail', async () => {
+        const { audio, narration } = fixture(), clip = deferred();
+        audio.speak.mockImplementationOnce(() => { audio.voiceRevision++; return clip.promise; });
+        const playing = narration.play(['win', 'crystals']);
+        audio.voiceRevision++;
+        clip.resolve();
+        await playing;
+        expect(audio.speak.mock.calls.map(c => c[0])).toEqual(['win']);
     });
     it('missing audio may settle without blocking the next clip or navigation', async () => {
         const { audio, narration } = fixture();

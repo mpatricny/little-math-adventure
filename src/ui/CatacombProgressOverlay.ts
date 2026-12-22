@@ -6,15 +6,16 @@ import { SceneBuilder } from '../systems/SceneBuilder';
 import { readLearningProfiles, LEARNING_STATE_MARKS, type LearningProfileSnapshot } from '../systems/LearningProfileView';
 import { catacombProgress, CATACOMB_STAGE_LABELS, learningStage, nextCatacombStage, type CatacombStage, type CatacombStageProgress } from '../systems/CatacombProgress';
 import { catacombTimeForProblem } from '../systems/CatacombTiming';
-import { getOpenPracticeTargets, getPracticeTargetState, preferredPracticeTarget } from '../systems/PracticeProgress';
-import { PracticeSystem, type PracticePlayer } from '../systems/PracticeSystem';
+import { PathSurface } from './paths/PathSurface';
+import { metric } from './paths/PathResults';
+import { getOpenPracticeTargets, visibleCatacombTargets, getPracticeTargetState, preferredPracticeTarget } from '../systems/PracticeProgress';
 import { FOX_ABILITY_CONFIG, getFoxJourney, allocateFoxAbilityPoint } from '../systems/FoxAbilitySystem';
 import { getFoxLessonProgress, FOX_LESSON_CORRECT, FOX_LESSON_QUESTIONS, FOX_LESSON_NAMES } from '../systems/FoxLessons';
 import { CoopSessionManager } from '../systems/CoopSessionManager';
 import { GameStateManager } from '../systems/GameStateManager';
 import { SaveSystem } from '../systems/SaveSystem';
 import { identityColorCss, playerPortrait } from '../systems/PlayerIdentity';
-import { practiceGoalVoice } from '../systems/MathoriaFeedback';
+import { hallCue } from './paths/PathSpeech';
 import { MathoriaNarration } from '../audio/MathoriaNarration';
 import { CatacombTrialOwner } from '../systems/CatacombTrialOwner';
 import { CATACOMB_FOX_ENEMY, CATACOMB_FOX_PET, getPetAttackPower } from '../systems/CatacombPetProgress';
@@ -51,7 +52,7 @@ export function takeFoxReward(data?: { foxReward?: FoxRewardArrival }): FoxRewar
     return arrival;
 }
 
-/** Browsing, pinning and entering are separate actions. All values belong to the pictured owner. */
+/** Browsing modules never changes the pictured player’s practice target. */
 export class CatacombProgressOverlay {
     private static instances = new WeakMap<Phaser.Scene, CatacombProgressOverlay>();
     static forScene(scene: Phaser.Scene): CatacombProgressOverlay {
@@ -97,10 +98,6 @@ export class CatacombProgressOverlay {
         return getPetAttackPower(fox, this.profile.player);
     }
     private get data() { return this.profile.stats.masteryData; }
-    private get owner(): PracticePlayer {
-        const coop = CoopSessionManager.getInstance();
-        return !coop.isCoopActive() ? 'active' : this.profile.slotIndex === coop.getPlayerASlotIndex() ? 'A' : 'B';
-    }
     private get editable(): boolean {
         const coop = CoopSessionManager.getInstance();
         return coop.isCoopActive() ? [coop.getPlayerASlotIndex(), coop.getPlayerBSlotIndex()].includes(this.profile.slotIndex)
@@ -116,11 +113,11 @@ export class CatacombProgressOverlay {
         this.releaseArt ??= retainObservatoryAssets();
         this.profileIndex = Math.max(0, this.profiles.findIndex(p => p.slotIndex === slot));
         this.prepareSnapshot();
-        const open = getOpenPracticeTargets(this.data);
-        this.target = target && open.includes(target) ? target : this.pinned ?? open[0] ?? 'A1';
-        this.page = target ? this.pageForTarget(this.target) : 0;
+        const open = this.targetOrder;
+        this.target = target && open.includes(target) ? target : open[0] ?? 'A1';
+        this.page = target ? Math.max(0, Math.floor(open.indexOf(this.target) / 3)) : 0;
         this.reward = reward;
-        this.journey = !!reward; this.lesson = !target && !!this.availableLesson; this.selectedStage = null;
+        this.journey = !!reward; this.lesson = !open.includes(target!) && !!this.availableLesson; this.selectedStage = null;
         this.root.setVisible(true); this.render();
     }
     hide(): void {
@@ -157,16 +154,11 @@ export class CatacombProgressOverlay {
         const lesson = getFoxLessonProgress(this.profile.player, this.data);
         this.availableLesson = lesson.ready ? lesson.next : null;
         this.progressCache.clear();
-        const open = getOpenPracticeTargets(this.data);
+        const open = visibleCatacombTargets(this.data, this.profile.player);
         open.forEach(id => this.progressCache.set(id, catacombProgress(this.data, this.profile.player, id)));
-        const score = (id: PracticeTargetId) => {
-            const stages = this.progressCache.get(id)!;
-            if (stages.some(p => p.ready)) return -100;
-            const p = stages.find(p => !p.completed);
-            return !p ? 300 : p.lock === 'exam' ? 200 : 100 - p.readinessPercent;
-        };
-        const scores = new Map(open.map(id => [id, score(id)]));
-        this.targetOrder = open.sort((a, b) => scores.get(a)! - scores.get(b)!);
+        const current = this.pinned;
+        const priority = (id: PracticeTargetId) => this.progressCache.get(id)!.some(p => p.ready) ? 0 : id === current ? 1 : 2;
+        this.targetOrder = open.sort((a, b) => priority(a) - priority(b));
     }
     private targets(): PracticeTargetId[] { return this.targetOrder; }
     private get moduleRows(): string[] { return this.availableLesson ? MODULE_ROWS : MODULE_ROWS_WITHOUT_LESSON; }
@@ -204,6 +196,12 @@ export class CatacombProgressOverlay {
         this.clearPreview(); this.content.removeAll(true);
         if (this.journey || this.lesson) { this.narration.cancel(); this.narratedGoal = undefined; }
         if (!this.journey) this.reward = undefined;
+        // Dedicated three-row hall. Standalone ability lessons and the fox sheet
+        // keep their own controls, including visits from a reward checkpoint.
+        if (!this.journey && !this.lesson && this.profiles.length <= 2) {
+            this.renderHall();
+            return;
+        }
         this.backdrop = this.art(this.content, this.journey ? PAINTED.foxRoom : PAINTED.room, this.h('panel')).setName('catacombBackdrop');
         this.renderHeader();
         if (this.journey) {
@@ -212,10 +210,103 @@ export class CatacombProgressOverlay {
             this.renderPinned();
             this.renderList();
             if (this.lesson) this.renderLesson();
-            else this.renderModule();
+            else if (this.targetOrder.length) this.renderModule();
+            else this.txt(this.content, 'Zkouška v cechu', this.h('panel'), 24);
         }
         this.root.setData({ target: this.target, slot: this.profile.slotIndex, journey: this.journey, lesson: this.lesson, pinned: this.pinned ?? null });
     }
+    private renderHall(): void {
+        const panel = new PathSurface(this.scene);
+        this.content.add(panel.root);
+        const open = this.targetOrder;
+        const finished = open.length === 0 && getOpenPracticeTargets(this.data).length > 0;
+        const active = open.length ? nextCatacombStage(this.progressCache.get(this.target)!) : undefined;
+        const ready = !!active?.ready && this.editable;
+        const count = open.filter(id => this.progressCache.get(id)?.some(stage => stage.ready)).length;
+        const close = () => { this.hide(); this.onClose?.(); };
+        this.root.setData({ target: active ? this.target : null, slot: this.profile.slotIndex, journey: false,
+            lesson: false, pinned: this.pinned ?? null, readyCount: count, finished });
+        const paint = panel.paint(finished ? '10-hotovo' : active?.ready ? '07-katakomby' : '12-zamek');
+        if (this.editable) {
+            const together = CoopSessionManager.getInstance().isCoopActive();
+            panel.announce([hallCue(active?.readiness, together, finished)], paint);
+        }
+        panel.text(panel.host('RestTitle'), finished ? 'Hotovo!' : 'Katakomby', 38, '#ffefc2', true);
+        this.profiles.forEach((profile, i) => {
+            const id = i === 0 ? 'RestOwnerA' : 'RestOwnerB';
+            const h = panel.host(id);
+            panel.owner(h, SaveSystem.getProfileIdentity(profile.player, profile.slotIndex), false);
+            const { action } = panel.button(id, '', () => this.show(undefined, profile.slotIndex));
+            action.setName('catacombOwner:' + profile.slotIndex);
+            if (i !== this.profileIndex) action.add(this.scene.add.circle(0, 0, 38, 0x071325, .43));
+        });
+        panel.button('RestClose', '', close).action.setName('catacombProgressClose');
+        panel.button('RestFox', '', () => {
+            if (this.availableLesson) this.lesson = true;
+            else this.journey = true;
+            this.render();
+        }).action.setName('catacombJourney');
+        if (this.availableLesson) {
+            const h = panel.host('RestFox');
+            panel.text({ ...h, x: h.x + 37, y: h.y + 21, width: 28 }, '!', 35);
+        }
+        if (!active) {
+            if (!finished) {
+                panel.picture(panel.host('DetailSpeed'), 'practice-choice-progress-compact-v1');
+                panel.text(panel.host('DetailAim'), 'Zkouška v cechu', 25, '#ffdb88', true);
+            }
+            panel.button(finished ? 'RestBack' : 'Admit', 'Zpět', close);
+            return;
+        }
+        const current = this.pinned;
+        const selected = open.indexOf(this.target);
+        this.page = Math.max(0, Math.floor(selected / 3));
+        open.slice(3 * this.page, 3 * this.page + 3).forEach((id, i) => {
+            const host = 'Tray' + (i + 1), h = panel.host(host);
+            const row = panel.button(host, '', () => this.selectTarget(id)).action.setName('catacombModule:' + id);
+            if (id === this.target) row.add(this.scene.add.graphics().lineStyle(3, 0xffe18a).strokeRoundedRect(
+                -h.width / 2, -h.height / 2, h.width, h.height, 18));
+            const state = this.progressCache.get(id)!;
+            row.setData({ progress: state, pinned: current === id });
+            if (id !== 'comparison_symbols') this.operation(panel.root, id, { ...h, x: h.x - 117, width: 66, height: 66 });
+            this.example(panel.root, id, { ...h, y: h.y - 17, width: 164, height: 48 }, id === 'comparison_symbols' ? 39 : id.endsWith('4') ? 19 : 29);
+            this.marks(panel.root, id, { ...h, y: h.y + 22 }, 9, 23);
+            const seal = { ...h, x: h.x + 123, width: 56, height: 61 };
+            if (state.some(s => s.ready)) panel.picture(seal, 'catacomb-painted-journey-door-open');
+            else if (current === id) panel.text(seal, '↻', 53);
+        });
+        if (this.page > 0) panel.button('Prev', '‹', () => this.selectTarget(open[(this.page - 1) * 3]));
+        if ((this.page + 1) * 3 < open.length) panel.button('NextPage', '›', () => this.selectTarget(open[(this.page + 1) * 3]));
+        if (count) {
+            const h = panel.host('CatCount');
+            panel.picture({ ...h, x: h.x - (count > 1 ? 32 : 0), width: 50, height: 49 }, 'catacomb-progress-paw');
+            if (count > 1) panel.text({ ...h, x: h.x + 20, width: 65 }, String(count), 34);
+        }
+        const info = getExamPresentation(this.target);
+        panel.text(panel.host('Detail'), info.title, 30, '#ffebc1', true);
+        panel.text(panel.host('DetailStage'), CATACOMB_STAGE_LABELS[active.stage], 23, '#ffdb88', true);
+        if (!active.readiness.prerequisiteMet) {
+            panel.picture(panel.host('DetailSpeed'), 'practice-choice-progress-compact-v1');
+            panel.text(panel.host('DetailAim'), 'Zkouška v cechu', 25, '#ffdb88', true);
+        } else {
+            const speed = panel.host('DetailSpeed'), accuracy = panel.host('DetailAim');
+            metric(panel, speed, active.readiness.speed, undefined, info.clockExample);
+            metric(panel, accuracy, active.readiness.accuracy);
+            const x = speed.x - speed.width / 2 - 35;
+            const face = this.scene.add.graphics().lineStyle(5, 0xffc445).strokeCircle(x, speed.y, 20)
+                .lineBetween(x, speed.y, x, speed.y - 15).lineBetween(x, speed.y, x + 10, speed.y - 6)
+                .lineBetween(x - 6, speed.y - 26, x + 6, speed.y - 26);
+            panel.root.add(face);
+            for (const [r, color] of [[22, 0xec5942], [15, 0xffefcf], [8, 0xe44532]]) {
+                panel.root.add(this.scene.add.circle(x, accuracy.y, r, color));
+            }
+        }
+        if (ready) warmObservatory(active.stage === 'grandmaster' || active.stage === 'legend' ? 'rune'
+            : this.profile.player.ownedPets.includes(CATACOMB_FOX_PET) ? 'attack' : 'rescue');
+        panel.button('Admit', ready ? 'Vstoupit' : 'Zpět', ready ? () => this.startModuleTrial(this.target, active) : close)
+            .action.setName(ready ? 'catacombEnterTrial' : 'catacombBack').setData({ stage: active.stage, ready });
+    }
+
     private headerLine(parent: Phaser.GameObjects.Container, value: string, area: LearningHost, size: number, word = true) {
         const line = this.txt(parent, value, area, size, word);
         if (line.width > area.width) line.setFontSize(Math.floor(size * area.width / line.width));
@@ -543,13 +634,13 @@ export class CatacombProgressOverlay {
         const number = this.txt(this.content, amount, amountHost, 24, false).setName('catacombRewardAmount');
         word.setX(amountHost.x - (number.width + 7) / 2);
         number.setX(amountHost.x + (word.width + 7) / 2);
-        const pinned = this.pinned === this.target;
-        const train = this.button('train', 'catacombChooseTraining', () => { if (this.editable && PracticeSystem.setTarget(this.target, this.owner)) this.refresh(); }, 'catacomb-detail-practice-frame', pinned, this.editable && !pinned);
-        const trainHost = this.h('train');
-        this.art(train.surface, 'catacomb-painted-operation-apple', this.local(trainHost, -87, -2, 49, 54));
-        this.txt(train.surface, pinned ? '✓ Pro trénink' : 'Procvičovat', this.local(trainHost, 27, -1, 178, 39), 24);
+        if (this.pinned === this.target) {
+            const h = this.h('train');
+            this.art(this.content, 'catacomb-painted-operation-apple', { ...h, width: 52, height: 54 });
+        }
         this.enterButton(current.ready, current.completed, () => this.startModuleTrial(this.target, current));
-        const cue = practiceGoalVoice(current.readiness);
+        const cue = !current.completed && this.editable
+            ? hallCue(current.readiness, CoopSessionManager.getInstance().isCoopActive()) : undefined;
         const narration = `${this.profile.slotIndex}:${this.target}:${selected}:${cue ?? ''}`;
         if (narration !== this.narratedGoal) {
             this.narratedGoal = narration;

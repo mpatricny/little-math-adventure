@@ -21,6 +21,7 @@ import { underwaterHotspotState, type UnderwaterHotspotState, type UnderwaterHot
 import { SceneBuilder } from '../systems/SceneBuilder';
 import { CoopSessionManager } from '../systems/CoopSessionManager';
 import { MasterySystem } from '../systems/MasterySystem';
+import { beginActivity } from '../ui/paths/ActivityWindow';
 import { underwaterBellChallenge } from '../systems/UnderwaterBellProblems';
 import { underwaterCurrentChallenge } from '../systems/UnderwaterCurrentProblems';
 import { underwaterPumpChallenge } from '../systems/UnderwaterPumpProblems';
@@ -79,6 +80,8 @@ export class UnderwaterRoomScene extends Phaser.Scene {
     private party: Phaser.GameObjects.Container[] = [];
     private path: Array<{ x: number; y: number }> = [];
     bellPuzzle?: UnderwaterBellPuzzle;
+    private finishBell?: ReturnType<typeof beginActivity>;
+    private reviewingBell = false;
     wordChest?: UnderwaterWordChest;
     currentPuzzle?: UnderwaterCurrentPuzzle;
     pumpPuzzle?: UnderwaterPumpPuzzle;
@@ -104,6 +107,8 @@ export class UnderwaterRoomScene extends Phaser.Scene {
         this.entry = data;
         this.activePuzzle = undefined;
         this.activePuzzleKey = '';
+        this.finishBell = undefined;
+        this.reviewingBell = false;
         this.party = [];
         this.path = [];
         this.bellPuzzle = undefined;
@@ -363,7 +368,8 @@ export class UnderwaterRoomScene extends Phaser.Scene {
     private player(): PlayerState { return GameStateManager.getInstance().getPlayer(); }
     private progress() { CoopSessionManager.getInstance().activatePlayerA(); return getUnderwaterProgress(this.player()); }
     private busy(): boolean {
-        return this.transitioning || this.revealing || Boolean(this.ui.modal) || Boolean(this.hud?.isBookOpen()) || Boolean(this.hud?.isMenuOpen());
+        return this.transitioning || this.revealing || this.reviewingBell || Boolean(this.ui.modal)
+            || Boolean(this.hud?.isBookOpen()) || Boolean(this.hud?.isMenuOpen());
     }
 
     private eachPlayer(action: (player: PlayerState) => void): void {
@@ -1028,6 +1034,9 @@ export class UnderwaterRoomScene extends Phaser.Scene {
             return;
         }
         const coop = CoopSessionManager.getInstance();
+        // One result for the whole melody, and only for a real co-op
+        // promotion. Bell attempts use their own puzzle history.
+        if (coop.isCoopActive()) this.finishBell ??= beginActivity(this, 'fixed');
         if (coop.isCoopActive() && notes % 2 === 1) coop.activatePlayerB();
         else coop.activatePlayerA();
         const mastery = MasterySystem.getInstance();
@@ -1053,9 +1062,25 @@ export class UnderwaterRoomScene extends Phaser.Scene {
                 if (coop.isCoopActive()) coop.applyAndPersistMasteryProgress();
                 this.hud.refresh();
             },
-            onNext: () => { this.closePuzzle(); this.openPuzzle(); },
-            onClose: () => this.closePuzzle(),
+            onNext: () => this.leaveBell(notes + 1 >= total, true),
+            onClose: () => this.leaveBell(true, false),
         });
+    }
+
+    private leaveBell(last: boolean, resume: boolean): void {
+        const finish = last ? this.finishBell : undefined;
+        if (finish) {
+            this.finishBell = undefined;
+            this.reviewingBell = true;
+        }
+        this.closePuzzle();
+        const proceed = () => {
+            this.reviewingBell = false;
+            if (finish) this.presentUnlocks();
+            if (resume) this.openPuzzle();
+        };
+        if (finish) finish(proceed, true);
+        else proceed();
     }
 
     private closePuzzle(): void {

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GameStateManager } from '../systems/GameStateManager';
 import { MathEngine } from '../systems/MathEngine';
+import { beginActivity } from '../ui/paths/ActivityWindow';
 import { ManaSystem } from '../systems/ManaSystem';
 import { SceneBuilder } from '../systems/SceneBuilder';
 import { CoopSessionManager } from '../systems/CoopSessionManager';
@@ -403,7 +404,10 @@ export class ManaCollectionScene extends Phaser.Scene {
 
     // ============ START GAME ============
 
+    private finishLearning?: ReturnType<typeof beginActivity>;
+
     private startGame(): void {
+        this.finishLearning = beginActivity(this, 'arithmetic');
         this.ensureLanesCreated();
         this.introOverlay.destroy();
 
@@ -464,7 +468,9 @@ export class ManaCollectionScene extends Phaser.Scene {
         const button = this.createPopupButton(this.popupHost('manaResultsContinueHost'), 'POKRAČOVAT', 0x5ee6ef, true, () => {
             if (this.isCoopMode) this.syncActiveCoopPlayerState();
             else this.gameState.save();
-            this.scene.start(this.returnScene);
+            this.gameOverOverlay.setVisible(false);
+            if (this.finishLearning) this.finishLearning(() => this.scene.start(this.returnScene));
+            else this.scene.start(this.returnScene);
         });
         this.gameOverOverlay.add(button.root);
     }
