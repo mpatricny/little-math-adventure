@@ -4,6 +4,7 @@ import { mathBoardFont } from './mathboard-files.mjs';
 import { observatoryFiles } from './observatory-files.mjs';
 import { pythiaFiles } from './pythia-files.mjs';
 import introFilm from '../src/data/intro-film.json' with { type: 'json' };
+import forestFilm from '../src/data/forest-film.json' with { type: 'json' };
 import sharp from 'sharp';
 import { collectSceneAssets } from './scene-assets.mjs';
 
@@ -38,13 +39,15 @@ export async function collectAssetDownloads(root, dataDir) {
     const sounds = soundUrls.map(publicUrl);
     const observatory = observatoryFiles.map(file => publicUrl('/' + file));
     const workshop = pythiaFiles(root).filter(file => !file.endsWith('.txt')).map(file => publicUrl('/' + file));
-    const film = Object.values(introFilm).map(publicUrl);
-    const all = [...new Set([...data.sort(), ...Object.values(images).map(v => v.url), ...sounds, ...observatory, ...workshop, ...film, publicUrl('/' + mathBoardFont)])];
+    const opening = Object.values(introFilm).map(publicUrl);
+    const returnToZyx = Object.values(forestFilm).map(publicUrl);
+    const all = [...new Set([...data.sort(), ...Object.values(images).map(v => v.url), ...sounds, ...observatory, ...workshop, ...opening, ...returnToZyx, publicUrl('/' + mathBoardFont)])];
     const scenes = Object.fromEntries(Object.entries(keys).map(([key, value]) => [key,
         [...(withAudio[key] ?? []).filter(id => audio.assets[id]).map(id => publicUrl(audio.assets[id].url)), ...value.map(id => images[id].url)]]));
     // The opening forecast can warm the movie while the player chooses a hero.
     // Keep it out of the mandatory scene texture batch so a failed film is skippable.
-    scenes.ComicScene?.push(...film);
+    scenes.ComicScene?.push(...opening);
+    scenes.ForestCrystalRewardScene?.push(...returnToZyx);
     for (const key of ['FoxLessonScene', 'CatacombTrialScene']) {
         if (scenes[key]) scenes[key] = [...new Set([...scenes[key], ...observatory])];
     }

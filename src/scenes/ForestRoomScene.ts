@@ -1,6 +1,9 @@
+import { ForestTrail, type TrailSign } from '../ui/ForestTrail';
 import { wearLook } from '../appearance/PlayerArt';
-import { sfx } from '../audio/AudioDirector';
+import { markTrailObstacle } from '../ui/ForestLight';
+import { gameAudio, sfx } from '../audio/AudioDirector';
 import Phaser from 'phaser';
+import { SceneBuilder } from '../systems/SceneBuilder';
 import { GameStateManager } from '../systems/GameStateManager';
 import { JourneySystem } from '../systems/JourneySystem';
 import { getPlayerSpriteConfig } from '../utils/characterUtils';
@@ -9,7 +12,7 @@ import { createEncounterCatalog, type EncounterCatalog } from '../systems/Encoun
 import type { EnemyDefinition } from '../types';
 import { WalkingSceneHud } from '../ui/WalkingSceneHud';
 import { resolveEnemyScenePresentation } from '../systems/EnemyPresentationSystem';
-import { resolveForestRoomSceneKey } from '../systems/ForestRoomRouting';
+import { preloadForestRooms, resolveForestRoomSceneKey } from '../systems/ForestRoomRouting';
 
 /**
  * Room object definition from forest-rooms.json
@@ -131,7 +134,7 @@ export class ForestRoomScene extends Phaser.Scene {
     }
 
     init(data: SceneData): void {
-        this.roomId = data.roomId || this.journeySystem.getCurrentRoom() || 'forest_entrance';
+        this.roomId = data.roomId || this.journeySystem.getCurrentRoom() || '';
         this.fromDirection = data.fromDirection;
         this.battleWon = data.battleWon || false;
         this.defeatedObjectId = data.defeatedObjectId;
@@ -140,15 +143,15 @@ export class ForestRoomScene extends Phaser.Scene {
     }
 
     preload(): void {
-        // Load room data if not cached
-        if (!this.cache.json.has('forestRooms')) {
-            this.load.json('forestRooms', 'assets/data/forest-rooms.json');
-        }
+        preloadForestRooms(this);
     }
 
     create(): void {
         // Get room data
         this.roomsData = this.cache.json.get('forestRooms');
+        if (this.roomsData && (!this.roomId || this.roomId === 'forest_entrance')) {
+            this.roomId = this.roomsData.startRoom;
+        }
         if (!this.roomsData || !this.roomsData.rooms[this.roomId]) {
             console.error(`Room not found: ${this.roomId}`);
             this.scene.start('TownScene');
@@ -229,12 +232,19 @@ export class ForestRoomScene extends Phaser.Scene {
             return;
         }
 
+        // Warm both the cold arrival and a return from the grove while the player is still walking.
+        const nearCamp = this.currentRoom.exits.some(exit => exit.targetRoom === 'forest_camp');
+        this.data.set('prepareForestCamp', nearCamp);
+        if (nearCamp) {
+            const voice = this.gameState.getPlayer().characterType === 'boy_knight' ? 'vo.camp.boy' : 'vo.camp.girl';
+            gameAudio().preload(['amb.camp.night', 'camp.ignite', voice, 'amb.camp']);
+        }
+
         // Build the room
         this.createBackground();
         this.createPlayer();
         this.createObjects();
         this.createExits();
-        this.createUI();
         new WalkingSceneHud(this);
         this.setupClickToMove();
 
@@ -626,36 +636,29 @@ export class ForestRoomScene extends Phaser.Scene {
         }
     }
 
-    private exitArrows: Map<string, Phaser.GameObjects.Container> = new Map();
-    private exitLocks: Map<string, Phaser.GameObjects.Text> = new Map();
+    private readonly exitArrows = new Map<string, TrailSign>();
 
     private createExits(): void {
         this.exitZones = [];
         this.exitArrows.clear();
-        this.exitLocks.clear();
-
-        this.currentRoom.exits.forEach(exit => {
-            // Create visual indicator
-            const arrow = this.createExitArrow(exit);
-            this.exitArrows.set(exit.id, arrow);
-
-            // Create invisible zone for collision detection
+        this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.exitArrows.clear());
+        const trail = new ForestTrail(this, this.roomId);
+        for (const exit of this.currentRoom.exits) {
+            const sign = trail.sign(exit.direction, {
+                locked: !this.isExitAccessible(exit),
+                onFollow: () => { if (!this.isWalking) this.walkToExit(exit); },
+                onBlocked: () => {
+                    const id = exit.requiresDefeated?.find(enemy =>
+                        !this.journeySystem.getObjectState(this.roomId, enemy)?.defeated) ?? exit.requiresPuzzle;
+                    const obstacle = id && this.objectSprites.get(id);
+                    if (obstacle) markTrailObstacle(this, obstacle);
+                },
+            });
+            this.exitArrows.set(exit.id, sign);
             const zone = this.add.zone(exit.x + exit.width / 2, exit.y + exit.height / 2, exit.width, exit.height);
             zone.setData('exitData', exit);
             this.exitZones.push(zone);
-
-            // Check if exit is locked
-            if (!this.isExitAccessible(exit)) {
-                arrow.setAlpha(0.3);
-                // Add lock indicator
-                const lockX = exit.direction === 'left' ? exit.x + 40 : exit.x + exit.width - 40;
-                const lockY = exit.y + exit.height / 2;
-                const lock = this.add.text(lockX, lockY, '🔒', { fontSize: '24px' })
-                    .setOrigin(0.5)
-                    .setDepth(20);
-                this.exitLocks.set(exit.id, lock);
-            }
-        });
+        }
     }
 
     /**
@@ -689,114 +692,9 @@ export class ForestRoomScene extends Phaser.Scene {
      * Refresh exit visuals after state changes (enemy defeated, puzzle solved)
      */
     private refreshExits(): void {
-        this.currentRoom.exits.forEach(exit => {
-            const arrow = this.exitArrows.get(exit.id);
-            const lock = this.exitLocks.get(exit.id);
-
-            if (this.isExitAccessible(exit)) {
-                // Unlock the exit
-                if (arrow) {
-                    this.tweens.add({
-                        targets: arrow,
-                        alpha: 1,
-                        duration: 300
-                    });
-                }
-                if (lock) {
-                    this.tweens.add({
-                        targets: lock,
-                        alpha: 0,
-                        duration: 300,
-                        onComplete: () => lock.destroy()
-                    });
-                    this.exitLocks.delete(exit.id);
-                }
-            }
-        });
-    }
-
-    private createExitArrow(exit: RoomExit): Phaser.GameObjects.Container {
-        const isLocked = !this.isExitAccessible(exit);
-
-        const container = this.add.container(0, 0).setDepth(15);
-
-        // Position based on direction
-        let x = exit.x + exit.width / 2;
-        let y = exit.y + exit.height / 2;
-        let rotation = 0;
-
-        switch (exit.direction) {
-            case 'left':
-                x = 40;
-                rotation = Math.PI;
-                break;
-            case 'right':
-                x = 1240;
-                rotation = 0;
-                break;
-            case 'up':
-                y = 60;
-                rotation = -Math.PI / 2;
-                break;
-            case 'down':
-                y = 680;
-                rotation = Math.PI / 2;
-                break;
+        for (const exit of this.currentRoom.exits) {
+            this.exitArrows.get(exit.id)?.setLocked(!this.isExitAccessible(exit));
         }
-
-        container.setPosition(x, y);
-
-        // Arrow shape
-        const arrow = this.add.triangle(0, 0,
-            -15, -20,
-            -15, 20,
-            25, 0,
-            isLocked ? 0x666666 : 0x88cc88
-        ).setRotation(rotation);
-        container.add(arrow);
-
-        // Pulsing animation if not locked
-        if (!isLocked) {
-            this.tweens.add({
-                targets: arrow,
-                scaleX: 1.2,
-                scaleY: 1.2,
-                duration: 600,
-                yoyo: true,
-                repeat: -1
-            });
-
-            // Make clickable
-            container.setSize(60, 60);
-            container.setInteractive({ useHandCursor: true });
-            container.on('pointerdown', () => {
-                if (!this.isWalking) {
-                    this.walkToExit(exit);
-                }
-            });
-        }
-
-        return container;
-    }
-
-    private createUI(): void {
-        // Back to town button
-        const backBtn = this.add.container(80, 680).setDepth(100);
-        const backBg = this.add.rectangle(0, 0, 120, 40, 0x664444)
-            .setStrokeStyle(2, 0x886666);
-        const backText = this.add.text(0, 0, '← Zpět', {
-            fontSize: '16px',
-            fontFamily: 'Arial, sans-serif',
-            color: '#ffffff',
-            fontStyle: 'bold'
-        }).setOrigin(0.5);
-        backBtn.add([backBg, backText]);
-        backBtn.setSize(120, 40);
-        backBtn.setInteractive({ useHandCursor: true });
-
-        backBtn.on('pointerover', () => backBg.setFillStyle(0x885555));
-        backBtn.on('pointerout', () => backBg.setFillStyle(0x664444));
-        backBtn.on('pointerdown', () => this.confirmAbandon());
     }
 
     private setupClickToMove(): void {
@@ -861,8 +759,8 @@ export class ForestRoomScene extends Phaser.Scene {
                     onComplete();
                 }
 
-                // Check exit zones
-                this.checkExitZones();
+                // An explicit exit walk already owns its transition.
+                if (!onComplete) this.checkExitZones();
             }
         });
     }
@@ -906,18 +804,7 @@ export class ForestRoomScene extends Phaser.Scene {
     }
 
     private walkToExit(exit: RoomExit): void {
-        // Check if exit is accessible
-        if (!this.isExitAccessible(exit)) {
-            // Generate appropriate message based on what's blocking
-            if (exit.requiresDefeated && exit.requiresDefeated.length > 0) {
-                this.showMessage('Musíš porazit nepřátele, kteří blokují cestu!');
-            } else if (exit.requiresPuzzle) {
-                this.showMessage('Musíš vyřešit hádanku!');
-            } else {
-                this.showMessage('Cesta je zablokovaná!');
-            }
-            return;
-        }
+        if (!this.isExitAccessible(exit)) return;
 
         // Walk to exit position
         let targetX = this.player.x;
@@ -1110,6 +997,7 @@ export class ForestRoomScene extends Phaser.Scene {
      * Handle puzzle solved event from overlay scene
      */
     private handlePuzzleSolved(objectId: string): void {
+        this.refreshExits();
         sfx(this, 'puzzle.solved');
         // Remove the solved object from the scene
         const sprite = this.objectSprites.get(objectId);
@@ -1136,6 +1024,10 @@ export class ForestRoomScene extends Phaser.Scene {
     }
 
     private transitionToRoom(targetRoom: string, direction: string): void {
+        if (targetRoom === 'forest_gate') {
+            this.confirmAbandon();
+            return;
+        }
         this.isWalking = true;
         this.input.enabled = false;
 
@@ -1196,64 +1088,51 @@ export class ForestRoomScene extends Phaser.Scene {
         });
     }
 
+    /** Leaving at the first back sign can discard a run. Require a deliberate press and release. */
     private confirmAbandon(): void {
-        // Simple confirmation - could be enhanced with a proper dialog
-        const overlay = this.add.rectangle(640, 360, 1280, 720, 0x000000, 0.7)
-            .setDepth(300);
+        const layout = new SceneBuilder(this);
+        layout.buildScene('ForestGateOverlay');
+        const parts: Phaser.GameObjects.Container[] = [];
+        const host = (id: string) => {
+            const node = layout.get<Phaser.GameObjects.Container>(id)!;
+            const size = layout.getElementDef(id)!;
+            parts.push(node);
+            return node.setName(id).setSize(size.width!, size.height!);
+        };
+        const shade = host('gateShade').setInteractive();
+        shade.add(this.add.rectangle(0, 0, shade.width, shade.height, 0x000000, .7));
+        const panel = host('gateFrame');
+        panel.add(this.add.rectangle(0, 0, panel.width, panel.height, 0x333355).setStrokeStyle(3, 0x5566aa));
+        const label = (text: string, size: number, color = '#ffffff') => this.add.text(0, 0, text, {
+            resolution: 2, fontSize: size + 'px', fontFamily: 'Arial, sans-serif', color,
+            fontStyle: size === 24 ? 'bold' : 'normal',
+        }).setOrigin(.5);
+        host('gateTitle').add(label('Opustit výpravu?', 24));
+        host('gateWarning').add(label('Ztratíš veškerý postup!', 16, '#ffaa44'));
 
-        const panel = this.add.container(640, 360).setDepth(301);
-
-        const bg = this.add.rectangle(0, 0, 400, 200, 0x333355)
-            .setStrokeStyle(3, 0x5566aa);
-
-        const title = this.add.text(0, -60, 'Opustit výpravu?', {
-            fontSize: '24px',
-            fontFamily: 'Arial, sans-serif',
-            color: '#ffffff',
-            fontStyle: 'bold'
-        }).setOrigin(0.5);
-
-        const warning = this.add.text(0, -20, 'Ztratíš veškerý postup!', {
-            fontSize: '16px',
-            fontFamily: 'Arial, sans-serif',
-            color: '#ffaa44'
-        }).setOrigin(0.5);
-
-        // Yes button
-        const yesBtn = this.add.rectangle(-80, 50, 120, 40, 0x884444)
-            .setStrokeStyle(2, 0xaa6666)
-            .setInteractive({ useHandCursor: true });
-        const yesText = this.add.text(-80, 50, 'Ano', {
-            fontSize: '18px',
-            fontFamily: 'Arial, sans-serif',
-            color: '#ffffff'
-        }).setOrigin(0.5);
-
-        yesBtn.on('pointerover', () => yesBtn.setFillStyle(0xaa5555));
-        yesBtn.on('pointerout', () => yesBtn.setFillStyle(0x884444));
-        yesBtn.on('pointerdown', () => {
+        const action = (id: string, text: string, fill: number, line: number, hover: number, run: () => void) => {
+            const root = host(id).setInteractive({ useHandCursor: true });
+            const face = this.add.rectangle(0, 0, 120, 40, fill).setStrokeStyle(2, line);
+            root.add([face, label(text, 18)]);
+            let pressed: number | undefined;
+            const reset = () => { pressed = undefined; face.setFillStyle(fill); };
+            root.on('pointerover', () => face.setFillStyle(hover));
+            root.on('pointerdown', (p: Phaser.Input.Pointer) => { pressed = p.id; });
+            root.on('pointerout', reset);
+            root.on('pointerup', (p: Phaser.Input.Pointer) => {
+                if (pressed !== p.id) return;
+                reset();
+                for (const part of parts) part.destroy();
+                run();
+            });
+            this.input.on('gameout', reset);
+            root.once('destroy', () => this.input.off('gameout', reset));
+        };
+        action('gateLeave', 'Ano', 0x884444, 0xaa6666, 0xaa5555, () => {
             this.journeySystem.abandonJourney();
             this.scene.start('TownScene');
         });
-
-        // No button
-        const noBtn = this.add.rectangle(80, 50, 120, 40, 0x448844)
-            .setStrokeStyle(2, 0x66aa66)
-            .setInteractive({ useHandCursor: true });
-        const noText = this.add.text(80, 50, 'Ne', {
-            fontSize: '18px',
-            fontFamily: 'Arial, sans-serif',
-            color: '#ffffff'
-        }).setOrigin(0.5);
-
-        noBtn.on('pointerover', () => noBtn.setFillStyle(0x55aa55));
-        noBtn.on('pointerout', () => noBtn.setFillStyle(0x448844));
-        noBtn.on('pointerdown', () => {
-            overlay.destroy();
-            panel.destroy();
-        });
-
-        panel.add([bg, title, warning, yesBtn, yesText, noBtn, noText]);
+        action('gateStay', 'Ne', 0x448844, 0x66aa66, 0x55aa55, () => {});
     }
 
     private showFailedScreen(): void {
@@ -1290,7 +1169,7 @@ export class ForestRoomScene extends Phaser.Scene {
             resumeBtn.on('pointerout', () => resumeBg.setFillStyle(0x446644));
             resumeBtn.on('pointerdown', () => {
                 this.journeySystem.resumeFromRoomSavePoint();
-                const room = this.journeySystem.getCurrentRoom() || 'forest_entrance';
+                const room = this.journeySystem.getCurrentRoom() || this.roomsData.startRoom;
                 this.scene.start('ForestRoomScene', { roomId: room });
             });
         }

@@ -15,6 +15,9 @@ export function upcomingScenes(current: string, available: Iterable<string>, hom
         : current === 'ComicScene' ? ['CrashSiteScene', 'BattleScene', 'TownScene']
         : current === 'CrashSiteScene' ? ['BattleScene', 'VictoryScene', 'TownScene']
         : /Silverpond|Underwater/.test(current) ? lake
+        // A reloaded camp may never have drawn Mathoria. Its door skips the
+        // forest entrance and leads straight to town, including the interiors.
+        : current === 'ForestCampScene' ? ['TownScene', 'ForestRoomScene', ...townBuildings.TownScene, ...forest]
         : /Forest|Guardian|LetterLock|SpinLock/.test(current) ? forest
         : current === 'ArenaScene' ? ['BattleScene', 'VictoryScene', 'TownScene', ...town]
         : /Battle|Victory/.test(current) ? ['VictoryScene', ...local]

@@ -57,7 +57,7 @@ async function receipt(page: Page) {
         return { audit: s.auditLayout(), data: s.victoryData, owner: result.getData('owner'),
             waves: all.filter(o => o.name.startsWith('victoryWave')).map(o => o.getData('done')),
             next: all.find(o => o.name.startsWith('victoryWave') && o.getData('next'))?.name,
-            heading: result.getByName('victoryRouteTitle').text, friend: all.some(o => o.text === 'Nový přítel'),
+            heading: result.getByName('victoryRouteTitle').text, friend: all.some(o => o.text === 'Zachráněno'),
             place: all.find(o => o.name === 'victoryPlace')?.text, landmark: all.find(o => o.name === 'victoryDestinationArt')?.texture.key,
             art: all.filter(o => o.texture).map(o => o.texture.key), words: all.filter(o => o.text).map(o => o.text) };
     });
@@ -90,8 +90,11 @@ for (const area of ['forest', 'bridge', 'underwater', 'tutorial'] as const) {
             await page.evaluate(async () => {
                 const { GameStateManager } = await import('/src/systems/GameStateManager.ts');
                 const { visitUnderwaterRoom, getUnderwaterProgress } = await import('/src/systems/UnderwaterProgressSystem.ts');
+                const { LAKE_SURFACE, newLakeProgress } = await import('/src/systems/SilverpondRituals.ts');
                 const p = GameStateManager.getInstance().getPlayer();
                 p.storyProgress = { ...p.storyProgress, hasCompletedIntro: true, hasUnlockedSilverpond: true, hasWaterBreathingScale: true };
+                p.silverpondRituals = newLakeProgress();
+                p.silverpondRituals.completed = LAKE_SURFACE.map(site => ({ siteId: site.id, roundId: 'victory-' + site.id }));
                 visitUnderwaterRoom(p, 'sp_post_wreck', 'garden');
                 getUnderwaterProgress(p).introSeen = true;
                 (window as any).__LITTLE_MATH_GAME__.scene.keys.MenuScene.scene.start('UnderwaterRoomScene', { roomId: 'sp_post_wreck', entryId: 'garden' });

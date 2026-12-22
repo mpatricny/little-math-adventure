@@ -134,7 +134,10 @@ for(const setup of [
             return ids.map(i=>({x:s.optionButtons[i].x,y:s.optionButtons[i].y}));
         });
         for(const p of points)await tap(page,p.x,p.y);
-        if(puzzleId==='crystal_offering')await tap(page,640,550);
+        if(puzzleId==='crystal_offering') {
+            const confirm=await host(page,'ForestPuzzleScene','ritualButtonHost');
+            await tap(page,confirm.x,confirm.y);
+        }
         await page.waitForFunction(()=>(globalThis as any).__LITTLE_MATH_GAME__.scene.keys.ForestPuzzleScene.puzzleInstance.completed);
         await snap(page,prefix,`${puzzleId}-correct`);
     }
@@ -144,7 +147,7 @@ for(const setup of [
     const crystals=await page.evaluate(()=>{
         const s=(globalThis as any).__LITTLE_MATH_GAME__.scene.keys.GuardianLairScene,c=s.puzzleInstance.payload;
         for(let a=0;a<c.values.length;a++)for(let b=a+1;b<c.values.length;b++)for(let d=b+1;d<c.values.length;d++)
-            if(c.values[a]+c.values[b]+c.values[d]===c.target)return[a,b,d].map(i=>({x:s.crystals[i].root.x,y:s.crystals[i].root.y}));
+            if(c.values[a]+c.values[b]+c.values[d]===c.target)return[a,b,d].map(i=>({x:s.altar.crystals[i].root.x,y:s.altar.crystals[i].root.y}));
         throw new Error('No ritual solution');
     });
     for(const p of crystals)await tap(page,p.x,p.y);
@@ -218,7 +221,7 @@ test('second bridge and longest riddle fit the production layouts', async ({page
     await snap(page,'final','ancient-bridge-correct');
     await startScene(page,'GuardianLairScene');
     await page.evaluate(()=>(globalThis as any).__LITTLE_MATH_GAME__.scene.keys.GuardianLairScene.openRitual());
-    await page.waitForFunction(()=>(globalThis as any).__LITTLE_MATH_GAME__.scene.keys.GuardianLairScene.crystals.every((c:any)=>c.root.alpha>0.95));
+    await page.waitForFunction(()=>(globalThis as any).__LITTLE_MATH_GAME__.scene.keys.GuardianLairScene.altar.crystals.every((c:any)=>c.root.alpha>0.95));
     expect(await page.evaluate(()=>(globalThis as any).__LITTLE_MATH_GAME__.scene.keys.GuardianLairScene.hintText.getBounds().top)).toBeGreaterThan(100);
     await snap(page,'final','guardian-desktop');
     await page.setViewportSize({width:1024,height:768});await snap(page,'final','guardian-tablet');

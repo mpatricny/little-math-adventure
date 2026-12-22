@@ -690,6 +690,34 @@ When creating or modifying any visual elements (buttons, panels, labels, overlay
 - Automated bounds/aspect checks are necessary but cannot approve aesthetics. Record the reviewed images and any remaining visual limitations before declaring a UI ready.
 - Underwater reference: `src/ui/UnderwaterTheme.ts`, `UnderwaterOverlay` safe-area host, `UnderwaterLayout.test.ts`, and `npm run test:e2e:underwater`. Reuse the blue enamel/pearl Silverpond art; do not introduce generic wooden action rails into this chapter.
 
+## Layered Location Artwork and Programmatic Environment Motion
+
+**Author instruction, 11 December 2026: all newly created locations must be
+built layer by layer, with environment effects and motion driven in code.**
+
+- Full-scene concept paintings are the design phase. They may establish the
+  composition and art direction, but are not the final single-bitmap scene.
+  The current mountain-arrival task is concept art only; production layers,
+  animation and integration come later.
+- Produce independent sky, clouds, distant terrain, rock/ground, trees/plants,
+  water surfaces, waterfalls, structures, props and foreground layers where
+  present. Keep moving or state-changing objects separate from the scenery.
+- Generate clean underlying artwork behind movable/removable objects; do not
+  leave a baked duplicate, shadow, foam or glow when the object moves away.
+  Preserve alpha, shared alignment and bitmap aspect ratios.
+- Animate clouds, vegetation, water, waterfall flow/foam, smoke, lights, dust,
+  doors and machinery programmatically, with masks and independent effect
+  hosts. Reuse the LivingBackdrop/UnderwaterLivingBackdrop patterns where
+  suitable; a shader over a flattened painting does not replace separate
+  authored layers for the new locations.
+- Keep layer placement, anchors, dimensions and depth editor-owned through
+  scenes.json and SceneBuilder. Pause/cleanup must cover effects; Canvas and
+  reduced-motion fallback must retain every gameplay object and state.
+- Keep math, labels, interaction targets and gameplay feedback independent of
+  ambient distortion. Apply the existing visual approval and pre-reader gates.
+- This environmental workflow does not replace the creature-animation rules
+  below. See docs/ASSET_CREATION.md and the current mountain-arrival LAYER_PLAN.
+
 ## Production Creature Animation Workflow
 
 Production idle, attack, hurt, and similar creature animations must use a real

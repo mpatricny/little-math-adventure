@@ -461,6 +461,64 @@
       "text": "Použij nápovědu a nastav správná písmena.",
       "voice": "Zyx"
     },
+    "camp.ignite": {
+      "url": "/assets/audio/sfx/camp.ignite.mp3",
+      "kind": "sfx",
+      "gain": 1,
+      "duration": 1.438
+    },
+    "camp.chest": {
+      "url": "/assets/audio/sfx/camp.chest.mp3",
+      "kind": "sfx",
+      "gain": 1,
+      "duration": 1.328
+    },
+    "camp.rest": {
+      "url": "/assets/audio/sfx/camp.rest.mp3",
+      "kind": "sfx",
+      "gain": 1,
+      "duration": 3.01
+    },
+    "camp.return": {
+      "url": "/assets/audio/sfx/camp.return.mp3",
+      "kind": "sfx",
+      "gain": 1,
+      "duration": 3.11
+    },
+    "camp.step": {
+      "url": "/assets/audio/sfx/camp.step.mp3",
+      "kind": "sfx",
+      "gain": 0.86,
+      "duration": 0.48
+    },
+    "amb.camp.night": {
+      "url": "/assets/audio/ambience/amb.camp.night.mp3",
+      "kind": "ambience",
+      "gain": 1,
+      "duration": 11.59
+    },
+    "amb.camp": {
+      "url": "/assets/audio/ambience/amb.camp.mp3",
+      "kind": "ambience",
+      "gain": 1,
+      "duration": 14
+    },
+    "vo.camp.girl": {
+      "url": "/assets/audio/voice/cs/vo.camp.girl.mp3",
+      "kind": "voice",
+      "gain": 0.96,
+      "duration": 4.18,
+      "text": "Podívej, Liško! Tady se utáboříme. Příště budeme začínat odtud.",
+      "voice": "Jessica"
+    },
+    "vo.camp.boy": {
+      "url": "/assets/audio/voice/cs/vo.camp.boy.mp3",
+      "kind": "voice",
+      "gain": 0.96,
+      "duration": 4.737,
+      "text": "Podívej, Liško! Tady se utáboříme. Příště budeme začínat odtud.",
+      "voice": "Liam"
+    },
     "vo.camp.rest": {
       "url": "/assets/audio/voice/cs/vo.camp.rest.wav",
       "kind": "voice",
@@ -1980,6 +2038,62 @@
       "duration": 3.3224489795918366,
       "text": "Zkus to teď na nové pavučině. Sleduj, kam vede šipka.",
       "voice": "Pythia"
+    },
+    "vo.verdant.wake": {
+      "url": "/assets/audio/voice/cs/vo.verdant.wake.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.367482993197279,
+      "text": "Probuzení! Strážce otvírá oči.",
+      "voice": "Zyx"
+    },
+    "vo.verdant.fury": {
+      "url": "/assets/audio/voice/cs/vo.verdant.fury.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.6082086167800456,
+      "text": "Zuřivost! Pozor, po chybě udeří silněji!",
+      "voice": "Zyx"
+    },
+    "vo.verdant.stand": {
+      "url": "/assets/audio/voice/cs/vo.verdant.stand.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 3.2616326530612243,
+      "text": "Poslední vzdor! Z kořenů mu roste štít!",
+      "voice": "Zyx"
+    },
+    "vo.verdant.saved": {
+      "url": "/assets/audio/voice/cs/vo.verdant.saved.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 3.149342403628118,
+      "text": "Štít ho zachránil! Zbývá mu jedno srdíčko.",
+      "voice": "Zyx"
+    },
+    "vo.verdant.strike": {
+      "url": "/assets/audio/voice/cs/vo.verdant.strike.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.461609977324263,
+      "text": "Pozor, teď udeří silněji!",
+      "voice": "Zyx"
+    },
+    "vo.verdant.thanks": {
+      "url": "/assets/audio/voice/cs/vo.verdant.thanks.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 1.7478684807256235,
+      "text": "Děkuju. Les zase dýchá.",
+      "voice": "Strážce lesa"
+    },
+    "vo.verdant.return": {
+      "url": "/assets/audio/voice/cs/vo.verdant.return.wav",
+      "kind": "voice",
+      "gain": 0.85,
+      "duration": 2.980430839002268,
+      "text": "U lodi tě čeká Zyx. Vrať mu prosím krystal.",
+      "voice": "Strážce lesa"
     }
   },
   "music": {

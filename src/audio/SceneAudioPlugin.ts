@@ -18,7 +18,6 @@ export function sceneMusic(key: string, boss = false): string | null {
 const greetings: Record<string, string> = {
     ForestAdventureStartScene: 'vo.forest.enter', LetterLockPuzzleScene: 'vo.lock.intro', SpinLockPuzzleScene: 'vo.lock.intro',
     WitchHutScene: 'vo.pythia.welcome',
-    SilverpondTownMockScene: 'vo.silverpond.enter',
     ZyxCrystalMachineScene: 'vo.machine.numbers',
 };
 
@@ -26,14 +25,16 @@ const greetings: Record<string, string> = {
 // settings overlay releases the scene and clear it on scene shutdown.
 const cue = 'music:scene-cue';
 export const circleMusic = 'm15_in_the_circle';
-export function sceneCue(scene: Phaser.Scene, id?: string): void {
+// A movie supplies its own music and ambience. null silences both even on
+// resume, while undefined restores the scene's usual music and ambience.
+export function sceneCue(scene: Phaser.Scene, id?: string | null): void {
     scene.events.emit(cue, id);
 }
 
 export class SceneAudioPlugin extends Phaser.Plugins.ScenePlugin {
     private lastStep = 0;
-    private cueId?: string;
-    private changeCue(id?: string): void {
+    private cueId?: string | null;
+    private changeCue(id?: string | null): void {
         if (this.cueId === id) return;
         this.cueId = id;
         this.score();
@@ -51,14 +52,29 @@ export class SceneAudioPlugin extends Phaser.Plugins.ScenePlugin {
         scene.events.on(cue, this.changeCue, this);
         this.score();
         audio.preload(['ui.confirm', 'math.correct', 'math.retry', 'combat.hit', 'combat.swing', 'combat.block']);
-        scene.input.on('gameobjectdown', this.clicked, this);
-        scene.events.on('update', this.footsteps, this);
+        // The camp has its own footsteps and object sounds. A click on cold wood
+        // or a failed checkpoint must not get a second confirmation sound.
+        if (key !== 'ForestCampScene') {
+            scene.input.on('gameobjectdown', this.clicked, this);
+            scene.events.on('update', this.footsteps, this);
+        }
         if (greetings[key]) scene.time.delayedCall(600, () => voice(scene, greetings[key], true));
     }
     private score(): void {
         const scene = this.scene!, key = scene.sys.settings.key;
         if (key === 'AudioSettingsScene') return;
         const audio = gameAudio();
+        if (this.cueId === null) {
+            audio.setMusic(null);
+            audio.setAmbience(null);
+            return;
+        }
+        if (key === 'ForestCampScene') {
+            const lit = (scene as Phaser.Scene & { fireLit: boolean }).fireLit;
+            audio.setMusic(lit ? sceneMusic(key) : null);
+            audio.setAmbience(lit ? 'amb.camp' : 'amb.camp.night');
+            return;
+        }
         const track = this.cueId ?? sceneMusic(key, Boolean((scene as unknown as { isBoss?: boolean }).isBoss));
         audio.setMusic(track);
         const ambient = key.startsWith('Underwater') || (key === 'BattleScene' && (scene as unknown as { returnScene?: string }).returnScene === 'UnderwaterRoomScene')

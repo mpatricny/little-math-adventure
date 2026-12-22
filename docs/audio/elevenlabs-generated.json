@@ -6257,6 +6257,190 @@
       "status": "listened_locally",
       "integrated": true,
       "sha256": "346edb9750c71565f364d7e3343ce55a34a84ea41e3ad1dc62359938a5fd59c7"
+    },
+    {
+      "id": "vo.verdant.wake",
+      "phase": "verdant",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Probuzení! Strážce otvírá oči.",
+      "trigger": "První tah po potvrzení souboje",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.verdant.wake.mp3",
+      "request": {
+        "text": "Probuzení! Strážce otvírá oči.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-21T21:54:25.478369+00:00",
+      "reported_credit_cost": "12",
+      "bytes": 41838,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "c4305bda834932055dd1d964d2d89853dd052a6c971b4b76277bc0c81cb6b0cd"
+    },
+    {
+      "id": "vo.verdant.fury",
+      "phase": "verdant",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Zuřivost! Pozor, po chybě udeří silněji!",
+      "trigger": "Přerod do druhé fáze",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.verdant.fury.mp3",
+      "request": {
+        "text": "Zuřivost! Pozor, po chybě udeří silněji!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-21T21:54:28.010014+00:00",
+      "reported_credit_cost": "16",
+      "bytes": 44764,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "111fdece1e6c3c99f3250ee55d7ee1647292eb5420e52ceb4341a787f3d616e2"
+    },
+    {
+      "id": "vo.verdant.stand",
+      "phase": "verdant",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Poslední vzdor! Z kořenů mu roste štít!",
+      "trigger": "Přerod do třetí fáze",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.verdant.stand.mp3",
+      "request": {
+        "text": "Poslední vzdor! Z kořenů mu roste štít!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-21T21:54:31.028403+00:00",
+      "reported_credit_cost": "16",
+      "bytes": 55213,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "67b0ddb108a2023b8b277bcef95565657c07f0bc9a10f60e4ff39ff69308c260"
+    },
+    {
+      "id": "vo.verdant.saved",
+      "phase": "verdant",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Štít ho zachránil! Zbývá mu jedno srdíčko.",
+      "trigger": "První smrtící rána zastavená štítem",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.verdant.saved.mp3",
+      "request": {
+        "text": "Štít ho zachránil! Zbývá mu jedno srdíčko.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-21T21:54:33.576749+00:00",
+      "reported_credit_cost": "17",
+      "bytes": 53959,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "8a20e1f579acf0f88ef99a813f300225877be10f31b5f7b2e57de528b0fbd5cb"
+    },
+    {
+      "id": "vo.verdant.strike",
+      "phase": "verdant",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Pozor, teď udeří silněji!",
+      "trigger": "Silnější rána po chybě",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.verdant.strike.mp3",
+      "request": {
+        "text": "Pozor, teď udeří silněji!",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-21T21:54:36.183764+00:00",
+      "reported_credit_cost": "10",
+      "bytes": 27210,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "750e6c66d22dfcb83865dd8113c12bb5cbdac66209ed6f298235c6e7f6279156"
+    },
+    {
+      "id": "vo.verdant.thanks",
+      "phase": "verdant",
+      "kind": "voice",
+      "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+      "role": "Strážce lesa",
+      "text": "Děkuju. Les zase dýchá.",
+      "trigger": "Úvod animace po vítězství",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.verdant.thanks.mp3",
+      "request": {
+        "text": "Děkuju. Les zase dýchá.",
+        "model_id": "eleven_multilingual_v2",
+        "language_code": "cs",
+        "voice_settings": {
+          "stability": 0.5,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-21T21:54:38.675185+00:00",
+      "reported_credit_cost": "9",
+      "bytes": 31390,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "92f5615b6eda1758b6bf5f1bf3e57044c7febe4f95ed635fc5f5e4faa097c7e1"
+    },
+    {
+      "id": "vo.verdant.return",
+      "phase": "verdant",
+      "kind": "voice",
+      "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+      "role": "Strážce lesa",
+      "text": "U lodi tě čeká Zyx. Vrať mu prosím krystal.",
+      "script": "U lodi tě čeká Ziks. Vrať mu prosím krystal.",
+      "trigger": "Zyx v záři lesního krystalu",
+      "model_id": "eleven_multilingual_v2",
+      "file": "public/assets/audio/incoming/elevenlabs/voice/vo.verdant.return.mp3",
+      "request": {
+        "text": "U lodi tě čeká Ziks. Vrať mu prosím krystal.",
+        "previous_text": "Děkuju. Les zase dýchá.",
+        "language_code": "cs",
+        "model_id": "eleven_multilingual_v2",
+        "voice_settings": {
+          "stability": 0.55,
+          "similarity_boost": 0.75
+        }
+      },
+      "created_at": "2026-12-22T08:51:40.267049+00:00",
+      "reported_credit_cost": "18",
+      "bytes": 52287,
+      "status": "listened_locally",
+      "integrated": true,
+      "sha256": "e1f25db574667da60408b0c4160ac2c93fcbab91563aa6fab18c68e2e504becb"
     }
   ],
   "in_flight": null,

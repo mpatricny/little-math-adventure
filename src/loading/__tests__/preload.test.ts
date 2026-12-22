@@ -17,6 +17,12 @@ describe('scene forecast', () => {
         expect(canPrepareTextures('FoxLessonScene')).toBe(false);
         expect(canPrepareTextures('TownScene')).toBe(true);
     });
+    it('prepares the direct exits after reloading in camp, even for a hero from Silverpond', () => {
+        const order = upcomingScenes('ForestCampScene', [...available, 'ShopScene', 'SilverpondTownMockScene'],
+            'SilverpondTownMockScene');
+        expect(order.slice(0, 3)).toEqual(['TownScene', 'ForestRoomScene', 'ShopScene']);
+        expect(order.filter(key => key === 'TownScene')).toHaveLength(1);
+    });
     it('current/near scenes win and shared URLs are deduplicated', () => {
         expect(orderedDownloads('town', ['arena'], {town:['a','b'],arena:['b','c']}, ['d','a'])).toEqual(['a','b','c','d']);
     });

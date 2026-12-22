@@ -158,13 +158,11 @@ test('cold crystal reward → machine → Silverpond loads town textures in nati
     await ready(page, 'MenuScene'); await tap(page, { x: 640, y: 100 });
     await page.evaluate(key => (window as any)[key].sound.mute = true, KEY);
     await start(page, 'ForestCrystalRewardScene');
-    await shot(page, info.project.name, 'forest-reward');
-    await hostTap(page, 'ForestCrystalRewardScene', 'claimCrystalButtonHost');
     await page.waitForFunction(key => {
-        const s = (window as any)[key].scene.keys.ForestCrystalRewardScene, h = s.sceneBuilder.get('rocketExitHost');
-        return s.children.list.some((c: any) => c.x === h.x && c.y === h.y && c.input?.enabled && c.alpha === 1);
+        const scene = (window as any)[key].scene.keys.ForestCrystalRewardScene;
+        return scene.film?.picture.metadata?.mediaTime > 1 || scene.children.getByName('forestFilmStill');
     }, KEY);
-    await hostTap(page, 'ForestCrystalRewardScene', 'rocketExitHost');
+    await shot(page, info.project.name, 'forest-film');
     await ready(page, 'ZyxRocketInterludeScene');
     await page.waitForFunction(key => (window as any)[key].scene.keys.ZyxRocketInterludeScene.actionButton?.root.alpha === 1, KEY);
     await shot(page, info.project.name, 'zyx-dialogue');

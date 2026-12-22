@@ -318,14 +318,14 @@ test.describe('tablet', () => {
                 for (let b = a + 1; b < values.length; b++)
                     for (let c = b + 1; c < values.length; c++)
                         if (values[a] + values[b] + values[c] === target)
-                            return [...[a,b,c].map(i=>point(scene.crystals[i].root)),point(scene.ritualButton.root)];
+                            return [...[a,b,c].map(i=>point(scene.altar.crystals[i].root)),point(scene.altar.button)];
             throw Error('A ritual must have a valid crystal offering');
         });
         for (const [i,p] of taps.entries()) {
             await tap(page,p.x,p.y);
             if (i<3) {
                 await expect.poll(() => page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene
-                    .keys.GuardianLairScene.crystals.filter((crystal:{selected:boolean})=>crystal.selected).length)).toBe(i+1);
+                    .keys.GuardianLairScene.altar.crystals.filter((crystal:{selected:boolean})=>crystal.selected).length)).toBe(i+1);
             }
         }
         await expect.poll(music).toBe('m06_guardian');

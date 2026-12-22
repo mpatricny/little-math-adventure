@@ -12,6 +12,13 @@ export function canEnterUnderwater(player: PlayerState): boolean {
         && lakeSurfaceReady(player);
 }
 
+/** A scale or an unlocked dive alone is not a visit. Older saves can have room or reward history without the intro flag. */
+export function hasBeenUnderwater(player: Pick<PlayerState, 'underwaterProgress'>): boolean {
+    const water = player.underwaterProgress;
+    return Boolean(water && (water.introSeen || water.active || water.visitedRooms?.length
+        || water.defeatedEncounters?.length || water.depthCrystalClaimed || water.depthCrystalInstalled));
+}
+
 /** Hydrates old saves without a database/schema migration or resetting known progress. */
 export function getUnderwaterProgress(player: PlayerState): UnderwaterProgress {
     if (!player.underwaterProgress) {

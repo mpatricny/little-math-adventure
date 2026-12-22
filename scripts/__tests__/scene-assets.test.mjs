@@ -8,6 +8,34 @@ import { collectSceneAssets, sceneAssetsPlugin } from '../scene-assets.mjs';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const manifest = collectSceneAssets(root);
 
+test('only the camp needs the fire sheet and only the town needs its return pin', () => {
+    const catalog = JSON.parse(readFileSync(new URL('../../public/assets/data/textures.json', import.meta.url), 'utf8'));
+    const camp = Object.keys({ ...catalog.images, ...catalog.spritesheets }).filter(key => key.startsWith('camp-'));
+    assert.ok(camp.includes('camp-light-left') && camp.includes('camp-light-right'));
+    assert.equal(catalog.spritesheets['camp-hearth'].frameCount, 80);
+    for (const key of camp) {
+        const scenes = Object.keys(manifest).filter(scene => manifest[scene].includes(key));
+        assert.deepEqual(scenes, [key === 'camp-pin' ? 'TownScene' : 'ForestCampScene'], key);
+    }
+});
+
+test('a cold forest entry loads its layered controls without importing actors from later rooms', () => {
+    const images = JSON.parse(readFileSync(new URL('../../public/assets/data/textures.json', import.meta.url), 'utf8')).images;
+    const layers = group => Object.keys(images).filter(id => id.startsWith(`forest-${group}-`));
+    const signs = layers('trail'), stones = layers('altar');
+    assert.ok(signs.includes('forest-trail-plaque-surface') && stones.includes('forest-altar-gem-surface'));
+    for (const scene of ['ForestRoomScene', 'ForestCampScene', 'ForestRiddleScene', 'GuardianLairScene', 'GuardianLairMockScene']) {
+        for (const key of signs) assert.ok(manifest[scene].includes(key), `${scene}: ${key}`);
+    }
+    for (const scene of ['GuardianLairScene', 'GuardianLairMockScene', 'ForestPuzzleScene']) {
+        for (const key of stones) assert.ok(manifest[scene].includes(key), `${scene}: ${key}`);
+    }
+    for (const scene of ['ForestRoomScene', 'ForestCampScene', 'ForestRiddleScene', 'ForestPuzzleScene', 'BattleScene']) {
+        assert.ok(!manifest[scene].includes('spritesheet--38--sheet'), scene);
+    }
+    for (const key of [...signs, ...stones]) assert.ok(!manifest.BattleScene.includes(key), key);
+});
+
 test('underwater cold entry includes every idle/active waymark and the real crossed kelp', () => {
     for (const icon of ['hand', 'replay', 'sword', 'heart']) {
         for (const state of ['normal', 'active']) {
@@ -214,9 +242,11 @@ test('cold victory and its pilot forecast include the same copper sprite frame a
     for (const id of Object.keys(audio.assets).filter(id => id.startsWith('vo.mathoria.round.') || id.startsWith('vo.mathoria.foe.'))) {
         assert.ok(spoken.ArenaScene.includes(id), `ArenaScene: ${id}`);
     }
-    for (const id of Object.keys(audio.assets).filter(id => id.startsWith('vo.mathoria.reward.'))) {
+    // Victory owns the receipt. Only the guardian speaks over the film's fallback stills.
+    for (const id of ['vo.verdant.thanks', 'vo.verdant.return']) {
         assert.ok(spoken.ForestCrystalRewardScene.includes(id), `ForestCrystalRewardScene: ${id}`);
     }
+    assert.ok(!spoken.ForestCrystalRewardScene.some(id => id.startsWith('vo.mathoria.reward.')));
     for (const id of Object.keys(audio.assets).filter(id => id.startsWith('vo.mathoria.reward.') || id.startsWith('vo.mathoria.progress.'))) {
         assert.ok(spoken.VictoryScene.includes(id), `VictoryScene: ${id}`);
     }

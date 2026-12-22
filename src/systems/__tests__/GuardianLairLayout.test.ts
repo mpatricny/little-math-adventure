@@ -47,10 +47,10 @@ describe('Guardian Lair production contract', () => {
         });
         expect(guardianElementsById.get('ritualButtonHost')).toMatchObject({
             asset: 'ui.containers.empty',
-            x: 720,
-            y: 635,
-            width: 300,
-            height: 62,
+            x: 953,
+            y: 320,
+            width: 124,
+            height: 124,
             depth: 50,
         });
         expect(guardianElementsById.has('ritualButton')).toBe(false);
@@ -60,7 +60,32 @@ describe('Guardian Lair production contract', () => {
         }
     });
 
-    it('uses the layered action button instead of the legacy UI template', () => {
+    it('keeps every choice and its return target separate on a 568px phone', () => {
+        const ids = [
+            ...Array.from({ length: 6 }, (_, i) => `ritualCrystal${i}Host`),
+            ...Array.from({ length: 3 }, (_, i) => `ritualSlot${i}Host`),
+            'ritualButtonHost',
+        ];
+        const targets = ids.map(id => guardianElementsById.get(id)!);
+        targets.forEach((a, i) => {
+            expect(Math.min(a.width, a.height) * 568 / 1280, a.id).toBeGreaterThanOrEqual(44);
+            expect(a.x - a.width / 2).toBeGreaterThanOrEqual(0);
+            expect(a.x + a.width / 2).toBeLessThanOrEqual(1280);
+            expect(a.y - a.height / 2).toBeGreaterThanOrEqual(0);
+            expect(a.y + a.height / 2).toBeLessThanOrEqual(720);
+            for (const b of targets.slice(i + 1)) {
+                expect(Math.abs(a.x - b.x) * 2 >= a.width + b.width ||
+                    Math.abs(a.y - b.y) * 2 >= a.height + b.height, a.id + ' / ' + b.id).toBe(true);
+            }
+        });
+        const safe = guardianElementsById.get('ritualSafeHost')!;
+        for (const host of targets.slice(6)) {
+            expect(Math.abs(safe.x - host.x) * 2 + host.width).toBeLessThanOrEqual(safe.width);
+            expect(Math.abs(safe.y - host.y) * 2 + host.height).toBeLessThanOrEqual(safe.height);
+        }
+    });
+
+    it('shares the same editor-driven altar between the map and the guardian room', () => {
         const guardianSource = readFileSync(
             resolve('src/scenes/GuardianLairMockScene.ts'),
             'utf8',
@@ -74,8 +99,11 @@ describe('Guardian Lair production contract', () => {
             'utf8',
         );
 
-        expect(guardianSource).toContain('new MedievalActionButton');
-        expect(guardianSource).toContain("getHost('ritualButtonHost'");
+        const altarSource = readFileSync(resolve('src/ui/ForestAltar.ts'), 'utf8');
+        const puzzleSource = readFileSync(resolve('src/scenes/ForestPuzzleScene.ts'), 'utf8');
+        expect(guardianSource).toContain('new ForestAltar');
+        expect(puzzleSource).toContain('new ForestAltar');
+        expect(altarSource).toContain("this.host('ritualButtonHost')");
         expect(guardianSource).not.toContain("getData('textObjects')");
         expect(guardianSource).not.toContain("bindClick('ritualButton'");
         expect(roomSource).toContain('resolveForestRoomSceneKey(this.roomsData, this.roomId)');

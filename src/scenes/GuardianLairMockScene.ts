@@ -1,17 +1,20 @@
+import { ForestTrail, type TrailSign } from '../ui/ForestTrail';
 import { wearLook } from '../appearance/PlayerArt';
 import { sfx, voice } from '../audio/AudioDirector';
 import { circleMusic, sceneCue } from '../audio/SceneAudioPlugin';
 import { acquirePuzzle, recordPuzzleAnswer } from '../systems/puzzles/PuzzleService';
-import { sumPuzzle } from '../systems/puzzles/PuzzleCatalog';
+import { forestOffering, restoreForestOffering } from '../systems/puzzles/ForestOffering';
 import type { PuzzleInstance, SumPuzzle } from '../types/puzzles';
 import Phaser from 'phaser';
 import { GameStateManager } from '../systems/GameStateManager';
 import { JourneySystem } from '../systems/JourneySystem';
+import { preloadForestRooms, resolveForestRoomSceneKey } from '../systems/ForestRoomRouting';
 import { SceneBuilder } from '../systems/SceneBuilder';
 import { CoopSessionManager } from '../systems/CoopSessionManager';
 import { getPlayerSpriteConfig, type PlayerSpriteConfig } from '../utils/characterUtils';
 import { WalkingSceneHud } from '../ui/WalkingSceneHud';
-import { MedievalActionButton } from '../ui/MedievalActionButton';
+import { ForestAltar } from '../ui/ForestAltar';
+import { forestLight } from '../ui/ForestLight';
 import type { EnemyDefinition } from '../types';
 
 type LairPhase = 'idle' | 'walking' | 'puzzle' | 'ritual' | 'transition';
@@ -25,14 +28,6 @@ type HostLayout = {
     height?: number;
 };
 
-type RitualCrystal = {
-    root: Phaser.GameObjects.Container;
-    surface: Phaser.GameObjects.Container;
-    glow: Phaser.GameObjects.Graphics;
-    value: number;
-    selected: boolean;
-};
-
 type GuardianLairMockData = {
     mockBattleResult?: 'victory' | 'defeat';
     roomId?: string;
@@ -40,8 +35,6 @@ type GuardianLairMockData = {
 };
 
 type RitualPuzzleData = {
-    target: number;
-    values: number[];
     healPercent: number;
     potionRefill: boolean;
     bossAttackReduction: number;
@@ -52,19 +45,8 @@ const DEFAULT_RITUAL_REWARDS = {
     potionRefill: true,
     bossAttackReduction: 1,
 };
-const CRYSTAL_FRAMES = [
-    'ritual-purple',
-    'ritual-green',
-    'ritual-gold',
-    'ritual-purple',
-    'ritual-green',
-    'ritual-gold',
-];
-const CRYSTAL_COLORS = [0xc970ff, 0x64e8e4, 0xffcd59, 0xff78c8, 0x76f2a4, 0xff9a55];
-/**
- * Visual mock of the Guardian Lair ritual. The room uses the approved shrine
- * artwork; only ritual values and BattleScene inputs are mocked.
- */
+
+/** The shrine and its preview share the offering, choreography and battle transition. */
 abstract class GuardianLairRitualScene extends Phaser.Scene {
     private puzzleInstance!: PuzzleInstance<SumPuzzle>;
     private readonly gameState = GameStateManager.getInstance();
@@ -77,17 +59,15 @@ abstract class GuardianLairRitualScene extends Phaser.Scene {
     private guardian!: Phaser.GameObjects.Sprite;
     private guardianDef!: EnemyDefinition;
     private altarInteractionZone!: Phaser.GameObjects.Zone;
-    private altarIdleGlow!: Phaser.GameObjects.Arc;
+    private altarIdleGlow!: Phaser.GameObjects.Container;
     private hintText!: Phaser.GameObjects.Text;
-    private ritualTargetText!: Phaser.GameObjects.Text;
-    private ritualGlow!: Phaser.GameObjects.Graphics;
-    private ritualButton!: MedievalActionButton;
-    private ritualButtonEnabled = false;
-    private crystals: RitualCrystal[] = [];
+    private altar?: ForestAltar;
     private ritualData!: RitualPuzzleData;
     private phase: LairPhase = 'idle';
     private mockBattleResult?: 'victory' | 'defeat';
     private ritualAlreadyCompleted = false;
+    private backSign?: TrailSign;
+    private onwardSign?: TrailSign;
 
     protected constructor(sceneKey: string, isMockScene: boolean) {
         super({ key: sceneKey });
@@ -95,6 +75,7 @@ abstract class GuardianLairRitualScene extends Phaser.Scene {
     }
 
     preload(): void {
+        preloadForestRooms(this);
         if (!this.cache.json.has('forestPuzzles')) {
             this.load.json('forestPuzzles', 'assets/data/forest-puzzles.json');
         }
@@ -120,33 +101,50 @@ abstract class GuardianLairRitualScene extends Phaser.Scene {
         this.createPlayer();
         this.createGuardian();
         this.setupAltarInteraction();
-        this.createRitualPuzzle();
         this.setupGroundMovement();
         this.walkingHud = new WalkingSceneHud(this);
 
         if (this.ritualAlreadyCompleted) this.restoreCompletedRitual();
 
+        const trail = new ForestTrail(this, 'guardian_lair');
+        this.backSign = trail.sign('left', { onFollow: () => this.goBack() });
+        this.onwardSign = trail.sign(this.ritualAlreadyCompleted ? 'awake' : 'right', {
+            onFollow: () => {
+                if (this.phase !== 'idle') return;
+                if (this.ritualAlreadyCompleted) this.startRealBattle();
+                else this.walkToActivation();
+            },
+        });
+        // Phaser retains a stopped scene. Release the per-pixel light buffers with this visit.
+        this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+            this.altar = undefined;
+            this.backSign = this.onwardSign = undefined;
+        });
         this.input.keyboard?.on('keydown-ESC', () => {
-            if (this.walkingHud.closeBook()) return;
-            if (this.phase !== 'idle' && this.phase !== 'puzzle') return;
-            if (this.isMockScene) {
-                this.scene.start('MenuScene');
-            } else {
-                this.scene.start('ForestRoomScene', {
-                    roomId: 'ancient_grove',
-                    fromDirection: 'right',
-                });
-            }
+            if (!this.walkingHud.closeBook()) this.goBack();
         });
 
         if (this.mockBattleResult) {
             const result = this.mockBattleResult === 'victory'
-                ? 'Strážce byl poražen. Svatyni můžeš zkusit znovu.'
-                : 'Strážce odolal. Svatyni můžeš zkusit znovu.';
+                ? 'Strážce poražen'
+                : 'Strážce odolal';
             this.showHint(result, this.mockBattleResult === 'victory' ? '#a8edb2' : '#ffb0a5', 3600);
         }
 
         this.cameras.main.fadeIn(250, 0, 0, 0);
+    }
+
+    private goBack(): void {
+        if (this.phase !== 'idle' && this.phase !== 'puzzle') return;
+        if (this.isMockScene) this.scene.start('MenuScene');
+        else {
+            const forestRooms = this.cache.json.get('forestRooms');
+            const exits = forestRooms.rooms.guardian_lair.exits;
+            const back = exits.find((exit: { direction: string }) => exit.direction === 'left');
+            if (back) this.scene.start(resolveForestRoomSceneKey(forestRooms, back.targetRoom), {
+                roomId: back.targetRoom, fromDirection: 'right',
+            });
+        }
     }
 
     private getHost(id: string, fallback: HostLayout): HostLayout {
@@ -165,12 +163,11 @@ abstract class GuardianLairRitualScene extends Phaser.Scene {
     private loadRitualData(): RitualPuzzleData {
         const puzzles = this.cache.json.get('forestPuzzles');
         const config = puzzles?.puzzles?.crystal_offering;
-        this.puzzleInstance = acquirePuzzle(this.isMockScene ? {} : this.journeySystem.getPuzzleStore(), 'guardian_lair:offering', 'sum_selection', p => sumPuzzle(p));
-        const template = this.puzzleInstance.payload;
+        this.puzzleInstance = restoreForestOffering(acquirePuzzle(
+            this.isMockScene ? {} : this.journeySystem.getPuzzleStore(), 'guardian_lair:offering', 'sum_selection', forestOffering,
+        ));
 
         return {
-            target: template.target,
-            values: template.values,
             healPercent: config?.successBonus?.healPercent ?? DEFAULT_RITUAL_REWARDS.healPercent,
             potionRefill: config?.successBonus?.potionRefill ?? DEFAULT_RITUAL_REWARDS.potionRefill,
             bossAttackReduction: config?.successBonus?.bossAtkReduction
@@ -219,7 +216,8 @@ abstract class GuardianLairRitualScene extends Phaser.Scene {
             .setDepth(host.depth)
             .setAlpha(0.58)
             .setTint(0x64736c)
-            .setFlipX(true);
+            // The guardian's original sheet faces left, toward the hero.
+            .setFlipX(host.x < this.player.x);
 
         this.tweens.add({
             targets: this.guardian,
@@ -243,19 +241,22 @@ abstract class GuardianLairRitualScene extends Phaser.Scene {
             zone.height ?? 300,
         ).setDepth(seal.depth + 1).setInteractive({ useHandCursor: true });
 
-        this.altarIdleGlow = this.add.circle(seal.x, seal.y, 67, 0x72ddd2, 0.035)
-            .setStrokeStyle(2, 0x88eee0, 0.18)
-            .setDepth(seal.depth)
-            .setBlendMode(Phaser.BlendModes.ADD);
-
-        this.tweens.add({
-            targets: this.altarIdleGlow,
-            alpha: 0.56,
-            duration: 1100,
-            yoyo: true,
-            repeat: -1,
-            ease: 'Sine.easeInOut',
-        });
+        const rim = this.add.circle(0, 0, 36, 0xffaa24, .12)
+            .setStrokeStyle(3, 0xffdc83, .96).setBlendMode(Phaser.BlendModes.ADD);
+        const glint = this.add.container(0, 0, [
+            forestLight(this, 24, -27, 69), forestLight(this, -27, 23, 45),
+            forestLight(this, 14, -33, 17), forestLight(this, -18, 31, 14),
+        ]);
+        this.altarIdleGlow = this.add.container(seal.x, seal.y, [
+            forestLight(this, 0, 0, 189).setAlpha(.38), rim, glint,
+        ]).setDepth(seal.depth);
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            this.tweens.add({ targets: glint, angle: 360, duration: 6300, repeat: -1 });
+            this.tweens.add({
+                targets: this.altarIdleGlow, alpha: .58, duration: 1100,
+                yoyo: true, repeat: -1, ease: 'Sine.easeInOut',
+            });
+        }
 
         this.altarInteractionZone.on('pointerover', () => {
             if (this.phase !== 'idle') return;
@@ -287,141 +288,6 @@ abstract class GuardianLairRitualScene extends Phaser.Scene {
             });
         });
         this.altarInteractionZone.on('pointerdown', () => this.walkToActivation());
-    }
-
-    private createRitualPuzzle(): void {
-        const targetHost = this.getHost('ritualTargetHost', { x: 640, y: 283, depth: 22 });
-        this.ensureRitualCrystalFrames();
-        this.ritualGlow = this.add.graphics()
-            .setPosition(targetHost.x, targetHost.y)
-            .setDepth(targetHost.depth - 1)
-            .setBlendMode(Phaser.BlendModes.ADD)
-            .setVisible(false);
-        this.ritualGlow.fillStyle(0x84f2dc, 0.13);
-        this.ritualGlow.fillCircle(0, 0, 80);
-        this.ritualGlow.lineStyle(3, 0xbafff5, 0.5);
-        this.ritualGlow.strokeCircle(0, 0, 70);
-
-        this.ritualTargetText = this.add.text(targetHost.x, targetHost.y, '', {
-            fontSize: '34px',
-            fontFamily: 'Georgia, serif',
-            color: '#f4df70',
-            fontStyle: 'bold',
-            stroke: '#17130b',
-            strokeThickness: 5,
-        }).setOrigin(0.5).setDepth(targetHost.depth).setVisible(false);
-
-        this.crystals = this.ritualData.values.map((value, index) => {
-            const host = this.getHost(`ritualCrystal${index}Host`, {
-                x: 530 + index * 55,
-                y: index === 5 ? 430 : 361,
-                depth: 25,
-            });
-            return this.createRitualCrystal(
-                host,
-                value,
-                CRYSTAL_COLORS[index],
-                CRYSTAL_FRAMES[index],
-            );
-        });
-
-        const buttonHost = this.getHost('ritualButtonHost', {
-            x: 720,
-            y: 635,
-            depth: 50,
-            width: 300,
-            height: 62,
-        });
-        this.ritualButton = new MedievalActionButton(this, {
-            name: 'guardianRitualButton',
-            x: buttonHost.x,
-            y: buttonHost.y,
-            depth: buttonHost.depth,
-            width: buttonHost.width ?? 300,
-            height: buttonHost.height ?? 62,
-            label: 'PROVÉST RITUÁL',
-            labelFontSize: 18,
-            accent: 0x84f2dc,
-            layout: 'text',
-            frameTexture: 'zyx-dialog-action-frame-story',
-            enabled: false,
-            onClick: () => {
-                if (this.ritualButtonEnabled) this.performRitual();
-            },
-        });
-        this.ritualButton.label.setColor('#fff1b5').setStroke('#1b1008', 4);
-        this.setRitualButtonEnabled(false);
-        this.ritualButton.root.setVisible(false);
-    }
-
-    private setRitualButtonEnabled(enabled: boolean): void {
-        this.ritualButtonEnabled = enabled;
-        this.ritualButton.setEnabled(enabled);
-        this.ritualButton.label.setColor(enabled ? '#fff1b5' : '#b7baa9');
-    }
-
-    private ensureRitualCrystalFrames(): void {
-        const texture = this.textures.get('gemstone-icons-cropped-cropped');
-        const frameSpecs: Array<[string, number, number]> = [
-            ['ritual-purple', 132, 0],
-            ['ritual-green', 132, 139],
-            ['ritual-gold', 132, 278],
-        ];
-        frameSpecs.forEach(([name, x, y]) => {
-            if (!texture.has(name)) texture.add(name, 0, x, y, 132, 139);
-        });
-    }
-
-    private createRitualCrystal(
-        host: HostLayout,
-        value: number,
-        color: number,
-        frame: string,
-    ): RitualCrystal {
-        const glow = this.add.graphics();
-        glow.fillStyle(color, 0.34);
-        glow.fillEllipse(0, 0, 48, 54);
-        glow.setAlpha(0.2);
-
-        const gem = this.add.image(0, -2, 'gemstone-icons-cropped-cropped', frame).setScale(0.36);
-        const numberPlate = this.add.circle(14, 17, 12, 0x15201c, 0.94)
-            .setStrokeStyle(2, color, 0.95);
-        const number = this.add.text(14, 17, String(value), {
-            fontSize: '16px',
-            fontFamily: 'Arial, sans-serif',
-            color: '#fff7d2',
-            fontStyle: 'bold',
-            stroke: '#291b0c',
-            strokeThickness: 3,
-        }).setOrigin(0.5);
-        const surface = this.add.container(0, 0, [gem, numberPlate, number]);
-        const root = this.add.container(host.x, host.y, [glow, surface])
-            .setDepth(host.depth)
-            .setSize(58, 64)
-            .setVisible(false);
-
-        const crystal: RitualCrystal = { root, surface, glow, value, selected: false };
-        root.on('pointerover', () => this.setCrystalPresentation(crystal, true));
-        root.on('pointerout', () => this.setCrystalPresentation(crystal, false));
-        root.on('pointerdown', () => this.toggleCrystal(crystal));
-        return crystal;
-    }
-
-    private setCrystalPresentation(crystal: RitualCrystal, hover: boolean): void {
-        const surfaceY = crystal.selected ? -7 : hover ? -3 : 0;
-        const glowAlpha = crystal.selected ? 0.95 : hover ? 0.58 : 0.2;
-        this.tweens.killTweensOf([crystal.surface, crystal.glow]);
-        this.tweens.add({
-            targets: crystal.surface,
-            y: surfaceY,
-            duration: 130,
-            ease: 'Cubic.easeOut',
-        });
-        this.tweens.add({
-            targets: crystal.glow,
-            alpha: glowAlpha,
-            duration: 130,
-        });
     }
 
     private setupGroundMovement(): void {
@@ -478,101 +344,43 @@ abstract class GuardianLairRitualScene extends Phaser.Scene {
     }
 
     private openRitual(): void {
-        voice(this, 'vo.forest.offering', true);
+        if (this.ritualAlreadyCompleted || (this.phase !== 'idle' && this.phase !== 'walking')) return;
         this.phase = 'puzzle';
-        sceneCue(this, circleMusic);
+        this.backSign?.setVisible(false);
+        this.onwardSign?.setVisible(false);
+        this.altarInteractionZone.disableInteractive();
+        this.tweens.killTweensOf([this.altarIdleGlow, this.guardian, this.hintText]);
+        this.altarIdleGlow.setAlpha(0);
+        this.hintText.setAlpha(0);
         this.input.enabled = true;
-        this.showHint(
-            `Vyber právě tři krystaly, jejichž hodnoty dají ${this.ritualData.target}.`,
-            '#d8f5ea',
-        );
-        this.ritualGlow.setVisible(true).setAlpha(0);
-        this.ritualTargetText
-            .setVisible(true)
-            .setAlpha(1)
-            .setColor('#f4df70')
-            .setText(String(this.ritualData.target));
-        this.setRitualButtonEnabled(false);
-        this.ritualButton.root.setVisible(true).setAlpha(0);
-        this.tweens.add({ targets: this.ritualGlow, alpha: 1, duration: 280 });
-        this.tweens.add({
-            targets: this.ritualButton.root,
-            alpha: 0.5,
-            duration: 240,
-            delay: 220,
-        });
+        sceneCue(this, circleMusic);
+        voice(this, 'vo.forest.offering', true);
 
-        this.crystals.forEach((crystal, index) => {
-            const host = this.getHost(`ritualCrystal${index}Host`, {
-                x: 530 + index * 55,
-                y: index === 5 ? 430 : 361,
-                depth: 25,
-            });
-            crystal.selected = (this.puzzleInstance.state.selection as number[] | undefined)?.includes(index) ?? false;
-            this.setCrystalPresentation(crystal, false);
-            crystal.root
-                .setVisible(true)
-                .setAlpha(0)
-                .setY(host.y + 18)
-                .setInteractive({ useHandCursor: true });
-            this.tweens.add({
-                targets: crystal.root,
-                alpha: 1,
-                y: host.y,
-                duration: 280,
-                delay: index * 70,
-                ease: 'Back.easeOut',
-            });
+        // Use the player's actual appearance and the same guardian on the two banks.
+        this.player.setFlipX(false);
+        this.placeAtBank(this.player, 'ritualHeroHost');
+        this.placeAtBank(this.guardian, 'ritualKeeperHost');
+        this.guardian.setFlipX(this.guardian.x < this.player.x);
+        this.altar = new ForestAltar(this, this.sceneBuilder, this.puzzleInstance, 'selection', correct => {
+            if (this.phase !== 'puzzle') return;
+            recordPuzzleAnswer(this.puzzleInstance, correct, false, this.isMockScene ? null : this.gameState.getPlayer());
+            if (!correct) {
+                sfx(this, 'math.retry');
+                return;
+            }
+
+            this.phase = 'ritual';
+            sfx(this, 'puzzle.solved');
+            if (!this.isMockScene) this.applyProductionRitualSuccess();
+            this.time.delayedCall(800, () => this.playRitual());
         });
-        this.setRitualButtonEnabled(this.crystals.filter(crystal => crystal.selected).length === 3);
     }
 
-    private toggleCrystal(crystal: RitualCrystal): void {
-        if (this.phase !== 'puzzle') return;
-        const selectedCount = this.crystals.filter((candidate) => candidate.selected).length;
-        if (!crystal.selected && selectedCount >= 3) {
-            this.showHint('Nejdřív odeber jeden z vybraných krystalů.', '#ffd38a', 1500);
-            this.tweens.add({
-                targets: crystal.surface,
-                x: { from: -3, to: 3 },
-                duration: 45,
-                yoyo: true,
-                repeat: 3,
-                onComplete: () => crystal.surface.setX(0),
-            });
-            return;
-        }
-
-        crystal.selected = !crystal.selected;
-        this.puzzleInstance.state.selection = this.crystals.flatMap((candidate, index) => candidate.selected ? [index] : []);
-        this.setCrystalPresentation(crystal, false);
-        const updatedCount = this.crystals.filter((candidate) => candidate.selected).length;
-        this.setRitualButtonEnabled(updatedCount === 3);
-    }
-
-    private performRitual(): void {
-        if (this.phase !== 'puzzle') return;
-        const selected = this.crystals.filter((crystal) => crystal.selected);
-        if (selected.length !== 3) return;
-
-        const sum = selected.reduce((total, crystal) => total + crystal.value, 0);
-        recordPuzzleAnswer(this.puzzleInstance, sum === this.ritualData.target, false, this.isMockScene ? null : this.gameState.getPlayer());
-        if (sum !== this.ritualData.target) {
-            this.ritualTargetText.setColor('#ff9c8e');
-            this.showHint('Pečeť nereaguje. Zkus jinou trojici.', '#ffb29f', 1800);
-            this.cameras.main.shake(180, 0.002);
-            this.time.delayedCall(520, () => {
-                if (this.phase === 'puzzle') this.ritualTargetText.setColor('#f4df70');
-            });
-            return;
-        }
-
-        this.phase = 'ritual';
-        this.crystals.forEach((candidate) => candidate.root.disableInteractive());
-        this.setRitualButtonEnabled(false);
-        this.showHint('Pečeť odpovídá. Strážce se probouzí…', '#9ff6b0');
-        if (!this.isMockScene) this.applyProductionRitualSuccess();
-        this.time.delayedCall(280, () => this.playRitual());
+    private placeAtBank(actor: Phaser.GameObjects.Sprite, hostId: string): void {
+        const node = this.sceneBuilder.get<Phaser.GameObjects.Container>(hostId)!;
+        const box = this.sceneBuilder.getElementDef(hostId)!;
+        actor.setPosition(node.x, node.y).setDepth(node.depth).setAlpha(1).clearTint()
+            .setScale(Math.min(box.width! / actor.width, box.height! / actor.height));
     }
 
     private applyProductionRitualSuccess(): void {
@@ -584,25 +392,21 @@ abstract class GuardianLairRitualScene extends Phaser.Scene {
             looted: true,
         });
 
-        if (this.ritualData.healPercent > 0) {
-            this.journeySystem.applyHeal(this.ritualData.healPercent);
-        }
-
-        if (this.ritualData.potionRefill) {
-            const coop = CoopSessionManager.getInstance();
-            if (coop.isCoopActive()) {
-                coop.forBothPlayers(() => {
-                    const player = this.gameState.getPlayer();
-                    if (player.potions === 0) player.potions = 1;
-                });
-                coop.activatePlayerA();
-            } else {
-                const player = this.gameState.getPlayer();
-                if (player.potions === 0) {
-                    player.potions = 1;
-                    this.gameState.save();
-                }
-            }
+        // The boss debuff is earned every attempt. Consumables and healing are one receipt per hero.
+        const claim = () => {
+            if (!this.journeySystem.claimForestReward('guardian_lair', 'puzzle_offering', 'ritual')) return;
+            const player = this.gameState.getPlayer();
+            const health = Math.floor(player.maxHp * this.ritualData.healPercent / 100);
+            player.hp = Math.min(player.maxHp, player.hp + health);
+            if (this.ritualData.potionRefill && player.potions === 0) player.potions = 1;
+        };
+        const coop = CoopSessionManager.getInstance();
+        if (coop.isCoopActive()) {
+            coop.forBothPlayers(claim);
+            coop.activatePlayerA();
+        } else {
+            claim();
+            this.gameState.save();
         }
         this.walkingHud.refresh();
     }
@@ -616,7 +420,7 @@ abstract class GuardianLairRitualScene extends Phaser.Scene {
         });
         this.altarInteractionZone.disableInteractive();
         this.tweens.killTweensOf([this.altarIdleGlow, this.guardian]);
-        this.altarIdleGlow.setAlpha(0.72);
+        this.altarIdleGlow.setVisible(false);
         this.guardian
             .clearTint()
             .setAlpha(1)
@@ -629,38 +433,26 @@ abstract class GuardianLairRitualScene extends Phaser.Scene {
             this.guardian.disableInteractive();
             this.startRealBattle();
         });
-        this.showHint('Pečeť je aktivní. Strážce čeká.', '#9ff6b0', 2400);
+        this.showHint('Strážce čeká', '#9ff6b0', 2400);
     }
 
     private playRitual(): void {
         this.input.enabled = false;
-        const target = this.getHost('ritualTargetHost', { x: 640, y: 283, depth: 22 });
+        const target = this.getHost('altarSealHost', { x: 640, y: 283, depth: 12 });
+        this.altar?.release(target.x, target.y);
 
-        this.crystals.forEach((crystal, index) => {
-            this.tweens.add({
-                targets: crystal.root,
-                x: target.x,
-                y: target.y,
-                alpha: 0,
-                duration: crystal.selected ? 620 : 260,
-                delay: index * 65,
-                ease: crystal.selected ? 'Cubic.easeInOut' : 'Sine.easeOut',
-            });
-        });
-
+        // Dissolve the close-up into the shrine before the awakening.
         this.tweens.add({
-            targets: this.ritualGlow,
-            scale: 1.22,
-            alpha: 1.45,
-            duration: 380,
-            yoyo: true,
-            repeat: 2,
-            ease: 'Sine.easeInOut',
-        });
-        this.tweens.add({
-            targets: [this.ritualTargetText, this.ritualButton.root],
-            alpha: 0,
-            duration: 420,
+            targets: [this.player, this.guardian], alpha: 0, duration: 230,
+            onComplete: () => {
+                const hero = this.getHost('altarInteractionHost', { x: 465, y: 585, depth: 10 });
+                const keeper = this.getHost('roomGuardianHost', { x: 1035, y: 475, depth: 8 });
+                this.player.setPosition(hero.x, hero.y).setScale(hero.scale ?? 1).setDepth(hero.depth);
+                this.guardian.setPosition(keeper.x, keeper.y).setDepth(keeper.depth)
+                    .setScale(keeper.scale ?? this.guardianDef.scale ?? 1).setTint(0x64736c);
+                this.tweens.add({ targets: this.player, alpha: 1, duration: 290 });
+                this.tweens.add({ targets: this.guardian, alpha: 0.62, duration: 290 });
+            },
         });
 
         const light = this.add.circle(target.x, target.y, 18, 0x9ffff0, 0.82)

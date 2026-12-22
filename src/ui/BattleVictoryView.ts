@@ -10,7 +10,7 @@ import type { SceneBuilder } from '../systems/SceneBuilder';
 import type { VictoryDestination } from '../loading/victory-destination';
 import { captureBattleBody } from './BattleActorGeometry';
 import { PracticeChoiceControl, practiceLabel, type PracticeChoiceRegion as Box } from './PracticeChoiceControl';
-import { isWaterVictory, victoryArrow, victoryHost } from './VictoryFrame';
+import { fitVictoryName, isWaterVictory, victoryArrow, victoryHost } from './VictoryFrame';
 import { COPPER_COIN_FRAME, COPPER_COIN_TEXTURE } from './CoinArt';
 import { playerIdentity, playerPortrait } from '../systems/PlayerIdentity';
 
@@ -40,7 +40,9 @@ export class BattleVictoryView {
         const body = victoryHost(builder, 'practiceVictoryBody');
         this.content = scene.add.container(body.x, body.y).setDepth(body.depth).setName('battleVictoryResult').setData('owner', owner);
         this.drawCreature();
-        this.label(this.shared ? 'Spolu' : receipt.identity?.name ?? 'Odměna', this.host('RewardTitle'), 36).setName('victoryRewardTitle');
+        const title = this.host('RewardTitle');
+        const caption = this.label('', title, 36).setName('victoryRewardTitle');
+        fitVictoryName(caption, title, this.shared ? 'Spolu' : receipt.identity?.name ?? 'Odměna', 22);
         this.rule(this.host('RewardRule'), .5);
         this.drawOwners(selectOwner);
         const rewards = this.host('Rewards');

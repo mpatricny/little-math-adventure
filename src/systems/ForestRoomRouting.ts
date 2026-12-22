@@ -1,3 +1,12 @@
+import type Phaser from 'phaser';
+
+/** Custom scenes can also be the first entry after loading a saved journey. */
+export function preloadForestRooms(scene: Phaser.Scene): void {
+    if (!scene.cache.json.has('forestRooms')) {
+        scene.load.json('forestRooms', 'assets/data/forest-rooms.json');
+    }
+}
+
 export type ForestRoomRouteDefinition = {
     sceneClass?: unknown;
 };

@@ -1,5 +1,111 @@
 {
   "version": "1.0",
+  "camp": {
+    "check": {
+      "type": "image",
+      "texture": "camp-check"
+    },
+    "chest-cold": {
+      "type": "image",
+      "texture": "camp-chest-cold"
+    },
+    "chest": {
+      "type": "image",
+      "texture": "camp-chest"
+    },
+    "distance": {
+      "type": "image",
+      "texture": "camp-distance"
+    },
+    "ferns": {
+      "type": "image",
+      "texture": "camp-ferns"
+    },
+    "fox": {
+      "type": "image",
+      "texture": "camp-fox"
+    },
+    "ground": {
+      "type": "image",
+      "texture": "camp-ground"
+    },
+    "halo": {
+      "type": "image",
+      "texture": "camp-halo"
+    },
+    "hand": {
+      "type": "image",
+      "texture": "camp-hand"
+    },
+    "heart": {
+      "type": "image",
+      "texture": "camp-heart"
+    },
+    "hearth": {
+      "type": "image",
+      "texture": "camp-hearth"
+    },
+    "light-left": {
+      "type": "image",
+      "texture": "camp-light-left"
+    },
+    "light-right": {
+      "type": "image",
+      "texture": "camp-light-right"
+    },
+    "mat": {
+      "type": "image",
+      "texture": "camp-mat"
+    },
+    "mushrooms": {
+      "type": "image",
+      "texture": "camp-mushrooms"
+    },
+    "open": {
+      "type": "image",
+      "texture": "camp-open"
+    },
+    "pin": {
+      "type": "image",
+      "texture": "camp-pin"
+    },
+    "pot": {
+      "type": "image",
+      "texture": "camp-pot"
+    },
+    "purse": {
+      "type": "image",
+      "texture": "camp-purse"
+    },
+    "runes": {
+      "type": "image",
+      "texture": "camp-runes"
+    },
+    "seam": {
+      "type": "image",
+      "texture": "camp-seam"
+    },
+    "stones": {
+      "type": "image",
+      "texture": "camp-stones"
+    },
+    "tent": {
+      "type": "image",
+      "texture": "camp-tent"
+    },
+    "town": {
+      "type": "image",
+      "texture": "camp-town"
+    },
+    "trees": {
+      "type": "image",
+      "texture": "camp-trees"
+    },
+    "tripod": {
+      "type": "image",
+      "texture": "camp-tripod"
+    }
+  },
   "underwater": {
     "glow-grotto": {
       "type": "image",
@@ -1082,6 +1188,90 @@
     }
   },
   "ui": {
+    "forest-trail": {
+      "plaque-surface": {
+        "type": "image",
+        "texture": "forest-trail-plaque-surface"
+      },
+      "chain-surface": {
+        "type": "image",
+        "texture": "forest-trail-chain-surface"
+      },
+      "ivory-surface": {
+        "type": "image",
+        "texture": "forest-trail-ivory-surface"
+      },
+      "bloom": {
+        "type": "image",
+        "texture": "forest-trail-bloom"
+      },
+      "shadow": {
+        "type": "image",
+        "texture": "forest-trail-shadow"
+      },
+      "plaque": {
+        "type": "image",
+        "texture": "forest-trail-plaque"
+      },
+      "chain": {
+        "type": "image",
+        "texture": "forest-trail-chain"
+      },
+      "ivory": {
+        "type": "image",
+        "texture": "forest-trail-ivory"
+      },
+      "gold": {
+        "type": "image",
+        "texture": "forest-trail-gold"
+      }
+    },
+    "forest-altar": {
+      "bezel": {
+        "type": "image",
+        "texture": "forest-altar-bezel"
+      },
+      "check-off": {
+        "type": "image",
+        "texture": "forest-altar-check-off"
+      },
+      "check": {
+        "type": "image",
+        "texture": "forest-altar-check"
+      },
+      "gem-lit": {
+        "type": "image",
+        "texture": "forest-altar-gem-lit"
+      },
+      "gem-surface": {
+        "type": "image",
+        "texture": "forest-altar-gem-surface"
+      },
+      "gem": {
+        "type": "image",
+        "texture": "forest-altar-gem"
+      },
+      "goal": {
+        "type": "image",
+        "texture": "forest-altar-goal"
+      },
+      "shelf": {
+        "type": "image",
+        "texture": "forest-altar-shelf"
+      },
+      "stone-surface": {
+        "type": "image",
+        "texture": "forest-altar-stone-surface"
+      },
+      "stone": {
+        "type": "image",
+        "texture": "forest-altar-stone"
+      },
+      "well": {
+        "type": "image",
+        "texture": "forest-altar-well"
+      }
+    },
     "comparison": {
       "apple": {
         "type": "image",

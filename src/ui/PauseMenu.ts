@@ -38,6 +38,7 @@ type PauseMenuButton = {
 export class PauseMenu {
     private scene: Phaser.Scene;
     private container!: Phaser.GameObjects.Container;
+    private shortcuts?: Phaser.GameObjects.Container;
     private isVisible: boolean = false;
     private onResumeCallback?: () => void;
     private escKey!: Phaser.Input.Keyboard.Key;
@@ -272,12 +273,13 @@ export class PauseMenu {
         // Create ESC key listener
         this.escKey = this.scene.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
 
-        // Check for ESC key in scene update
-        this.scene.events.on('update', this.checkEscKey, this);
+        // Consume the edge immediately. KeyUp can clear JustDown before the
+        // next animation frame when the renderer is under load.
+        this.escKey.on('down', this.checkEscKey, this);
 
         // Clean up when scene shuts down
         this.scene.events.once('shutdown', () => {
-            this.scene.events.off('update', this.checkEscKey, this);
+            this.escKey.off('down', this.checkEscKey, this);
             this.unsubscribeFullscreen?.();
             this.unsubscribeFullscreen = null;
         });
@@ -300,10 +302,19 @@ export class PauseMenu {
         }
     }
 
-    /**
-     * Show the pause menu
-     */
+    /** A scene can offer pictorial controls while sharing the ordinary pause lifecycle. */
+    public showShortcuts(panel: Phaser.GameObjects.Container): void {
+        this.show();
+        this.container.setVisible(false);
+        this.shortcuts = panel.setVisible(true);
+    }
+
     public show(): void {
+        if (this.shortcuts?.visible) {
+            this.shortcuts.setVisible(false);
+            this.container.setVisible(true);
+            return;
+        }
         this.isVisible = true;
         this.onPauseChange?.(true);
         gameAudio().setPaused(this.scene, true);
@@ -326,6 +337,7 @@ export class PauseMenu {
      * Hide the pause menu and resume game
      */
     public hide(): void {
+        this.shortcuts?.setVisible(false);
         this.isVisible = false;
         gameAudio().setPaused(this.scene, false);
         this.container.setVisible(false);
@@ -405,7 +417,7 @@ export class PauseMenu {
      * Destroy the pause menu and clean up
      */
     public destroy(): void {
-        this.scene.events.off('update', this.checkEscKey, this);
+        this.escKey.off('down', this.checkEscKey, this);
         this.unsubscribeFullscreen?.();
         this.unsubscribeFullscreen = null;
         this.container.destroy();

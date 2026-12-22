@@ -33,6 +33,9 @@ type HostLayout = {
 
 export type WalkingSceneHudOptions = {
     onMenu?: () => void;
+    deferBook?: boolean;
+    pauseShortcuts?: (menu: PauseMenu, door: HostLayout) => Phaser.GameObjects.Container;
+    onPauseChange?: (paused: boolean) => void;
 };
 
 /**
@@ -48,7 +51,7 @@ export class WalkingSceneHud {
     private readonly sceneBuilder: SceneBuilder;
     private readonly hud: TownHud;
     private readonly resources: TownResourceHud;
-    private readonly characterBook: CharacterBookOverlay;
+    private characterBook?: CharacterBookOverlay;
     private readonly menuOverlay: PauseMenu;
     private activePlayer = 0;
     private destroyed = false;
@@ -88,18 +91,24 @@ export class WalkingSceneHud {
             resumeLabel: 'ZPĚT DO HRY',
             quitLabel: 'ZPĚT DO MENU',
             onQuitToMenu: () => this.returnToMenu(),
+            onPauseChange: options.onPauseChange,
             layout: this.createMenuLayout(),
         });
 
+        const door = this.getHost('menuHudHost', { x: 58, y: 58, depth: 180 });
+        const shortcuts = options.pauseShortcuts;
+        const menu = shortcuts
+            ? { hideMenuHint: true, onMenu: () => this.menuOverlay.showShortcuts(shortcuts(this.menuOverlay, door)) }
+            : { onMenu: () => this.menuOverlay.show() };
         this.hud = new TownHud(
             scene,
             {
-                menu: this.getHost('menuHudHost', { x: 58, y: 58, depth: 180 }),
+                menu: door,
                 playerA: this.getHost('playerAHudHost', { x: 245, y: 65, depth: 180 }),
                 playerB: this.getHost('playerBHudHost', { x: 550, y: 65, depth: 180 }),
             },
             {
-                onMenu: () => this.menuOverlay.show(),
+                ...menu,
                 onHero: (playerIndex) => this.openBook(playerIndex),
                 onPet: (playerIndex) => this.openBook(playerIndex),
             }
@@ -114,8 +123,18 @@ export class WalkingSceneHud {
                 height: 74,
             })
         );
-        this.characterBook = new CharacterBookOverlay(
-            scene,
+        if (!options.deferBook) this.createBook();
+        this.refresh();
+        scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.destroy());
+    }
+
+    setControlsEnabled(enabled: boolean): void { this.hud.setControlsEnabled(enabled); }
+    healthTarget(index: number) { return this.hud.healthTarget(index); }
+    setHealth(index: number, ratio: number): void { this.hud.setHealth(index, ratio); }
+
+    private createBook(): CharacterBookOverlay {
+        return this.characterBook ??= new CharacterBookOverlay(
+            this.scene,
             this.createCharacterBookLayout(),
             {
                 onClose: () => undefined,
@@ -125,9 +144,6 @@ export class WalkingSceneHud {
                 },
             }
         );
-
-        this.refresh();
-        scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.destroy());
     }
 
     refresh(): void {
@@ -141,9 +157,9 @@ export class WalkingSceneHud {
         if (coopMode) {
             coop.activatePlayerA();
             playerA = this.createPlayerView(gameState.getPlayer(), coop.getPlayerASlotIndex());
-            coop.activatePlayerB();
-            playerB = this.createPlayerView(gameState.getPlayer(), coop.getPlayerBSlotIndex());
-            coop.activatePlayerA();
+            // Reading a HUD must not write two saves or replace A's live player object.
+            const partner = coop.readPartnerSnapshot();
+            playerB = partner ? this.createPlayerView(partner, coop.getPlayerBSlotIndex()) : { ...playerA };
         } else {
             playerA = this.createPlayerView(gameState.getPlayer(), gameState.getActiveSlotIndex());
             playerB = { ...playerA };
@@ -160,7 +176,7 @@ export class WalkingSceneHud {
                 healthRatio: view.maxHp > 0 ? view.hp / view.maxHp : 0,
             });
         });
-        this.characterBook.setState(
+        this.characterBook?.setState(
             [playerA, playerB],
             this.activePlayer,
             coopMode
@@ -177,18 +193,19 @@ export class WalkingSceneHud {
         const coopMode = CoopSessionManager.getInstance().isCoopActive();
         if (playerIndex === 1 && !coopMode) return;
         this.activePlayer = playerIndex;
+        const book = this.createBook();
         this.refresh();
-        this.characterBook.open(playerIndex);
+        book.open(playerIndex);
     }
 
     closeBook(): boolean {
-        if (!this.characterBook.isOpen()) return false;
+        if (!this.characterBook?.isOpen()) return false;
         this.characterBook.close();
         return true;
     }
 
     isBookOpen(): boolean {
-        return this.characterBook.isOpen();
+        return this.characterBook?.isOpen() ?? false;
     }
 
     isMenuOpen(): boolean {
@@ -200,7 +217,7 @@ export class WalkingSceneHud {
         this.destroyed = true;
         this.hud.destroy();
         this.resources.destroy();
-        this.characterBook.destroy();
+        this.characterBook?.destroy();
         this.menuOverlay.destroy();
     }
 

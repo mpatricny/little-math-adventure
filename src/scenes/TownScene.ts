@@ -99,7 +99,9 @@ export class TownScene extends Phaser.Scene {
         const newlyUnlocked = this.applyBuildingVisibility(player, partner);
 
         // Spawn the player character with dynamic sprite based on selection
-        const playerSpawn = this.sceneBuilder.getZone('playerSpawn');
+        const fromCamp = JourneySystem.getInstance().getTownReturnWaypoint('verdant_forest') === 'forest_camp';
+        this.data.set('prepareForestCamp', fromCamp);
+        const playerSpawn = this.sceneBuilder.getZone(fromCamp ? 'campTownArrival' : 'playerSpawn');
         let playerX = playerSpawn?.x ?? 80;
         const playerY = playerSpawn?.y ?? 675;
 
@@ -138,7 +140,7 @@ export class TownScene extends Phaser.Scene {
             wearLook(this.playerBSprite, partner);
             followTownFox(this.playerBSprite, partner, 1);
         }
-        followTownFox(this.player, player, -1);
+        followTownFox(this.player, player, fromCamp && !partner ? 1 : -1);
 
         // Override building click handlers with walk animation
         this.setupBuildingTransitions();
@@ -803,7 +805,7 @@ export class TownScene extends Phaser.Scene {
         }
 
         // Forest exit guide (arrow is on right side at x=1220)
-        if (tp.revealedBuildings.includes('forest-exit') && !tp.visitedBuildings.includes('forest-exit')) {
+        if (!this.data.get('prepareForestCamp') && tp.revealedBuildings.includes('forest-exit') && !tp.visitedBuildings.includes('forest-exit')) {
             this.showZyxAtBuilding('forest-exit', 1160, 620);
             this.showNewBadge('forest-exit', 1220, 520);
         }
@@ -1015,7 +1017,8 @@ export class TownScene extends Phaser.Scene {
     private createForestExit(): void {
         const player = GameStateManager.getInstance().getPlayer();
         const journey = JourneySystem.getInstance();
-        if (!journey.getForestRoute().open && !journey.getTownReturnWaypoint('verdant_forest')) {
+        const returnToCamp = this.data.get('prepareForestCamp');
+        if (!returnToCamp && !journey.getForestRoute().open) {
             this.sceneBuilder.get<Phaser.GameObjects.Container>('arrow forest')?.setVisible(false).disableInteractive();
             return;
         }
@@ -1034,6 +1037,24 @@ export class TownScene extends Phaser.Scene {
         if (!arrowElement) return;
 
         arrowElement.setVisible(true);
+
+        if (returnToCamp) {
+            const host = this.sceneBuilder.get<Phaser.GameObjects.Container>('campReturnArrowHost')!;
+            const pin = this.sceneBuilder.get<Phaser.GameObjects.Image>('campReturnPin')!;
+            arrowElement.setPosition(host.x, host.y).setDepth(host.depth);
+            pin.setVisible(true).setInteractive({ useHandCursor: true });
+            if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                this.tweens.add({ targets: pin, y: pin.y - 5, duration: 980, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+            }
+            const back = () => {
+                if (!this.input.enabled || !journey.resumeRoomJourneyFromTown('verdant_forest')) return;
+                this.input.enabled = false;
+                this.scene.start('ForestCampScene', { roomId: 'forest_camp', fromTown: true });
+            };
+            this.sceneBuilder.bindClick('arrow forest', back);
+            pin.on('pointerdown', back);
+            return;
+        }
 
         this.sceneBuilder.bindClick('arrow forest', () => {
             this.markBuildingVisited('forest-exit');

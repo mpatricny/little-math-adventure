@@ -183,13 +183,13 @@ export class GameStateManager {
     /**
      * Save to the currently active slot
      */
-    save(): void {
-        if (this.previewSnapshot) return; // Menu playtests must never write a real slot.
+    save(): boolean {
+        if (this.previewSnapshot) return false; // Menu playtests must never write a real slot.
         if (this.activeSlotIndex === null) {
             console.warn('[GameStateManager] No active slot - cannot save');
-            return;
+            return false;
         }
-        SaveSystem.save(this.activeSlotIndex, this.player, this.mathStats);
+        return SaveSystem.save(this.activeSlotIndex, this.player, this.mathStats);
     }
 
     /** Isolated, disposable playtest profile; the user's active slot stays untouched. */

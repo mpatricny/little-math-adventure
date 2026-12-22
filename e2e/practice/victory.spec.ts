@@ -103,25 +103,26 @@ for (const mode of ['practice', 'progress'] as const) {
             battle.battleState.enemies.forEach((enemy: { hp: number }) => { enemy.hp = 0; });
             battle.checkVictoryOrContinue();
         });
-        if (mode === 'practice') {
-            await waitForScene(page, 'VictoryScene');
-            await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene.remoteContinueReady);
-            const result = await page.evaluate(() => {
-                const view = (window as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene;
-                return { target: view.victoryData.practiceReward.journey.targetId,
-                    before: view.victoryData.practiceReward.journey.before.medianMs, next: view.victoryData.returnScene };
-            });
-            expect(result).toEqual({ target: 'A1', before: null, next: 'ForestCrystalRewardScene' });
-            await tap(page, 'victoryContinueHost');
-        }
+        await waitForScene(page, 'VictoryScene');
+        await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene.remoteContinueReady);
+        const result = await page.evaluate(() => {
+            const data = (window as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene.victoryData;
+            const practice = data.practiceReward?.journey;
+            return { target: practice?.targetId, before: practice?.before.medianMs, next: data.returnScene, coins: data.goldReward };
+        });
+        expect(result.coins).toBeGreaterThan(0);
+        expect(result.next).toBe('ForestCrystalRewardScene');
+        if (mode === 'practice') expect(result).toMatchObject({ target: 'A1', before: null });
+        else expect(result.target).toBeUndefined();
+        await tap(page, 'victoryContinueHost');
         await waitForScene(page, 'ForestCrystalRewardScene');
         const crystal = await page.evaluate(async () => {
             const { JourneySystem } = await import('/src/systems/JourneySystem.ts');
+            const { StorySystem } = await import('/src/systems/StorySystem.ts');
             const scene = (window as any).__LITTLE_MATH_GAME__.scene.keys.ForestCrystalRewardScene;
-            return { completed: JourneySystem.getInstance().getJourneyState().completed, coins: scene.goldReward, preview: scene.testMode };
+            return { completed: JourneySystem.getInstance().getJourneyState().completed,
+                claimed: StorySystem.getInstance().getProgress().hasClaimedForestCrystal, preview: scene.testMode };
         });
-        expect(crystal.completed).toBe(true);
-        expect(crystal.coins).toBeGreaterThan(0);
-        expect(crystal.preview).toBe(false);
+        expect(crystal).toEqual({ completed: true, claimed: true, preview: false });
     });
 }

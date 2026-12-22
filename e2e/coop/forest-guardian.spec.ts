@@ -1,11 +1,13 @@
 import { test, expect, openSeededGame, waitForScene, activateCoopSession } from '../arena/helpers/arena-harness';
+import encounters from '../../public/assets/data/encounters.json';
 
-test('co-op guardian victory completes the journey and opens the claimable forest crystal', async ({ page }) => {
+test('co-op guardian victory shows both receipts and continues directly to the crystal film', async ({ page }) => {
     await page.route(url => /^\/(?:api|v1)(?:\/|$)/.test(url.pathname), route => route.fulfill({
         status: 200, contentType: 'application/json', body: JSON.stringify({ authenticated: false }),
     }));
     await page.setViewportSize({ width: 1024, height: 768 });
-    await openSeededGame(page, true);
+    const longName = 'MaxmiliánNejdelšíJménoProOvěřeníPřehledu';
+    await openSeededGame(page, true, {}, {}, {}, { name: longName });
     await page.goto('/?renderer=canvas');
     await waitForScene(page, 'MenuScene');
     await activateCoopSession(page);
@@ -35,49 +37,85 @@ test('co-op guardian victory completes the journey and opens the claimable fores
     });
     expect(battle).toMatchObject({ coop: true, story: 'forest-crystal', mock: false });
     expect(battle.phases).toBeGreaterThan(1);
-    await waitForScene(page, 'ForestCrystalRewardScene');
-    await page.waitForFunction(() => !(window as any).__LITTLE_MATH_GAME__.scene.keys.ForestCrystalRewardScene.cameras.main.fadeEffect.isRunning);
+    await waitForScene(page, 'VictoryScene');
+    await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene.remoteContinueReady);
     const reward = await page.evaluate(async () => {
         const { JourneySystem } = await import('/src/systems/JourneySystem.ts');
         const { CoopSessionManager } = await import('/src/systems/CoopSessionManager.ts');
         const { SaveSystem } = await import('/src/systems/SaveSystem.ts');
+        const { ProgressionSystem } = await import('/src/systems/ProgressionSystem.ts');
         const game = (window as any).__LITTLE_MATH_GAME__;
-        const scene = game.scene.keys.ForestCrystalRewardScene;
+        const { victoryReceipt } = await import('/src/systems/MathoriaFeedback.ts');
+        const data = game.scene.keys.VictoryScene.victoryData;
+        const players = [0, 1].map(slot => SaveSystem.load(slot)!.player);
         return {
             active: game.scene.getScenes(true).map((s: any) => s.scene.key),
             completed: JourneySystem.getInstance().getJourneyState()!.completed,
             guardian: JourneySystem.getInstance().getObjectState('guardian_lair', 'boss_guardian'),
             owner: CoopSessionManager.getInstance().getActivePlayer(),
             coop: CoopSessionManager.getInstance().isCoopActive(),
-            testMode: scene.testMode, goldReward: scene.goldReward,
-            players: [0, 1].map(slot => SaveSystem.load(slot)!.player),
+            next: data.returnScene, goldReward: victoryReceipt(data, 0, true).coins,
+            savedTotal: players.reduce((sum, p) => sum + ProgressionSystem.getTotalCoinValue(p.coins), 0),
+            players,
         };
     });
-    expect(reward.active).toEqual(['ForestCrystalRewardScene']);
+    expect(reward.active).toEqual(['VictoryScene']);
     expect(reward.completed).toBe(true);
     expect(reward.guardian).toEqual({ interacted: true, defeated: true });
-    expect(reward).toMatchObject({ owner: 'A', coop: true, testMode: false });
+    expect(reward).toMatchObject({ owner: 'A', coop: true, next: 'ForestCrystalRewardScene' });
     expect(reward.goldReward).toBeGreaterThan(0);
+    // Both seeded wallets start empty. The two receipts cover both actual credits.
+    expect(reward.savedTotal).toBe(reward.goldReward);
     expect(reward.players[0].coins).toEqual(reward.players[1].coins);
+    const guardian = encounters.scenes.ForestRoomScene.rooms.guardian_lair.encounters
+        .find(encounter => encounter.objectId === 'boss_guardian')!;
     for (const player of reward.players) {
-        expect(player.unlockedPets).toContain('verdant_guardian_defeated');
+        expect(player.unlockedPets).toContain(guardian.enemies[0].enemyId);
         expect(player.crystals.crystals.length).toBeGreaterThan(0);
         expect(player.storyProgress.hasDefeatedVerdantGuardian).toBe(true);
+        expect(player.storyProgress.hasClaimedForestCrystal).not.toBe(true);
     }
-    await page.screenshot({ path: 'artifacts/forest-guardian/coop-crystal.png' });
+    await page.screenshot({ path: 'artifacts/forest-guardian/coop-victory.png' });
+    await page.keyboard.press('ArrowRight');
+    const partner = await page.evaluate(() => {
+        const scene = (window as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene;
+        const card = scene.children.getByName('battleVictoryResult');
+        const title = card.getByName('victoryRewardTitle');
+        const box = title.getData('waterTextBox');
+        return {
+            owner: card.getData('owner'),
+            fits: title.width <= box.width && title.height <= box.height,
+            caption: title.text,
+            fontSize: parseInt(title.style.fontSize, 10),
+            name: scene.victoryData.players[1].name,
+            saved: JSON.parse(localStorage.getItem('littleMathAdventure_slot_1')!).player.name,
+        };
+    });
+    expect(partner).toMatchObject({ owner: 1, fits: true, name: longName, saved: longName });
+    expect(partner.fontSize).toBeGreaterThanOrEqual(22);
+    expect(partner.caption).toMatch(/^Maxmilián.*…$/);
+    await page.keyboard.press('ArrowLeft');
 
     const point = await page.evaluate(() => {
-        const b = (window as any).__LITTLE_MATH_GAME__.scene.keys.ForestCrystalRewardScene.claimButton.root.getBounds();
+        const b = (window as any).__LITTLE_MATH_GAME__.scene.keys.VictoryScene.children.getByName('victoryContinueHost').getBounds();
         return { x: b.centerX, y: b.centerY };
     });
     const canvas = (await page.locator('canvas').boundingBox())!;
     await page.mouse.click(canvas.x + point.x * canvas.width / 1280, canvas.y + point.y * canvas.height / 720);
-    await page.waitForFunction(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.ForestCrystalRewardScene.hasClaimed);
+    await waitForScene(page, 'ForestCrystalRewardScene');
+    await page.waitForFunction(() => {
+        const scene = (window as any).__LITTLE_MATH_GAME__.scene.keys.ForestCrystalRewardScene;
+        return scene.film?.picture.metadata?.mediaTime > 0.4 || scene.children.getByName('forestFilmStill');
+    });
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('littleMathAdventure_slot_0')!).player.storyProgress))
         .toMatchObject({ hasDefeatedVerdantGuardian: true, hasClaimedForestCrystal: true });
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('littleMathAdventure_slot_1')!).player.storyProgress))
         .toMatchObject({ hasDefeatedVerdantGuardian: true, hasClaimedForestCrystal: true });
-    await page.waitForTimeout(1_400); // Let the existing crystal-to-inventory animation finish.
+    const paid = await page.evaluate(() => [0, 1].map(slot => {
+        const { coins, crystals } = JSON.parse(localStorage.getItem('littleMathAdventure_slot_' + slot)!).player;
+        return { coins, crystals };
+    }));
+    expect(paid).toEqual(reward.players.map(({ coins, crystals }) => ({ coins, crystals })));
     await page.screenshot({ path: 'artifacts/forest-guardian/coop-crystal-claimed.png' });
 });
 
@@ -99,17 +137,7 @@ test('legacy co-op guardian victory resumes at the crystal and survives reload',
 
     await activateCoopSession(page, 'ForestCrystalRewardScene');
     expect(await resources()).toEqual(before);
-    // Reload before claiming must return to the pending reward, not the boss.
-    await page.reload();
-    await waitForScene(page, 'MenuScene');
-    await activateCoopSession(page, 'ForestCrystalRewardScene');
-    await page.waitForFunction(() => !(window as any).__LITTLE_MATH_GAME__.scene.keys.ForestCrystalRewardScene.cameras.main.fadeEffect.isRunning);
-    const point = await page.evaluate(() => {
-        const b = (window as any).__LITTLE_MATH_GAME__.scene.keys.ForestCrystalRewardScene.claimButton.root.getBounds();
-        return { x: b.centerX, y: b.centerY };
-    });
-    const canvas = (await page.locator('canvas').boundingBox())!;
-    await page.mouse.click(canvas.x + point.x * canvas.width / 1280, canvas.y + point.y * canvas.height / 720);
+    // The film is the handoff. A reload during it must continue at Zyx with no second payout.
     await page.waitForFunction(() => [0, 1].every(slot =>
         JSON.parse(localStorage.getItem(`littleMathAdventure_slot_${slot}`)!).player.storyProgress.hasClaimedForestCrystal));
 

@@ -297,8 +297,13 @@ export async function confirmDive(page: Page) {
 
 export async function activeHost(page: Page, key: string, id: string, scope = 'sceneBuilder') {
     const [x, y] = await page.evaluate(
-        ([key, id, scope]) => {
-            const s = (window as any).__LITTLE_MATH_GAME__.scene.keys[key];
+        async ([key, id, scope]) => {
+            const game = (window as any).__LITTLE_MATH_GAME__;
+            // Claim dialogs and the ship hatch enable input during a frame.
+            // Phaser registers their hit areas in the following PRE_UPDATE.
+            // Wait even when optional review screenshots are switched off.
+            await new Promise<void>(resolve => game.events.once('poststep', () => resolve()));
+            const s = game.scene.keys[key];
             const host = (scope === 'ui' ? s.ui.builder : (s[scope]?.builder ?? s[scope])).get(id);
             return [host.x, host.y];
         },

@@ -20,6 +20,7 @@ import type { SceneAssetPlugin } from '../systems/SceneAssetPlugin';
 
 type ZyxRocketInterludeData = {
     resumeMountain?: boolean;
+    arrivedFromForestFilm?: boolean;
     testMode?: boolean;
     machineCompleted?: boolean;
     crystal?: 'forest' | 'depth';
@@ -99,28 +100,32 @@ export class ZyxRocketInterludeScene extends Phaser.Scene {
         this.sceneBuilder.buildScene('ZyxRocketInterludeScene');
         this.cameras.main.fadeIn(450, 8, 19, 14);
 
-        const playerEntry = this.getHost('rocketPlayerEntryHost', { x: 1215, y: 620, depth: 20 });
-        const playerTalk = this.getHost('rocketPlayerTalkHost', { x: 845, y: 620, depth: 20 });
+        // Keep the film's screen direction. A completed return ends at the meeting
+        // point. Skipping and loading a claimed save approach it from the left.
+        const forestReturn = !this.depthCrystal && !this.machineCompleted;
+        const playerEntry = waterHost(this.sceneBuilder, forestReturn ? 'forestPlayerEntryHost' : 'rocketPlayerEntryHost');
+        const playerTalk = waterHost(this.sceneBuilder, forestReturn ? 'forestPlayerTalkHost' : 'rocketPlayerTalkHost');
+        const zyxHost = waterHost(this.sceneBuilder, forestReturn ? 'forestZyxHost' : 'rocketZyxHost');
+        const arrived = this.machineCompleted || (forestReturn && (data.arrivedFromForestFilm === true
+            || window.matchMedia('(prefers-reduced-motion: reduce)').matches));
         const playerConfig = getPlayerSpriteConfig(
             GameStateManager.getInstance().getPlayer().characterType
         );
-        const playerStart = this.machineCompleted ? playerTalk : playerEntry;
+        const playerStart = arrived ? playerTalk : playerEntry;
         const player = this.add.sprite(playerStart.x, playerStart.y, playerConfig.idleTexture)
+            .setName('rocketPlayer')
             .setOrigin(0.5, 1)
-            .setScale(1)
-            .setDepth(playerEntry.depth)
-            .setFlipX(true);
-        if (this.anims.exists(this.machineCompleted ? playerConfig.idleAnim : playerConfig.walkAnim)) {
-            player.play(this.machineCompleted ? playerConfig.idleAnim : playerConfig.walkAnim);
-        }
+            .setDepth(playerStart.depth)
+            .setFlipX(playerStart.x > zyxHost.x);
+        const startAnimation = arrived ? playerConfig.idleAnim : playerConfig.walkAnim;
+        if (this.anims.exists(startAnimation)) player.play(startAnimation);
         wearLook(player, GameStateManager.getInstance().getPlayer());
 
-        const zyxHost = this.getHost('rocketZyxHost', { x: 640, y: 595, depth: 18 });
         const zyx = this.add.sprite(
             zyxHost.x,
             zyxHost.y,
             'spritesheet-zyx-transparent2-sheet'
-        ).setOrigin(0.5, 1).setScale(0.38).setDepth(zyxHost.depth);
+        ).setName('rocketZyx').setOrigin(0.5, 1).setScale(0.38).setDepth(zyxHost.depth);
         if (this.anims.exists('zyx-idle')) zyx.play('zyx-idle');
         this.input.keyboard?.on('keydown-ESC', () => this.scene.start('MenuScene'));
 
@@ -143,30 +148,37 @@ export class ZyxRocketInterludeScene extends Phaser.Scene {
         this.dialoguePanel.setAlpha(0).setY(this.dialoguePanel.y + 28);
         this.actionButton.root.setAlpha(0).setVisible(false);
 
-        this.tweens.add({
-            targets: player,
-            x: playerTalk.x,
-            duration: 1300,
-            ease: 'Sine.easeInOut',
-            onComplete: () => {
-                if (this.anims.exists(playerConfig.idleAnim)) player.play(playerConfig.idleAnim);
-                this.tweens.add({
-                    targets: this.dialoguePanel,
-                    y: this.dialoguePanel.y - 28,
-                    alpha: 1,
-                    duration: 420,
-                    ease: 'Back.easeOut',
-                });
-                this.actionButton.root.setVisible(true);
-                voice(this, 'vo.rocket.1');
-                this.tweens.add({
-                    targets: this.actionButton.root,
-                    alpha: 1,
-                    duration: 380,
-                    delay: 140,
-                });
-            },
-        });
+        const greet = () => {
+            player.setDepth(playerTalk.depth).setFlipX(playerTalk.x > zyxHost.x);
+            if (this.anims.exists(playerConfig.idleAnim)) player.play(playerConfig.idleAnim, true);
+            this.tweens.add({
+                targets: this.dialoguePanel,
+                y: this.dialoguePanel.y - 28,
+                alpha: 1,
+                duration: 420,
+                ease: 'Back.easeOut',
+            });
+            this.actionButton.root.setVisible(true);
+            voice(this, 'vo.rocket.1');
+            this.tweens.add({
+                targets: this.actionButton.root,
+                alpha: 1,
+                duration: 380,
+                delay: 140,
+            });
+        };
+        if (arrived) {
+            this.time.delayedCall(800, greet);
+        } else {
+            this.tweens.add({
+                targets: player,
+                x: playerTalk.x,
+                y: playerTalk.y,
+                duration: 1300,
+                ease: 'Sine.easeInOut',
+                onComplete: greet,
+            });
+        }
     }
 
     private getHost(id: string, fallback: SceneHost): SceneHost {

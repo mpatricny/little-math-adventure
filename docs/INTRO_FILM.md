@@ -4,6 +4,8 @@ Po první volbě obtížnosti přehraje `ComicScene` schválenou verzi V3 s usm�
 
 Při omezení pohybu se šest obrázků střídá bez posunu a přibližování. Nepodporovaný formát, odmítnuté přehrání, chyba dekódování nebo osm sekund bez dalšího snímku přepnou na odpovídající obrázek. Čas na pozadí se do čekání nepočítá.
 
+Přehrávač [StoryFilm](../src/ui/StoryFilm.ts) obsluhuje také [Cestu za Zyxem po porážce strážce lesa](design-drafts/les-v3/README.md). Úvod má vlastní obraz, zvukové stopy a šest obrázků.
+
 ## Podklady
 
 - [Seznam souborů](../src/data/intro-film.json) sdílí přehrávač, pilotní balíček a příprava hry pro offline režim. Video se může stahovat už při výběru hrdiny.

@@ -131,15 +131,6 @@
       ],
       "exits": [
         {
-          "id": "to_forest_riddle",
-          "x": 0,
-          "y": 360,
-          "width": 80,
-          "height": 360,
-          "targetRoom": "forest_riddle",
-          "direction": "left"
-        },
-        {
           "id": "to_forest_camp",
           "x": 1200,
           "y": 400,
@@ -160,26 +151,27 @@
       "id": "forest_camp",
       "name": "Forest Camp",
       "nameCs": "Lesní tábor",
-      "background": "bg-forest-camp",
+      "background": "camp-distance",
       "sceneClass": "ForestCampScene",
       "isWaypoint": true,
       "objects": [
         {
           "id": "chest_simple",
           "type": "chest",
-          "x": 1084,
-          "y": 455,
-          "sprite": "chest",
+          "host": "campChestTarget",
           "reward": { "gold": 40 }
+        },
+        {
+          "id": "campfire",
+          "type": "campfire",
+          "host": "campFireTarget",
+          "isSavePoint": true
         },
         {
           "id": "tent_rest",
           "type": "rest",
-          "x": 447,
-          "y": 400,
-          "sprite": "campfire",
-          "healPercent": 100,
-          "isSavePoint": true
+          "host": "campTentTarget",
+          "healPercent": 100
         }
       ],
       "exits": [
@@ -201,12 +193,7 @@
           "targetRoom": "ancient_grove",
           "direction": "right"
         }
-      ],
-      "playerSpawn": { "x": 640, "y": 520 },
-      "spawnFromDirection": {
-        "left": { "x": 150, "y": 520 },
-        "right": { "x": 1100, "y": 520 }
-      }
+      ]
     },
     "ancient_grove": {
       "id": "ancient_grove",

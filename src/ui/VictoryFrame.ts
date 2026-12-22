@@ -9,6 +9,25 @@ export function victoryHost(builder: SceneBuilder, id: string) {
     return { ...waterHost(builder, id), regions: builder.getElementDef(id)?.data?.regions as Record<string, Box> };
 }
 
+/** Older profiles can contain longer names than character creation allows.
+ * Only shorten the visible caption, never the saved name or the receipt. */
+export function fitVictoryName(caption: Phaser.GameObjects.Text, box: Box, name: string, minimum: number): void {
+    const words = name.normalize().trim().split(/\s+/, 4);
+    // Keep the same 12-character limit as character creation, including for imports.
+    const letters = Array.from(words.slice(0, 3).join(' '));
+    const characters = letters.slice(0, 12);
+    const truncated = words.length > 3 || characters.length < letters.length;
+    caption.setText(characters.join('').trimEnd() + (truncated ? '…' : ''));
+    let size = parseInt(String(caption.style.fontSize), 10);
+    while ((caption.width > box.width || caption.height > box.height) && size > minimum) {
+        caption.setFontSize(--size);
+    }
+    while (characters.length && caption.width > box.width) {
+        characters.pop();
+        caption.setText(characters.join('').trimEnd() + '…');
+    }
+}
+
 export function victoryArrow(scene: Phaser.Scene, parent: Phaser.GameObjects.Container, region: Box, direction = 1): void {
     const w = Math.min(region.width * .42, region.height * 1.1);
     const h = region.height * .3;

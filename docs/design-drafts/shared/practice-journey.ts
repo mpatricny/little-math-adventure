@@ -1,5 +1,7 @@
 /** Review-only session. No save system, storage, network writes, or live profiles. */
 import { MasteryMigration } from '../../../src/systems/MasteryMigration';
+import { ProblemDatabase } from '../../../src/systems/ProblemDatabase';
+import { catacombDefinitionWeight } from '../../../src/systems/CatacombTiming';
 import { getCatacombReadiness, getPracticeTargetState, type CatacombChallenge } from '../../../src/systems/PracticeProgress';
 import { PersonalBattleBonuses, type PracticeImprovementReward } from '../../../src/systems/PersonalBattleBonuses';
 import { awardCatacombFoxVictory, CATACOMB_FOX_ENEMY, CATACOMB_FOX_PET, getPetAttackPower } from '../../../src/systems/CatacombPetProgress';
@@ -45,13 +47,19 @@ export interface TrialResult {
     kind: 'rescue' | 'upgrade'; attackBefore: number; attackAfter: number; after: Journey;
 }
 
-function append(data: MasteryData, target: PracticeTargetId, count: number, ms: number) {
+function append(data: MasteryData, target: PracticeTargetId, count: number, paceMs: number, bonus?: PersonalBattleBonuses) {
     for (let i = 0; i < count; i++) {
         const comparison = target === 'comparison_symbols';
         const form: ProblemForm = comparison ? i % 2 ? 'compare_equation_vs_equation' : 'compare_equation_vs_number'
             : i % 2 ? 'missing_part' : 'result_unknown';
-        const id: SubAtomId = comparison ? 'A3' : target;
-        const key = `${id}:review-${i % 8}:${form}`;
+        const id: SubAtomId = comparison ? 'A1' : target;
+        const pool = ProblemDatabase.getInstance().getProblemsForForm(id, form);
+        const definition = pool[Math.floor(i / 2) % pool.length];
+        const key = definition.key;
+        // A single pace corresponds to different wall times for sums and missing parts.
+        const ms = paceMs * catacombDefinitionWeight(definition);
+        if (bonus && !comparison) bonus.answer({ problem: { masteryKey: key } as MathProblem,
+            correct: true, responseTimeMs: ms, assisted: false, defense: false });
         const record = data.problemRecords[key] ??= { problemKey: key, subAtomId: id, form, attempts: [] };
         const sequenceIndex = ++data.globalSolveSequence;
         record.attempts.push({ correct: true, responseTimeMs: ms, timestamp: 1_795_000_000_000 + sequenceIndex * 15000, sequenceIndex, context: 'battle' });
@@ -67,7 +75,7 @@ function makeProfile(owner: Owner): Profile {
     append(mastery, 'B1', 40, owner === 'A' ? 9200 : 11800);
     append(mastery, 'B2', 40, 6700); // Fast enough, but the basic exam is missing.
     append(mastery, 'comparison_symbols', 40, 10500);
-    mastery.practice = { mode: 'practice', targetId: 'B1', introductionSeen: true };
+    mastery.practice = { mode: 'practice', targetId: 'B1', pinnedTargetId: 'B1', introductionSeen: true };
     return { mastery, pet: { unlockedPets: [], ownedPets: [], catacombFoxBonus: 0 }, targetId: 'B1', mode: 'practice' };
 }
 
@@ -80,7 +88,7 @@ export function createReviewSession() {
     const emit = (event: SessionEvent) => listeners.forEach(fn => fn(event));
     const snapshot = (owner: Owner = 'A', targetId = profiles[owner].targetId): Journey =>
         projectJourney(profiles[owner].mastery, profiles[owner].pet, owner, targetId);
-    const sync = (p: Profile) => { p.mastery.practice = { mode: p.mode, targetId: p.mode === 'practice' ? p.targetId : undefined, lastTargetId: p.targetId, introductionSeen: true }; };
+    const sync = (p: Profile) => { p.mastery.practice = { mode: p.mode, targetId: p.mode === 'practice' ? p.targetId : undefined, pinnedTargetId: p.targetId, introductionSeen: true }; };
     return {
         snapshot,
         modules: (owner: Owner = 'A') => REVIEW_TARGETS.map(target => snapshot(owner, target)),
@@ -99,12 +107,7 @@ export function createReviewSession() {
             const p = profiles[owner], before = snapshot(owner), bonus = new PersonalBattleBonuses(p.mastery);
             const ms = faster ? (before.speed.value ?? 9200) * .72 : before.speed.value ?? 9200;
             const targetId = p.targetId;
-            for (let i = 0; i < 20; i++) {
-                // A review summary uses actual per-form reward logic for arithmetic.
-                const problem = { masteryKey: `${targetId}:review:${i % 2 ? 'missing_part' : 'result_unknown'}` } as MathProblem;
-                if (targetId !== 'comparison_symbols') bonus.answer({ problem, correct: true, responseTimeMs: ms, assisted: false, defense: false });
-            }
-            append(p.mastery, targetId, 20, ms);
+            append(p.mastery, targetId, 20, ms, bonus);
             const result = { id: ++sequence, owner, targetId, mode: p.mode, coins: 12, reward: bonus.summary(true), before, after: snapshot(owner) };
             battles[owner] = result; emit({ type: 'change' }); return result;
         },
