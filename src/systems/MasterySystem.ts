@@ -17,6 +17,7 @@ import { ProgressionSystem } from './ProgressionSystem';
 import { consumeObservation, observationKey } from '../telemetry/ProblemObservation';
 import { DailyProgressSystem } from './DailyProgressSystem';
 import { isArithmeticTiming, retainLearningHistory } from './LearningHistory';
+import { classifyTrainingTimes, trainingHistory } from './TrainingTiming';
 import { getCatacombReadiness, reconcilePracticeSelection } from './PracticeProgress';
 import { rememberCatacombEntries } from './CatacombProgress';
 import { CoopSessionManager } from './CoopSessionManager';
@@ -198,8 +199,8 @@ export class MasterySystem {
         const attempt=this.getComparisonChapterState().attempts.at(-1);
         if(attempt){const key=observationKey(problem);attempt.observation=consumeObservation(key,
             `comparison:${attempt.sequenceIndex}:${attempt.timestamp}:${key}`);}
-        retainLearningHistory(data);
-        rememberCatacombEntries(data, CoopSessionManager.getInstance().getFoxProgressForMastery(data), ['comparison_symbols']);
+        const history = classifyTrainingTimes(retainLearningHistory(data));
+        rememberCatacombEntries(data, CoopSessionManager.getInstance().getFoxProgressForMastery(data), ['comparison_symbols'], history);
         // Co-op checkpoints use their explicit player tracks in CoopSessionManager.
         if (!this.activeData) this.gameState.save();
     }
@@ -268,12 +269,15 @@ export class MasterySystem {
         return correct / attempts.length;
     }
 
+    private responseTimes(attempts: MasteryAttempt[], delayed = trainingHistory(this.data).delayed): number[] {
+        return attempts.filter(a => a.correct && isArithmeticTiming(a.context) && a.responseTimeMs <= RT_IGNORE_THRESHOLD_MS
+            && !delayed.has(a.sequenceIndex)).map(a => a.responseTimeMs);
+    }
+
     /** Median response time of last 20 correct first-attempts */
     getMedianRT(subAtomId: SubAtomId): number {
         const attempts = this.getRecentFirstAttempts(subAtomId, 20);
-        const correctTimes = attempts
-            .filter(a => a.correct && isArithmeticTiming(a.context) && a.responseTimeMs <= RT_IGNORE_THRESHOLD_MS)
-            .map(a => a.responseTimeMs);
+        const correctTimes = this.responseTimes(attempts);
 
         if (correctTimes.length === 0) return Infinity;
         return this.median(correctTimes);
@@ -282,21 +286,17 @@ export class MasterySystem {
     /** Per-form median response time */
     getFormMedianRT(subAtomId: SubAtomId, form: ProblemForm): number {
         const attempts = this.getRecentFirstAttemptsForForm(subAtomId, form, 10);
-        const correctTimes = attempts
-            .filter(a => a.correct && isArithmeticTiming(a.context) && a.responseTimeMs <= RT_IGNORE_THRESHOLD_MS)
-            .map(a => a.responseTimeMs);
+        const correctTimes = this.responseTimes(attempts);
 
         if (correctTimes.length === 0) return Infinity;
         return this.median(correctTimes);
     }
 
     /** Average RT for a specific problem key (for [improve] pool ordering) */
-    getAverageRT(problemKey: string): number {
+    getAverageRT(problemKey: string, delayed?: Set<number>): number {
         const record = this.data.problemRecords[problemKey];
         if (!record || record.attempts.length === 0) return Infinity;
-        const correctTimes = record.attempts
-            .filter(a => a.correct && isArithmeticTiming(a.context) && a.responseTimeMs <= RT_IGNORE_THRESHOLD_MS)
-            .map(a => a.responseTimeMs);
+        const correctTimes = this.responseTimes(record.attempts, delayed);
         if (correctTimes.length === 0) return Infinity;
         return correctTimes.reduce((sum, t) => sum + t, 0) / correctTimes.length;
     }
@@ -389,18 +389,18 @@ export class MasterySystem {
             : chapter.fluencyChallengeResult === 'pass' && chapter.masteryChallengeResult !== 'pass';
     }
 
-    checkComparisonChallengeEligibility(type: 'fluency_challenge' | 'mastery_challenge'): boolean {
-        return getCatacombReadiness(this.data, 'comparison_symbols', type).ready;
+    checkComparisonChallengeEligibility(type: 'fluency_challenge' | 'mastery_challenge', delayed?: Set<number>): boolean {
+        return getCatacombReadiness(this.data, 'comparison_symbols', type, delayed).ready;
     }
 
     /** Check if fluency challenge is available */
-    checkFluencyEligibility(subAtomId: SubAtomId): boolean {
-        return getCatacombReadiness(this.data, subAtomId, 'fluency_challenge').ready;
+    checkFluencyEligibility(subAtomId: SubAtomId, delayed?: Set<number>): boolean {
+        return getCatacombReadiness(this.data, subAtomId, 'fluency_challenge', delayed).ready;
     }
 
     /** Check if mastery challenge is available */
-    checkMasteryChallengeEligibility(subAtomId: SubAtomId): boolean {
-        return getCatacombReadiness(this.data, subAtomId, 'mastery_challenge').ready;
+    checkMasteryChallengeEligibility(subAtomId: SubAtomId, delayed?: Set<number>): boolean {
+        return getCatacombReadiness(this.data, subAtomId, 'mastery_challenge', delayed).ready;
     }
 
     /** Check if band gate exam is available */
@@ -708,8 +708,9 @@ export class MasterySystem {
         attempt.observation=consumeObservation(problemKey,`mastery:${attempt.sequenceIndex}:${attempt.timestamp}:${problemKey}`,context);
         attempt.assisted = assisted || attempt.observation?.assisted === true;
         data.problemRecords[problemKey].attempts.push(attempt);
-        recordAdvancedAttempt(data, problem, attempt);
-        retainLearningHistory(data);
+        const history = classifyTrainingTimes(retainLearningHistory(data));
+        const overLimit = history.delayed.has(attempt.sequenceIndex);
+        recordAdvancedAttempt(data, problem, attempt, overLimit);
 
         // Update sub-atom stats
         const sa = data.subAtoms[problem.subAtomId];
@@ -729,11 +730,11 @@ export class MasterySystem {
         }
 
         // Planning, dragging and navigating a boat or watching a water mechanism is application time, not fact retrieval latency.
-        if (isArithmeticTiming(context) && responseTimeMs > SLOW_POOL_THRESHOLD_MS && correct) {
+        if (!overLimit && isArithmeticTiming(context) && responseTimeMs > SLOW_POOL_THRESHOLD_MS && correct) {
             if (!data.slowPool.includes(problemKey)) {
                 data.slowPool.push(problemKey);
             }
-        } else if (isArithmeticTiming(context) && correct && responseTimeMs <= SLOW_POOL_THRESHOLD_MS) {
+        } else if (!overLimit && isArithmeticTiming(context) && correct && responseTimeMs <= SLOW_POOL_THRESHOLD_MS) {
             // Remove from slow pool if answered fast enough
             data.slowPool = data.slowPool.filter(k => k !== problemKey);
         }
@@ -741,7 +742,7 @@ export class MasterySystem {
         // Check automatic state transitions
         this.checkAutomaticTransitions(problem.subAtomId);
         rememberCatacombEntries(data, CoopSessionManager.getInstance().getFoxProgressForMastery(data),
-            problem.form.startsWith('compare_') ? [problem.subAtomId, 'comparison_symbols'] : [problem.subAtomId]);
+            problem.form.startsWith('compare_') ? [problem.subAtomId, 'comparison_symbols'] : [problem.subAtomId], history);
         if (!this.activeData) this.gameState.save();
     }
 
@@ -1084,8 +1085,9 @@ export class MasterySystem {
             });
         }
 
+        const { delayed } = trainingHistory(this.data);
         for (const type of ['fluency_challenge', 'mastery_challenge'] as const) {
-            if (this.checkComparisonChallengeEligibility(type)) {
+            if (this.checkComparisonChallengeEligibility(type, delayed)) {
                 exams.push({ type, targetId: 'comparison_symbols', label: type === 'fluency_challenge' ? 'Porovnávání: plynulost' : 'Porovnávání: mistrovství' });
             }
         }
@@ -1096,10 +1098,10 @@ export class MasterySystem {
                 if (this.checkExamEligibility(id)) {
                     exams.push({ type: 'sub_atom', targetId: id, label: `Zkouška ${id}` });
                 }
-                if (this.checkFluencyEligibility(id)) {
+                if (this.checkFluencyEligibility(id, delayed)) {
                     exams.push({ type: 'fluency_challenge', targetId: id, label: `Plynulost ${id}` });
                 }
-                if (this.checkMasteryChallengeEligibility(id)) {
+                if (this.checkMasteryChallengeEligibility(id, delayed)) {
                     exams.push({ type: 'mastery_challenge', targetId: id, label: `Mistrovství ${id}` });
                 }
             }
@@ -1124,6 +1126,7 @@ export class MasterySystem {
     applyCoopAutoPromotions(sessionOnly: boolean = false): Array<{ type: ExamType; targetId: MasteryTargetId }> {
         const promotions: Array<{ type: ExamType; targetId: MasteryTargetId }> = [];
         const candidates = this.getCoopAutoPromotionCandidates();
+        const { delayed } = trainingHistory(this.data);
 
         for (const candidate of candidates) {
             // Keep a paused checkpoint, but never award E while D is still required.
@@ -1138,13 +1141,13 @@ export class MasterySystem {
             }
 
             if (baseline === undefined) {
-                if (this.isCoopAutoPromotionEligible(candidate.type, candidate.targetId)) {
+                if (this.isCoopAutoPromotionEligible(candidate.type, candidate.targetId, delayed)) {
                     this.data.coopAutoPromotionBases[key] = this.data.globalSolveSequence;
                 }
                 continue;
             }
 
-            if (!this.isCoopAutoPromotionReady(candidate.type, candidate.targetId, baseline)) {
+            if (!this.isCoopAutoPromotionReady(candidate.type, candidate.targetId, baseline, delayed)) {
                 continue;
             }
 
@@ -1248,17 +1251,17 @@ export class MasterySystem {
         return `${type}:${targetId}`;
     }
 
-    private isCoopAutoPromotionEligible(type: ExamType, targetId: MasteryTargetId): boolean {
-        if (targetId === 'comparison_symbols' && (type === 'fluency_challenge' || type === 'mastery_challenge')) return this.checkComparisonChallengeEligibility(type);
+    private isCoopAutoPromotionEligible(type: ExamType, targetId: MasteryTargetId, delayed: Set<number>): boolean {
+        if (targetId === 'comparison_symbols' && (type === 'fluency_challenge' || type === 'mastery_challenge')) return this.checkComparisonChallengeEligibility(type, delayed);
         switch (type) {
             case 'comparison_chapter':
                 return this.getComparisonChapterState().status === 'exam_ready';
             case 'sub_atom':
                 return this.checkExamEligibility(targetId as SubAtomId);
             case 'fluency_challenge':
-                return this.checkFluencyEligibility(targetId as SubAtomId);
+                return this.checkFluencyEligibility(targetId as SubAtomId, delayed);
             case 'mastery_challenge':
-                return this.checkMasteryChallengeEligibility(targetId as SubAtomId);
+                return this.checkMasteryChallengeEligibility(targetId as SubAtomId, delayed);
             case 'band_gate':
                 return this.getBandGateEligibility(targetId as BandId);
             case 'band_mastery':
@@ -1302,7 +1305,7 @@ export class MasterySystem {
         return [];
     }
 
-    private isCoopAutoPromotionReady(type: ExamType, targetId: MasteryTargetId, baseline: number): boolean {
+    private isCoopAutoPromotionReady(type: ExamType, targetId: MasteryTargetId, baseline: number, delayed: Set<number>): boolean {
         const config = EXAM_CONFIGS[type];
         if (targetId === 'comparison_symbols') {
             const buffer = (type === 'comparison_chapter' ? this.getComparisonChapterState().attempts : this.getComparisonChallengeAttempts())
@@ -1311,9 +1314,8 @@ export class MasterySystem {
             if (buffer.length < config.itemCount) return false;
             const correct = buffer.filter(attempt => attempt.correct && !attempt.assisted).length;
             const threshold = config.silverThreshold ?? config.passThreshold ?? config.bronzeThreshold ?? config.itemCount;
-            return correct >= threshold
-                && this.median(buffer.filter(attempt => attempt.correct).map(attempt => attempt.responseTimeMs))
-                    <= COOP_AUTO_PROMOTION_RT_MS;
+            const times = buffer.filter(a => a.correct && !delayed.has(a.sequenceIndex)).map(a => a.responseTimeMs);
+            return correct >= threshold && times.length > 0 && this.median(times) <= COOP_AUTO_PROMOTION_RT_MS;
         }
         const plan = advancedExamPlan(type, targetId);
         if (plan.length) {
@@ -1321,9 +1323,10 @@ export class MasterySystem {
             const buffer = advancedCoopWindow(plan, evidence);
             if (buffer.length !== config.itemCount) return false;
             const correct = buffer.filter(advancedIndependent);
-            const times = correct.map(e => e.attempt.responseTimeMs).filter(t => t > 0 && Number.isFinite(t));
+            const times = correct.filter(e => !delayed.has(e.attempt.sequenceIndex)).map(e => e.attempt.responseTimeMs);
             const threshold = config.silverThreshold ?? config.passThreshold ?? config.itemCount;
-            return correct.length >= threshold && times.length === correct.length && this.median(times) <= COOP_AUTO_PROMOTION_RT_MS
+            return correct.length >= threshold && times.length > 0 && times.every(t => t > 0 && Number.isFinite(t))
+                && this.median(times) <= COOP_AUTO_PROMOTION_RT_MS
                 && plan.every(q => [0, 1].every(group => correct.some(e => e.node === q.node && e.group === group)));
         }
         const buffer = this.getScopedAttemptsSince(type, targetId, baseline).slice(-config.itemCount);
@@ -1338,7 +1341,7 @@ export class MasterySystem {
             return false;
         }
 
-        if (this.getScopedMedianRT(buffer) > COOP_AUTO_PROMOTION_RT_MS) {
+        if (this.getScopedMedianRT(buffer, delayed) > COOP_AUTO_PROMOTION_RT_MS) {
             return false;
         }
 
@@ -1382,10 +1385,8 @@ export class MasterySystem {
         return attempts;
     }
 
-    private getScopedMedianRT(attempts: ScopedMasteryAttempt[]): number {
-        const correctTimes = attempts
-            .filter(entry => entry.attempt.correct && isArithmeticTiming(entry.attempt.context) && entry.attempt.responseTimeMs <= RT_IGNORE_THRESHOLD_MS)
-            .map(entry => entry.attempt.responseTimeMs);
+    private getScopedMedianRT(attempts: ScopedMasteryAttempt[], delayed: Set<number>): number {
+        const correctTimes = this.responseTimes(attempts.map(entry => entry.attempt), delayed);
 
         if (correctTimes.length === 0) return Infinity;
         return this.median(correctTimes);
@@ -1523,12 +1524,13 @@ export class MasterySystem {
         if (allProblems.length === 0) return result;
 
         // Sort by form weight (highest first) then by RT (highest first)
+        const { delayed } = trainingHistory(this.data);
         const candidates = allProblems
             .filter(p => this.isProblemAllowed(p) && !used.has(p.key) && !lastPool.includes(p.key))
             .map(p => ({
                 problem: p,
                 weight: weights[p.form],
-                avgRT: this.getAverageRT(p.key),
+                avgRT: this.getAverageRT(p.key, delayed),
             }))
             .filter(c => c.weight > 0);
 
@@ -1588,12 +1590,13 @@ export class MasterySystem {
         if (subAtoms.length === 0) return result;
 
         // Alternate between sub-atoms, ordered by avg RT (highest first)
+        const { delayed } = trainingHistory(this.data);
         let saIndex = 0;
         for (let i = 0; i < count * 3 && result.length < count; i++) {
             const saId = subAtoms[saIndex % subAtoms.length];
             const problems = this.problemDb.getAllProblems(saId)
                 .filter(p => this.isProblemAllowed(p) && !used.has(p.key))
-                .sort((a, b) => this.getAverageRT(b.key) - this.getAverageRT(a.key));
+                .sort((a, b) => this.getAverageRT(b.key, delayed) - this.getAverageRT(a.key, delayed));
 
             if (problems.length > 0) {
                 // Never-seen first, then highest RT
@@ -1611,6 +1614,7 @@ export class MasterySystem {
     /** Select [review] or [master] problems from sub-atoms with given state */
     private selectReviewProblems(state: 'fluent' | 'mastery', count: number, used: Set<string>): string[] {
         const result: string[] = [];
+        const { delayed } = trainingHistory(this.data);
 
         for (const band of [this.getCurrentBand()]) {
             for (const num of ALL_SUB_ATOM_NUMBERS) {
@@ -1620,7 +1624,7 @@ export class MasterySystem {
 
                 const problems = this.problemDb.getAllProblems(id)
                     .filter(p => this.isProblemAllowed(p) && !used.has(p.key))
-                    .sort((a, b) => this.getAverageRT(b.key) - this.getAverageRT(a.key));
+                    .sort((a, b) => this.getAverageRT(b.key, delayed) - this.getAverageRT(a.key, delayed));
 
                 // Never-seen first, then highest RT
                 const neverSeen = problems.find(p => !this.data.problemRecords[p.key]);

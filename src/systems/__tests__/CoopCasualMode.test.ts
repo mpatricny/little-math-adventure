@@ -549,6 +549,51 @@ describe('CoopSessionManager per-player progression', () => {
         }
     });
 
+    it('keeps individual delays out of practice, scheduling and daily speed after a co-op save', async () => {
+        const { DailyProgressSystem } = await import('../DailyProgressSystem');
+        const { SaveSystem } = await import('../SaveSystem');
+        const { summarizeSkill } = await import('../LearningProfileView');
+        const game = GameStateManager.getInstance();
+        for (const slot of [0, 1]) {
+            game.reset('girl_knight', 'Hero' + slot, slot);
+            game.save();
+        }
+        const coop = CoopSessionManager.getInstance();
+        expect(coop.startSession(0, 1)).toBe(true);
+        const mastery = MasterySystem.getInstance();
+        const key = ProblemDatabase.getInstance().getProblemsForForm('A1', 'result_unknown')[0].key;
+        const profiles = [];
+        for (const slot of [0, 1]) {
+            if (slot === 0) coop.activatePlayerA();
+            else coop.activatePlayerB();
+            const data = slot === 0 ? coop.getPlayerAMasteryData()! : coop.getPlayerBMasteryData()!;
+            mastery.setActiveData(data);
+            const pace = slot === 0 ? 3000 : 9000;
+            for (let i = 0; i < 5; i++) mastery.recordSolve(key, true, pace, 'battle');
+            for (let i = 0; i < 6; i++) mastery.recordSolve(key, true, 18000, 'mining');
+            expect(data.slowPool.includes(key)).toBe(slot === 1);
+            expect(mastery.getMedianRT('A1')).toBe(slot === 0 ? 3000 : 18000);
+            expect(mastery.getFormMedianRT('A1', 'result_unknown')).toBe(slot === 0 ? 3000 : 18000);
+            expect(mastery.getAverageRT(key)).toBe(slot === 0 ? 3000 : 153000 / 11);
+            mastery.recordSolve(key, false, 22000, 'battle_sword');
+            expect(data.retryPool).toContain(key);
+            coop.persistActiveMasteryProgress();
+            const saved = SaveSystem.load(slot)!;
+            const profile = { player: saved.player, stats: saved.mathStats };
+            profiles.push(profile);
+            expect(summarizeSkill(profile.stats.masteryData!, 'A1')).toMatchObject({
+                attempts: 12, correct: 11, accuracy: 11 / 12, medianMs: slot === 0 ? 3000 : 18000,
+            });
+            expect(DailyProgressSystem.getRecentDays(profile.player, profile.stats, 1)[0]).toMatchObject({
+                attempts: 12, correct: 11, wrong: 1, overLimitCount: slot === 0 ? 7 : 1,
+                averageResponseTimeMs: slot === 0 ? 3000 : Math.round(153000 / 11),
+            });
+        }
+        expect(DailyProgressSystem.getRecentDaysForProfiles(profiles, 1)[0]).toMatchObject({
+            attempts: 24, correct: 22, overLimitCount: 8, averageResponseTimeMs: 10500,
+        });
+    });
+
     it.each([6, 8])('reschedules the cached addition pool after passing with %i correct answers', async correct => {
         const { PlacementInitializer } = await import('../PlacementInitializer');
         const gameState = GameStateManager.getInstance();

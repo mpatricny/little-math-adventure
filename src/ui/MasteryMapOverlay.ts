@@ -4,6 +4,7 @@ import { SceneBuilder } from '../systems/SceneBuilder';
 import type { SceneAssetPlugin } from '../systems/SceneAssetPlugin';
 import { buildLearningBands, learningFormExample, LearningProfileOptions, LearningSkillView, LEARNING_STATE_LABELS } from '../systems/LearningProfileView';
 import { getComparisonStatistics } from '../systems/ComparisonStatistics';
+import { trainingHistory } from '../systems/TrainingTiming';
 import type { LearningStage } from '../systems/CatacombProgress';
 import { CatacombProgressOverlay } from './CatacombProgressOverlay';
 import { LearningOverlay } from './LearningOverlay';
@@ -156,7 +157,8 @@ export class MasteryMapOverlay extends LearningOverlay {
         const wrongColumn = learningHost(this.mapLayout, 'detailWrongColumn');
         const accuracyColumn = learningHost(this.mapLayout, 'detailAccuracyColumn');
         if (skill.id === 'comparison_symbols') {
-            const stats = getComparisonStatistics(this.profile.stats.masteryData.comparisonChapter!);
+            const data = this.profile.stats.masteryData;
+            const stats = getComparisonStatistics(data.comparisonChapter!, trainingHistory(data));
             root.setData('statistics', stats);
             const names = ['Velikost', 'Počet', 'Předměty a čísla', 'Čísla', 'Výrazy s pomocí', 'Výrazy'];
             stats.stages.forEach((stage, index) => {

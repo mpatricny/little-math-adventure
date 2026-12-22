@@ -10,7 +10,7 @@ import { ensureComparisonChapter } from './ComparisonLearningSystem';
 import { getComparisonStatistics } from './ComparisonStatistics';
 import { BAND_RANGES } from './MathSkillRules';
 import { ProblemDatabase } from './ProblemDatabase';
-import { collectLearningAttempts } from './LearningHistory';
+import { trainingHistory } from './TrainingTiming';
 import { learningStage, type LearningStage } from './CatacombProgress';
 
 export interface LearningProfileSnapshot {
@@ -87,9 +87,9 @@ export interface LearningSkillView {
     id: SubAtomId | 'comparison_symbols'; label: string; symbol: string; state: MasteryState;
     attempts: number; correct: number; wrong: number; accuracy: number | null; medianMs: number | null;
 }
-export function summarizeSkill(data: MasteryData, id: SubAtomId | 'comparison_symbols'): LearningSkillView {
+export function summarizeSkill(data: MasteryData, id: SubAtomId | 'comparison_symbols', history = trainingHistory(data)): LearningSkillView {
     if (id === 'comparison_symbols') {
-        const stats = getComparisonStatistics(data.comparisonChapter!);
+        const stats = getComparisonStatistics(data.comparisonChapter!, history);
         const status = data.comparisonChapter!.status;
         return { id, label: 'Porovnávání', symbol: '< = >',
             state: status === 'complete'
@@ -99,10 +99,10 @@ export function summarizeSkill(data: MasteryData, id: SubAtomId | 'comparison_sy
             attempts: stats.correct + stats.wrong, correct: stats.correct, wrong: stats.wrong,
             accuracy: stats.recentAccuracy, medianMs: stats.medianMs };
     }
-    const attempts = collectLearningAttempts(data).filter(attempt => attempt.subAtomId === id);
+    const attempts = history.attempts.filter(attempt => attempt.subAtomId === id);
     const correct = attempts.filter(attempt => attempt.correct).length;
     const recent = attempts.slice(-20);
-    const times = recent.filter(attempt => attempt.correct && attempt.responseTimeMs > 0 && attempt.responseTimeMs <= 20000)
+    const times = recent.filter(attempt => attempt.correct && !attempt.overLimit && attempt.responseTimeMs > 0 && attempt.responseTimeMs <= 20000)
         .map(attempt => attempt.responseTimeMs).sort((a, b) => a - b);
     const mid = Math.floor(times.length / 2);
     const ordinal = Number(id[1]) - 1;
@@ -116,10 +116,11 @@ export function summarizeSkill(data: MasteryData, id: SubAtomId | 'comparison_sy
 /** Saved placement is the only visibility boundary. Progress does not hide earlier practice. */
 export function buildLearningBands(data: MasteryData, player?: Pick<PlayerState, 'catacombFoxJourney'>) {
     const start = Math.max(0, ALL_BANDS.indexOf(data.selectedStartBand as BandId));
+    const history = trainingHistory(data);
     return ALL_BANDS.slice(start).map(id => {
         const domain = BAND_RANGES[id];
-        const skills = ALL_SUB_ATOM_NUMBERS.map(n => summarizeSkill(data, `${id}${n}`));
-        if (id === 'A') skills.splice(2, 0, summarizeSkill(data, 'comparison_symbols'));
+        const skills = ALL_SUB_ATOM_NUMBERS.map(n => summarizeSkill(data, `${id}${n}`, history));
+        if (id === 'A') skills.splice(2, 0, summarizeSkill(data, 'comparison_symbols', history));
         return { id, label: `${domain.minResult}–${domain.maxResult}`, crossingTen: id === 'E',
             skills: skills.map(skill => ({ ...skill, stage: learningStage(skill.state, player ?? {}, skill.id) })) };
     });

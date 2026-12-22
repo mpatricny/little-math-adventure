@@ -82,9 +82,9 @@ a pamětí pouze po dobu otevření stránky. Neimportuje ukládání skutečný
 
 Následující odměny jsou **implementované od 18. listopadu 2026**:
 
-- Osobní rychlý útok: +1 za správnou první samostatnou odpověď rychlejší než
-  obvyklý čas dítěte. Reference je posledních 10 správných samostatných odpovědí
-  stejného modulu a formy, nejméně 5; zmrazí se na začátku souboje. Pauzy,
+- Osobní rychlý útok přidá +1 za správnou první samostatnou odpověď rychlejší než
+  obvyklý čas dítěte. Na začátku souboje se uloží průměr posledních 10 platných
+  správných samostatných odpovědí stejného modulu a formy, nejméně 5. Pauzy,
   názorné ukázky, opravy a neplatné časy do reference nepatří. Bez odpočítávání.
 - MathBoard ukazuje sílu příkladu, přenos základní síly a samostatný rychlostní
   přírůstek `⚡ +1`; chybná první odpověď dává 0. Osobní bonus funguje v obou
@@ -92,13 +92,40 @@ Následující odměny jsou **implementované od 18. listopadu 2026**:
   přípravy vybavení, cechovní zkoušky a katakombové výzvy. Rozsah integrace
   a ověření je v `MATHBOARD_RUNTIME_REVIEW_2026_11_18.md`.
 - Mince zůstávají stejné za stejný souboj.
-- Mana: +1 jednou po vítězství za měřitelné osobní zlepšení v trénování,
-  po alespoň pěti samostatných odpovědích a při alespoň 90% přesnosti prvních
-  odpovědí. Časy se mají porovnávat s referencí odpovídající formy, ne přímo
-  mezi různě těžkými úlohami. Hranice je 10 %; průměrují se poměry času
-  k vlastní referenci dané formy. Chybné a asistované první odpovědi zhoršují
-  přesnost. Dlouhá správná odpověď se nevyřadí z průměru a tím nemaskuje
-  potíže. Nulový či neplatný aktivní čas bonus many pro souboj zablokuje.
+- Po vítězství lze získat 1 manu za alespoň 10% osobní zlepšení v trénování.
+  Je potřeba alespoň pět správných samostatných odpovědí s platným časem
+  a referencí a alespoň 90% přesnost prvních odpovědí. Průměrují se poměry
+  času k vlastní referenci dané formy. Chybné a asistované první odpovědi
+  zhoršují přesnost. Nulový či neplatný aktivní čas bonus many pro souboj zablokuje.
+
+### Prodlevy při trénování
+
+Hra sleduje každé dítě, modul a formu zvlášť. U porovnávání rozlišuje i fáze
+výuky. Od pěti platných měření je hranicí **druhý nejrychlejší čas z posledních
+deseti platných správných samostatných odpovědí + 10 sekund**. Při shodě se
+počítají oba pokusy. Hranice se určí před odpovědí v původních milisekundách,
+ještě před přepočtem podle obtížnosti. Čas přesně na hranici platí.
+
+Delší odpověď se započítá do přesnosti a v historii zůstane celý čas. Neovlivní
+tréninkovou rychlost, osobní bonusy ani hranici pro další odpověď. Hranice se
+průběžně posouvá, průměr pro porovnání v souboji zůstává stejný. Denní přehled
+eviduje počet prodlev v `overLimitCount` bez dalšího postihu.
+
+### Čas na rychlostní zkoušky
+
+Plynulost, Mistrovství, Velmistr i Legenda používají pro daný modul stejné
+tempo jako při odemknutí zkoušky. Osobní časy ovlivňují zpřístupnění zkoušky.
+Po vstupu mají všichni na stejnou sadu stejný čas. Hra vynásobí tempo součtem
+vah vylosovaných příkladů a přidá rezervu na jeden průměrný příklad této sady.
+Při zkoušce se počítá celý aktivní čas včetně pomalých odpovědí.
+
+Například Velmistr E3 se čtyřmi výpočty se třemi čísly a čtyřmi porovnáními
+výrazu s číslem má 14 jednotek a rezervu 1,75 jednotky. Při tempu 4,94 s
+to dává 77,805 s na osm příkladů. Alespoň sedm musí být správně.
+
+Samostatné lekce liščích schopností si zachovávají osobní tempo. Vycházejí
+z průměru posledních deseti platných správných samostatných odpovědí pro
+daný typ lekce a dávají alespoň tolik času jako Plynulost.
 
 Zyxovy obrázkové karty v cechu reagují přímo na dotyk. Předbojová volba
 načte výchozí režim každého dítěte. Jednorázová změna platí do konce souboje.
@@ -115,7 +142,7 @@ Obrana nepřítele se dál odečítá jednou z kompletního útoku.
 
 Nastavení je v `src/data/personal-bonuses.json`. Reference vynechává chyby,
 asistenci, syntetické pokusy, nejistý čas, vodní mechanismus a neplatné časy.
-Osobní reference přijímá aktivní časy až do dvou minut, aby se ocenilo i
+Osobní reference přijímá aktivní časy v rámci osobní hranice až do dvou minut, aby se ocenilo i
 zlepšení pomalejšího dítěte, například z 30 na 27 sekund. Dvacetisekundové
 okno dokladů pro mistrovství se pro tento motivační bonus nepoužívá.
 Porovnávání odděluje jednotlivé výukové fáze. Zkouška ani demonstrace

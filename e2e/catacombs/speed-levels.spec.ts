@@ -175,7 +175,7 @@ for (const renderer of ['webgl', 'canvas']) test(`real door, map, new trial and 
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('littleMathAdventure_slot_0')!).player.catacombFoxJourney)).toEqual(saved.catacombFoxJourney);
 });
 
-test('Grandmaster uses the last ten solves and freezes the current pace on entry', async ({ page }) => {
+test('Grandmaster keeps the unlock pace even after ten slower solves and a training delay', async ({ page }) => {
     await openSeededGame(page);
     await seedEvidence(page);
     await page.evaluate(async () => {
@@ -183,22 +183,30 @@ test('Grandmaster uses the last ten solves and freezes the current pace on entry
         const data = GameStateManager.getInstance().getMasteryData()!;
         const result = Object.values(data.problemRecords).find(r => r.form === 'result_unknown')!;
         const end = Date.now();
-        [35000, ...Array(9).fill(5000), 10000].forEach((responseTimeMs, i) => result.attempts.push({
-            correct: true, responseTimeMs, timestamp: end - (11 - i) * 40000,
+        [35000, ...Array(9).fill(5000), 10000, 36000].forEach((responseTimeMs, i) => result.attempts.push({
+            correct: true, responseTimeMs, timestamp: end - (12 - i) * 40000,
             context: 'battle', sequenceIndex: ++data.globalSolveSequence,
         }));
     });
     await click(page, 'catacombDoorway');
     await click(page, 'catacombModule:A1');
-    await click(page, 'catacombStage:grandmaster');
-    await click(page, 'catacombEnter');
+    await tapNamed(page, 'catacombEnterTrial');
+    await waitForScene(page, 'CatacombTrialScene');
     await waitForQuestion(page);
     const entryRules = () => page.evaluate(() =>
         (window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene.round.batch.rules);
     const admission = await entryRules();
-    expect(admission).toMatchObject({ total: 8, required: 7, paceMs: 5500 });
+    expect(admission).toMatchObject({ total: 8, required: 7, paceMs: 3800 });
+    // Inside the actual trial even a long first answer must spend the full time.
+    await page.evaluate(() => {
+        const batch = (window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene.round.batch;
+        const original = batch.now.bind(batch);
+        batch.now = () => original() + 18000;
+    });
     await solve(page);
     await waitForQuestion(page);
+    expect(await page.evaluate(() => (window as any).__LITTLE_MATH_GAME__.scene.keys.CatacombTrialScene
+        .round.batch.answers[0].responseTimeMs)).toBeGreaterThanOrEqual(18000);
     expect(await entryRules()).toEqual(admission);
 });
 

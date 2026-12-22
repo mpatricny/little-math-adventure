@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MasteryData, MathProblem, ProblemForm } from '../../types';
 import { CatacombBatch, CatacombFrameClock, catacombBatchGoal, catacombProblemWeight, getCatacombBatchRules } from '../CatacombBatch';
-import { catacombEvidenceTimeMs, catacombTimeForProblem } from '../CatacombTiming';
+import { catacombEvidenceTimeMs, catacombTimeForProblem, catacombTimedAttempts } from '../CatacombTiming';
 import { recordCatacombTrial } from '../CatacombTrialHistory';
 import type { LearningHistoryAttempt } from '../LearningHistory';
 import { ProblemDatabase } from '../ProblemDatabase';
@@ -131,41 +131,83 @@ describe('one planetary transit per catacomb trial', () => {
         expect(catacombTimeForProblem(null, definition)).toBeNull();
     });
 
-    it('normalizes the child’s historical time before weighting the new set', () => {
+    it('normalizes practice evidence separately from the fixed pace of the dealt trial', () => {
         const db = ProblemDatabase.getInstance();
         const observation = (form: ProblemForm, responseTimeMs: number): Partial<LearningHistoryAttempt> =>
             ({ form, problemKey: db.getProblemsForForm('A1', form)[0].key, responseTimeMs });
         const data = history([observation('result_unknown', 6000), observation('missing_part', 9000),
             observation('compare_equation_vs_number', 9000), observation('compare_equation_vs_equation', 15000)]);
         const mixed = [sum, sum, sum, sum, missing, missing, missing, missing, comparison, expressionsCompared];
-        expect(getCatacombBatchRules(data, 'A1', 'mastery_challenge', mixed)).toMatchObject({ paceMs: 6000, budgetMs: 92400 });
-        expect(getCatacombBatchRules(data, 'A1', 'mastery_challenge', Array(10).fill(sum)).budgetMs).toBe(66000);
+        expect(catacombTimedAttempts(data, 'A1', 20000).map(a => a.normalizedTimeMs)).toEqual([6000, 6000, 6000, 6000]);
+        expect(getCatacombBatchRules(data, 'A1', 'mastery_challenge', mixed)).toMatchObject({ paceMs: 5000, budgetMs: 77000 });
+        expect(getCatacombBatchRules(data, 'A1', 'mastery_challenge', Array(10).fill(sum)).budgetMs).toBe(55000);
         const pastThree = db.getProblemsForForm('A3', 'result_unknown').find(p => p.operator2)!;
         const tripleHistory = history([{ problemKey: pastThree.key, subAtomId: 'A3', responseTimeMs: 12000 }]);
         expect(getCatacombBatchRules(tripleHistory, 'A3', 'mastery_challenge', Array(10).fill(three)))
-            .toMatchObject({ paceMs: 6000, budgetMs: 132000 });
+            .toMatchObject({ paceMs: 5500, budgetMs: 121000 });
         const chapter = history(COMPARISON_STAGES.map(stage => ({ source: 'comparison',
             problemKey: `comparison:${stage}:5:4`, responseTimeMs: stage.startsWith('expression_') ? 9000 : 6000 })));
         const chapterDeck = COMPARISON_STAGES.map(stage => createComparisonDemoProblems(stage)[0]);
         expect(getCatacombBatchRules(chapter, 'comparison_symbols', 'mastery_challenge', [...chapterDeck, ...chapterDeck.slice(0, 4)]))
-            .toMatchObject({ paceMs: 6000, budgetMs: 72600 });
+            .toMatchObject({ paceMs: 5500, budgetMs: 66550 });
     });
 
-    it('takes the slower of the rank threshold and the last ten independent reliable solves of this module', () => {
+    it.each([
+        ['fluency_challenge', 10, 8, 7000, 77000],
+        ['mastery_challenge', 10, 9, 5000, 55000],
+        ['grandmaster', 8, 7, 3800, 34200],
+        ['legend', 10, 10, 2800, 30800],
+    ] as const)('uses the unlock pace for %s regardless of personal speed or missing history',
+        (stage, total, required, paceMs, budgetMs) => {
+            for (const times of [[], Array(10).fill(1000), Array(10).fill(11000), [...Array(10).fill(9000), 45000]]) {
+                const data = history(times.map(responseTimeMs => ({ responseTimeMs })));
+                const before = structuredClone(data);
+                expect(getCatacombBatchRules(data, 'A1', stage, Array(total).fill(sum)))
+                    .toEqual({ total, required, paceMs, budgetMs });
+                expect(data).toEqual(before);
+            }
+        });
+
+    it('adds one average question to the weighted B2 and E3 Grandmaster sets', () => {
+        const subtraction = [sum, missing, comparison, expressionsCompared].map(p => ({ ...p, operator: '-' as const }));
+        const b2 = [...subtraction, ...subtraction];
+        const e3 = [three, threeCompared, three, threeCompared, three, threeCompared, three, threeCompared];
+        expect(getCatacombBatchRules(history([]), 'B2', 'grandmaster', b2))
+            .toEqual({ total: 8, required: 7, paceMs: 3800, budgetMs: 55575 });
+        expect(getCatacombBatchRules(history([]), 'E3', 'grandmaster', e3))
+            .toEqual({ total: 8, required: 7, paceMs: 4940, budgetMs: 77805 });
+    });
+
+    it('still filters unreliable attempts and long pauses when choosing a fox ability lesson pace', () => {
         const data = history([
-            { responseTimeMs: 80000 }, ...Array.from({ length: 19 }, () => ({})),
+            { responseTimeMs: 80000 }, ...Array.from({ length: 10 }, () => ({ responseTimeMs: 8000 })),
             { responseTimeMs: 32000 }, { subAtomId: 'B1' }, { correct: false },
             { assisted: true }, { clockUncertain: true }, { context: 'underwater_bell' },
             { context: 'lake', responseTimeMs: 31000 }, { responseTimeMs: 130000 },
         ]);
         const before = structuredClone(data);
-        expect(getCatacombBatchRules(data, 'A1', 'lesson')).toEqual({ total: 6, required: 5, paceMs: 7000, budgetMs: 49000 });
-        // Nine two-second answers and one 32-second answer give a five-second base.
-        expect(getCatacombBatchRules(data, 'A1', 'fluency_challenge')).toEqual({ total: 10, required: 8, paceMs: 7000, budgetMs: 77000 });
-        expect(getCatacombBatchRules(data, 'A1', 'mastery_challenge')).toEqual({ total: 10, required: 9, paceMs: 5000, budgetMs: 55000 });
-        expect(getCatacombBatchRules(data, 'A1', 'grandmaster')).toEqual({ total: 8, required: 7, paceMs: 5000, budgetMs: 45000 });
-        expect(getCatacombBatchRules(data, 'A1', 'legend')).toEqual({ total: 10, required: 10, paceMs: 5000, budgetMs: 55000 });
+        expect(getCatacombBatchRules(data, 'A1', 'lesson')).toEqual({ total: 6, required: 5, paceMs: 8000, budgetMs: 56000 });
         expect(data).toEqual(before);
+    });
+
+    it('filters delays before weighting practice evidence and charges the full time inside a trial', () => {
+        const data = history([15000, ...Array(9).fill(12000), 22001].map(responseTimeMs => ({
+            form: 'missing_part', problemKey: 'A1:2+?=4:missing_part', responseTimeMs, context: 'mining',
+        })));
+        // Normalizing first would hide the 22.001 s pause.
+        expect(catacombTimedAttempts(data, 'A1', 20000).map(a => a.normalizedTimeMs)).toEqual([10000, ...Array(9).fill(8000)]);
+        const frozen = getCatacombBatchRules(data, 'A1', 'grandmaster', Array(8).fill(missing));
+        expect(frozen.budgetMs).toBe(51300);
+        let now = 0;
+        const trial = new CatacombBatch(frozen, () => now);
+        trial.openQuestion();
+        now = 30000;
+        expect(trial.submit(true)?.responseTimeMs).toBe(30000);
+        trial.openQuestion();
+        now = frozen.budgetMs;
+        expect(trial.submit(true)).toBeNull();
+        expect(trial.expired).toBe(true);
+        expect(trial.passed).toBe(false);
     });
 
     it('uses module-specific fallback times for old saves and valid comparison evidence', () => {

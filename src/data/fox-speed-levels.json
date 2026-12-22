@@ -3,8 +3,8 @@
   "legend": { "label": "Legenda", "ratio": 0.56, "runeTier": 2, "goal": { "total": 10, "required": 10 } },
   "entryAccuracy": { "fluency_challenge": 0.85, "mastery_challenge": 0.85, "grandmaster": 0.88, "legend": 0.9 },
   "evidence": { "recentAttempts": 40 },
+  "lesson": { "paceWindow": 10 },
   "trial": {
-    "paceWindow": 10,
     "timeWeights": { "standard": 1, "missingPart": 1.5, "threeOperands": 2, "expressionVsNumber": 1.5, "expressionVsExpression": 2.5 }
   }
 }

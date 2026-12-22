@@ -5,6 +5,7 @@ import { catacombProgress, type CatacombStage } from './CatacombProgress';
 import { getPracticeSelection, preferredPracticeTarget, visibleCatacombTargets, type PracticeSelection } from './PracticeProgress';
 import { MasterySystem } from './MasterySystem';
 import { guildBoardExam } from './GuildOffers';
+import { trainingHistory } from './TrainingTiming';
 
 export type OpenTrial = { targetId: PracticeTargetId; stage: CatacombStage };
 export interface ActivitySnapshot {
@@ -24,8 +25,9 @@ export function activitySnapshot({ slotIndex, stats, player }: LearningProfileSn
     const data = stats.masteryData;
     const route = MasterySystem.getInstance().inspectRoute(data);
     const exam = guildBoardExam(route.exams, coop);
+    const history = trainingHistory(data);
     const trials = visibleCatacombTargets(data, player).flatMap(targetId =>
-        catacombProgress(data, player, targetId).filter(t => t.ready && !t.completed)
+        catacombProgress(data, player, targetId, history).filter(t => t.ready && !t.completed)
             .map(t => ({ targetId, stage: t.stage })));
     const progress = exam ? { targetId: exam.targetId, percentage: 100 } : route.progress;
     return {

@@ -8,6 +8,7 @@ import {
 import { isLearningBandDeferred } from './LearningProgress';
 import { getCatacombPaceTargets } from './MasteryThresholds';
 import { catacombEvidenceTimeMs, medianCatacombTime } from './CatacombTiming';
+import { trainingHistory } from './TrainingTiming';
 import type { CatacombStage } from './CatacombProgress';
 import { CATACOMB_ENTRY_ACCURACY, accuracyRequirement, entryReadiness, minimumRequirement, speedRequirement,
     type CatacombEntryReadiness } from './CatacombRequirements';
@@ -79,7 +80,8 @@ function attemptsFor(data: MasteryData, id: PracticeTargetId): Attempt[] {
 }
 
 /** This is also the runtime unlock predicate: UI does not estimate eligibility separately. */
-export function getCatacombReadiness(data: MasteryData, targetId: PracticeTargetId, challenge: CatacombChallenge): CatacombReadiness {
+export function getCatacombReadiness(data: MasteryData, targetId: PracticeTargetId, challenge: CatacombChallenge,
+    delayed = trainingHistory(data).delayed): CatacombReadiness {
     const mastery = challenge === 'mastery_challenge';
     const comparison = targetId === 'comparison_symbols';
     const targetMs = getCatacombPaceTargets(targetId)[challenge];
@@ -87,7 +89,8 @@ export function getCatacombReadiness(data: MasteryData, targetId: PracticeTarget
     const recent = attempts.slice(-20);
     const correct = (a: Attempt) => a.independent;
     const measuredSpeed = (sample: Attempt[]) => speedRequirement(
-        medianCatacombTime(sample.flatMap(a => a.independent && a.normalizedTimeMs !== null ? [a.normalizedTimeMs] : [])), targetMs);
+        medianCatacombTime(sample.flatMap(a => a.independent && !delayed.has(a.sequenceIndex)
+            && a.normalizedTimeMs !== null ? [a.normalizedTimeMs] : [])), targetMs);
     // Preserve the existing chapter evidence window; arithmetic uses its latest 20 answers.
     const speed = measuredSpeed(comparison ? attempts : recent);
     const accuracy = accuracyRequirement(recent.filter(correct).length, recent.length, CATACOMB_ENTRY_ACCURACY[challenge]);

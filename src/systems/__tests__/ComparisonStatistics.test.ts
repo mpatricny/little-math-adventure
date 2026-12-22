@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialComparisonChapterState, generateComparisonTrainingProblems, recordComparisonAttempt } from '../ComparisonLearningSystem';
 import { getComparisonStatistics } from '../ComparisonStatistics';
-import type { ComparisonAttempt } from '../../types';
+import { retainLearningHistory } from '../LearningHistory';
+import { trainingHistory } from '../TrainingTiming';
+import type { ComparisonAttempt, MasteryData } from '../../types';
 
 const attempt = (patch: Partial<ComparisonAttempt> = {}): ComparisonAttempt => ({
     timestamp: 1, sequenceIndex: 1, stage: 'size_crocodile', representation: 'size',
@@ -11,6 +13,16 @@ const attempt = (patch: Partial<ComparisonAttempt> = {}): ComparisonAttempt => (
 });
 
 describe('comparison map statistics', () => {
+    it('retains the correct count while ignoring delays only in the stage that established a limit', () => {
+        const chapter = createInitialComparisonChapterState('training');
+        chapter.attempts = Array.from({ length: 11 }, (_, i) =>
+            attempt({ sequenceIndex: i, responseTimeMs: i < 5 ? 2000 : 16000 }));
+        chapter.attempts.push(attempt({ sequenceIndex: 11, stage: 'number_symbol', responseTimeMs: 16000 }));
+        const stats = getComparisonStatistics(chapter);
+        expect(stats).toMatchObject({ correct: 12, accuracy: 1, medianMs: 2000 });
+        expect(stats.stages[0]).toMatchObject({ correct: 11, meanMs: 2000, medianMs: 2000 });
+        expect(stats.stages[3]).toMatchObject({ correct: 1, meanMs: 16000 });
+    });
     it('counts actual first answers per stage, including assisted answers and exams, but not diagnostics', () => {
         const chapter = createInitialComparisonChapterState('training');
         chapter.attempts = [attempt(), attempt({ correct: false, responseTimeMs: 1000 }),
@@ -48,6 +60,25 @@ describe('comparison map statistics', () => {
         chapter = JSON.parse(JSON.stringify(chapter));
         recordComparisonAttempt(chapter, problem, true, 2000, false, 431);
         expect(getComparisonStatistics(chapter).correct).toBe(216);
+    });
+
+    it('keeps an archived pause out of both means after the last 400 answers rotate and reload', () => {
+        const chapter = createInitialComparisonChapterState('training');
+        const data = { comparisonChapter: chapter, problemRecords: {} } as MasteryData;
+        const problem = generateComparisonTrainingProblems(chapter, 1)[0];
+        for (let i = 1; i <= 406; i++) {
+            recordComparisonAttempt(chapter, problem, true, i === 6 ? 15000 : 2000, false, i);
+            chapter.attempts.at(-1)!.timestamp = i * 20000;
+            if (i === 6) retainLearningHistory(data);
+        }
+        const saved = JSON.parse(JSON.stringify(data));
+        expect(saved.comparisonChapter.attempts[0].sequenceIndex).toBe(7);
+        const history = trainingHistory(saved);
+        expect(history.attempts).toHaveLength(406);
+        expect([...history.delayed]).toEqual([6]);
+        const stats = getComparisonStatistics(saved.comparisonChapter, history);
+        expect(stats).toMatchObject({ correct: 406, meanMs: 2000, medianMs: 2000 });
+        expect(stats.stages[0]).toMatchObject({ correct: 406, meanMs: 2000, medianMs: 2000 });
     });
 
     it('seeds older saves once from retained answers before appending the next result', () => {

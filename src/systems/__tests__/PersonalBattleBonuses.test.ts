@@ -62,6 +62,17 @@ describe('personal battle bonuses', () => {
         history(data, Array(15).fill(500));
         expect(session.answer(evidence())).toMatchObject({ baselineMs: 1900, damage: 1 });
     });
+    it('filters delays across battle and mining before taking the next ten and the personal median', () => {
+        const data = fresh(true);
+        const record = history(data, [8000, ...Array(9).fill(4000)]);
+        history(data, Array(12).fill(15000));
+        record.attempts.slice(-12).forEach(a => { a.context = 'mining'; });
+        const bonus = new PersonalBattleBonuses(data);
+        expect(bonus.exportCheckpoint().practiceBefore?.medianMs).toBe(4000);
+        expect(bonus.answer(evidence({ responseTimeMs: 4401 }))).toMatchObject({ baselineMs: 4400, quick: false });
+        expect(bonus.answer(evidence({ responseTimeMs: 4399 }))).toMatchObject({ baselineMs: 4400, quick: true });
+        expect(bonus.exportCheckpoint().practiceBefore?.milestone?.readiness.accuracy.value).toBe(1);
+    });
     it.each(['compare_equation_vs_number', 'compare_equation_vs_equation'] as const)(
         'uses the recorded form for a short comparison key (%s)', (form) => {
             const data = fresh();
@@ -162,13 +173,44 @@ describe('personal battle bonuses', () => {
             expect(session.summary(true)).toMatchObject({ mana: 1, accuracy: 0.9 });
         }
     });
-    it('does not drop slow answers or invalid clocks to manufacture improvement', () => {
-        const slow = fight(); solve(slow, 10, { responseTimeMs: 1000 }); solve(slow, 1, { responseTimeMs: 30000 });
-        expect(slow.summary(true).mana).toBe(0);
+    it('keeps delays in accuracy but out of quick hits, improvement and the minimum sample', () => {
+        const slow = fight();
+        solve(slow, 4, { responseTimeMs: 1000 });
+        expect(slow.answer(evidence({ responseTimeMs: 30000 }))).toMatchObject({ damage: 0, quick: false });
+        expect(slow.summary(true)).toMatchObject({ independentAnswers: 5, measuredAnswers: 4, accuracy: 1, mana: 0 });
+        solve(slow, 1, { responseTimeMs: 1000 });
+        expect(slow.summary(true)).toMatchObject({ mana: 1, measuredAnswers: 5, accuracy: 1, improvement: .5 });
+        solve(slow, 1, { responseTimeMs: 30000, correct: false });
+        expect(slow.summary(true)).toMatchObject({ mana: 0, measuredAnswers: 5, accuracy: 6 / 7, improvement: .5 });
+    });
+    it('still counts an ordinary slow answer at the exact limit and rejects an invalid clock', () => {
+        const slow = fight();
+        solve(slow, 10, { responseTimeMs: 1000 });
+        solve(slow, 1, { responseTimeMs: 1000 + PERSONAL_BONUS_CONFIG.cutoffAllowanceMs });
+        expect(slow.summary(true)).toMatchObject({ measuredAnswers: 11, mana: 0 });
         const invalid = fight(); solve(invalid, 5); solve(invalid, 1, { responseTimeMs: NaN });
         expect(invalid.summary(true).mana).toBe(0);
         const less = fight(); solve(less, 5, { responseTimeMs: 1801 });
         expect(less.summary(true).mana).toBe(0);
+    });
+    it('restores the rolling cutoff separately from the frozen mean and rejects malformed windows atomically', () => {
+        const session = fight();
+        solve(session, 2, { responseTimeMs: 1000 });
+        const saved = session.exportCheckpoint();
+        const other = fresh(true);
+        history(other, Array(10).fill(9000));
+        const resumed = new PersonalBattleBonuses(other);
+        expect(resumed.restoreCheckpoint(JSON.parse(JSON.stringify(saved)))).toBe(true);
+        expect(resumed.answer(evidence({ responseTimeMs: 11500 }))).toMatchObject({ baselineMs: 2000, quick: false });
+        expect(resumed.summary(true)).toMatchObject({ measuredAnswers: 2, accuracy: 1 });
+        const before = resumed.exportCheckpoint();
+        for (const bad of [[['a', [0]]], [['a', [3000]], ['a', [2000]]], [['b', Array(11).fill(1)]], [null]]) {
+            expect(resumed.restoreCheckpoint({ ...saved, timingWindows: bad as any })).toBe(false);
+            expect(resumed.exportCheckpoint()).toEqual(before);
+        }
+        delete saved.timingWindows;
+        expect(resumed.restoreCheckpoint(saved)).toBe(true);
+        expect(resumed.answer(evidence()).baselineMs).toBe(2000);
     });
     it('does not count another module toward the selected training reward', () => {
         const session = fight(); const problem = evidence().problem; problem.masteryKey = 'B1:2+2:result_unknown';

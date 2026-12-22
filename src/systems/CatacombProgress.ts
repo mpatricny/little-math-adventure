@@ -1,6 +1,7 @@
 import type { MasteryData, MasteryState, MathProblem, PlayerState, PracticeTargetId } from '../types';
 import type { FoxRuneTier } from '../types/foxAbilities';
 import tuning from '../data/fox-speed-levels.json';
+import { trainingHistory } from './TrainingTiming';
 import { earnedEntry, getCatacombReadiness, getOpenPracticeTargets, getPracticeTargetState, type CatacombChallenge } from './CatacombEvidence';
 import { catacombBatchGoal, foxSpeedTarget, getCatacombBatchRules,
     type CatacombBatchAnswer, type CatacombBatchRules, type FoxSpeedStage } from './CatacombBatch';
@@ -40,16 +41,17 @@ export function learningStage(state: MasteryState, player: FoxPlayer, target: Pr
 }
 
 /** Read-only, shared by the door, learning map, trial admission and reward validation. */
-export function catacombProgress(data: MasteryData, player: FoxPlayer, target: PracticeTargetId): CatacombStageProgress[] {
+export function catacombProgress(data: MasteryData, player: FoxPlayer, target: PracticeTargetId,
+    history = trainingHistory(data)): CatacombStageProgress[] {
     const state = getPracticeTargetState(data, target);
     const tier = getFoxJourney(player).tiers[target] ?? 0;
     const open = getOpenPracticeTargets(data).includes(target);
-    const current = catacombRecordedAttempts(data, target).slice(-tuning.evidence.recentAttempts);
+    const current = catacombRecordedAttempts(data, target, history).slice(-tuning.evidence.recentAttempts);
     const independent = current.filter(attempt => attempt.correct && !attempt.assisted);
     const pace = medianCatacombTime(independent.flatMap(attempt => catacombEvidenceTimeMs(attempt) ?? []));
     return CATACOMB_STAGES.map(stage => {
         if (stage === 'fluency_challenge' || stage === 'mastery_challenge') {
-            return stageProgress(stage, getCatacombReadiness(data, target, stage));
+            return stageProgress(stage, getCatacombReadiness(data, target, stage, history.delayed));
         }
         const rank = tuning[stage].runeTier;
         const completed = tier >= rank;
@@ -71,9 +73,9 @@ function stageProgress(stage: CatacombStage, readiness: CatacombEntryReadiness):
 
 /** Run at evidence changes and activity boundaries, never when inspecting a profile. */
 export function rememberCatacombEntries(data: MasteryData, player: FoxPlayer,
-    targets: PracticeTargetId[] = getOpenPracticeTargets(data)): void {
+    targets: PracticeTargetId[] = getOpenPracticeTargets(data), history = trainingHistory(data)): void {
     for (const id of targets) {
-        const stages = catacombProgress(data, player, id);
+        const stages = catacombProgress(data, player, id, history);
         const previous = data.catacombEntries?.[id];
         const unlocked = stages.find(s => s.ready && !s.completed);
         if (unlocked && previous?.stage !== unlocked.stage) {

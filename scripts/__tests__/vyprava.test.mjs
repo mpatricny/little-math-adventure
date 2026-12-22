@@ -4,6 +4,7 @@ import {boardPlace} from '../vyprava/board-context.js';
 import {describe,it,expect,vi,beforeAll} from 'vitest';
 import {collectLearningAttempts,retainLearningHistory} from '../../src/systems/LearningHistory';
 import {MasteryMigration} from '../../src/systems/MasteryMigration';
+import {ProblemDatabase} from '../../src/systems/ProblemDatabase';
 import {makeEngine} from '../vyprava/engine.mjs';
 import {analyze,report} from '../vyprava/rozbor.mjs';
 import {makeProgress} from '../vyprava/progress.mjs';
@@ -38,6 +39,31 @@ function fixture(){
   return {initial,members,game,record,read,backup};
 }
 describe('Family expedition on a shared tablet',()=>{
+  it.each([77804,77805])('checks the fixed E3 Grandmaster deadline across packets at %i ms',elapsed=>{
+    const {save}=data(0),m=save.mathStats.masteryData;
+    m.selectedStartBand='E';m.bands.E.state='training';m.subAtoms.E3.state='mastery';
+    m.openedCatacombSpeed={E3:1}; // Already admitted, even after slower practice.
+    const db=ProblemDatabase.getInstance();
+    const first=['result_unknown','compare_equation_vs_number'].flatMap(form=>
+      db.getProblemsForForm('E3',form).slice(0,4).map(p=>p.key));
+    const key=first[0];
+    m.problemRecords[key]={problemKey:key,subAtomId:'E3',form:'result_unknown',
+      attempts:Array.from({length:10},(_,i)=>({sequenceIndex:++m.globalSolveSequence,timestamp:i+1,
+        correct:true,responseTimeMs:16000,context:'battle'}))};
+    const test={id:'a'.repeat(32),stage:'grandmaster',target:'E3'};
+    const rows=first.map((masteryKey,i)=>({...board(i+1,'mastery_challenge'),location:{room:'K03'},
+      problem:{id:masteryKey,masteryKey},test:i?test:{...test,first},responseTimeMs:i===7?elapsed-63000:9000}));
+    const start=rows.slice(0,4);
+    engine.study(save,start,[],{stream,events:start});
+    const resumed=JSON.parse(JSON.stringify(save));
+    const rest=rows.slice(4);
+    engine.study(resumed,rest,[],{stream,events:[...rest,{kind:'trialEnd',id:test.id,granted:true,expired:false}]});
+    const passed=elapsed<77805;
+    expect(resumed.mathStats.masteryData.recentCatacombTrials.grandmaster[0]).toMatchObject({
+      paceMs:4940,budgetMs:77805,elapsedMs:elapsed,outcome:passed?'passed':'not-passed'});
+    expect(!!resumed.player.catacombFoxJourney?.awards?.E3?.I).toBe(passed);
+  });
+
   it('tags the cord, the vein and the fox trials separately for the next report without adding attempts',async()=>{
     const {record,read}=fixture();
     const location={room:'P01',trip:'e'.repeat(32),at:Date.now(),band:'D'};

@@ -34,26 +34,28 @@ export function foxSpeedTarget(target: PracticeTargetId, stage: FoxSpeedStage): 
     return getCatacombPaceTargets(target)[stage];
 }
 
-/** Freeze this budget on entry, before trial answers can change the player's recent average. */
-export function getCatacombBatchRules(data: MasteryData, target: PracticeTargetId, stage: BatchStage,
-    questions?: readonly MathProblem[]): CatacombBatchRules {
-    const lesson = stage === 'lesson';
-    const targetMs = getCatacombPaceTargets(target)[lesson ? 'fluency_challenge' : stage];
-    // Ability lessons have no speed gate of their own and retain the module's fluent-pace floor.
+/** Ability lessons have no speed gate. Only these lessons adapt to the child's recent pace. */
+function foxLessonPaceMs(data: MasteryData, target: PracticeTargetId): number {
+    const targetMs = getCatacombPaceTargets(target).fluency_challenge;
     const sample = catacombTimedAttempts(data, target, personalTuning.maximumReferenceTimeMs)
         .filter(a => {
             if (!a.correct || a.assisted) return false;
-            if (!lesson) return true;
             if (target === 'comparison_symbols') return a.source === 'comparison';
             // Advanced lessons use the node's own target items. Earlier arithmetic lessons ask for the result.
             if (isAdvancedNode(target)) return true;
             return a.form ? a.form === 'result_unknown' : a.problemKey.endsWith(':result_unknown');
-        }).slice(-tuning.trial.paceWindow);
-    const paceMs = sample.length ? Math.max(targetMs, Math.round(
+        }).slice(-tuning.lesson.paceWindow);
+    return sample.length ? Math.max(targetMs, Math.round(
         sample.reduce((sum, a) => sum + a.normalizedTimeMs, 0) / sample.length,
     )) : targetMs;
+}
+
+/** Every ranked trial uses its unlock pace for the dealt set plus one average question. */
+export function getCatacombBatchRules(data: MasteryData, target: PracticeTargetId, stage: BatchStage,
+    questions?: readonly MathProblem[]): CatacombBatchRules {
     const { total, required } = catacombBatchGoal(stage);
     if (questions && questions.length !== total) throw new RangeError('Incomplete catacomb question set');
+    const paceMs = stage === 'lesson' ? foxLessonPaceMs(data, target) : getCatacombPaceTargets(target)[stage];
     const workload = questions ? questions.reduce((sum, p) => sum + catacombProblemWeight(p), 0) : total;
     return { total, required, paceMs, budgetMs: Math.round(paceMs * (workload + workload / total)) };
 }

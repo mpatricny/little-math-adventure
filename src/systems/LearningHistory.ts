@@ -111,6 +111,7 @@ export function collectLearningAttempts(data: MasteryData | undefined): Learning
 }
 
 /** Called before history windows can rotate and after a new first answer. */
-export function retainLearningHistory(data: MasteryData): void {
+export function retainLearningHistory(data: MasteryData): LearningHistoryAttempt[] {
     data.learningHistory = { ...data.learningHistory, version: 1, attempts: collectLearningAttempts(data) };
+    return data.learningHistory.attempts;
 }

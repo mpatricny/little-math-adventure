@@ -1,5 +1,6 @@
 import type { LearningMode, MasteryData, MasteryState, PlayerState, PracticeTargetId } from '../types';
 import { getFoxJourney } from './FoxAbilitySystem';
+import { trainingHistory } from './TrainingTiming';
 import { catacombProgress, nextCatacombStage } from './CatacombProgress';
 import { getCatacombReadiness, getOpenPracticeTargets, getPracticeTargetState, type CatacombReadiness } from './CatacombEvidence';
 
@@ -29,10 +30,11 @@ export interface PracticeOverview {
 }
 
 export function getPracticeTargets(data: MasteryData): PracticeTarget[] {
+    const { delayed } = trainingHistory(data);
     return getOpenPracticeTargets(data).map(targetId => {
         const state = getPracticeTargetState(data, targetId);
         return { targetId, state, completed: state === 'mastery', readiness: getCatacombReadiness(data, targetId,
-            state === 'fluent' || state === 'mastery' ? 'mastery_challenge' : 'fluency_challenge') };
+            state === 'fluent' || state === 'mastery' ? 'mastery_challenge' : 'fluency_challenge', delayed) };
     }).sort((a, b) => Number(a.completed) - Number(b.completed)
         || Number(b.readiness.ready) - Number(a.readiness.ready)
         || Number(b.readiness.prerequisiteMet) - Number(a.readiness.prerequisiteMet)
@@ -48,6 +50,7 @@ export function visibleCatacombTargets(data: MasteryData, player: FoxProgress): 
 
 export function preferredPracticeTarget(data: MasteryData, player: FoxProgress = {}): PracticeTargetId | undefined {
     const map = getOpenPracticeTargets(data);
+    const history = trainingHistory(data);
     const tiers = getFoxJourney(player).tiers;
     // Older expeditions sometimes saved only the guild pin. It can supply
     // the starting position once, never override a later choice or a Legend.
@@ -56,7 +59,7 @@ export function preferredPracticeTarget(data: MasteryData, player: FoxProgress =
     for (let i = 0; i < map.length; i++) {
         const id = map[(start + i) % map.length];
         if (tiers[id] === 2 || getPracticeTargetState(data, id) === 'training') continue;
-        const next = nextCatacombStage(catacombProgress(data, player, id));
+        const next = nextCatacombStage(catacombProgress(data, player, id, history));
         if (!next.completed && !next.ready && next.readiness.prerequisiteMet) return id;
     }
     return undefined;

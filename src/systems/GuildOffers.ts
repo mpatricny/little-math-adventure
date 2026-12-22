@@ -1,6 +1,7 @@
 import type { PracticeTargetId } from '../types';
 import type { MasterySystem } from './MasterySystem';
 import type { LearningProfileSnapshot } from './LearningProfileView';
+import { trainingHistory } from './TrainingTiming';
 import { catacombProgress } from './CatacombProgress';
 import { getFoxLessonProgress } from './FoxLessons';
 import { visibleCatacombTargets } from './PracticeProgress';
@@ -20,8 +21,9 @@ export function guildCatacombEntrance(profiles: readonly LearningProfileSnapshot
         if (lesson.ready) return { slotIndex, key: `lesson:${lesson.next}` };
     }
     for (const { slotIndex, stats, player } of profiles) {
+        const history = trainingHistory(stats.masteryData);
         for (const target of visibleCatacombTargets(stats.masteryData, player)) {
-            const stage = catacombProgress(stats.masteryData, player, target).find(progress => progress.ready);
+            const stage = catacombProgress(stats.masteryData, player, target, history).find(progress => progress.ready);
             if (stage) return { slotIndex, target, key: `trial:${target}:${stage.stage}` };
         }
     }

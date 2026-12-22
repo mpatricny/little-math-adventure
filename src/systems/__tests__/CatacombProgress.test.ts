@@ -41,6 +41,24 @@ function playTrial({ data, player }: ReturnType<typeof fixture>, stage: FoxSpeed
     return completeFoxSpeedTrial(data, player, 'A1', stage, answers(1800, problems), id, Date.now(), admission);
 }
 describe('the complete catacomb speed journey', () => {
+    it('keeps the original 20 and 40 answers for accuracy while omitting long times from every door', () => {
+        const { data, player } = fixture(3000, 0);
+        const key = ProblemDatabase.getInstance().getProblemsForForm('A1', 'result_unknown')[0].key;
+        data.problemRecords[key] = { problemKey: key, subAtomId: 'A1', form: 'result_unknown',
+            attempts: Array.from({ length: 45 }, (_, i) => ({
+                timestamp: i + 1, sequenceIndex: i + 1, context: 'battle' as const,
+                correct: i !== 8 && i !== 26, responseTimeMs: i < 30 ? 3000 : 15500,
+            })) };
+        const stages = catacombProgress(data, player, 'A1');
+        for (const stage of stages) {
+            const lower = stage.stage === 'fluency_challenge' || stage.stage === 'mastery_challenge';
+            expect(stage.readiness.accuracy.value).toBe(lower ? 19 / 20 : 38 / 40);
+            expect(stage.speedMs).toBe(3000);
+        }
+        // A whole recent window of pauses cannot manufacture a zero-second median.
+        for (const item of data.problemRecords[key].attempts.slice(-20)) item.responseTimeMs = 15500;
+        expect(getCatacombReadiness(data, 'A1', 'fluency_challenge').speed.value).toBeNull();
+    });
     it('uses the same speed and accuracy rules for short and full histories', () => {
         const snapshots = [0, 5, 30, 40].map(count => {
             const { data, player } = fixture(1800, count);
@@ -215,7 +233,9 @@ describe('the complete catacomb speed journey', () => {
         expect(getFoxJourney(player).points).toBe(0);
         Object.values(reloaded.problemRecords as typeof data.problemRecords).forEach(r => r.attempts.forEach(a => { a.responseTimeMs = 9000; }));
         expect(catacombProgress(reloaded, player, 'A1')[2].readiness.missing).toEqual([]);
-        expect(admitFoxSpeedTrial(reloaded, player, 'A1', 'grandmaster', 'slow', deck)?.firstEntry).toBe(false);
+        const retry = admitFoxSpeedTrial(reloaded, player, 'A1', 'grandmaster', 'slow', deck);
+        expect(retry?.firstEntry).toBe(false);
+        expect(retry?.rules).toEqual(admission!.rules);
         reloaded.selectedStartBand = 'B';
         expect(catacombProgress(reloaded, player, 'A1')[2].ready).toBe(false);
         expect(completeFoxSpeedTrial(data, {}, 'A1', 'grandmaster', answers(), 'window', Date.now(), admission)).toBe(false);

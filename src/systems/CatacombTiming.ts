@@ -1,7 +1,8 @@
 import type { MasteryData, MathProblem, PracticeTargetId, ProblemDefinition } from '../types';
 import tuning from '../data/fox-speed-levels.json';
 import { getAdvancedProblem, isAdvancedNode } from './AdvancedCurriculum';
-import { isArithmeticTiming, collectLearningAttempts, type LearningHistoryAttempt } from './LearningHistory';
+import { isArithmeticTiming, type LearningHistoryAttempt } from './LearningHistory';
+import { trainingHistory } from './TrainingTiming';
 import { isGenuineThreeOperandProblem } from './ProblemComplexity';
 import { ProblemDatabase } from './ProblemDatabase';
 
@@ -35,11 +36,12 @@ export function catacombTimeForProblem(basePaceMs: number | null, example: MathP
     return basePaceMs * ('id' in example ? catacombProblemWeight(example) : catacombDefinitionWeight(example));
 }
 
-type TimedAttempt = Pick<LearningHistoryAttempt, 'source' | 'problemKey' | 'responseTimeMs' | 'form' | 'clockUncertain' | 'context'>;
+type TimedAttempt = Pick<LearningHistoryAttempt, 'source' | 'problemKey' | 'responseTimeMs' | 'form' | 'clockUncertain' | 'context'>
+    & { overLimit?: boolean };
 
 /** Express a solve as milliseconds per ordinary problem, using the same weights as the dealt trial. */
 export function catacombEvidenceTimeMs(attempt: TimedAttempt, maximumMs = MAX_CATACOMB_EVIDENCE_TIME_MS): number | null {
-    if (attempt.clockUncertain || !isArithmeticTiming(attempt.context)
+    if (attempt.overLimit || attempt.clockUncertain || !isArithmeticTiming(attempt.context)
         || !Number.isFinite(attempt.responseTimeMs) || attempt.responseTimeMs <= 0) return null;
     const definition = attempt.source === 'mastery' ? ProblemDatabase.getInstance().getProblemByKey(attempt.problemKey) : undefined;
     const weight = attempt.source === 'comparison'
@@ -50,15 +52,15 @@ export function catacombEvidenceTimeMs(attempt: TimedAttempt, maximumMs = MAX_CA
 }
 
 /** Real module answers, including wrong answers and answers whose clock is unavailable. */
-export function catacombRecordedAttempts(data: MasteryData, target: PracticeTargetId): LearningHistoryAttempt[] {
+export function catacombRecordedAttempts(data: MasteryData, target: PracticeTargetId, history = trainingHistory(data)) {
     const advanced = isAdvancedNode(target);
-    return collectLearningAttempts(data).filter(attempt =>
+    return history.attempts.filter(attempt =>
         (target === 'comparison_symbols' ? attempt.source === 'comparison' || attempt.form?.startsWith('compare_') : attempt.subAtomId === target)
         && (!advanced || getAdvancedProblem(attempt.problemKey)?.advanced?.role === 'target'));
 }
 
-export function catacombTimedAttempts(data: MasteryData, target: PracticeTargetId, maximumMs: number) {
-    return catacombRecordedAttempts(data, target).flatMap(attempt => {
+export function catacombTimedAttempts(data: MasteryData, target: PracticeTargetId, maximumMs: number, history = trainingHistory(data)) {
+    return catacombRecordedAttempts(data, target, history).flatMap(attempt => {
         const normalizedTimeMs = catacombEvidenceTimeMs(attempt, maximumMs);
         return normalizedTimeMs === null ? [] : [{ ...attempt, normalizedTimeMs }];
     });

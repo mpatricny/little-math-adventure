@@ -59,7 +59,7 @@ function transferExample(stage: AdvancedStage, key: string): boolean {
 }
 
 /** Evidence is applied once per scored presentation. A started batch keeps its original questions. */
-export function recordAdvancedAttempt(data: MasteryData, problem: ProblemDefinition, attempt: MasteryAttempt): void {
+export function recordAdvancedAttempt(data: MasteryData, problem: ProblemDefinition, attempt: MasteryAttempt, overLimit = false): void {
     const meta = problem.advanced;
     const id = problem.subAtomId;
     if (!meta || meta.role !== 'target' || !isAdvancedNode(id) || attempt.synthetic ||
@@ -72,7 +72,7 @@ export function recordAdvancedAttempt(data: MasteryData, problem: ProblemDefinit
     const previous = record.recent.at(-1);
     record.recent.push({ key: problem.key, correct: attempt.correct, independent });
     record.recent = record.recent.slice(-4);
-    record.lastResponseMs = attempt.responseTimeMs;
+    if (!overLimit) record.lastResponseMs = attempt.responseTimeMs;
 
     if (!attempt.correct) {
         record.failedKey = problem.key;

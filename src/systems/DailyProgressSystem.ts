@@ -6,6 +6,7 @@ import {
     SubAtomId,
 } from '../types';
 import { collectLearningAttempts } from './LearningHistory';
+import { trainingHistory, validReferenceTime } from './TrainingTiming';
 
 export type DailyProgressDay = {
     date: string;
@@ -13,6 +14,8 @@ export type DailyProgressDay = {
     correct: number;
     wrong: number;
     averageResponseTimeMs: number;
+    /** A diagnostic count only. All answers still contribute to attempts and accuracy. */
+    overLimitCount: number;
     /** Foreground play measured locally; null means it was never measured. */
     playTimeMs: number | null;
     forms: Record<ProblemForm, number>;
@@ -87,15 +90,14 @@ export class DailyProgressSystem {
         }
 
         for (const { player, stats } of profiles) {
-            for (const attempt of collectLearningAttempts(stats.masteryData)) {
+            for (const attempt of trainingHistory(stats.masteryData).attempts) {
                 const day = days.get(this.dateKey(attempt.timestamp));
                 if (!day) continue;
                 day.attempts += 1;
                 if (attempt.correct) day.correct += 1;
                 else day.wrong += 1;
-                // Keep real slower answers; only unknown times and obvious long pauses
-                // are omitted, using the same two-minute ceiling as the source report.
-                if (attempt.correct && attempt.assisted !== true && attempt.responseTimeMs > 0 && attempt.responseTimeMs <= 120000) {
+                if (attempt.overLimit) day.overLimitCount++;
+                if (attempt.correct && !attempt.assisted && !attempt.overLimit && validReferenceTime(attempt.responseTimeMs)) {
                     day.averageResponseTimeMs += attempt.responseTimeMs;
                     responseTimeCounts.set(day.date, (responseTimeCounts.get(day.date) ?? 0) + 1);
                 }
@@ -181,6 +183,7 @@ export class DailyProgressSystem {
             correct: 0,
             wrong: 0,
             averageResponseTimeMs: 0,
+            overLimitCount: 0,
             playTimeMs: null,
             forms: Object.fromEntries(ALL_PROBLEM_FORMS.map(form => [form, 0])) as Record<ProblemForm, number>,
             subAtoms: {},

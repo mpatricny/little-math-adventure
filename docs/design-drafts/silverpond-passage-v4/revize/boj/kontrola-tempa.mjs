@@ -76,3 +76,15 @@ test('A resumed turn retains the pre-visit pace even after another mastery write
  assert(!open().answer(1,answer).quick);
  assert(open(frozen).answer(1,answer).quick);
 });
+test('A hand-off delay cannot inflate the next stone reference or the resumed visit',()=>{
+ const {given,open,keys}=start(['C','E']);
+ given(0,3200,10);given(1,8500,10);
+ given(0,17000,1);given(1,17000,1);
+ const visit=open(),saved=structuredClone(visit.refs());
+ for(const play of [visit,open(saved)]){
+  assert.equal(play.answer(1,solve(keys[0],3500)).baselineMs,3200);
+  assert.equal(play.answer(1,solve(keys[0],3500)).quick,false);
+  assert.equal(play.answer(2,solve(keys[1],3500)).baselineMs,9350);
+  assert.equal(play.answer(2,solve(keys[1],3500)).quick,true);
+ }
+});

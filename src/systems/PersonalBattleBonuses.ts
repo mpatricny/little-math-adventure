@@ -1,7 +1,7 @@
 import tuning from '../data/personal-bonuses.json';
 import { ProblemDatabase } from './ProblemDatabase';
 import type { MasteryData, MathProblem, PlayerState, PracticeTargetId } from '../types';
-import { isArithmeticTiming, collectLearningAttempts } from './LearningHistory';
+import { TrainingTiming, trainingHistory, timingGroup, validReferenceTime as timed, type TimingWindows } from './TrainingTiming';
 import { getPracticeSelection } from './PracticeProgress';
 import { catacombTimedAttempts, medianCatacombTime } from './CatacombTiming';
 import { CATACOMB_STAGES, catacombProgress, nextCatacombStage, type CatacombStageProgress } from './CatacombProgress';
@@ -50,10 +50,11 @@ export interface PracticeVictoryResult extends PracticeImprovementReward {
         readonly after: PracticePaceSnapshot };
 }
 
-export function practiceSpeedSnapshot(data: MasteryData, player: Pick<PlayerState, 'catacombFoxJourney'>, target: PracticeTargetId): PracticePaceSnapshot {
-    const milestone = nextCatacombStage(catacombProgress(data, player, target));
+export function practiceSpeedSnapshot(data: MasteryData, player: Pick<PlayerState, 'catacombFoxJourney'>, target: PracticeTargetId,
+    history = trainingHistory(data)): PracticePaceSnapshot {
+    const milestone = nextCatacombStage(catacombProgress(data, player, target, history));
     // Personal pace includes slower children. The door uses the actual trial's stricter evidence.
-    const times = catacombTimedAttempts(data, target, tuning.maximumReferenceTimeMs).slice(-20)
+    const times = catacombTimedAttempts(data, target, tuning.maximumReferenceTimeMs, history).slice(-20)
         .filter(a => a.correct && !a.assisted).map(a => a.normalizedTimeMs);
     return {
         medianMs: medianCatacombTime(times), clock: 'normalized', milestone,
@@ -65,6 +66,8 @@ export function practiceSpeedSnapshot(data: MasteryData, player: Pick<PlayerStat
 export interface PersonalBattleBonusCheckpoint {
     version: 1;
     baselines: Array<[string, number]>;
+    /** Optional for battles saved before per-form delay detection. */
+    timingWindows?: TimingWindows;
     practiceTarget?: PracticeTargetId;
     practiceBefore?: PracticeSpeedSnapshot;
     answers: number;
@@ -75,11 +78,6 @@ export interface PersonalBattleBonusCheckpoint {
     claimed: boolean;
 }
 
-function timed(ms: number): boolean {
-    // Personal improvement must also work above the mastery evidence window.
-    // Only a very long/invalid clock is discarded as an unreliable reference.
-    return Number.isFinite(ms) && ms > 0 && ms <= tuning.maximumReferenceTimeMs;
-}
 function groupForProblem(problem: MathProblem): string | null {
     if (problem.comparisonMeta) {
         if (problem.comparisonMeta.exam || problem.comparisonMeta.diagnosticMode) return null;
@@ -91,8 +89,7 @@ function groupForProblem(problem: MathProblem): string | null {
     const definition = ProblemDatabase.getInstance().getProblemByKey(problem.masteryKey);
     if (definition) return definition.subAtomId + ':' + definition.form;
     // Older problems can outlive their catalog entry.
-    const parts = problem.masteryKey.split(':');
-    return parts.length >= 3 ? `${parts[0]}:${parts.at(-1)}` : null;
+    return timingGroup(problem.masteryKey);
 }
 
 function restoreBefore(before: PracticeSpeedSnapshot | undefined, target: PracticeTargetId | undefined): PracticePaceSnapshot | undefined {
@@ -110,7 +107,8 @@ function restoreBefore(before: PracticeSpeedSnapshot | undefined, target: Practi
 
 /** One child, one fight. Snapshot before generating tasks or recording this fight's answers. */
 export class PersonalBattleBonuses {
-    private readonly baselines = new Map<string, number>();
+    private readonly baselines: Map<string, number>;
+    private timing: TrainingTiming;
     private practiceTarget?: PracticeTargetId;
     private practiceBefore?: PracticePaceSnapshot;
     private answers = 0;
@@ -125,32 +123,18 @@ export class PersonalBattleBonuses {
         // A saved or already-started activity must use its recorded target.
         const selection = data.practice?.mode === 'practice' && data.practice.targetId
             ? { mode: 'practice' as const, targetId: data.practice.targetId } : getPracticeSelection(data, player);
+        const history = trainingHistory(data);
         if (selection.mode === 'practice') {
             this.practiceTarget = selection.targetId;
-            if (phase === 'start') this.practiceBefore = practiceSpeedSnapshot(data, player, selection.targetId);
+            if (phase === 'start') this.practiceBefore = practiceSpeedSnapshot(data, player, selection.targetId, history);
         }
-        const samples = new Map<string, number[]>();
-        for (const attempt of collectLearningAttempts(data)) {
-            if (!attempt.correct || attempt.assisted || attempt.clockUncertain
-                || !isArithmeticTiming(attempt.context) || !timed(attempt.responseTimeMs)) continue;
-            const group = attempt.source === 'comparison'
-                ? attempt.problemKey.split(':').slice(0, 2).join(':')
-                : attempt.subAtomId && attempt.form ? `${attempt.subAtomId}:${attempt.form}` : null;
-            if (!group) continue;
-            const times = samples.get(group) ?? [];
-            times.push(attempt.responseTimeMs);
-            if (times.length > tuning.historySize) times.shift();
-            samples.set(group, times);
-        }
-        samples.forEach((times, group) => {
-            if (times.length >= tuning.minimumHistory) {
-                this.baselines.set(group, times.reduce((sum, ms) => sum + ms, 0) / times.length);
-            }
-        });
+        this.timing = history.timing;
+        // Only the delay detector advances during play. The comparison for this battle stays fixed.
+        this.baselines = this.timing.baselines();
     }
 
     exportCheckpoint(): PersonalBattleBonusCheckpoint {
-        return { version: 1, baselines: Array.from(this.baselines), practiceTarget: this.practiceTarget,
+        return { version: 1, baselines: Array.from(this.baselines), timingWindows: this.timing.snapshot(), practiceTarget: this.practiceTarget,
             practiceBefore: this.practiceBefore && structuredClone(this.practiceBefore),
             answers: this.answers, independentCorrect: this.independentCorrect, independentAnswers: this.independentAnswers, ratios: [...this.ratios],
             invalidTiming: this.invalidTiming, claimed: this.claimed };
@@ -170,6 +154,9 @@ export class PersonalBattleBonuses {
             || value.ratios.length > value.independentCorrect || !value.ratios.every(ratio => Number.isFinite(ratio) && ratio > 0)
             || (value.independentAnswers !== undefined && (!Number.isInteger(value.independentAnswers) || value.independentAnswers < 0))
             || typeof value.invalidTiming !== 'boolean' || typeof value.claimed !== 'boolean') return false;
+        const timing = value.timingWindows === undefined ? this.timing : TrainingTiming.restore(value.timingWindows);
+        if (!timing) return false;
+        this.timing = timing;
         this.baselines.clear();
         value.baselines.forEach(([group, time]) => this.baselines.set(group, time));
         this.practiceTarget = value.practiceTarget;
@@ -187,16 +174,16 @@ export class PersonalBattleBonuses {
         const baselineMs = group ? this.baselines.get(group) ?? null : null;
         const independent = correct && !assisted;
         if (group && independent) this.independentAnswers++;
-        const quick = independent && timed(responseTimeMs) && baselineMs !== null && responseTimeMs < baselineMs;
+        const delayed = group !== null && this.timing.record(group, responseTimeMs, independent);
+        const measured = independent && !delayed && timed(responseTimeMs) && baselineMs !== null;
+        const quick = measured && responseTimeMs < baselineMs;
         const target = problem.comparisonMeta ? 'comparison_symbols' : problem.masteryKey?.split(':')[0];
         if (group && this.practiceTarget && target === this.practiceTarget) {
             this.answers++;
             if (independent) this.independentCorrect++;
-            // A long active answer remains in the improvement average; dropping it
-            // would let several quick answers hide a difficult task. Invalid clocks
-            // suppress the reward, never fabricate a fast answer.
+            // Delays still count towards accuracy. An invalid clock invalidates the reward.
             if (!Number.isFinite(responseTimeMs) || responseTimeMs <= 0) this.invalidTiming = true;
-            else if (independent && baselineMs !== null) this.ratios.push(responseTimeMs / baselineMs);
+            else if (measured) this.ratios.push(responseTimeMs / baselineMs);
         }
         return { damage: quick && !defense ? tuning.quickAttackDamage : 0, baselineMs, quick };
     }
