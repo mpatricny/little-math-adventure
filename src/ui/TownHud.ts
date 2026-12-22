@@ -17,6 +17,7 @@ export type TownHudLayout = {
 
 export type TownHudCallbacks = {
     onMenu: () => void;
+    hideMenuHint?: boolean;
     onHero: (playerIndex: number) => void;
     onPet: (playerIndex: number) => void;
 };
@@ -34,6 +35,8 @@ type PlayerCard = {
     healthBar: Phaser.GameObjects.Graphics;
     playerLabel: Phaser.GameObjects.Text;
     hint: Phaser.GameObjects.Text;
+    heroHit: Phaser.GameObjects.Container;
+    petHit: Phaser.GameObjects.Container;
     hovered: boolean;
 };
 
@@ -90,6 +93,24 @@ export class TownHud {
         this.refreshSelection();
     }
 
+    /** Keep health visible while one introductory action has exclusive input. */
+    setControlsEnabled(enabled: boolean): void {
+        this.menuRoot.setVisible(enabled);
+        for (const target of [this.menuRoot, ...this.cards.flatMap(card => [card.heroHit, card.petHit])]) {
+            if (enabled) target.setInteractive({ useHandCursor: true });
+            else target.disableInteractive();
+        }
+    }
+
+    healthTarget(index: number) {
+        const { x, y, depth } = this.cards[index].root;
+        return { x: x + 37, y: y + 22, depth };
+    }
+
+    setHealth(index: number, ratio: number): void {
+        this.drawHealth(this.cards[index].healthBar, ratio);
+    }
+
     setActivePlayer(playerIndex: number): void {
         this.activePlayer = this.coopMode
             ? Phaser.Math.Clamp(playerIndex, 0, 1)
@@ -134,6 +155,7 @@ export class TownHud {
         surface.add([frame, glow]);
 
         const hint = this.createHint(0, 55, 'HLAVNÍ MENU');
+        if (this.callbacks.hideMenuHint) hint.setVisible(false);
         root.add([surface, hint]);
         root.setInteractive({ useHandCursor: true });
 
@@ -250,7 +272,7 @@ export class TownHud {
             healthBar,
             playerLabel,
             hint,
-            hovered: false,
+            heroHit, petHit, hovered: false,
         };
 
         heroHit.setInteractive({ useHandCursor: true });

@@ -59,6 +59,7 @@ function alreadyVisitedForest(player: PlayerState): boolean {
     return !!(
         player.townProgress?.visitedBuildings?.includes('forest-exit') ||
         player.suspendedForestJourney?.journeyId === 'verdant_forest' ||
+        Object.values(player.forestCamps ?? {}).some(run => run.journeyId === 'verdant_forest') ||
         story?.hasDefeatedVerdantGuardian ||
         story?.hasClaimedForestCrystal ||
         story?.hasInstalledForestCrystal ||

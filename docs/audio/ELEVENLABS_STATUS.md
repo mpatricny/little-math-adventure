@@ -1,5 +1,11 @@
 # ElevenLabs — stav přípravy
 
+## Krystal lesa, 22. prosince 2026
+
+Zyx má pět českých replik pro hlavního strážce. Tři pojmenují fáze boje, další dvě upozorní na silnější úder a na poslední srdce zachráněné štítem. Po potvrzení odměn přehraje hra [film Cesta za Zyxem](../design-drafts/les-v3/index.html) se dvěma replikami strážce.
+
+Druhý záběr má novou českou nahrávku [„U lodi tě čeká Zyx. Vrať mu prosím krystal.“](../../public/assets/audio/voice/cs/vo.verdant.return.wav) Jméno se čte „Ziks“. Hra používá stejnou nahrávku ve zvukové stopě i u obrázků v režimu omezeného pohybu. Zůstává hlas George a model ElevenLabs Multilingual v2. Původních sedm nahrávek stálo 98 zahrnutých kreditů, nová replika dalších 18. [Scénář](../design-drafts/les-v3/SCENAR.md) a [technická měření](verdant-voice-checks.json) zachycují aktuální verzi. Výslovnost druhé repliky po místním poslechu čeká na autorskou kontrolu.
+
 ## Trénink, 5. prosince 2026
 
 Will namluvil čtyři české repliky pro chybějící rychlost, správnost, obojí a přístupnou zkoušku. Hra je vybírá podle potvrzeného výsledku právě zobrazeného hráče. Dvě upravené repliky mluví o menším počtu chyb. Všechny verze využily 98 zahrnutých kreditů. Čtyři používané repliky mají 9,89 s a byly dekódovány na místní PCM WAV. Poslechové schválení české výslovnosti zůstává otevřené. [Technické měření](practice-voice-checks.json)

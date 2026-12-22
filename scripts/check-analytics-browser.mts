@@ -61,7 +61,8 @@ const app = createApp({ config, logger: createLogger('error'), checkDatabase: as
 });
 const mime: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
     '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg',
-    '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav' };
+    '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav',
+    '.mp4': 'video/mp4' };
 let loseAck = false, lostAck = false, uploadsUnavailable = false;
 const apiErrors: string[] = [], browserErrors: string[] = [];
 let checkingInvalidRecords = false;
@@ -307,16 +308,22 @@ try {
     await scene('BattleScene'); await page.waitForFunction(() => (window as any).__analyticsSmokeGame.scene.keys.BattleScene.battleState.phase === 'player_turn');
     await page.evaluate(() => { const b = (window as any).__analyticsSmokeGame.scene.keys.BattleScene;
         b.currentBossPhase = b.bossPhases.length - 1; b.battleState.enemies.forEach((e: any) => e.hp = 0); b.checkVictoryOrContinue(); });
+    await scene('VictoryScene');
+    await page.waitForFunction(() => (window as any).__analyticsSmokeGame.scene.keys.VictoryScene.remoteContinueReady);
+    await page.screenshot({ path: output + '/coop-victory.png' });
+    await page.keyboard.press('Space');
     await scene('ForestCrystalRewardScene');
     await poll(async()=>{const rows=await db`SELECT 1 FROM analytics_events WHERE browser_account_id=${owner} AND kind='scene_entered' AND payload->>'scene'='GuardianLairScene' AND payload->>'region'='forest'`;return rows.length>0;},'guardian lair belongs to the forest filter');
     await poll(async()=>{const rows=await db`SELECT 1 FROM analytics_events WHERE browser_account_id=${owner} AND kind='milestone_reached' AND payload->>'milestone'='hasDefeatedVerdantGuardian'`;return rows.length===1;},'one shared guardian milestone');
-    await page.screenshot({ path: output + '/coop-victory.png' });
+    await poll(async()=>{const rows=await db`SELECT 1 FROM analytics_events WHERE browser_account_id=${owner} AND kind='milestone_reached' AND payload->>'milestone'='hasClaimedForestCrystal'`;return rows.length===1;},'one shared crystal handoff');
 
     console.log('4/4: offline answer + reload, original identity/time, lost ACK retry');
     await page.bringToFront();
     await startScene('BattleScene', { fromArena: true, arenaLevel: 1, wave: 0, encounterId: 'arena-1-wave-1', returnScene: 'ArenaScene' });
     await attack();
-    await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 30_000 });
+    // The pinned worker deliberately keeps the current game on its own build.
+    // It takes control on navigation, after the shell is ready for offline use.
+    await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated');
     // Read real cache readiness rather than sleeping for an arbitrary download duration.
     await poll(async () => page.evaluate(async () => { const keys = await caches.keys();
         const urls = (await Promise.all(keys.map(async key => (await (await caches.open(key)).keys()).map(r => new URL(r.url).pathname)))).flat();
@@ -327,9 +334,10 @@ try {
         const read=db.transaction('events').objectStore('events').getAll(),events=await new Promise<any[]>(resolve=>read.onsuccess=()=>resolve(read.result));db.close();return events.some(e=>!e.sent&&e.eventKey===`attempt:${id}`);},offline.presentation),'offline answer committed locally');
     assert.equal((await answers()).length,beforeOffline,'Offline answer must wait locally, even with a Service Worker.');
     await page.reload(); await inspectGame(page); await scene('MenuScene');
+    assert.ok(await page.evaluate(() => !!navigator.serviceWorker.controller), 'offline game is worker-controlled');
     await startScene('CoopSetupScene');
     await page.evaluate(() => { const setup = (window as any).__analyticsSmokeGame.scene.keys.CoopSetupScene; setup.player1Slot = 0; setup.player2Slot = 1; setup.onStartClicked(); });
-    await page.waitForFunction(() => ['TownScene','ForestCrystalRewardScene'].some(key=>(window as any).__analyticsSmokeGame.scene.isActive(key)));
+    await scene('ZyxRocketInterludeScene');
     await startScene('BattleScene', { fromArena: true, arenaLevel: 1, wave: 0, encounterId: 'arena-1-wave-1', returnScene: 'ArenaScene' });
     await attack(); await answer(false);
     loseAck = true; uploadsUnavailable=false;await context.setOffline(false);

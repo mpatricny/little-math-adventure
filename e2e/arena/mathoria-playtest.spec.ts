@@ -267,7 +267,9 @@ test('forest victories speak only credited rewards after the fanfare', async ({ 
     expect(coin).toEqual([[1, 241]]);
     await hideWords(page);
     await page.screenshot({ path: `${out}/forest-practice-copper-prereader.png` });
-    await start(page, 'ForestCrystalRewardScene', { testMode: true, battleRewards: { coins: 3, mana: 0, crystals: [] } });
+    await start(page, 'VictoryScene', { returnScene: 'ForestCrystalRewardScene', returnData: {}, goldReward: 3,
+        crystalDrops: [], crystalLabels: [], crystalOverflow: false, isFirstDefeat: true, isPerfectDefeat: true,
+        wasPerfectBefore: false });
     expect(await speech()).toHaveLength(1);
     await finishFanfare();
     await expect.poll(speech).toEqual(['vo.mathoria.reward.coins-mana', 'vo.mathoria.reward.coins']);

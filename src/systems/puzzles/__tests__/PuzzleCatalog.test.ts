@@ -1,5 +1,6 @@
 import { afterAll, describe, it, expect } from 'vitest';
 import { bandProfile } from '../PuzzleDifficulty';
+import { forestOfferingPool } from '../ForestOffering';
 import { bridgePool, sequencePool, balancePool, truthPool, sumPool, flowPool } from '../PuzzleCatalog';
 import { bellPool, currentPool, reversePool } from '../WaterPuzzleCatalog';
 import { routingPool } from '../../UnderwaterRoutingProblems';
@@ -11,7 +12,7 @@ describe('adaptive catalog capacity', () => {
         it(`${band} subtract=${subtraction} tier=${tier}`, () => {
             const p = { ...bandProfile(band, tier), subtraction };
             const counts = { bridge: bridgePool(p).length, sequence: sequencePool(p).length, balance: balancePool(p).length,
-                truth: truthPool(p).length, sum6: sumPool(p,6).length,
+                truth: truthPool(p).length, forestOffering: forestOfferingPool(p).length, sum6: sumPool(p,6).length,
                 flow2: flowPool(p,2).length, flow3: flowPool(p,3).length, bell:bellPool(p).length, reverse:reversePool(p,true).length, current:currentPool(p).length, routing:routingPool(p).length };
             report.push({band, subtraction, tier, counts});
             for (const [kind,count] of Object.entries(counts)) expect(count, `${kind}: ${JSON.stringify(counts)}`).toBeGreaterThanOrEqual(20);

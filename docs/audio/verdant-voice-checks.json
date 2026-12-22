@@ -1,0 +1,61 @@
+{
+  "method": "Offline Web Audio decode; peak normalized to at most 0.7",
+  "assets": [
+    {
+      "id": "vo.verdant.wake",
+      "duration": 2.367482993197279,
+      "peak": 0.8324838876724243,
+      "gain": 0.840857114913249,
+      "rms": 0.08298868880317459,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.verdant.fury",
+      "duration": 2.6082086167800456,
+      "peak": 0.555145263671875,
+      "gain": 0.9856695857184948,
+      "rms": 0.07913402333819869,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.verdant.stand",
+      "duration": 3.2616326530612243,
+      "peak": 0.5869014263153076,
+      "gain": 1.0692961425839744,
+      "rms": 0.0729451803796014,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.verdant.saved",
+      "duration": 3.149342403628118,
+      "peak": 0.64935302734375,
+      "gain": 0.9884614893841216,
+      "rms": 0.07891050975450675,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.verdant.strike",
+      "duration": 1.461609977324263,
+      "peak": 0.6413159370422363,
+      "gain": 0.8446094624251941,
+      "rms": 0.0923503743091303,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.verdant.thanks",
+      "duration": 1.7478684807256235,
+      "peak": 0.807830810546875,
+      "gain": 0.8665180763854784,
+      "rms": 0.08108444130838388,
+      "pronunciationReview": "pending"
+    },
+    {
+      "id": "vo.verdant.return",
+      "duration": 2.980430839002268,
+      "peak": 0.82342529296875,
+      "gain": 0.8501074790601141,
+      "rms": 0.07178774267462638,
+      "pronunciationReview": "pending"
+    }
+  ]
+}

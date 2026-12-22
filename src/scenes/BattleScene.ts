@@ -1,5 +1,5 @@
 import { outfitPortrait, wearLook } from '../appearance/PlayerArt';
-import { mathoriaProgressAdvice, victoryReceipt } from '../systems/MathoriaFeedback';
+import { mathoriaProgressAdvice } from '../systems/MathoriaFeedback';
 import { phaseHealth } from '../systems/BossPhaseHealing';
 import { readLearningProfiles } from '../systems/LearningProfileView';
 import { guildCatacombEntrance } from '../systems/GuildOffers';
@@ -110,7 +110,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
     private awaitingPracticeChoice = false;
     private personalBonuses: { A: PersonalBattleBonuses | null; B: PersonalBattleBonuses | null } = { A: null, B: null };
     private personalBonusBattleId = '';
-    private victoryHandled = false;
+    private resultHandled = false;
     // Turn management
     private turnManager!: TurnManager;
 
@@ -277,6 +277,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
     private currentPhaseAbility: string | null = null;
     private lastAnswerCorrect: boolean = true;
     private lastStandTriggered: boolean = false;
+    private forestGuardian = false;
     private depthBossHud?: UnderwaterBossHud;
     private tidalAttacks = { A: 0, B: 0 };
     private tidalBlessing = { A: false, B: false };
@@ -318,7 +319,8 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         this.coopSession = CoopSessionManager.getInstance();
         this.isCoopMode = !this.mockMode && this.coopSession.isCoopActive();
         this.playerBFallen = false;
-        this.victoryHandled = false;
+        this.input.enabled = true;
+        this.resultHandled = false;
         this.personalBonusBattleId = Phaser.Utils.String.UUID();
         this.personalBonuses = { A: null, B: null };
         this.practiceChoice = null;
@@ -350,6 +352,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
 
         // Reset boss state (in case previous battle was a boss)
         this.isBoss = false;
+        this.forestGuardian = false;
         this.bossPhases = [];
         this.currentBossPhase = 0;
         this.bossPhaseAnimOverrides = {};
@@ -400,6 +403,9 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
             const boss = this.resolvedJourneyEncounter.boss;
             if (boss) {
                 this.isBoss = true;
+                // Room and map share a phase script. A literal actor id here would also
+                // make the asset collector preload its sprites in every unrelated battle.
+                this.forestGuardian = this.encounterCatalog.getJourneyEncounterById(this.encounterId).bossId === 'verdant-guardian-v1';
                 this.bossPhases = [...boss.phases];
                 const firstPhase = this.bossPhases[0];
                 this.currentPhaseAbility = firstPhase.ability || null;
@@ -781,6 +787,10 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
             MasterySystem.getInstance().setActiveData(null);
         });
 
+        if (this.forestGuardian) {
+            gameAudio().preload(['vo.verdant.wake', 'vo.verdant.fury', 'vo.verdant.stand',
+                'vo.verdant.strike', 'vo.verdant.saved']);
+        }
         this.foxEffects = new BattleFoxEffects(this);
         this.openFoxBattleSession();
         this.createBattleActionDock();
@@ -869,6 +879,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
             }
         }
         this.awaitingPracticeChoice = false;
+        if (this.forestGuardian && !this.foxRestored) voice(this, 'vo.verdant.wake');
         // Delay prevents the confirmation tap from also selecting a battle action.
         this.time.delayedCall(250, () => this.setPhase('player_turn'));
     }
@@ -2120,7 +2131,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
             this.currentPhaseAbility === 'last_stand' && !this.lastStandTriggered) {
             enemy.hp = 1;
             this.lastStandTriggered = true;
-            this.showAbilityText('🛡️ Last Stand! Survived with 1 HP!');
+            this.announceLastStand();
         }
 
         this.foxActionHitCommitted = true; this.checkpointFoxCombat();
@@ -2667,7 +2678,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
     // These are called by TurnManager when entering each phase.
 
     onEnterPlayerTurn(): void {
-        voice(this, 'vo.battle.sword', true);
+        if (!this.forestGuardian) voice(this, 'vo.battle.sword', true);
         // Swap to Player A's context
         if (this.isCoopMode && this.coopSession) {
             this.coopSession.activatePlayerA();
@@ -2686,7 +2697,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
     }
 
     onEnterPlayerMath(): void {
-        gameAudio().stopVoice();
+        if (!this.forestGuardian) gameAudio().stopVoice();
         // Ensure MathEngine uses the correct player's level and stats
         this.registry.set('playerLevel', this.gameState.getPlayer().level);
         if (!this.mockMode) {
@@ -3895,17 +3906,76 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         this.enemyContainers[0].setAlpha(1);
         this.enemies[0].setAlpha(1);
 
-        // Play transition animation if defined, then show overlay
-        const showOverlay = () => {
-            this.showBossPhaseOverlay(nextPhase, healAmount, healPercent);
-        };
-
-        if (nextPhase.transitionAnim && this.anims.exists(nextPhase.transitionAnim)) {
-            this.enemies[0].play(nextPhase.transitionAnim);
-            this.enemies[0].once('animationcomplete', showOverlay);
+        const key = nextPhase.transitionAnim;
+        if (key && this.anims.exists(key)) {
+            // Name the change as the roots and flames appear, before the new idle pose.
+            if (this.forestGuardian) this.announceGuardianPhase(nextPhase.ability);
+            const duration = this.anims.get(key).duration;
+            this.enemies[0].once(`animationcomplete-${key}`, () =>
+                this.showBossPhaseOverlay(nextPhase, healAmount, healPercent, duration));
+            this.enemies[0].play(key);
         } else {
-            showOverlay();
+            this.showBossPhaseOverlay(nextPhase, healAmount, healPercent);
         }
+    }
+
+    private announceGuardianPhase(ability?: string | null): void {
+        if (ability === 'vengeful_strike') voice(this, 'vo.verdant.fury');
+        if (ability === 'last_stand') voice(this, 'vo.verdant.stand');
+    }
+
+    private applyLandBossPhase(nextPhase: typeof this.bossPhases[0], healPercent: number): void {
+        this.healBossPhase(healPercent);
+
+        // Reset boss HP and attack for new phase
+        const boss = this.battleState.enemies[0];
+        boss.hp = nextPhase.hp;
+        boss.maxHp = nextPhase.hp;
+        boss.attack = Math.max(0, nextPhase.attack - this.ritualBossAttackReduction);
+        boss.defense = nextPhase.defense;
+        boss.name = `${this.enemyDefs[0].name.split(' - ')[0]} - ${nextPhase.nameCs}`;
+
+        // Update HP bar
+        this.updateHpBar(this.enemyHpBars[0], boss.hp, boss.maxHp);
+
+        // Make sure boss is visible
+        this.enemyContainers[0].setAlpha(1);
+        this.enemies[0].setAlpha(1);
+
+        // Apply new phase animation overrides
+        this.applyBossPhaseOverrides(nextPhase);
+
+        // Apply persistent tint if set, or clear
+        if (this.bossPhaseAnimOverrides.tint) {
+            this.enemies[0].setTint(this.bossPhaseAnimOverrides.tint);
+        } else {
+            this.enemies[0].clearTint();
+        }
+
+        // Play new idle animation
+        const idleAnim = this.getBossAnimKey(0, 'idle');
+        if (this.anims.exists(idleAnim)) {
+            this.enemies[0].play(idleAnim);
+        }
+
+        // Compensate scale for frame size differences between spritesheets
+        // Keep visual size consistent across phase transitions
+        const origFrameW = this.enemyContainers[0]?.getData('origFrameW') as number | undefined;
+        const currentFrameW = this.enemies[0].width;
+        if (origFrameW && currentFrameW && origFrameW !== currentFrameW && this.enemyDefs[0]?.scale) {
+            const compensatedScale = this.enemyDefs[0].scale * (origFrameW / currentFrameW);
+            this.enemies[0].setScale(compensatedScale);
+        }
+
+        if (this.foxBossTransition) this.foxBossTransition.applied = true;
+        this.checkpointFoxCombat();
+    }
+
+    private finishLandBossTransition(): void {
+        this.targetIndicator.setVisible(true);
+        this.updateTargetIndicator();
+        this.foxBossTransition = null;
+        this.setPhase('enemy_turn');
     }
 
     /**
@@ -3914,7 +3984,8 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
     private showBossPhaseOverlay(
         nextPhase: typeof this.bossPhases[0],
         healAmount: number,
-        healPercent: number
+        healPercent: number,
+        transitionMs?: number,
     ): void {
         if (this.depthBossHud) {
             this.depthBossHud.transition(nextPhase, healPercent, () => {
@@ -3933,6 +4004,16 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                 this.foxBossTransition = null;
                 this.setPhase('enemy_turn');
             });
+            return;
+        }
+        if (this.forestGuardian) {
+            // A checkpoint can resume here without replaying the animation.
+            if (transitionMs === undefined) this.announceGuardianPhase(nextPhase.ability);
+            this.applyLandBossPhase(nextPhase, healPercent);
+            // Leave room for the longest line (3.26 s) including the transformation.
+            // Sound settings, decoding and network latency never gate the enemy turn.
+            const pause = Math.max(650, 3450 - (transitionMs ?? 0));
+            this.time.delayedCall(pause, () => this.finishLandBossTransition());
             return;
         }
         // Show phase transition overlay
@@ -4011,50 +4092,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
 
         // After delay, apply phase changes and continue battle
         this.time.delayedCall(2500, () => {
-            this.healBossPhase(healPercent);
-
-            // Reset boss HP and attack for new phase
-            const boss = this.battleState.enemies[0];
-            boss.hp = nextPhase.hp;
-            boss.maxHp = nextPhase.hp;
-            boss.attack = Math.max(0, nextPhase.attack - this.ritualBossAttackReduction);
-            boss.defense = nextPhase.defense;
-            boss.name = `${this.enemyDefs[0].name.split(' - ')[0]} - ${nextPhase.nameCs}`;
-
-            // Update HP bar
-            this.updateHpBar(this.enemyHpBars[0], boss.hp, boss.maxHp);
-
-            // Make sure boss is visible
-            this.enemyContainers[0].setAlpha(1);
-            this.enemies[0].setAlpha(1);
-
-            // Apply new phase animation overrides
-            this.applyBossPhaseOverrides(nextPhase);
-
-            // Apply persistent tint if set, or clear
-            if (this.bossPhaseAnimOverrides.tint) {
-                this.enemies[0].setTint(this.bossPhaseAnimOverrides.tint);
-            } else {
-                this.enemies[0].clearTint();
-            }
-
-            // Play new idle animation
-            const idleAnim = this.getBossAnimKey(0, 'idle');
-            if (this.anims.exists(idleAnim)) {
-                this.enemies[0].play(idleAnim);
-            }
-
-            // Compensate scale for frame size differences between spritesheets
-            // Keep visual size consistent across phase transitions
-            const origFrameW = this.enemyContainers[0]?.getData('origFrameW') as number | undefined;
-            const currentFrameW = this.enemies[0].width;
-            if (origFrameW && currentFrameW && origFrameW !== currentFrameW && this.enemyDefs[0]?.scale) {
-                const compensatedScale = this.enemyDefs[0].scale * (origFrameW / currentFrameW);
-                this.enemies[0].setScale(compensatedScale);
-            }
-
-            if (this.foxBossTransition) this.foxBossTransition.applied = true;
-            this.checkpointFoxCombat();
+            this.applyLandBossPhase(nextPhase, healPercent);
             // Fade out overlay
             this.tweens.add({
                 targets: [overlay, phaseText, healText, abilityText].filter(Boolean),
@@ -4066,11 +4104,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                     healText?.destroy();
                     abilityText?.destroy();
 
-                    // Continue battle - enemy turn (boss attacks first in new phase)
-                    this.targetIndicator.setVisible(true);
-                    this.updateTargetIndicator();
-                    this.foxBossTransition = null;
-                this.setPhase('enemy_turn');
+                    this.finishLandBossTransition();
                 }
             });
         });
@@ -4183,7 +4217,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                 this.currentPhaseAbility === 'last_stand' && !this.lastStandTriggered) {
                 enemy.hp = 1;
                 this.lastStandTriggered = true;
-                this.showAbilityText('🛡️ Last Stand! Survived with 1 HP!');
+                this.announceLastStand();
             }
 
             this.foxActionHitCommitted = true; this.checkpointFoxCombat();
@@ -4735,13 +4769,16 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
 
             // Calculate enemy damage with phase abilities
             let damage = enemyDef.attack;
-            if (this.currentPhaseAbility === 'vengeful_strike' && !this.lastAnswerCorrect) {
+            const ability = this.currentPhaseAbility;
+            if ((ability === 'vengeful_strike' || ability === 'last_stand') && !this.lastAnswerCorrect) {
                 damage += 1;
-                this.showAbilityText('💢 Vengeful Strike! +1 damage');
-            }
-            if (this.currentPhaseAbility === 'last_stand' && !this.lastAnswerCorrect) {
-                damage += 1;
-                this.showAbilityText('🛡️ Last Stand! +1 damage');
+                if (this.forestGuardian) {
+                    // A bonus strike must never cut off a phase announcement or the shield rescue.
+                    if (!gameAudio().voiceBusy) voice(this, 'vo.verdant.strike');
+                } else {
+                    this.showAbilityText(ability === 'vengeful_strike'
+                        ? '💢 Vengeful Strike! +1 damage' : '🛡️ Last Stand! +1 damage');
+                }
             }
 
             // Start block phase
@@ -4760,6 +4797,11 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
     /**
      * Show ability text announcement
      */
+    private announceLastStand(): void {
+        if (this.forestGuardian) voice(this, 'vo.verdant.saved');
+        else this.showAbilityText('🛡️ Last Stand! Survived with 1 HP!');
+    }
+
     private showAbilityText(text: string): void {
         const abilityText = this.add.text(640, 200, text, {
             fontSize: '28px',
@@ -5044,10 +5086,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
 
         this.time.delayedCall(1900, () => {
             if (victory && this.storyVictory === 'forest-crystal') {
-                this.scene.start('ForestCrystalRewardScene', {
-                    testMode: true,
-                    goldReward: 0,
-                });
+                this.scene.start('ForestCrystalRewardScene', { testMode: true });
                 return;
             }
 
@@ -5056,6 +5095,29 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                 mockBattleResult: result,
             });
         });
+    }
+
+    /** Room rewards are per expedition. A defeat must still replay the entire encounter. */
+    private forestEncounter() {
+        const { roomId, defeatedObjectId } = this.returnData;
+        if (!this.journeyMode || this.mockMode || this.returnScene !== 'ForestRoomScene'
+            || typeof roomId !== 'string' || typeof defeatedObjectId !== 'string') return;
+        return { roomId, defeatedObjectId };
+    }
+
+    private claimRoomDrop(kind: 'coins' | 'first' | 'perfect' | 'practice'): boolean {
+        const room = this.forestEncounter();
+        if (!room) return true;
+        return JourneySystem.getInstance().claimForestReward(room.roomId, room.defeatedObjectId, kind);
+    }
+
+    private awardBattleCoins(player: PlayerState, amount: number): void {
+        const room = this.forestEncounter();
+        if (room && !this.storyVictory && (!this.isCoopMode || this.coopSession!.getActivePlayer() === 'A')) {
+            // Persist the cleared path with the loot, even if the player exits during the victory fanfare.
+            JourneySystem.getInstance().setObjectState(room.roomId, room.defeatedObjectId, { interacted: true, defeated: true });
+        }
+        if (this.claimRoomDrop('coins')) ProgressionSystem.awardBattleCoin(player, amount);
     }
 
     private completeForestGuardianJourney(): void {
@@ -5071,25 +5133,23 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
             JourneySystem.getInstance(),
             this.returnData
         );
+        StorySystem.getInstance().completeForestMilestone('guardian');
     }
 
-    /** Shared story exit, after the solo or both co-op profiles receive rewards. */
+    /** Show the credited loot once. Dál then opens the film, including in practice and co-op. */
     private finishForestCrystalVictory(rewards: Omit<VictoryData, 'returnScene' | 'returnData'>): boolean {
         if (this.storyVictory !== 'forest-crystal') return false;
-        const story = { testMode: false, goldReward: rewards.goldReward };
-        const victory = { ...rewards, returnScene: 'ForestCrystalRewardScene', returnData: story };
-        if (rewards.practiceReward?.journey || rewards.practiceRewardA?.journey || rewards.practiceRewardB?.journey) {
-            this.scene.start('VictoryScene', victory);
-        } else {
-            const { coins, mana, crystals } = victoryReceipt(victory, 0, !!rewards.coopMode);
-            this.scene.start('ForestCrystalRewardScene', { ...story, battleRewards: { coins, mana, crystals } });
-        }
+        this.scene.start('VictoryScene', {
+            ...rewards,
+            returnScene: 'ForestCrystalRewardScene',
+            returnData: { testMode: false },
+        });
         return true;
     }
 
     private onVictory(): void {
-        if (this.victoryHandled) return;
-        this.victoryHandled = true;
+        if (this.resultHandled) return;
+        this.resultHandled = true;
         if(!this.mockMode)finishEncounter(this,'victory');
         if (this.mockMode) {
             this.finishMockBattle('victory');
@@ -5136,7 +5196,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
 
         // Update player state - award coins
         const coinsBefore = ProgressionSystem.getTotalCoinValue(player.coins);
-        ProgressionSystem.awardBattleCoin(player, totalCoins);  // Award coins from all enemies
+        this.awardBattleCoins(player, totalCoins);
         const practiceReward = this.claimPracticeReward();
         const manaBeforeArena = ManaSystem.getMana(player);
         player.hp = this.battleState.playerHp; // Persist HP loss
@@ -5244,7 +5304,8 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
 
         // === FIRST DEFEAT & PERFECT TRACKING ===
         const primaryEnemy = this.enemyDefs[0];
-        const isFirstDefeat = !player.unlockedPets.includes(primaryEnemy.id);
+        const isFirstDefeat = !player.unlockedPets.includes(primaryEnemy.id)
+            && (!this.forestEncounter() || !player.unlockedPets.includes(primaryEnemy.id + '_defeated'));
         const isPerfectDefeat = this.waveWrongAnswerCount === 0;
         player.perfectDefeats ??= [];
         const wasPerfectBefore = player.perfectDefeats.includes(primaryEnemy.id);
@@ -5271,14 +5332,14 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         // === NON-ARENA CRYSTAL REWARDS ===
         if (!this.fromArena) {
             // Base crystal for first defeat
-            if (isFirstDefeat) {
+            if (isFirstDefeat && this.claimRoomDrop('first')) {
                 const baseCrystal = this.explorationShard();
                 const added = CrystalSystem.addToInventory(player, baseCrystal);
                 if (added) { crystalDrops.push(baseCrystal); crystalLabels.push('Za první porážku'); }
                 else { CrystalSystem.addToGroundDrops(player, [baseCrystal]); crystalOverflow = true; }
             }
             // Bonus crystal for first perfect (including on repeat if perfect wasn't achieved before)
-            if (isPerfectDefeat && !wasPerfectBefore) {
+            if (isPerfectDefeat && !wasPerfectBefore && this.claimRoomDrop('perfect')) {
                 const bonusCrystal = this.explorationShard();
                 const added = CrystalSystem.addToInventory(player, bonusCrystal);
                 if (added) { crystalDrops.push(bonusCrystal); crystalLabels.push('Za bezchybný souboj!'); }
@@ -5422,7 +5483,7 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
 
             // Award coins
             const coinsBefore = ProgressionSystem.getTotalCoinValue(player.coins);
-            ProgressionSystem.awardBattleCoin(player, totalCoins);
+            this.awardBattleCoins(player, totalCoins);
             const practiceReward = this.claimPracticeReward();
             const manaBeforeArena = ManaSystem.getMana(player);
 
@@ -5507,12 +5568,12 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
                 player.perfectDefeats ??= [];
                 const wasPerfectBefore = player.perfectDefeats.includes(primaryEnemy.id);
 
-                if (firstRescue) {
+                if (firstRescue && this.claimRoomDrop('first')) {
                     const c = this.explorationShard();
                     if (CrystalSystem.addToInventory(player, c)) { crystalDrops.push(c); crystalLabels.push('Za první porážku'); }
                     else { CrystalSystem.addToGroundDrops(player, [c]); crystalOverflow = true; }
                 }
-                if (isPerfect && !wasPerfectBefore) {
+                if (isPerfect && !wasPerfectBefore && this.claimRoomDrop('perfect')) {
                     const c = this.explorationShard();
                     if (CrystalSystem.addToInventory(player, c)) { crystalDrops.push(c); crystalLabels.push('Za bezchybný souboj!'); }
                     else { CrystalSystem.addToGroundDrops(player, [c]); crystalOverflow = true; }
@@ -5570,7 +5631,11 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
         // Switch back to A for VictoryScene display.
         coop.activatePlayerA();
 
+        // The camp purse is settled on A after both personal battle receipts.
+        // Report the credited amount on A's result as well as in the actual wallet.
+        const beforePurse = ProgressionSystem.getTotalCoinValue(this.gameState.getPlayer().coins);
         this.completeForestGuardianJourney();
+        rewardsA.goldReward += ProgressionSystem.getTotalCoinValue(this.gameState.getPlayer().coins) - beforePurse;
         // Freeze both credited receipts before the fanfare leaves this scene active.
         const victoryData = this.coopVictoryReceipt(rewardsA, rewardsB, primaryEnemy, isPerfect);
         this.time.delayedCall(2000, () => {
@@ -5680,11 +5745,17 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
     private claimPracticeReward(): PracticeImprovementReward | undefined {
         const owner = this.isCoopMode ? this.coopSession!.getActivePlayer() : 'A';
         const player = this.gameState.getPlayer();
-        return this.personalBonuses[owner]?.claim(player, this.personalBonusBattleId, true,
-            amount => ManaSystem.add(player, amount));
+        let withheld = false;
+        const result = this.personalBonuses[owner]?.claim(player, this.personalBonusBattleId, true, amount => {
+            if (this.claimRoomDrop('practice')) ManaSystem.add(player, amount);
+            else withheld = true;
+        });
+        return result && withheld ? { ...result, mana: 0 } : result;
     }
 
     private onDefeat(): void {
+        if (this.resultHandled) return;
+        this.resultHandled = true;
         if(!this.mockMode)finishEncounter(this,'defeat');
         if (this.mockMode) {
             this.finishMockBattle('defeat');
@@ -5696,6 +5767,13 @@ export class BattleScene extends Phaser.Scene implements BattleSceneCallbacks {
 
         // Advance co-op session mastery before defeat handling
         this.applyCoopSessionPromotions();
+
+        const forest = this.forestEncounter();
+        if (forest && !this.isRemoteSessionActive() && JourneySystem.getInstance().retryFromCamp(forest.roomId)) {
+            this.input.enabled = false;
+            this.scene.start('ForestCampScene', { roomId: 'forest_camp', afterDefeat: true });
+            return;
+        }
 
         // Defeat text
         const defeatText = this.add.text(640, 300, 'PORÁŽKA...', {

@@ -1,12 +1,15 @@
+import { ForestAltar } from '../ui/ForestAltar';
+import { SceneBuilder } from '../systems/SceneBuilder';
+import { forestOffering, restoreForestOffering } from '../systems/puzzles/ForestOffering';
 import { sfx, voice } from '../audio/AudioDirector';
 import { acquirePuzzle, recordPuzzleAnswer } from '../systems/puzzles/PuzzleService';
-import { sequencePuzzle, balancePuzzle, truthPuzzle, sumPuzzle } from '../systems/puzzles/PuzzleCatalog';
-import type { PuzzleFamily, PuzzleInstance, PuzzleProfile } from '../types/puzzles';
+import { sequencePuzzle, balancePuzzle, truthPuzzle } from '../systems/puzzles/PuzzleCatalog';
+import type { PuzzleFamily, PuzzleInstance, PuzzleProfile, SumPuzzle } from '../types/puzzles';
 import Phaser from 'phaser';
 import { JourneySystem } from '../systems/JourneySystem';
 import { GameStateManager } from '../systems/GameStateManager';
 import { CoopSessionManager } from '../systems/CoopSessionManager';
-import { resolveForestRoomSceneKey } from '../systems/ForestRoomRouting';
+import { preloadForestRooms, resolveForestRoomSceneKey } from '../systems/ForestRoomRouting';
 
 /**
  * Scene initialization data
@@ -42,12 +45,6 @@ interface PathChoiceTemplate {
     paths: { equation: string; correct: boolean }[];
 }
 
-interface FeedingTemplate {
-    count: number;
-    target: number;
-    items: { emoji: string; value: number }[];
-}
-
 interface PuzzleConfig {
     id: string;
     name: string;
@@ -64,8 +61,6 @@ interface PuzzleConfig {
     };
     failPenalty?: { extraBattle?: string };
     optional?: boolean;
-    selectionCount?: number;
-    showRunningSum?: boolean;
 }
 
 /**
@@ -75,7 +70,7 @@ interface PuzzleConfig {
  * - Number Bridge: Complete the sequence
  * - Balance Scale: Balance the equation
  * - Path Choice: Choose correct equation
- * - Feeding Puzzle: Sum items to target
+ * - Crystal Offering: Three gems in the forest altar
  */
 export class ForestPuzzleScene extends Phaser.Scene {
     private journeySystem = JourneySystem.getInstance();
@@ -100,10 +95,8 @@ export class ForestPuzzleScene extends Phaser.Scene {
     private answerSlots: Phaser.GameObjects.Container[] = [];
     private optionButtons: Phaser.GameObjects.Container[] = [];
 
-    // Feeding puzzle state
-    private feedingTargetSum: number = 0;
-    private feedingCurrentSum: number = 0;
-    private feedingSumText: Phaser.GameObjects.Text | null = null;
+    private altar?: ForestAltar;
+    private sceneBuilder?: SceneBuilder;
 
     constructor() {
         super({ key: 'ForestPuzzleScene' });
@@ -115,12 +108,13 @@ export class ForestPuzzleScene extends Phaser.Scene {
         this.returnScene = data.returnScene || 'ForestMapScene';
         this.returnData = data.returnData || {};
         this.ending = false;
-        this.answerSlots = []; this.optionButtons = []; this.feedingCurrentSum = 0; this.feedingSumText = null;
+        this.answerSlots = []; this.optionButtons = []; this.altar = undefined; this.sceneBuilder = undefined;
         this.selectedAnswers = [];
         this.requiredAnswers = [];
     }
 
     preload(): void {
+        if (this.returnScene === 'ForestRoomScene') preloadForestRooms(this);
         if (!this.cache.json.has('forestPuzzles')) {
             this.load.json('forestPuzzles', 'assets/data/forest-puzzles.json');
         }
@@ -139,12 +133,21 @@ export class ForestPuzzleScene extends Phaser.Scene {
 
         const generators: Record<string, { family: PuzzleFamily; draw: (p: PuzzleProfile) => unknown }> = {
             sequence: { family: 'sequence', draw: sequencePuzzle }, equation: { family: 'balance', draw: balancePuzzle },
-            multiple_choice: { family: 'true_equation', draw: truthPuzzle }, sum_to_target: { family: 'sum_selection', draw: p => sumPuzzle(p) },
+            multiple_choice: { family: 'true_equation', draw: truthPuzzle },
         };
+        const key = `${this.returnData?.roomId ?? 'map'}:${this._objectId || this.puzzleId}`;
+        const store = this.journeySystem.getPuzzleStore();
+        if (this.puzzleConfig.type === 'sum_to_target') {
+            const offering = restoreForestOffering(acquirePuzzle(store, key, 'sum_selection', forestOffering));
+            this.puzzleInstance = offering;
+            this.currentTemplate = offering.payload;
+            this.renderOffering(offering);
+            this.startTimer();
+            return;
+        }
         const generator = generators[this.puzzleConfig.type];
         if (!generator) throw new Error(`Unknown puzzle type: ${this.puzzleConfig.type}`);
-        this.puzzleInstance = acquirePuzzle(this.journeySystem.getPuzzleStore(), `${this.returnData?.roomId ?? 'map'}:${this._objectId || this.puzzleId}`,
-            generator.family, generator.draw);
+        this.puzzleInstance = acquirePuzzle(store, key, generator.family, generator.draw);
         this.currentTemplate = this.puzzleInstance.payload;
 
         // Background
@@ -165,30 +168,17 @@ export class ForestPuzzleScene extends Phaser.Scene {
             case 'multiple_choice':
                 this.renderPathChoice();
                 break;
-            case 'sum_to_target':
-                this.renderFeedingPuzzle();
-                break;
             default:
                 this.renderGenericPuzzle();
         }
 
-        if (this.puzzleConfig.type === 'sum_to_target') {
-            for (const index of (this.puzzleInstance.state.items as number[] ?? [])) {
-                const item = (this.currentTemplate as FeedingTemplate).items[index];
-                if (item) this.toggleFeedingItem(this.optionButtons[index], item.value, this.feedingTargetSum);
-            }
-        } else if (this.puzzleConfig.type === 'sequence' || this.puzzleConfig.type === 'equation') {
+        if (this.puzzleConfig.type === 'sequence' || this.puzzleConfig.type === 'equation') {
             for (const value of (this.puzzleInstance.state.answers as number[] ?? [])) {
                 const button = this.optionButtons.find(option => option.getData('value') === value && !option.getData('used'));
                 if (button) this.selectOption(button, value);
             }
         }
-        // Preserve the remaining time when an unfinished overlay is suspended.
-        this.timeRemaining = this.puzzleInstance.state.timeRemaining as number ?? this.puzzleConfig.timeLimit;
-        this.events.once('shutdown', () => {
-            if (!this.ending) this.puzzleInstance.state.timeRemaining = this.timeRemaining;
-        });
-        this.createTimer();
+        this.startTimer();
 
         // Title
         this.add.text(640, 40, this.puzzleConfig.nameCs || this.puzzleConfig.name, {
@@ -404,89 +394,22 @@ export class ForestPuzzleScene extends Phaser.Scene {
         }).setOrigin(0.5);
     }
 
-    /**
-     * Feeding Puzzle - Sum items to reach target
-     */
-    private renderFeedingPuzzle(): void {
-        const template = this.currentTemplate as FeedingTemplate;
-        
-        // Store target for checking
-        this.feedingTargetSum = template.target;
-        this.feedingCurrentSum = 0;
-
-        // Target display
-        this.add.text(640, 150, `Cíl: ${template.target}`, {
-            fontSize: '48px',
-            fontFamily: 'Arial, sans-serif',
-            color: '#ffdd44',
-            fontStyle: 'bold',
-            stroke: '#000000',
-            strokeThickness: 4
-        }).setOrigin(0.5);
-
-        // Current sum display
-        this.feedingSumText = this.puzzleConfig?.showRunningSum === false
-            ? null
-            : this.add.text(640, 220, 'Součet: 0', {
-                fontSize: '32px',
-                fontFamily: 'Arial, sans-serif',
-                color: '#ffffff'
-            }).setOrigin(0.5);
-
-        // Item buttons
-        const itemY = 400;
-        const itemSpacing = 150;
-        const itemsStartX = 640 - ((template.items.length - 1) * itemSpacing) / 2;
-
-        template.items.forEach((item, index) => {
-            const x = itemsStartX + index * itemSpacing;
-            
-            const btn = this.add.container(x, itemY);
-            const bg = this.add.circle(0, 0, 50, 0x445566)
-                .setStrokeStyle(3, 0x667788);
-            const emoji = this.add.text(0, -10, item.emoji, {
-                fontSize: '36px'
-            }).setOrigin(0.5);
-            const value = this.add.text(0, 30, item.value.toString(), {
-                fontSize: '20px',
-                fontFamily: 'Arial, sans-serif',
-                color: '#ffffff',
-                fontStyle: 'bold'
-            }).setOrigin(0.5);
-
-            btn.add([bg, emoji, value]);
-            btn.setSize(100, 100);
-            btn.setInteractive({ useHandCursor: true });
-            btn.setData('value', item.value);
-            btn.setData('selected', false);
-            btn.setData('bg', bg);
-
-            btn.on('pointerdown', () => this.toggleFeedingItem(btn, item.value, template.target));
-
-            this.optionButtons.push(btn);
+    /** The legacy map keeps its countdown but shares the same tactile altar and correction flow. */
+    private renderOffering(puzzle: PuzzleInstance<SumPuzzle>): void {
+        const layout = this.sceneBuilder = new SceneBuilder(this);
+        layout.buildScene('GuardianLairScene');
+        voice(this, 'vo.forest.offering', true);
+        this.altar = new ForestAltar(this, layout, puzzle, 'items', correct => {
+            if (this.ending) return;
+            if (!correct) {
+                recordPuzzleAnswer(puzzle, false);
+                sfx(this, 'math.retry');
+                return;
+            }
+            this.puzzleSuccess();
         });
-
-        // Confirm button
-        const confirmBtn = this.add.container(640, 550);
-        const confirmBg = this.add.rectangle(0, 0, 200, 60, 0x4a9a4a)
-            .setStrokeStyle(3, 0x6aba6a);
-        const confirmText = this.add.text(0, 0, '✓ Potvrdit', {
-            fontSize: '24px',
-            fontFamily: 'Arial, sans-serif',
-            color: '#ffffff',
-            fontStyle: 'bold'
-        }).setOrigin(0.5);
-        confirmBtn.add([confirmBg, confirmText]);
-        confirmBtn.setSize(200, 60);
-        confirmBtn.setInteractive({ useHandCursor: true });
-        confirmBtn.on('pointerdown', () => this.checkFeedingPuzzle(template.target));
-
-        // Instructions
-        this.add.text(640, 650, 'Vyber právě 3 položky, které dají cílový součet!', {
-            fontSize: '22px',
-            fontFamily: 'Arial, sans-serif',
-            color: '#aaddaa'
-        }).setOrigin(0.5);
+        this.optionButtons = this.altar.crystals.map(c => c.root);
+        this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.altar = undefined; });
     }
 
     /**
@@ -605,55 +528,6 @@ export class ForestPuzzleScene extends Phaser.Scene {
     }
 
     /**
-     * Toggle item selection for feeding puzzle
-     */
-    private toggleFeedingItem(btn: Phaser.GameObjects.Container, value: number, _target: number): void {
-        const selected = btn.getData('selected');
-        const bg = btn.getData('bg') as Phaser.GameObjects.Arc;
-        const selectionLimit = (this.currentTemplate as FeedingTemplate).count;
-
-        if (!selected && selectionLimit !== undefined) {
-            const selectedCount = this.optionButtons.filter(option => option.getData('selected')).length;
-            if (selectedCount >= selectionLimit) return;
-        }
-        
-        btn.setData('selected', !selected);
-        this.puzzleInstance.state.items = this.optionButtons.flatMap((option, index) => option.getData('selected') ? [index] : []);
-        
-        if (!selected) {
-            bg.setFillStyle(0x66aa66);
-            this.feedingCurrentSum += value;
-        } else {
-            bg.setFillStyle(0x445566);
-            this.feedingCurrentSum -= value;
-        }
-        
-        if (this.feedingSumText) {
-            this.feedingSumText.setText(`Součet: ${this.feedingCurrentSum}`);
-            
-            // Visual feedback when matching target
-            if (this.feedingCurrentSum === this.feedingTargetSum) {
-                this.feedingSumText.setColor('#44ff44');
-            } else {
-                this.feedingSumText.setColor('#ffffff');
-            }
-        }
-    }
-
-    /**
-     * Check feeding puzzle result
-     */
-    private checkFeedingPuzzle(_target: number): void {
-        const selectionCount = this.optionButtons.filter(option => option.getData('selected')).length;
-        const hasRequiredCount = selectionCount === (this.currentTemplate as FeedingTemplate).count;
-        if (hasRequiredCount && this.feedingCurrentSum === this.feedingTargetSum) {
-            this.puzzleSuccess();
-        } else {
-            this.puzzleFail();
-        }
-    }
-
-    /**
      * Check if answer is correct
      */
     private checkAnswer(): void {
@@ -678,6 +552,14 @@ export class ForestPuzzleScene extends Phaser.Scene {
         sfx(this, 'puzzle.solved');
         this.timerEvent?.remove();
 
+        if (this.altar && this.sceneBuilder) {
+            const seal = this.sceneBuilder.get<Phaser.GameObjects.Container>('altarSealHost')!;
+            this.applyBonusRewards();
+            this.time.delayedCall(800, () => this.altar?.release(seal.x, seal.y));
+            this.time.delayedCall(1700, () => this.returnToRoom(true));
+            return;
+        }
+
         // Success animation
         const successText = this.add.text(640, 360, '✓ SPRÁVNĚ!', {
             fontSize: '64px',
@@ -695,45 +577,47 @@ export class ForestPuzzleScene extends Phaser.Scene {
             duration: 500,
             ease: 'Back.easeOut',
             onComplete: () => {
-                // Apply bonus rewards
-                const bonus = this.puzzleConfig?.successBonus;
-                if (bonus) {
-                    // Gold reward
-                    if (bonus.gold) {
-                        this.journeySystem.addRewards(0, bonus.gold);
-                    }
-
-                    // Heal percentage reward
-                    if (bonus.healPercent) {
-                        this.journeySystem.applyHeal(bonus.healPercent);
-                        this.showBonusText(`+${bonus.healPercent}% HP`, '#44ff44', 640, 420);
-                    }
-
-                    // Potion refill reward (player can have max 1 potion)
-                    if (bonus.potionRefill) {
-                        const coop = CoopSessionManager.getInstance();
-                        if (coop.isCoopActive()) {
-                            coop.forBothPlayers(() => {
-                                const p = this.gameState.getPlayer();
-                                if (p.potions === 0) p.potions = 1;
-                            });
-                            coop.activatePlayerA();
-                        } else {
-                            const player = this.gameState.getPlayer();
-                            if (player.potions === 0) {
-                                player.potions = 1;
-                                this.gameState.save();
-                            }
-                        }
-                        this.showBonusText('+1 🧪 Lektvar', '#88aaff', 640, 460);
-                    }
-                }
-
+                this.applyBonusRewards();
                 this.time.delayedCall(1500, () => {
                     this.returnToRoom(true);
                 });
             }
         });
+    }
+
+    private applyBonusRewards(): void {
+        const bonus = this.puzzleConfig?.successBonus;
+        if (bonus) {
+            // Gold reward
+            if (bonus.gold) {
+                this.journeySystem.addRewards(0, bonus.gold);
+            }
+
+            // Heal percentage reward
+            if (bonus.healPercent) {
+                this.journeySystem.applyHeal(bonus.healPercent);
+                if (!this.altar) this.showBonusText(`+${bonus.healPercent}% HP`, '#44ff44', 640, 420);
+            }
+
+            // Potion refill reward (player can have max 1 potion)
+            if (bonus.potionRefill) {
+                const coop = CoopSessionManager.getInstance();
+                if (coop.isCoopActive()) {
+                    coop.forBothPlayers(() => {
+                        const p = this.gameState.getPlayer();
+                        if (p.potions === 0) p.potions = 1;
+                    });
+                    coop.activatePlayerA();
+                } else {
+                    const player = this.gameState.getPlayer();
+                    if (player.potions === 0) {
+                        player.potions = 1;
+                        this.gameState.save();
+                    }
+                }
+                if (!this.altar) this.showBonusText('+1 🧪 Lektvar', '#88aaff', 640, 460);
+            }
+        }
     }
 
     /**
@@ -768,6 +652,12 @@ export class ForestPuzzleScene extends Phaser.Scene {
         this.puzzleInstance.state = {};
         this.timerEvent?.remove();
 
+        if (this.altar) {
+            this.altar.expire();
+            this.time.delayedCall(750, () => this.returnToRoom(false));
+            return;
+        }
+
         // Fail animation
         const failText = this.add.text(640, 360, '✗ ŠPATNĚ!', {
             fontSize: '64px',
@@ -797,16 +687,19 @@ export class ForestPuzzleScene extends Phaser.Scene {
         });
     }
 
-    /**
-     * Create and start timer
-     */
-    private createTimer(): void {
-        this.timerText = this.add.text(1200, 50, `⏱️ ${this.timeRemaining}s`, {
+    private startTimer(): void {
+        this.timeRemaining = this.puzzleInstance.state.timeRemaining as number ?? this.puzzleConfig!.timeLimit;
+        this.events.once('shutdown', () => {
+            if (!this.ending) this.puzzleInstance.state.timeRemaining = this.timeRemaining;
+        });
+        const host = this.sceneBuilder?.get<Phaser.GameObjects.Container>('ritualTimerHost');
+        this.timerText = this.add.text(host?.x ?? 1200, host?.y ?? 50, `⏱️ ${this.timeRemaining}s`, {
+            resolution: 2,
             fontSize: '28px',
             fontFamily: 'Arial, sans-serif',
             color: '#ffffff',
             fontStyle: 'bold'
-        }).setOrigin(1, 0.5);
+        }).setOrigin(1, 0.5).setDepth(host?.depth ?? 0);
 
         this.timerEvent = this.time.addEvent({
             delay: 1000,

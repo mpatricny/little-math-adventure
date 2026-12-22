@@ -171,6 +171,15 @@ export class CoopSessionManager {
         return SaveSystem.readSnapshot(slot)?.player ?? null;
     }
 
+    /** A can heal B without swapping the live slot or saving A's checkpoint halfway through. */
+    savePartnerHealth(id: string | undefined, previous: number, hp: number): boolean {
+        if (!this._isActive || this._activePlayer !== 'A' || !id) return false;
+        const data = SaveSystem.readSnapshot(this.playerBSlotIndex);
+        if (!data || data.player.gameplayProfileId !== id || data.player.hp !== previous) return false;
+        data.player.hp = hp;
+        return SaveSystem.save(this.playerBSlotIndex, data.player, data.mathStats);
+    }
+
     getPlayerASlotIndex(): number {
         return this.playerASlotIndex;
     }

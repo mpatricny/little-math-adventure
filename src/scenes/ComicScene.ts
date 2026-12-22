@@ -4,7 +4,8 @@ import Phaser from 'phaser';
 import { SceneBuilder } from '../systems/SceneBuilder';
 import { waterHost } from '../ui/SceneLayoutHost';
 import { GuideConfirmButton } from '../ui/GuideConfirmButton';
-import { IntroFilm } from '../ui/IntroFilm';
+import { StoryFilm } from '../ui/StoryFilm';
+import introFilm from '../data/intro-film.json';
 
 /**
  * Scene initialization data
@@ -54,8 +55,7 @@ export class ComicScene extends Phaser.Scene {
     private sceneBuilder!: SceneBuilder;
     private panelIndicators: Phaser.GameObjects.Container | null = null;
     private autoAdvanceTimer: Phaser.Time.TimerEvent | null = null;
-    private film?: IntroFilm;
-    private hideSkip?: Phaser.Time.TimerEvent;
+    private film?: StoryFilm;
     private reducedMotion = false;
 
     constructor() {
@@ -90,25 +90,19 @@ export class ComicScene extends Phaser.Scene {
             return;
         }
 
-        this.confirmButton?.root.setVisible(false);
-        this.input.on('pointerdown', this.revealSkip, this);
-        this.input.on('pointermove', this.revealSkip, this);
-        this.input.keyboard?.on('keydown-ESC', this.skipFilm, this);
-        this.film = new IntroFilm(this, waterHost(this.sceneBuilder, 'introFilmHost'),
-            () => this.transitionToGame(true),
-            time => {
+        this.film = new StoryFilm(this, waterHost(this.sceneBuilder, 'introFilmHost'), {
+            name: 'introFilm',
+            source: introFilm,
+            confirm: this.confirmButton!.root,
+            onSkip: () => this.skipFilm(),
+            onEnd: () => this.transitionToGame(true),
+            onFailure: time => {
                 if (this.isTransitioning) return;
                 // Continue at the nearest illustrated beat instead of replaying the flight.
                 this.startPanels([7.21, 16.25, 18.42, 21.25, 30.25].filter(start => time >= start).length);
-            });
+            },
+        });
         void this.film.play();
-    }
-
-    private revealSkip(): void {
-        if (!this.film || this.isTransitioning) return;
-        this.confirmButton?.root.setVisible(true);
-        this.hideSkip?.remove();
-        this.hideSkip = this.time.delayedCall(3500, () => this.confirmButton?.root.setVisible(false));
     }
 
     private skipFilm(): void {
@@ -116,11 +110,6 @@ export class ComicScene extends Phaser.Scene {
     }
 
     private stopFilm(): void {
-        this.hideSkip?.remove();
-        this.hideSkip = undefined;
-        this.input.off('pointerdown', this.revealSkip, this);
-        this.input.off('pointermove', this.revealSkip, this);
-        this.input.keyboard?.off('keydown-ESC', this.skipFilm, this);
         this.film?.destroy();
         this.film = undefined;
     }

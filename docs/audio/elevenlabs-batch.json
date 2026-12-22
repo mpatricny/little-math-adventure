@@ -69,7 +69,7 @@
       "id": "reward.crystal",
       "kind": "sfx",
       "phase": "pilot",
-      "duration_seconds": 1.0,
+      "duration_seconds": 1,
       "prompt": "A small magical crystal acquired, delicate glass ping followed by a short sparkling shimmer. Warm rounded highs. Isolated, no voice or background music.",
       "loop": false,
       "trigger": "Převzetí běžného krystalu"
@@ -87,7 +87,7 @@
       "id": "reward.milestone",
       "kind": "sfx",
       "phase": "P1",
-      "duration_seconds": 3.0,
+      "duration_seconds": 3,
       "prompt": "A short luminous crystal achievement flourish, rising warm glass tones opening into a gentle shimmer. Wholesome and restrained. Isolated, no voice or background track.",
       "loop": false,
       "trigger": "První významná odměna, nový region, lodní krystal"
@@ -159,7 +159,7 @@
       "id": "combat.retreat",
       "kind": "sfx",
       "phase": "P1",
-      "duration_seconds": 1.0,
+      "duration_seconds": 1,
       "prompt": "A gentle settling magical exhale, neutral soft ending with a small warm tone. No sad trombone, failure buzzer, human voice or background music.",
       "loop": false,
       "trigger": "Prohra a návrat do bezpečí"
@@ -168,7 +168,7 @@
       "id": "prep.charge",
       "kind": "sfx",
       "phase": "P1",
-      "duration_seconds": 1.0,
+      "duration_seconds": 1,
       "prompt": "A small rune charging with a warm glass pulse and soft shimmer. Isolated one-shot, no electricity crack, voice or music.",
       "loop": false,
       "trigger": "Uložení přípravy meče/štítu"
@@ -321,7 +321,7 @@
       "id": "water.splash",
       "kind": "sfx",
       "phase": "P1",
-      "duration_seconds": 1.0,
+      "duration_seconds": 1,
       "prompt": "One gentle small splash entering calm water with a few bubbles, close and soft. Isolated, no voice, music or other ambience.",
       "loop": false,
       "trigger": "Vstup do vody"
@@ -357,7 +357,7 @@
       "id": "water.bell",
       "kind": "sfx",
       "phase": "P1",
-      "duration_seconds": 2.0,
+      "duration_seconds": 2,
       "prompt": "One single mellow underwater bronze bell strike, rounded clear pitch and short soft resonance, no repeated ringing, no voice, music or ambience.",
       "loop": false,
       "trigger": "Herní zvon/získaná nota"
@@ -2474,6 +2474,77 @@
       "role": "Pythia",
       "text": "Zkus to teď na nové pavučině. Sleduj, kam vede šipka.",
       "trigger": "Vedená práce",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.verdant.wake",
+      "phase": "verdant",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Probuzení! Strážce otvírá oči.",
+      "trigger": "První tah po potvrzení souboje",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.verdant.fury",
+      "phase": "verdant",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Zuřivost! Pozor, po chybě udeří silněji!",
+      "trigger": "Přerod do druhé fáze",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.verdant.stand",
+      "phase": "verdant",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Poslední vzdor! Z kořenů mu roste štít!",
+      "trigger": "Přerod do třetí fáze",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.verdant.saved",
+      "phase": "verdant",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Štít ho zachránil! Zbývá mu jedno srdíčko.",
+      "trigger": "První smrtící rána zastavená štítem",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.verdant.strike",
+      "phase": "verdant",
+      "kind": "voice",
+      "voice_id": "bIHbv24MWmeRgasZH58o",
+      "role": "Zyx",
+      "text": "Pozor, teď udeří silněji!",
+      "trigger": "Silnější rána po chybě",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.verdant.thanks",
+      "phase": "verdant",
+      "kind": "voice",
+      "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+      "role": "Strážce lesa",
+      "text": "Děkuju. Les zase dýchá.",
+      "trigger": "Úvod animace po vítězství",
+      "model_id": "eleven_multilingual_v2"
+    },
+    {
+      "id": "vo.verdant.return",
+      "phase": "verdant",
+      "kind": "voice",
+      "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+      "role": "Strážce lesa",
+      "text": "U lodi tě čeká Zyx. Vrať mu prosím krystal.",
+      "script": "U lodi tě čeká Ziks. Vrať mu prosím krystal.",
+      "trigger": "Zyx v záři lesního krystalu",
       "model_id": "eleven_multilingual_v2"
     }
   ],

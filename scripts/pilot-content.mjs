@@ -5,6 +5,7 @@ import { mathBoardFont, mathBoardLicense } from './mathboard-files.mjs';
 import { observatoryFiles } from './observatory-files.mjs';
 import { pythiaFiles } from './pythia-files.mjs';
 import introFilm from '../src/data/intro-film.json' with { type: 'json' };
+import forestFilm from '../src/data/forest-film.json' with { type: 'json' };
 import { fileURLToPath } from 'node:url';
 import {
   PILOT_SCENE_KEYS, PILOT_LAYOUT_KEYS, PILOT_SCENE_SOURCE_OVERRIDES,
@@ -226,7 +227,9 @@ export function collectPilotContent(rootDir) {
   for (const [name, value] of metadata) metadata.set(name, stripEditorMetadata(value));
 
   const publicFiles = new Set([mathBoardFont, mathBoardLicense]);
-  for (const url of Object.values(introFilm)) publicFiles.add(publicFilePath(url));
+  for (const film of [introFilm, forestFilm]) {
+    for (const url of Object.values(film)) publicFiles.add(publicFilePath(url));
+  }
   for (const resource of Object.values(textures.images)) publicFiles.add(textureFile(resource));
   for (const resource of Object.values(textures.spritesheets)) publicFiles.add(textureFile(resource));
   for (const resource of [...Object.values(audio.assets), ...Object.values(audio.music)]) {

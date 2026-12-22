@@ -103,7 +103,10 @@ export interface PreparationState {
 }
 
 export interface PlayerState {
-    /** A forest run paused for a town visit; owned by the co-op host's save slot. */
+    /** One world per party, stored with its leader. Older town visits migrate at the fire. */
+    forestCamps?: Record<string, import('../systems/JourneySystem').JourneyState>;
+    /** Guest receipts travel with the same save as that hero's purse. */
+    forestGuestRewards?: Record<string, { runId: string; claims: string[] }>;
     suspendedForestJourney?: import('../systems/JourneySystem').JourneyState;
     /** Stable analytics identity; a new game gets a new ID even when reusing its slot. */
     gameplayProfileId?: string;

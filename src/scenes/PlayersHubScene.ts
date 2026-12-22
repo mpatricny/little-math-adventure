@@ -5,6 +5,7 @@ import { SceneBuilder } from '../systems/SceneBuilder';
 import { SaveSystem } from '../systems/SaveSystem';
 import { GameStateManager } from '../systems/GameStateManager';
 import { CoopSessionManager } from '../systems/CoopSessionManager';
+import { JourneySystem } from '../systems/JourneySystem';
 import { getPlayerResumeScene } from '../systems/SilverpondProgressSystem';
 import { mountainParty } from '../systems/MountainRoute';
 import { LearningProfileSnapshot, readLearningProfiles, readSavedLearningProfiles } from '../systems/LearningProfileView';
@@ -232,7 +233,21 @@ export class PlayersHubScene extends Phaser.Scene {
     }
     private resumeGame(mountain = false): void {
         if (mountain) this.scene.start('ZyxRocketInterludeScene', { crystal: 'depth', resumeMountain: true });
-        else this.scene.start(getPlayerResumeScene(GameStateManager.getInstance().getPlayer()));
+        else {
+            const destination = getPlayerResumeScene(GameStateManager.getInstance().getPlayer());
+            const journey = JourneySystem.getInstance();
+            if (destination === 'TownScene' || destination === 'SilverpondTownMockScene') {
+                if (journey.resumeForestCamp()) {
+                    this.scene.start('ForestCampScene', { roomId: 'forest_camp', fromSave: true });
+                    return;
+                }
+                if (journey.getTownReturnWaypoint('verdant_forest')) {
+                    this.scene.start('TownScene');
+                    return;
+                }
+            }
+            this.scene.start(destination);
+        }
     }
     /** Existing controller/test integrations use this co-op entry point. */
     public onStartClicked(): void { this.startCoop(); }

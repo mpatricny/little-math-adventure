@@ -9,7 +9,8 @@ const fixtures={name:'turn-audit',setup(b){
  b.onResolve({filter:/turn-test\.js$/},args=>({path:args.path,namespace:'turn-audit'}));
  b.onResolve({filter:/^phaser$/},args=>({path:args.path,namespace:'headless'}));
  b.onLoad({filter:/.*/,namespace:'headless'},()=>({contents:`
-  function Scene(){}
+  // BattleScene.init restores input when a new encounter begins.
+  function Scene(){this.input={enabled:false}}
   const stub=new Proxy(Scene,{get:(t,k)=>k==='prototype'?t.prototype:k==='UUID'?()=>'test':stub});
   export default stub;
  `}));

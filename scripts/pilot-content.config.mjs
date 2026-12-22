@@ -17,6 +17,7 @@ export const PILOT_SCENE_KEYS = Object.freeze([
 
 export const PILOT_LAYOUT_KEYS = Object.freeze([
   ...PILOT_SCENE_KEYS, 'PythiaAtelier', 'GeodeWorkshop', 'WalkingHudOverlay', 'LearningMapOverlay', 'LearningPanelLayout', 'DailyProgressLayout', 'PlayersHubLayout', 'WardrobeLayout', 'AudioControlHosts', 'AncientForestScene',
+  'ForestTrailOverlay', 'ForestGateOverlay',
   'CatacombProgressOverlay', 'PracticeChoiceOverlay', 'MathBoardArtLayout', 'MathBoardComparisonLayout',
   'ComparisonFeedbackLayout', 'PictureDialogOverlay', 'RendererRecoveryOverlay', 'SceneLoadingOverlay',
   'UnderwaterChestReward', 'UnderwaterRevelation', 'UnderwaterGlowGrotto', 'UnderwaterDepthGate',

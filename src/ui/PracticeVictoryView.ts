@@ -17,7 +17,7 @@ import { getExamPresentation } from './ExamPresentation';
 import { highlightRewardIcons } from './MathoriaResultCues';
 import { practiceCheck, PracticeChoiceControl, type PracticeChoiceRegion as Box } from './PracticeChoiceControl';
 import { practiceAccuracyGoal, formatPracticeAccuracyGap, formatPracticeTime, practiceTimeLabels } from './PracticeReadinessDisplay';
-import { victoryArrow, victoryHost } from './VictoryFrame';
+import { fitVictoryName, victoryArrow, victoryHost } from './VictoryFrame';
 
 type Group = Phaser.GameObjects.Container;
 type Journey = NonNullable<PracticeVictoryResult['journey']>;
@@ -137,14 +137,8 @@ export class PracticeVictoryView {
             '', null, () => this.selectOwner(index), false, 1);
         control.root.setData({ ownerColor: color, ownerName: name });
         this.art(control.surface, outfitPortrait(this.scene, playerPortrait(characterType), heroLook), host.regions.picture);
-        const caption = this.label(control.surface, 'practiceOwnerName' + index, name, host.regions.name, 22, identityColorCss(color), true);
-        if (caption.width > host.regions.name.width) {
-            const characters = Array.from(name);
-            do {
-                characters.pop();
-                caption.setText(characters.join('') + '…');
-            } while (characters.length && caption.width > host.regions.name.width);
-        }
+        const caption = this.label(control.surface, 'practiceOwnerName' + index, '', host.regions.name, 22, identityColorCss(color), true);
+        fitVictoryName(caption, host.regions.name, name, 15);
         if (selected && this.data.coopMode) {
             const mark = host.regions.check;
             control.surface.add(practiceCheck(this.scene, mark.x, mark.y, mark.width, 0xe9f9ff).setName('selectedOwner'));

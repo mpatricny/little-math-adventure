@@ -143,7 +143,14 @@ export function collectSceneAssets(root, dataDir = path.join(root, 'public/asset
                 }
                 if (value.startsWith('assets/data/') && value.endsWith('.json')) {
                     const name = value.slice('assets/data/'.length);
-                    if (existsSync(path.join(dataDir, name))) queue.push(load(name));
+                    if (!existsSync(path.join(dataDir, name))) return;
+                    const data = load(name);
+                    if (name === 'forest-rooms.json') {
+                        // Saved games can enter any room directly. The route table also lists
+                        // destinations handled by other scenes, with their own backgrounds and actors.
+                        const owner = sceneKey === 'GuardianLairMockScene' ? 'GuardianLairScene' : sceneKey;
+                        queue.push(Object.values(data.rooms).filter(room => (room.sceneClass || 'ForestRoomScene') === owner));
+                    } else queue.push(data);
                 }
             };
             while (queue.length) walk(queue.pop(), visit);

@@ -3,6 +3,11 @@ import { ProgressionSystem } from './ProgressionSystem';
 import { CoopSessionManager } from './CoopSessionManager';
 import { SaveSystem } from './SaveSystem';
 import { forestRoute } from './MathoriaProgress';
+import { createRecordId } from '../utils/recordId';
+import {
+    CAMP_ROOM, FOREST_JOURNEY, canRetryAtCamp, claimOnce, legacyCampClaims, restartAfterCamp, restoreCampHealth, savedCamp,
+    type CampJourney, type ForestCamp, type ForestReward,
+} from './ForestCamp';
 
 /**
  * Journey encounter types
@@ -68,6 +73,7 @@ export interface RoomStates {
 }
 
 export interface JourneyState {
+    camp?: ForestCamp;
     puzzles?: Record<string, import('../types/puzzles').PuzzleInstance>;
     journeyId: string;
     currentStage: number;
@@ -535,6 +541,7 @@ export class JourneySystem {
     setCurrentRoom(roomId: string): void {
         if (!this.currentJourney) return;
         this.currentJourney.currentRoom = roomId;
+        this.attachCamp();
         console.log(`[JourneySystem] Moved to room: ${roomId}`);
     }
 
@@ -570,6 +577,7 @@ export class JourneySystem {
         // Merge state
         const existing = this.currentJourney.roomStates[roomId][objectId] || { interacted: false };
         this.currentJourney.roomStates[roomId][objectId] = { ...existing, ...state };
+        this.attachCamp();
 
         console.log(`[JourneySystem] Object state updated: ${roomId}/${objectId}`, this.currentJourney.roomStates[roomId][objectId]);
     }
@@ -620,6 +628,154 @@ export class JourneySystem {
         return this.currentJourney?.unlockedWaypoints ?? [];
     }
 
+    /** Every partner gets a separate run. Our host is always A outside of a fight. */
+    private campParty(): string {
+        const coop = CoopSessionManager.getInstance();
+        if (!coop.isCoopActive()) return 'solo';
+        return 'with:' + coop.readPartnerSnapshot()?.gameplayProfileId;
+    }
+
+    private savedCamp(): CampJourney | undefined {
+        const player = this.gameState.getPlayer();
+        if (!player.forestCamps) return;
+        return savedCamp(player, this.campParty());
+    }
+
+    /** Reattach after a co-op slot swap. The next inventory save also commits the room and receipts. */
+    private attachCamp(): void {
+        const run = this.currentJourney;
+        const camp = run?.camp;
+        if (!run || !camp || run.completed) return;
+        const player = this.gameState.getPlayer();
+        if (camp.owner === player.gameplayProfileId) (player.forestCamps ??= {})[camp.party] = run;
+    }
+
+    /** Keep a failed interaction retryable even if a different component later saves the profile. */
+    private saveCampChange(change: (run: CampJourney) => void): boolean {
+        const run = this.currentJourney;
+        if (!run?.camp || run.completed || run.camp.owner !== this.gameState.getPlayer().gameplayProfileId) return false;
+        const previous = structuredClone(run);
+        change(run as CampJourney);
+        this.attachCamp();
+        if (this.gameState.save()) return true;
+        this.currentJourney = previous;
+        this.attachCamp();
+        return false;
+    }
+
+    private registerCamp(run: JourneyState, owner: string, party: string): void {
+        run.camp = { owner, party, runId: createRecordId(), inTown: false, attempt: 1, claims: [] };
+        if (this.isWaypointUnlocked(CAMP_ROOM)) {
+            run.camp.inherited = legacyCampClaims(run);
+            this.createRoomSavePoint();
+        }
+        this.attachCamp();
+    }
+
+    /** Arrival is resumable even before the fire is lit. A pre-camp town save already had an unlocked fire. */
+    arriveAtCamp(): boolean {
+        const run = this.currentJourney;
+        if (run?.journeyId !== FOREST_JOURNEY || !this.hasActiveJourney()) return false;
+        const coop = CoopSessionManager.getInstance();
+        if (coop.isCoopActive()) coop.activatePlayerA();
+        const player = this.gameState.getPlayer();
+        const party = this.campParty();
+        const owner = player.gameplayProfileId ??= createRecordId();
+        if (run.camp && (run.camp.owner !== owner || run.camp.party !== party)) return false;
+        run.currentRoom = CAMP_ROOM;
+        if (!run.camp) {
+            this.registerCamp(run, owner, party);
+            this.gameState.save();
+        } else this.attachCamp();
+        return true;
+    }
+
+    /** Loading a profile never resets the attempt or rolls back purchases. */
+    resumeForestCamp(): boolean {
+        const run = this.savedCamp();
+        this.journeyConfig = null;
+        this.currentJourney = null;
+        if (!run || run.camp.inTown) return false;
+        this.currentJourney = run;
+        run.currentRoom = CAMP_ROOM;
+        return true;
+    }
+
+    lightCampfire(): boolean {
+        if (this.currentJourney?.currentRoom !== CAMP_ROOM || this.isWaypointUnlocked(CAMP_ROOM)) return false;
+        return this.saveCampChange(() => {
+            this.unlockWaypoint(CAMP_ROOM);
+            this.setObjectState(CAMP_ROOM, 'campfire', { interacted: true, completed: true });
+            this.createRoomSavePoint();
+        });
+    }
+
+    openCampChest(objectId: string, coins: number): boolean {
+        if (this.currentJourney?.currentRoom !== CAMP_ROOM || !this.isWaypointUnlocked(CAMP_ROOM)
+            || this.isObjectLooted(CAMP_ROOM, objectId)) return false;
+        return this.saveCampChange(() => {
+            this.setObjectState(CAMP_ROOM, objectId, { interacted: true, looted: true });
+            this.addRewards(0, coins);
+        });
+    }
+
+    restAtCamp(percent: number): boolean {
+        if (this.currentJourney?.currentRoom !== CAMP_ROOM || !this.isWaypointUnlocked(CAMP_ROOM)) return false;
+        const coop = CoopSessionManager.getInstance();
+        const owner = this.gameState.getPlayer();
+        const guest = coop.readPartnerSnapshot();
+        if (coop.isCoopActive() && (!guest || this.currentJourney.camp?.party !== 'with:' + guest.gameplayProfileId)) return false;
+        const healed = (hp: number, max: number) => Math.min(max, hp + Math.floor(max * percent / 100));
+        const before = owner.hp;
+        const beforeB = guest?.hp ?? 0;
+        const afterB = guest ? healed(beforeB, guest.maxHp) : beforeB;
+        if (guest && afterB !== beforeB && !coop.savePartnerHealth(guest.gameplayProfileId, beforeB, afterB)) return false;
+        const saved = this.saveCampChange(() => {
+            owner.hp = healed(before, owner.maxHp);
+            this.setObjectState(CAMP_ROOM, 'tent_rest', { interacted: true });
+            this.createRoomSavePoint();
+        });
+        if (!saved) {
+            owner.hp = before;
+            if (guest && afterB !== beforeB) coop.savePartnerHealth(guest.gameplayProfileId, afterB, beforeB);
+        }
+        return saved;
+    }
+
+    /** No new restrictions on pre-camp battles, other chapters or previews. */
+    claimForestReward(room: string, object: string, kind: ForestReward): boolean {
+        const run = this.currentJourney;
+        if (!run?.camp || !this.isWaypointUnlocked(CAMP_ROOM)) return true;
+        if (run.completed || run.camp.inTown || run.currentRoom !== room) return false;
+        this.attachCamp();
+        return claimOnce(run.camp, this.gameState.getPlayer(), [room, object, kind].join('/'));
+    }
+
+    /** A second callback for the same defeat cannot start another attempt. */
+    retryFromCamp(room: string): boolean {
+        const run = this.currentJourney;
+        if (!canRetryAtCamp(run, room)) return false;
+        const coop = CoopSessionManager.getInstance();
+        const point = run.lastSavePoint!;
+        if (coop.isCoopActive()) coop.activatePlayerA();
+        const player = this.gameState.getPlayer();
+        if (run.camp.owner !== player.gameplayProfileId || run.camp.party !== this.campParty()) return false;
+        restartAfterCamp(run);
+        restoreCampHealth(player, point.hp);
+        delete player.foxAbilityBattle;
+        this.attachCamp();
+        if (coop.isCoopActive()) {
+            // Swapping saves the outgoing seat. End in A's context with both live HP values restored.
+            coop.activatePlayerB();
+            const partner = this.gameState.getPlayer();
+            restoreCampHealth(partner, point.hpB ?? partner.hp);
+            coop.activatePlayerA();
+            coop.resetBattleState();
+            this.attachCamp();
+        } else this.gameState.save();
+        return true;
+    }
+
     /** Leave an unlocked camp without abandoning the run or cashing out rewards. */
     pauseRoomJourneyAtWaypoint(roomId: string): boolean {
         if (!this.hasActiveJourney() || this.currentJourney?.currentRoom !== roomId
@@ -628,9 +784,13 @@ export class JourneySystem {
         // The shared world belongs to A; B keeps their own unrelated forest run.
         const coop = CoopSessionManager.getInstance();
         if (coop.isCoopActive()) coop.activatePlayerA();
-        this.createRoomSavePoint();
-        this.gameState.getPlayer().suspendedForestJourney = structuredClone(this.currentJourney!);
-        this.gameState.save();
+        if (this.currentJourney.camp) {
+            if (!this.saveCampChange(run => { run.camp.inTown = true; })) return false;
+        } else {
+            this.createRoomSavePoint();
+            this.gameState.getPlayer().suspendedForestJourney = structuredClone(this.currentJourney);
+            this.gameState.save();
+        }
         this.currentJourney = null;
         this.journeyConfig = null;
         return true;
@@ -638,6 +798,8 @@ export class JourneySystem {
 
     /** A town return only resumes a reached waypoint in this hero's saved run. */
     getTownReturnWaypoint(journeyId: string): string | null {
+        const run = this.savedCamp();
+        if (run?.journeyId === journeyId && run.camp.inTown) return CAMP_ROOM;
         const saved = this.gameState.getPlayer().suspendedForestJourney;
         if (!saved || saved.journeyId !== journeyId || saved.completed || saved.failed
             || !saved.currentRoom || !saved.unlockedWaypoints?.includes(saved.currentRoom)) return null;
@@ -648,11 +810,33 @@ export class JourneySystem {
     resumeRoomJourneyFromTown(journeyId: string): boolean {
         if (!this.getTownReturnWaypoint(journeyId)) return false;
         const player = this.gameState.getPlayer();
-        this.currentJourney = structuredClone(player.suspendedForestJourney!);
-        // Consume the snapshot so a later visit cannot replay old chests/rewards.
+        const run = this.savedCamp();
+        if (run && run.camp.inTown && run.journeyId === journeyId) {
+            this.currentJourney = run;
+            if (this.saveCampChange(current => {
+                current.camp.inTown = false;
+                current.currentRoom = CAMP_ROOM;
+                this.createRoomSavePoint();
+            })) return true;
+            this.currentJourney = null;
+            return false;
+        }
+        // Convert the previous save format in the same write that consumes it.
+        // Closing the game while the new scene loads must not lose the old run.
+        const legacy = player.suspendedForestJourney!;
+        this.currentJourney = structuredClone(legacy);
+        const previous = player.forestCamps;
+        if (journeyId === FOREST_JOURNEY && legacy.currentRoom === CAMP_ROOM) {
+            player.forestCamps = { ...previous };
+            this.registerCamp(this.currentJourney, player.gameplayProfileId ??= createRecordId(), this.campParty());
+        }
         delete player.suspendedForestJourney;
-        this.gameState.save();
-        return true;
+        if (this.gameState.save()) return true;
+        player.suspendedForestJourney = legacy;
+        if (previous) player.forestCamps = previous;
+        else delete player.forestCamps;
+        this.currentJourney = null;
+        return false;
     }
 
     /**
@@ -674,7 +858,9 @@ export class JourneySystem {
 
         // Store Player B's HP if in co-op
         let hpB: number | undefined;
-        if (coop.isCoopActive()) {
+        if (coop.isCoopActive() && this.currentJourney.camp) {
+            hpB = coop.readPartnerSnapshot()?.hp;
+        } else if (coop.isCoopActive()) {
             coop.activatePlayerB();
             hpB = this.gameState.getPlayer().hp;
             coop.activatePlayerA();
@@ -700,6 +886,10 @@ export class JourneySystem {
         }
 
         const savePoint = this.currentJourney.lastSavePoint;
+
+        if (this.currentJourney.camp && savePoint.room === CAMP_ROOM) {
+            return this.retryFromCamp(this.currentJourney.currentRoom ?? '');
+        }
 
         // Restore room position
         if (savePoint.room) {
@@ -733,7 +923,15 @@ export class JourneySystem {
      * Mark room-based journey as complete (called when boss is defeated)
      */
     completeRoomJourney(): void {
-        if (!this.currentJourney) return;
+        if (!this.currentJourney || this.currentJourney.completed) return;
+        const camp = this.currentJourney.camp;
+        if (camp) {
+            const coop = CoopSessionManager.getInstance();
+            if (coop.isCoopActive()) coop.activatePlayerA();
+            const player = this.gameState.getPlayer();
+            if (player.gameplayProfileId !== camp.owner || player.forestCamps?.[camp.party]?.camp?.runId !== camp.runId) return;
+            delete player.forestCamps[camp.party];
+        }
 
         this.currentJourney.completed = true;
 

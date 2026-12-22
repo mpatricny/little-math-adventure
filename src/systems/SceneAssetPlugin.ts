@@ -129,38 +129,47 @@ export class SceneAssetPlugin extends Phaser.Plugins.ScenePlugin {
         });
     }
 
+    private entryTextures(sceneKey: string): Set<string> {
+        const buildings = (townBuildings[sceneKey] ?? []).filter(key => this.game.scene.keys[key]);
+        return new Set(Object.values(this.getScenesTextureKeys([sceneKey, ...buildings])).flat());
+    }
+
     /** Queue dependencies during Phaser's ordinary preload, before create runs. */
     queueSceneTextures(sceneKey = this.scene!.sys.settings.key): Set<string> {
-        const buildings = (townBuildings[sceneKey] ?? []).filter(key => this.game.scene.keys[key]);
-        const required = new Set(Object.values(this.getScenesTextureKeys([sceneKey, ...buildings])).flat());
+        const required = this.entryTextures(sceneKey);
         const scene = this.scene!;
         const catalog = scene.cache.json.get('textures') as TexturesFile | undefined;
         if (catalog) for (const key of required) queueTexture(scene, key, catalog);
         return required;
     }
 
-    /** A nested panel may open long after its host scene was first displayed. */
-    openWhenReady(sceneKey: string, open: () => void): () => void {
+    /** Keep the current scene visible while completing a panel or a direct town visit.
+     * Short cached loads need no progress overlay. Failures always show the retry control. */
+    openWhenReady(sceneKey: string, open: () => void, progressDelay = 0): () => void {
         const scene = this.scene!;
-        const required = this.getSceneTextureKeys(sceneKey);
+        const required = this.entryTextures(sceneKey);
         const missing = () => [...required].filter(key => !scene.textures.exists(key));
         if (!missing().length) {
             registerLoadedAnimations(scene);
             open();
             return () => {};
         }
-        const loading = new SceneLoadingScreen(scene);
+        let loading: SceneLoadingScreen | undefined;
+        const reveal = () => loading ??= new SceneLoadingScreen(scene);
+        const timer = progressDelay ? window.setTimeout(reveal, progressDelay) : undefined;
+        if (!progressDelay) reveal();
         let closed = false;
         const cancel = () => {
             if (closed) return;
             closed = true;
             scene.load.off(Phaser.Loader.Events.COMPLETE, finish);
             scene.events.off(Phaser.Scenes.Events.SHUTDOWN, cancel);
-            loading.destroy();
+            if (timer !== undefined) window.clearTimeout(timer);
+            loading?.destroy();
         };
         const finish = () => {
             if (closed) return;
-            if (missing().length) { loading.failed(start); return; }
+            if (missing().length) { reveal().failed(start); return; }
             cancel();
             registerLoadedAnimations(scene);
             open();
@@ -169,7 +178,7 @@ export class SceneAssetPlugin extends Phaser.Plugins.ScenePlugin {
             if (closed) return;
             const keys = missing();
             if (!keys.length) { finish(); return; }
-            loading.progress(0);
+            loading?.progress(0);
             const catalog = scene.cache.json.get('textures') as TexturesFile;
             keys.forEach(key => queueTexture(scene, key, catalog));
             scene.load.once(Phaser.Loader.Events.COMPLETE, finish);

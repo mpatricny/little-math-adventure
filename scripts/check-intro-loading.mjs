@@ -4,6 +4,7 @@ import { readFileSync, existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import introFilm from '../src/data/intro-film.json' with { type: 'json' };
+import forestFilm from '../src/data/forest-film.json' with { type: 'json' };
 
 // One isolated release smoke: new game -> film -> crash site -> offline save.
 // Server-side throttling covers worker fetches as well as page requests.
@@ -146,7 +147,7 @@ try {
     const filmStatus = await page.evaluate(async urls => Promise.all(urls.map(async url => {
         const response = await fetch(url, { headers: { Range: 'bytes=0-63' } });
         return [response.status, (await response.arrayBuffer()).byteLength];
-    })), Object.values(introFilm));
+    })), [...Object.values(introFilm), ...Object.values(forestFilm)]);
     for (const status of filmStatus) assert.deepEqual(status, [206, 64], 'Film media available offline with range support');
     // A draft made offline must open the lazy wardrobe and cancel without writing a profile.
     await tap(640, 390); await scene('CharacterSelectNewScene');

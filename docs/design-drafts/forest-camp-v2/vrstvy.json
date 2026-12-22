@@ -1,0 +1,440 @@
+{
+  "size": [
+    1920,
+    1080
+  ],
+  "layers": [
+    {
+      "id": "dalka",
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 720,
+      "depth": 0,
+      "descr": "Vzdálené smrky a obloha",
+      "mode": "color"
+    },
+    {
+      "id": "kmeny",
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 720,
+      "depth": 1,
+      "descr": "Bližší stromy a větve",
+      "mode": "color"
+    },
+    {
+      "id": "zem",
+      "x": 0,
+      "y": 250,
+      "width": 1280,
+      "height": 470,
+      "depth": 2,
+      "descr": "Mýtina bez vybavení",
+      "mode": "color"
+    },
+    {
+      "id": "okraj",
+      "x": 0,
+      "y": 100,
+      "width": 1280,
+      "height": 620,
+      "depth": 3,
+      "descr": "Kořeny, tráva a kapradí",
+      "mode": "color"
+    },
+    {
+      "id": "houby",
+      "x": 128,
+      "y": 178,
+      "width": 1110,
+      "height": 536,
+      "depth": 4,
+      "descr": "Světélkující houby",
+      "mode": "color"
+    },
+    {
+      "id": "rytiny",
+      "x": 18,
+      "y": 112,
+      "width": 995.3333333333334,
+      "height": 210,
+      "depth": 5,
+      "descr": "Rytiny v kůře",
+      "mode": "color"
+    },
+    {
+      "id": "stan",
+      "x": 218,
+      "y": 248,
+      "width": 434,
+      "height": 300,
+      "depth": 6,
+      "descr": "Stan s lůžkem",
+      "mode": "color"
+    },
+    {
+      "id": "rohoz",
+      "x": 255.33333333333334,
+      "y": 502,
+      "width": 482,
+      "height": 176,
+      "depth": 7,
+      "descr": "Slaměná rohož",
+      "mode": "color"
+    },
+    {
+      "id": "kameny",
+      "x": 590,
+      "y": 466,
+      "width": 212,
+      "height": 105.33333333333333,
+      "depth": 8,
+      "descr": "Dřevo a kamenný kruh",
+      "mode": "color"
+    },
+    {
+      "id": "stojan",
+      "x": 586,
+      "y": 365.3333333333333,
+      "width": 236,
+      "height": 215.33333333333334,
+      "depth": 9,
+      "descr": "Stojan a příčka",
+      "mode": "color"
+    },
+    {
+      "id": "kotlik",
+      "x": 660,
+      "y": 396,
+      "width": 76,
+      "height": 92,
+      "depth": 10,
+      "descr": "Zavěšený kotlík",
+      "mode": "pot"
+    }
+  ],
+  "sprites": {
+    "girl": {
+      "side": 200,
+      "cols": 5,
+      "path": "sprites/knight-idle.webp",
+      "key": "knight-idle-sheet"
+    },
+    "boy": {
+      "side": 200,
+      "cols": 4,
+      "path": "sprites/boy-knight-idle.webp",
+      "key": "boy-knight-idle-sheet"
+    },
+    "walkG": {
+      "side": 200,
+      "cols": 3,
+      "path": "sprites/girl-knight-walk.webp",
+      "key": "girl-knight-walk-sheet"
+    },
+    "walkB": {
+      "side": 200,
+      "cols": 5,
+      "path": "sprites/boy-knight-walk.webp",
+      "key": "boy-knight-walk-sheet"
+    },
+    "fox": {
+      "side": 184,
+      "cols": 4,
+      "path": "sprites/companions/companion-fox-01-idle-7a27d25ff8.webp",
+      "key": "companion-fox-01-idle-sheet"
+    },
+    "treant": {
+      "side": 512,
+      "cols": 4,
+      "path": "sprites/spritesheet (37).webp",
+      "key": "spritesheet--37--sheet"
+    },
+    "guardian": {
+      "side": 512,
+      "cols": 6,
+      "path": "sprites/spritesheet (38).webp",
+      "key": "spritesheet--38--sheet"
+    }
+  },
+  "atlases": {
+    "zavrena": [
+      70,
+      231,
+      550,
+      418
+    ],
+    "otevrena": [
+      729,
+      165,
+      589,
+      513
+    ],
+    "bod": [
+      1479,
+      118,
+      442,
+      592
+    ],
+    "mesto": [
+      2132,
+      168,
+      496,
+      496
+    ],
+    "mesec": [
+      123,
+      895,
+      469,
+      490
+    ],
+    "srdce": [
+      772,
+      926,
+      496,
+      436
+    ],
+    "ruka": [
+      1452,
+      927,
+      497,
+      429
+    ],
+    "oblouk": [
+      2136,
+      1010,
+      488,
+      263
+    ]
+  },
+  "assets": {
+    "panel": [
+      "town-hud-a-player-panel",
+      "ui/town-hud-a/hero-pet-panel-portrait-base.png"
+    ],
+    "girlFace": [
+      "town-hud-heroine-portrait",
+      "ui/town-hud-a/portraits/heroine-portrait.png"
+    ],
+    "boyFace": [
+      "town-hud-hero-portrait",
+      "ui/town-hud-a/portraits/hero-portrait.png"
+    ],
+    "foxFace": [
+      "companion-fox-01-idle-sheet-portrait",
+      "sprites/companions/companion-fox-01-portrait.webp"
+    ],
+    "menu": [
+      "town-hud-a-menu",
+      "ui/town-hud-a/menu-medallion.png"
+    ],
+    "coins": [
+      "town-hud-a-resources",
+      "ui/town-hud-a/resource-panel.png"
+    ],
+    "wood": [
+      "forest-trail-plaque",
+      "ui/forest/trail/plaque.webp"
+    ],
+    "arrow": [
+      "forest-trail-gold",
+      "ui/forest/trail/gold.webp"
+    ],
+    "ivory": [
+      "forest-trail-ivory",
+      "ui/forest/trail/ivory.webp"
+    ],
+    "glow": [
+      "forest-trail-bloom",
+      "ui/forest/trail/bloom.webp"
+    ],
+    "shade": [
+      "forest-trail-shadow",
+      "ui/forest/trail/shadow.webp"
+    ],
+    "gold": [
+      "practice-victory-coin",
+      "ui/practice-victory/coin.webp"
+    ],
+    "mana": [
+      "mana-icon",
+      "library/originals/c930eab1-92340540.webp"
+    ],
+    "path": [
+      "Arrow-forest",
+      "library/originals/709ce301-9c7d68b6.webp"
+    ],
+    "sky": [
+      "bg-town",
+      "town/background.webp"
+    ],
+    "grass": [
+      "town-grass",
+      "town/grass.webp"
+    ],
+    "shop": [
+      "building-shop",
+      "town/weapon-shop.webp"
+    ],
+    "witch": [
+      "building-witch-hut",
+      "town/witch-hut.webp"
+    ],
+    "arena": [
+      "arena-building",
+      "library/originals/a364db74-c94cf457.webp"
+    ],
+    "grove": [
+      "bg-ancient-grove",
+      "library/originals/7379f8c8-8fcdc1f3.webp"
+    ],
+    "woods": [
+      "forest-deep-path",
+      "library/originals/bbb1294a-7e8f51d8.webp"
+    ],
+    "lair": [
+      "guardian-lair-mock-bg",
+      "images/mock/guardian-lair/guardian-lair-shrine-dormant.webp"
+    ],
+    "bridge": [
+      "library:originals/117cb6d5-b7e84c67.webp",
+      "library/originals/117cb6d5-b7e84c67.webp"
+    ],
+    "gem": [
+      "forest-altar-gem",
+      "ui/forest/altar/gem.webp"
+    ],
+    "well": [
+      "forest-altar-bezel",
+      "ui/forest/altar/bezel.webp"
+    ],
+    "prize": [
+      "forest-crystal-story",
+      "ui/story/forest-crystal-transition/forest-crystal.png"
+    ],
+    "potion": [
+      "character-book-red-potion",
+      "ui/town-hud-a/character-book/red-potion.png"
+    ],
+    "check": [
+      "forest-altar-check",
+      "ui/forest/altar/check.webp"
+    ],
+    "stone": [
+      "library:originals/684c55b2-0fd0fd17.webp",
+      "library/originals/684c55b2-0fd0fd17.webp"
+    ]
+  },
+  "maps": {
+    "material": {
+      "tent": 38,
+      "mat": 76,
+      "pole": 114,
+      "rock": 152,
+      "pot": 190,
+      "shroom": 228
+    },
+    "depthRange": [
+      0,
+      255
+    ],
+    "badNormalsBeforeNormalization": 0.026353,
+    "grayError": 0
+  },
+  "ui": [
+    {
+      "id": "menuHudHost",
+      "asset": "ui.panels.town-hud-a-menu",
+      "x": 58,
+      "y": 58,
+      "depth": 180,
+      "width": 85,
+      "height": 81
+    },
+    {
+      "id": "playerAHudHost",
+      "asset": "ui.panels.town-hud-a-player-panel",
+      "x": 245,
+      "y": 65,
+      "depth": 180,
+      "width": 299,
+      "height": 106
+    },
+    {
+      "id": "playerBHudHost",
+      "asset": "ui.panels.town-hud-a-player-panel",
+      "x": 550,
+      "y": 65,
+      "depth": 180,
+      "width": 299,
+      "height": 106,
+      "visible": false
+    },
+    {
+      "id": "resourceHudHost",
+      "asset": "ui.panels.town-hud-a-resources",
+      "x": 1140,
+      "y": 56,
+      "depth": 180,
+      "width": 258,
+      "height": 74
+    }
+  ],
+  "bridge": {
+    "fixed": [
+      [
+        382,
+        615
+      ],
+      [
+        557,
+        610
+      ],
+      [
+        652,
+        613
+      ],
+      [
+        750,
+        610
+      ],
+      [
+        910,
+        611
+      ]
+    ],
+    "gaps": [
+      [
+        469.5,
+        625
+      ],
+      [
+        830,
+        625
+      ]
+    ]
+  },
+  "chest": 40,
+  "heal": 100,
+  "phases": [
+    "Probuzení",
+    "Zuřivost",
+    "Poslední vzdor"
+  ],
+  "ritual": {
+    "bossAtkReduction": 1,
+    "healPercent": 20,
+    "potionRefill": true
+  },
+  "fallback": {
+    "width": 188,
+    "height": 192,
+    "x": 603,
+    "y": 375,
+    "cols": 10,
+    "frames": 80,
+    "hz": 25
+  }
+}

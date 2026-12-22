@@ -164,11 +164,11 @@ export class SaveSystem {
     /**
      * Save game state to a specific slot
      */
-    static save(slotIndex: number, player: PlayerState, mathStats: MathStats): void {
-        if (!this.mayWrite()) return;
+    static save(slotIndex: number, player: PlayerState, mathStats: MathStats): boolean {
+        if (!this.mayWrite()) return false;
         if (slotIndex < 0 || slotIndex >= MAX_SLOTS) {
             console.error(`[SaveSystem] Invalid slot index: ${slotIndex}`);
-            return;
+            return false;
         }
 
         checkpointLocalPlayTime();
@@ -192,9 +192,11 @@ export class SaveSystem {
             notifyGameplaySave(slotIndex, saveData);
             this.notifyChanges(previousPlayer?.gameplayProfileId === player.gameplayProfileId ? 'progress' : 'slots');
             console.log(`[SaveSystem] Game saved to slot ${slotIndex}`);
+            return true;
         } catch (error) {
             console.error('[SaveSystem] Failed to save:', error);
             analytics()?.emit('save_error',{code:'local_save',scene:analytics()?.contextSnapshot()?.scene??'SaveSystem',fingerprint:'save',count:1});
+            return false;
         }
     }
 

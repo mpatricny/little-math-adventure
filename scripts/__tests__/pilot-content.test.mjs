@@ -9,6 +9,8 @@ import { collectAssetDownloads } from '../asset-downloads.mjs';
 import { collectSceneAssets } from '../scene-assets.mjs';
 import { collectPilotContent, preparePilotPublic, publicFilePath } from '../pilot-content.mjs';
 import { PILOT_SCENE_KEYS } from '../pilot-content.config.mjs';
+import introFilm from '../../src/data/intro-film.json' with { type: 'json' };
+import forestFilm from '../../src/data/forest-film.json' with { type: 'json' };
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const content = collectPilotContent(rootDir);
@@ -60,6 +62,26 @@ test('runtime scene registration and packaged pilot scope stay in sync', () => {
   assert.ok(names.every(name => /^[A-Za-z_$][\w$]*$/.test(name)), 'Scene registry must use named scene classes');
   assert.equal(new Set(names).size, names.length, 'No duplicate scene registrations');
   assert.deepEqual([...names].sort(), [...PILOT_SCENE_KEYS].sort());
+});
+
+test('forest exits, altar materials and guardian speech survive pilot filtering', () => {
+  for (const layout of ['ForestTrailOverlay', 'ForestGateOverlay', 'GuardianLairScene']) {
+    assert.deepEqual(json('scenes.json').scenes[layout], original('scenes.json').scenes[layout], layout);
+  }
+  const layers = Object.entries(original('textures.json').images)
+    .filter(([key]) => /^forest-(trail|altar)-/.test(key));
+  assert.ok(layers.some(([key]) => key === 'forest-trail-chain-surface'));
+  assert.ok(layers.some(([key]) => key === 'forest-altar-gem-surface'));
+  for (const [key, file] of layers) {
+    assert.equal(json('textures.json').images[key], file, key);
+    assert.ok(content.publicFiles.has(`assets/${file}`), file);
+  }
+  for (const cue of ['wake', 'fury', 'stand', 'strike', 'saved', 'thanks', 'return']) {
+    const id = 'vo.verdant.' + cue;
+    const audio = json('audio.json').assets[id];
+    assert.equal(audio?.kind, 'voice', id);
+    assert.ok(content.publicFiles.has(audio.url.slice(1)), id);
+  }
 });
 
 test('animated backdrops retain their editor layouts, textures and files in the web build', () => {
@@ -205,6 +227,19 @@ test('generated build keeps the MathBoard font offline and leaves source catalog
     assert.deepEqual(JSON.parse(readFileSync(path.join(publicDir, 'assets/data/textures.json'), 'utf8')), json('textures.json'));
     const downloads = await collectAssetDownloads(rootDir, path.join(publicDir, 'assets/data'));
     assert.ok(downloads.all.includes('/assets/ui/mathboard-v4/Gelasio.ttf'));
+    for (const [media, owner, other] of [
+      [introFilm, 'ComicScene', 'ForestCrystalRewardScene'],
+      [forestFilm, 'ForestCrystalRewardScene', 'ComicScene'],
+    ]) {
+      for (const url of Object.values(media)) {
+        assert.ok(content.publicFiles.has(publicFilePath(url)), url);
+        assert.ok(downloads.all.includes(url), url);
+        assert.ok(downloads.scenes[owner].includes(url), owner + ' needs ' + url);
+        assert.ok(!downloads.scenes[other].includes(url), other + ' should not preload ' + url);
+      }
+    }
+    const panels = json('textures.json').spritesheets['forest-film-panels'];
+    assert.ok(downloads.scenes.ForestCrystalRewardScene.includes('/assets/' + panels.path));
     for (const scene of ['CrystalForgeScene', 'SilverpondCrystalForgeMockScene']) {
       assert.ok(downloads.scenes[scene].includes('/assets/ui/forge/gem2.webp'), scene + ' needs the shared three-gem control');
     }

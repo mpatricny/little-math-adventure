@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 import { createHash } from 'node:crypto';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const phase = process.argv[2] ?? 'playtest';
-if (!['playtest', 'story', 'mathoria', 'practice', 'companions', 'pythia'].includes(phase)) throw new Error('Unsupported voice phase: ' + phase);
+if (!['playtest', 'story', 'mathoria', 'practice', 'companions', 'pythia', 'verdant'].includes(phase)) throw new Error('Unsupported voice phase: ' + phase);
 const reportPath = path.join(root, 'docs/audio/elevenlabs-generated.json');
 const report = JSON.parse(await fs.readFile(reportPath, 'utf8'));
 const manifestPath = path.join(root, 'public/assets/data/audio.json');
@@ -49,7 +49,7 @@ try {
             const bytes = new Uint8Array(buffer); let binary = '';
             for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
             return { wav: btoa(binary), duration: samples.length / source.sampleRate, peak, gain, rms };
-        }, { base64, companion: phase === 'companions' || phase === 'pythia', id });
+        }, { base64, companion: phase === 'companions' || phase === 'pythia' || phase === 'verdant', id });
         if (check.rms < 0.0001 || check.duration < 0.3) throw new Error(`Empty voice: ${asset.id}`);
         const url = `/assets/audio/voice/cs/${id}.wav`;
         await fs.writeFile(path.join(root, 'public', url), Buffer.from(check.wav, 'base64'));

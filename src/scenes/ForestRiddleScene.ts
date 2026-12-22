@@ -1,3 +1,5 @@
+import { ForestTrail, type TrailSign } from '../ui/ForestTrail';
+import { markTrailObstacle } from '../ui/ForestLight';
 import { wearLook } from '../appearance/PlayerArt';
 import { sfx, voice } from '../audio/AudioDirector';
 import { chapterSpeech } from '../audio/ChapterSpeech';
@@ -15,7 +17,7 @@ import { createEncounterCatalog, type EncounterCatalog } from '../systems/Encoun
 import type { EnemyDefinition } from '../types';
 import { WalkingSceneHud } from '../ui/WalkingSceneHud';
 import { resolveEnemyScenePresentation } from '../systems/EnemyPresentationSystem';
-import { resolveForestRoomSceneKey } from '../systems/ForestRoomRouting';
+import { preloadForestRooms, resolveForestRoomSceneKey } from '../systems/ForestRoomRouting';
 
 /**
  * Scene initialization data
@@ -137,6 +139,8 @@ export class ForestRiddleScene extends Phaser.Scene {
     private floatingRocks: FloatingRock[] = [];
     private steppingStones: SteppingStone[] = [];
     private puzzleSolved = false;
+    private backSign?: TrailSign;
+    private onwardSign?: TrailSign;
     private bridgeUnlocked = false;
 
     // Player
@@ -150,7 +154,7 @@ export class ForestRiddleScene extends Phaser.Scene {
     private bridgeBlockX = 280;
 
     // Room data (objects like mushroom)
-    private roomData: { objects: RoomObject[]; battleBackground?: string; exits?: { targetRoom: string; direction: string }[] } | null = null;
+    private roomData: { nameCs: string; objects: RoomObject[]; battleBackground?: string; exits?: { targetRoom: string; direction: string }[] } | null = null;
     private mushroomSprite: Phaser.GameObjects.Container | null = null;
     private mushroomDefeated = false;
     private battleWon = false;
@@ -192,6 +196,7 @@ export class ForestRiddleScene extends Phaser.Scene {
     }
 
     init(data: SceneData) {
+        this.input.enabled = true;
         this.roomId = data.roomId || 'forest_riddle';
         this.fromDirection = data.fromDirection;
         this.battleWon = data.battleWon || false;
@@ -240,24 +245,28 @@ export class ForestRiddleScene extends Phaser.Scene {
                 this.bridgeUnlocked = true;
             }
         }
+    }
 
-        // Load room data from cache (keyed by roomId, not hardcoded)
-        this.roomData = this.cache.json.get('forestRooms')?.rooms?.[this.roomId] || null;
+    preload(): void {
+        preloadForestRooms(this);
+    }
+
+    create(): void {
+        const forestRooms = this.cache.json.get('forestRooms');
+        this.roomData = forestRooms?.rooms?.[this.roomId] || null;
 
         // BLOCK: Cannot enter this scene from the right (no backtracking)
         if (this.fromDirection === 'right') {
             // Find the right exit's target room to redirect back to
-            const rightExit = this.roomData?.exits?.find((e: any) => e.direction === 'right');
+            const rightExit = this.roomData?.exits?.find(e => e.direction === 'right');
             const redirectRoom = rightExit?.targetRoom || 'deep_forest';
-            const forestRooms = this.cache.json.get('forestRooms');
             this.scene.start(resolveForestRoomSceneKey(forestRooms, redirectRoom), {
                 roomId: redirectRoom,
                 fromDirection: 'left'
             });
+            return;
         }
-    }
 
-    create(): void {
         this.encounterCatalog = createEncounterCatalog(this.cache.json.get('encounters'), {
             core: this.cache.json.get('enemies') as EnemyDefinition[],
         });
@@ -296,26 +305,26 @@ export class ForestRiddleScene extends Phaser.Scene {
         this.createPlayer();
 
         // Create mushroom if puzzle is solved and mushroom not defeated
-        if (this.puzzleSolved && !this.mushroomDefeated) {
+        if (this.puzzleSolved && this.hasMushroom()) {
             this.createMushroom();
         }
 
         // Create UI
-        this.createUI();
+        this.createTrail();
         this.walkingHud = new WalkingSceneHud(this);
 
         // Setup click to move
         this.setupClickToMove();
 
-        // Add title
-        this.add.text(850, 42, 'Most s hádankou', {
-            fontSize: '36px',
+        const title = this.sceneBuilder.get<Phaser.GameObjects.Container>('bridgeTitleHost')!;
+        this.add.text(title.x, title.y, this.roomData?.nameCs ?? 'Most s hádankou', {
+            resolution: 2, fontSize: '32px',
             fontFamily: 'Arial, sans-serif',
             color: '#ffffff',
             fontStyle: 'bold',
             stroke: '#000000',
             strokeThickness: 4
-        }).setOrigin(0.5).setDepth(100);
+        }).setOrigin(0.5).setDepth(title.depth);
 
         // Add instruction if puzzle not solved
         if (!this.puzzleSolved) {
@@ -592,6 +601,7 @@ export class ForestRiddleScene extends Phaser.Scene {
     private setupDragEvents(): void {
         // Drag start - bring to front and clear slot if placed
         this.input.on('dragstart', (_pointer: Phaser.Input.Pointer, gameObject: Phaser.GameObjects.Container) => {
+            gameObject.setData('dragging', true);
             // Stop any active tweens on this object
             this.tweens.killTweensOf(gameObject);
 
@@ -672,6 +682,7 @@ export class ForestRiddleScene extends Phaser.Scene {
 
         // Drag end - return to origin if not dropped on valid zone
         this.input.on('dragend', (_pointer: Phaser.Input.Pointer, gameObject: Phaser.GameObjects.Container, dropped: boolean) => {
+            gameObject.setData('dragging', false);
             const rockIndex = gameObject.getData('rockIndex') as number;
             const rock = this.floatingRocks[rockIndex];
 
@@ -810,6 +821,12 @@ export class ForestRiddleScene extends Phaser.Scene {
         // 3. -1 HP damage
         const player = this.gameState.getPlayer();
         player.hp = Math.max(0, player.hp - this.config.wrongAnswerDamage);
+        if (player.hp <= 0 && this.journeySystem.retryFromCamp(this.roomId)) {
+            this.input.enabled = false;
+            this.scene.start('ForestCampScene', { roomId: 'forest_camp', afterDefeat: true });
+            return;
+        }
+        this.puzzleInstance.state.placed = this.steppingStones.map(() => null);
         this.gameState.save();
         this.walkingHud.refresh();
 
@@ -835,7 +852,6 @@ export class ForestRiddleScene extends Phaser.Scene {
                 stone.currentValue = null;
             }
         });
-        this.puzzleInstance.state.placed = this.steppingStones.map(() => null);
     }
 
     /**
@@ -847,6 +863,8 @@ export class ForestRiddleScene extends Phaser.Scene {
         recordPuzzleAnswer(this.puzzleInstance, true);
         this.puzzleSolved = true;
         this.bridgeUnlocked = true;
+        this.children.getByName('bridgeInstruction')?.destroy();
+        this.refreshTrail();
 
         // Mark puzzle as completed in journey system
         this.journeySystem.setObjectState(this.roomId, 'bridge_riddle', {
@@ -884,11 +902,11 @@ export class ForestRiddleScene extends Phaser.Scene {
 
         // 3. Award mana
         const player = this.gameState.getPlayer();
-        ManaSystem.add(player, this.config.manaReward);
+        if (this.journeySystem.claimForestReward(this.roomId, 'bridge_riddle', 'mana')) {
+            ManaSystem.add(player, this.config.manaReward);
+            this.showFloatingText(`+${this.config.manaReward} ✨ Mana`, '#44aaff', 640, 300);
+        }
         this.gameState.save();
-
-        // Show reward
-        this.showFloatingText(`+${this.config.manaReward} ✨ Mana`, '#44aaff', 640, 300);
 
         // 4. Victory flash
         this.cameras.main.flash(300, 100, 255, 100);
@@ -905,7 +923,7 @@ export class ForestRiddleScene extends Phaser.Scene {
             this.time.delayedCall(2000, () => {
                 if (!this.mushroomDefeated) {
                     this.createMushroom();
-                    this.showMessage('Pozor! Něco blokuje cestu...');
+                    if (this.mushroomSprite) markTrailObstacle(this, this.mushroomSprite);
                 }
             });
         }
@@ -952,10 +970,13 @@ export class ForestRiddleScene extends Phaser.Scene {
 
         container.add(enemySprite);
         container.setDepth(presentation.depth);
-        container.setSize(80, 100);
 
         // Store reference
         this.mushroomSprite = container;
+        container.setSize(138, 150).setInteractive({ useHandCursor: true });
+        container.on('pointerup', () => {
+            if (!this.isWalking && this.bridgeUnlocked && this.hasMushroom()) this.walkPath(mushroomObj.x);
+        });
 
         // Entrance animation - slide in from right
         container.setAlpha(0);
@@ -1050,9 +1071,6 @@ export class ForestRiddleScene extends Phaser.Scene {
         });
         this.input.enabled = false;
 
-        // Show death message
-        this.showMessage('Padl jsi! Vracíš se k poslednímu odpočívadlu.');
-
         // Fade out and return to save point
         this.time.delayedCall(1500, () => {
             this.cameras.main.fadeOut(500, 0, 0, 0);
@@ -1090,49 +1108,46 @@ export class ForestRiddleScene extends Phaser.Scene {
         });
     }
 
-    /**
-     * Show a message banner
-     */
-    private showMessage(text: string): void {
-        const msg = this.add.text(640, 300, text, {
-            fontSize: '24px',
-            fontFamily: 'Arial, sans-serif',
-            color: '#ffffff',
-            backgroundColor: '#446644',
-            padding: { x: 20, y: 10 }
-        }).setOrigin(0.5).setDepth(200);
-
-        this.tweens.add({
-            targets: msg,
-            alpha: 0,
-            y: 260,
-            duration: 2000,
-            delay: 1500,
-            onComplete: () => msg.destroy()
-        });
+    private hasMushroom(): boolean {
+        return !this.mushroomDefeated && !!this.roomData?.objects.some(o => o.id === 'mushroom_1');
     }
 
-    /**
-     * Create UI elements (HP bar, back button)
-     */
-    private createUI(): void {
-        // Back button (abandon)
-        const backBtn = this.add.container(80, 680).setDepth(100);
-        const backBg = this.add.rectangle(0, 0, 120, 40, 0x664444)
-            .setStrokeStyle(2, 0x886666);
-        const backText = this.add.text(0, 0, '← Odejít', {
-            fontSize: '16px',
-            fontFamily: 'Arial, sans-serif',
-            color: '#ffffff',
-            fontStyle: 'bold'
-        }).setOrigin(0.5);
-        backBtn.add([backBg, backText]);
-        backBtn.setSize(120, 40);
-        backBtn.setInteractive({ useHandCursor: true });
+    private createTrail(): void {
+        const trail = new ForestTrail(this, this.roomId);
+        this.backSign = trail.sign('left', {
+            onFollow: () => {
+                if (!this.isWalking && !this.hasCrossedBridge) this.walkPath(42);
+            },
+        });
+        this.onwardSign = trail.sign('right', {
+            onFollow: () => {
+                if (!this.isWalking && this.bridgeUnlocked && !this.hasMushroom()) this.walkPath(1220);
+            },
+            onBlocked: () => {
+                if (this.isWalking) return;
+                if (!this.bridgeUnlocked) this.hintAtPuzzle();
+                else if (this.mushroomSprite) markTrailObstacle(this, this.mushroomSprite);
+            },
+        });
+        this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+            this.backSign = this.onwardSign = undefined;
+        });
+        this.refreshTrail();
+    }
 
-        backBtn.on('pointerover', () => backBg.setFillStyle(0x885555));
-        backBtn.on('pointerout', () => backBg.setFillStyle(0x664444));
-        backBtn.on('pointerdown', () => this.confirmAbandon());
+    private refreshTrail(): void {
+        this.backSign?.setVisible(!this.hasCrossedBridge);
+        this.onwardSign?.setLocked(!this.bridgeUnlocked || this.hasMushroom());
+    }
+
+    private walkPath(targetX: number): void {
+        this.walkTo(targetX, this.getPathY(targetX), () => {
+            if (this.bridgeUnlocked && targetX > 900) {
+                this.hasCrossedBridge = true;
+                this.refreshTrail();
+            }
+            this.checkExitZones();
+        });
     }
 
     /**
@@ -1170,16 +1185,7 @@ export class ForestRiddleScene extends Phaser.Scene {
                         this.hintAtPuzzle();
                     });
                 } else {
-                    // Normal movement - Y is determined by path
-                    const targetY = this.getPathY(targetX);
-                    this.walkTo(targetX, targetY, () => {
-                        // Mark as crossed if past the bridge
-                        if (this.bridgeUnlocked && targetX > 900) {
-                            this.hasCrossedBridge = true;
-                        }
-                        // Check if reached exit zone
-                        this.checkExitZones();
-                    });
+                    this.walkPath(targetX);
                 }
             }
         });
@@ -1195,6 +1201,7 @@ export class ForestRiddleScene extends Phaser.Scene {
             if (rock.placedInSlot !== null) return;
 
             this.time.delayedCall(i * 80, () => {
+                if (this.puzzleSolved || rock.placedInSlot !== null || rock.container.getData('dragging')) return;
                 // Shake animation
                 this.tweens.add({
                     targets: rock.container,
@@ -1294,7 +1301,7 @@ export class ForestRiddleScene extends Phaser.Scene {
             // Check if there's an enemy blocking the path (e.g. mushroom_1)
             const hasEnemy = this.roomData?.objects?.some(o => o.type === 'enemy');
             if (hasEnemy && !this.mushroomDefeated) {
-                this.showMessage('Musíš porazit nepřítele, který blokuje cestu!');
+                if (this.mushroomSprite) markTrailObstacle(this, this.mushroomSprite);
                 return;
             }
             this.transitionToRoom(rightExit.targetRoom, 'right');
@@ -1325,65 +1332,4 @@ export class ForestRiddleScene extends Phaser.Scene {
         });
     }
 
-    /**
-     * Show abandon confirmation dialog
-     */
-    private confirmAbandon(): void {
-        const overlay = this.add.rectangle(640, 360, 1280, 720, 0x000000, 0.7)
-            .setDepth(300);
-
-        const panel = this.add.container(640, 360).setDepth(301);
-
-        const bg = this.add.rectangle(0, 0, 400, 200, 0x333355)
-            .setStrokeStyle(3, 0x5566aa);
-
-        const title = this.add.text(0, -60, 'Opustit výpravu?', {
-            fontSize: '24px',
-            fontFamily: 'Arial, sans-serif',
-            color: '#ffffff',
-            fontStyle: 'bold'
-        }).setOrigin(0.5);
-
-        const warning = this.add.text(0, -20, 'Ztratíš veškerý postup!', {
-            fontSize: '16px',
-            fontFamily: 'Arial, sans-serif',
-            color: '#ffaa44'
-        }).setOrigin(0.5);
-
-        // Yes button
-        const yesBtn = this.add.rectangle(-80, 50, 120, 40, 0x884444)
-            .setStrokeStyle(2, 0xaa6666)
-            .setInteractive({ useHandCursor: true });
-        const yesText = this.add.text(-80, 50, 'Ano', {
-            fontSize: '18px',
-            fontFamily: 'Arial, sans-serif',
-            color: '#ffffff'
-        }).setOrigin(0.5);
-
-        yesBtn.on('pointerover', () => yesBtn.setFillStyle(0xaa5555));
-        yesBtn.on('pointerout', () => yesBtn.setFillStyle(0x884444));
-        yesBtn.on('pointerdown', () => {
-            this.journeySystem.abandonJourney();
-            this.scene.start('TownScene');
-        });
-
-        // No button
-        const noBtn = this.add.rectangle(80, 50, 120, 40, 0x448844)
-            .setStrokeStyle(2, 0x66aa66)
-            .setInteractive({ useHandCursor: true });
-        const noText = this.add.text(80, 50, 'Ne', {
-            fontSize: '18px',
-            fontFamily: 'Arial, sans-serif',
-            color: '#ffffff'
-        }).setOrigin(0.5);
-
-        noBtn.on('pointerover', () => noBtn.setFillStyle(0x55aa55));
-        noBtn.on('pointerout', () => noBtn.setFillStyle(0x448844));
-        noBtn.on('pointerdown', () => {
-            overlay.destroy();
-            panel.destroy();
-        });
-
-        panel.add([bg, title, warning, yesBtn, yesText, noBtn, noText]);
-    }
 }

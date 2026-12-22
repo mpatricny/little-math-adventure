@@ -7558,6 +7558,24 @@
       },
       "elements": [
         {
+          "id": "campReturnPin",
+          "asset": "camp.pin",
+          "x": 1193,
+          "y": 434,
+          "depth": 149,
+          "scale": 0.421875,
+          "visible": false
+        },
+        {
+          "id": "campReturnArrowHost",
+          "asset": "ui.containers.empty",
+          "x": 1193,
+          "y": 558,
+          "width": 134,
+          "height": 119,
+          "depth": 150
+        },
+        {
           "id": "bg",
           "asset": "environments.backgrounds.town",
           "x": 0,
@@ -7744,6 +7762,12 @@
           "id": "playerSpawn",
           "zone": "zones.spawns.player-spawn-town",
           "x": 411,
+          "y": 615
+        },
+        {
+          "id": "campTownArrival",
+          "zone": "zones.spawns.player-spawn-town",
+          "x": 658,
           "y": 615
         },
         {
@@ -12523,6 +12547,202 @@
       ],
       "zones": []
     },
+    "ForestGateOverlay": {
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "elements": [
+        {
+          "id": "gateShade",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 360,
+          "width": 1280,
+          "height": 720,
+          "depth": 300
+        },
+        {
+          "id": "gateFrame",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 360,
+          "width": 400,
+          "height": 200,
+          "depth": 301
+        },
+        {
+          "id": "gateTitle",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 300,
+          "width": 378,
+          "height": 36,
+          "depth": 302
+        },
+        {
+          "id": "gateWarning",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 340,
+          "width": 380,
+          "height": 26,
+          "depth": 302
+        },
+        {
+          "id": "gateLeave",
+          "asset": "ui.containers.empty",
+          "x": 560,
+          "y": 410,
+          "width": 126,
+          "height": 100,
+          "depth": 303
+        },
+        {
+          "id": "gateStay",
+          "asset": "ui.containers.empty",
+          "x": 720,
+          "y": 410,
+          "width": 126,
+          "height": 100,
+          "depth": 303
+        }
+      ]
+    },
+    "ForestTrailOverlay": {
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "elements": [
+        {
+          "id": "forest_edge-left",
+          "asset": "ui.containers.empty",
+          "x": 166,
+          "y": 306,
+          "width": 164,
+          "height": 116,
+          "depth": 25
+        },
+        {
+          "id": "forest_edge-right",
+          "asset": "ui.containers.empty",
+          "x": 1100,
+          "y": 306,
+          "width": 164,
+          "height": 116,
+          "depth": 25
+        },
+        {
+          "id": "forest_riddle-left",
+          "asset": "ui.containers.empty",
+          "x": 126,
+          "y": 366,
+          "width": 164,
+          "height": 116,
+          "depth": 25
+        },
+        {
+          "id": "forest_riddle-right",
+          "asset": "ui.containers.empty",
+          "x": 1152,
+          "y": 366,
+          "width": 164,
+          "height": 116,
+          "depth": 25
+        },
+        {
+          "id": "deep_forest-right",
+          "asset": "ui.containers.empty",
+          "x": 1140,
+          "y": 438,
+          "width": 164,
+          "height": 116,
+          "depth": 25
+        },
+        {
+          "id": "forest_camp-left",
+          "asset": "ui.containers.empty",
+          "x": 149,
+          "y": 239,
+          "width": 164,
+          "height": 116,
+          "depth": 148
+        },
+        {
+          "id": "forest_camp-right",
+          "asset": "ui.containers.empty",
+          "x": 1131,
+          "y": 239,
+          "width": 164,
+          "height": 116,
+          "depth": 148
+        },
+        {
+          "id": "ancient_grove-left",
+          "asset": "ui.containers.empty",
+          "x": 146,
+          "y": 250,
+          "width": 164,
+          "height": 116,
+          "depth": 25
+        },
+        {
+          "id": "ancient_grove-right",
+          "asset": "ui.containers.empty",
+          "x": 1134,
+          "y": 250,
+          "width": 164,
+          "height": 116,
+          "depth": 25
+        },
+        {
+          "id": "ancient_bridge-left",
+          "asset": "ui.containers.empty",
+          "x": 140,
+          "y": 363,
+          "width": 164,
+          "height": 116,
+          "depth": 25
+        },
+        {
+          "id": "ancient_bridge-right",
+          "asset": "ui.containers.empty",
+          "x": 1140,
+          "y": 363,
+          "width": 164,
+          "height": 116,
+          "depth": 25
+        },
+        {
+          "id": "guardian_lair-left",
+          "asset": "ui.containers.empty",
+          "x": 148,
+          "y": 332,
+          "width": 164,
+          "height": 116,
+          "depth": 25
+        },
+        {
+          "id": "guardian_lair-right",
+          "asset": "ui.containers.empty",
+          "x": 377,
+          "y": 332,
+          "width": 164,
+          "height": 116,
+          "depth": 25
+        },
+        {
+          "id": "guardian_lair-awake",
+          "asset": "ui.containers.empty",
+          "x": 813,
+          "y": 340,
+          "width": 164,
+          "height": 116,
+          "depth": 25
+        }
+      ]
+    },
     "ForestRiddleScene": {
       "viewport": {
         "width": 1280,
@@ -12603,6 +12823,15 @@
           "x": 830,
           "y": 625,
           "depth": 50
+        },
+        {
+          "id": "bridgeTitleHost",
+          "asset": "ui.containers.empty",
+          "x": 850,
+          "y": 42,
+          "width": 290,
+          "height": 66,
+          "depth": 100
         },
         {
           "id": "bridgeInstructionHost",
@@ -13093,121 +13322,345 @@
       },
       "elements": [
         {
-          "id": "forest-camp",
-          "asset": "misc.forest-camp",
+          "id": "campDistance",
+          "asset": "camp.distance",
           "x": 640,
-          "y": 360
+          "y": 360,
+          "depth": 0
         },
         {
-          "id": "chest-forest",
-          "asset": "misc.chest-forest",
-          "x": 1084,
-          "y": 455,
-          "flipX": true,
-          "scale": 0.6
+          "id": "campTrees",
+          "asset": "camp.trees",
+          "x": 640,
+          "y": 360,
+          "depth": 1
+        },
+        {
+          "id": "campGround",
+          "asset": "camp.ground",
+          "x": 640,
+          "y": 485,
+          "depth": 2
+        },
+        {
+          "id": "campFerns",
+          "asset": "camp.ferns",
+          "x": 640,
+          "y": 410,
+          "depth": 3
+        },
+        {
+          "id": "campMushrooms",
+          "asset": "camp.mushrooms",
+          "x": 683,
+          "y": 446,
+          "depth": 4
+        },
+        {
+          "id": "campRunes",
+          "asset": "camp.runes",
+          "x": 516,
+          "y": 217,
+          "depth": 5
+        },
+        {
+          "id": "campTent",
+          "asset": "camp.tent",
+          "x": 435,
+          "y": 398,
+          "depth": 6
+        },
+        {
+          "id": "campMat",
+          "asset": "camp.mat",
+          "x": 496.5,
+          "y": 590,
+          "depth": 7
+        },
+        {
+          "id": "campStones",
+          "asset": "camp.stones",
+          "x": 696,
+          "y": 519,
+          "depth": 8
+        },
+        {
+          "id": "campTripod",
+          "asset": "camp.tripod",
+          "x": 704,
+          "y": 473,
+          "depth": 9
+        },
+        {
+          "id": "campPot",
+          "asset": "camp.pot",
+          "x": 698,
+          "y": 442,
+          "depth": 10
+        },
+        {
+          "id": "campLightLeft",
+          "asset": "camp.light-left",
+          "x": 640,
+          "y": 360,
+          "depth": 11,
+          "width": 1280,
+          "height": 720,
+          "visible": false
+        },
+        {
+          "id": "campLightRight",
+          "asset": "camp.light-right",
+          "x": 640,
+          "y": 360,
+          "depth": 12,
+          "width": 1280,
+          "height": 720,
+          "visible": false
+        },
+        {
+          "id": "campSeam",
+          "asset": "camp.seam",
+          "x": 432,
+          "y": 395.5,
+          "depth": 13,
+          "visible": false
+        },
+        {
+          "id": "campHearth",
+          "asset": "camp.hearth",
+          "x": 697,
+          "y": 471,
+          "depth": 14,
+          "visible": false
+        },
+        {
+          "id": "campFireTarget",
+          "asset": "ui.containers.empty",
+          "x": 697,
+          "y": 515,
+          "width": 164,
+          "height": 103,
+          "depth": 30
+        },
+        {
+          "id": "campTentTarget",
+          "asset": "ui.containers.empty",
+          "x": 436,
+          "y": 401,
+          "width": 346,
+          "height": 254,
+          "depth": 32
+        },
+        {
+          "id": "campChestTarget",
+          "asset": "ui.containers.empty",
+          "x": 1075,
+          "y": 456,
+          "width": 181,
+          "height": 173,
+          "depth": 46
+        },
+        {
+          "id": "campChest",
+          "asset": "camp.chest-cold",
+          "x": 1075,
+          "y": 529,
+          "depth": 41,
+          "scale": 0.45789473684210524
+        },
+        {
+          "id": "campTownButton",
+          "asset": "camp.town",
+          "x": 86,
+          "y": 626,
+          "depth": 151,
+          "scale": 0.42916666666666664,
+          "visible": false
         },
         {
           "id": "campTownButtonHost",
           "asset": "ui.containers.empty",
-          "x": 126,
-          "y": 665,
-          "width": 200,
-          "height": 64,
-          "depth": 120
+          "x": 86,
+          "y": 626,
+          "width": 103,
+          "height": 103,
+          "depth": 152
         },
         {
-          "id": "campModalTownButtonHost",
+          "id": "campFox",
           "asset": "ui.containers.empty",
-          "x": 640,
-          "y": 455,
-          "width": 280,
-          "height": 56,
-          "depth": 302
+          "x": 531,
+          "y": 631,
+          "width": 114,
+          "height": 114,
+          "depth": 54
         },
         {
-          "id": "campModalOverlayHost",
+          "id": "campHero",
+          "asset": "ui.containers.empty",
+          "x": 323,
+          "y": 599,
+          "width": 174,
+          "height": 174,
+          "depth": 53
+        },
+        {
+          "id": "campPartner",
+          "asset": "ui.containers.empty",
+          "x": 301,
+          "y": 592,
+          "width": 170,
+          "height": 170,
+          "depth": 52
+        },
+        {
+          "id": "campHand",
+          "asset": "ui.containers.empty",
+          "x": 703,
+          "y": 510,
+          "width": 72,
+          "height": 65,
+          "depth": 58
+        },
+        {
+          "id": "campPauseShade",
           "asset": "ui.containers.empty",
           "x": 640,
           "y": 360,
           "width": 1280,
           "height": 720,
-          "depth": 290
+          "depth": 539,
+          "visible": false
         },
         {
-          "id": "campModalContentHost",
+          "id": "campPauseBack",
           "asset": "ui.containers.empty",
-          "x": 640,
+          "x": 565,
           "y": 360,
-          "width": 440,
-          "height": 260,
-          "depth": 302
+          "width": 114,
+          "height": 114,
+          "depth": 540
         },
         {
-          "id": "campModalTitleHost",
+          "id": "campPauseSound",
           "asset": "ui.containers.empty",
-          "x": 620,
-          "y": 253,
-          "width": 270,
-          "height": 40,
-          "depth": 302
+          "x": 715,
+          "y": 360,
+          "width": 114,
+          "height": 114,
+          "depth": 540
         },
         {
-          "id": "campModalHPHost",
+          "id": "campRetry",
           "asset": "ui.containers.empty",
-          "x": 640,
-          "y": 315,
-          "width": 320,
-          "height": 36,
-          "depth": 302
+          "x": 697,
+          "y": 282,
+          "width": 105,
+          "height": 105,
+          "depth": 310
         },
         {
-          "id": "campModalRestButtonHost",
+          "id": "campPurse",
           "asset": "ui.containers.empty",
-          "x": 640,
-          "y": 385,
-          "width": 280,
-          "height": 56,
-          "depth": 302
+          "x": 923,
+          "y": 310,
+          "width": 83,
+          "height": 84,
+          "depth": 110
         },
         {
-          "id": "campModalCloseButtonHost",
+          "id": "campFull",
           "asset": "ui.containers.empty",
-          "x": 832,
-          "y": 258,
-          "width": 56,
-          "height": 56,
-          "depth": 302
+          "x": 406,
+          "y": 421,
+          "width": 49,
+          "height": 47,
+          "depth": 110
+        },
+        {
+          "id": "campFullPair",
+          "asset": "ui.containers.empty",
+          "x": 368,
+          "y": 421,
+          "width": 49,
+          "height": 47,
+          "depth": 110
+        },
+        {
+          "id": "campBed",
+          "asset": "ui.containers.empty",
+          "x": 393,
+          "y": 601,
+          "width": 166,
+          "height": 166,
+          "depth": 53
+        },
+        {
+          "id": "campPairBed",
+          "asset": "ui.containers.empty",
+          "x": 432,
+          "y": 601,
+          "width": 166,
+          "height": 166,
+          "depth": 53
+        },
+        {
+          "id": "campLootSpot",
+          "asset": "ui.containers.empty",
+          "x": 920,
+          "y": 595,
+          "width": 164,
+          "height": 166,
+          "depth": 53
         }
       ],
-      "ui": [
+      "ui": [],
+      "zones": [
         {
-          "id": "Black-frmae-Diamonds",
-          "asset": "Black-frmae-Diamonds",
-          "x": 640,
-          "y": 360,
-          "depth": 300,
-          "uiElement": {
-            "templateId": "1770069824042-mifp8yjpu"
-          }
-        }
-      ],
-      "zones": [],
-      "markers": [
-        {
-          "id": "hF9OOO1Z9AAFmGgjfplIa",
-          "name": "marker-1",
-          "x": 278,
-          "y": 290,
-          "width": 338,
-          "height": 221
+          "id": "spawn",
+          "x": 323,
+          "y": 599
         },
         {
-          "id": "AX-h2IYbnmqc1irckiyvS",
-          "name": "marker-2",
-          "x": 594,
-          "y": 368,
-          "width": 348,
-          "height": 195
+          "id": "return",
+          "x": 362,
+          "y": 603
+        },
+        {
+          "id": "fromGrove",
+          "x": 912,
+          "y": 590
+        },
+        {
+          "id": "partnerSpawn",
+          "x": 430,
+          "y": 599
+        },
+        {
+          "id": "partnerReturn",
+          "x": 438,
+          "y": 604
+        },
+        {
+          "id": "pairSpawn",
+          "x": 301,
+          "y": 592
+        },
+        {
+          "id": "pairReturn",
+          "x": 309,
+          "y": 597
+        },
+        {
+          "id": "pairFromGrove",
+          "x": 807,
+          "y": 583
+        },
+        {
+          "id": "partnerFromGrove",
+          "x": 912,
+          "y": 590
         }
       ]
     },
@@ -15206,53 +15659,193 @@
           "scale": 0.82
         },
         {
-          "id": "ritualTargetHost",
+          "id": "ritualShelfHost",
           "asset": "ui.containers.empty",
           "x": 640,
-          "y": 283,
+          "y": 687,
+          "width": 1270,
+          "height": 293,
+          "depth": 18
+        },
+        {
+          "id": "ritualLeftBankHost",
+          "asset": "ui.containers.empty",
+          "x": 149,
+          "y": 393,
+          "width": 292,
+          "height": 70,
+          "depth": 18
+        },
+        {
+          "id": "ritualRightBankHost",
+          "asset": "ui.containers.empty",
+          "x": 1131,
+          "y": 393,
+          "width": 292,
+          "height": 70,
+          "depth": 18
+        },
+        {
+          "id": "ritualHeroHost",
+          "asset": "ui.containers.empty",
+          "x": 151,
+          "y": 305,
+          "width": 200,
+          "height": 200,
+          "depth": 20
+        },
+        {
+          "id": "ritualKeeperHost",
+          "asset": "ui.containers.empty",
+          "x": 1140,
+          "y": 292,
+          "width": 324,
+          "height": 324,
+          "depth": 20
+        },
+        {
+          "id": "ritualStoneHost",
+          "asset": "ui.containers.empty",
+          "x": 640,
+          "y": 340,
+          "width": 852,
+          "height": 280,
+          "depth": 21
+        },
+        {
+          "id": "ritualSafeHost",
+          "asset": "ui.containers.empty",
+          "x": 647,
+          "y": 316,
+          "width": 750,
+          "height": 154,
           "depth": 22
+        },
+        {
+          "id": "ritualTargetHost",
+          "asset": "ui.containers.empty",
+          "x": 809,
+          "y": 315,
+          "width": 163,
+          "height": 158,
+          "depth": 24
+        },
+        {
+          "id": "ritualRelationHost",
+          "asset": "ui.containers.empty",
+          "x": 687,
+          "y": 320,
+          "width": 58,
+          "height": 50,
+          "depth": 24
+        },
+        {
+          "id": "ritualPlus0Host",
+          "asset": "ui.containers.empty",
+          "x": 415,
+          "y": 320,
+          "width": 33,
+          "height": 45,
+          "depth": 24
+        },
+        {
+          "id": "ritualPlus1Host",
+          "asset": "ui.containers.empty",
+          "x": 541,
+          "y": 320,
+          "width": 33,
+          "height": 45,
+          "depth": 24
+        },
+        {
+          "id": "ritualResultHost",
+          "asset": "ui.containers.empty",
+          "x": 543,
+          "y": 185,
+          "width": 130,
+          "height": 94,
+          "depth": 58
+        },
+        {
+          "id": "ritualSlot0Host",
+          "asset": "ui.containers.empty",
+          "x": 352,
+          "y": 315,
+          "width": 108,
+          "height": 116,
+          "depth": 26
+        },
+        {
+          "id": "ritualSlot1Host",
+          "asset": "ui.containers.empty",
+          "x": 478,
+          "y": 315,
+          "width": 108,
+          "height": 116,
+          "depth": 26
+        },
+        {
+          "id": "ritualSlot2Host",
+          "asset": "ui.containers.empty",
+          "x": 604,
+          "y": 315,
+          "width": 108,
+          "height": 116,
+          "depth": 26
         },
         {
           "id": "ritualCrystal0Host",
           "asset": "ui.containers.empty",
-          "x": 530,
-          "y": 361,
-          "depth": 25
+          "x": 185,
+          "y": 544,
+          "width": 172,
+          "height": 196,
+          "depth": 29
         },
         {
           "id": "ritualCrystal1Host",
           "asset": "ui.containers.empty",
-          "x": 585,
-          "y": 361,
-          "depth": 25
+          "x": 367,
+          "y": 544,
+          "width": 172,
+          "height": 196,
+          "depth": 29
         },
         {
           "id": "ritualCrystal2Host",
           "asset": "ui.containers.empty",
-          "x": 640,
-          "y": 361,
-          "depth": 25
+          "x": 549,
+          "y": 544,
+          "width": 172,
+          "height": 196,
+          "depth": 29
         },
         {
           "id": "ritualCrystal3Host",
           "asset": "ui.containers.empty",
-          "x": 695,
-          "y": 361,
-          "depth": 25
+          "x": 731,
+          "y": 544,
+          "width": 172,
+          "height": 196,
+          "depth": 29
         },
         {
           "id": "ritualCrystal4Host",
           "asset": "ui.containers.empty",
-          "x": 750,
-          "y": 361,
-          "depth": 25
+          "x": 913,
+          "y": 544,
+          "width": 172,
+          "height": 196,
+          "depth": 29
         },
         {
           "id": "ritualCrystal5Host",
           "asset": "ui.containers.empty",
-          "x": 640,
-          "y": 430,
-          "depth": 25
+          "x": 1095,
+          "y": 544,
+          "width": 172,
+          "height": 196,
+          "depth": 29
         }
       ],
       "ui": [
@@ -15264,12 +15857,19 @@
           "depth": 100
         },
         {
+          "id": "ritualTimerHost",
+          "asset": "ui.containers.empty",
+          "x": 1200,
+          "y": 50,
+          "depth": 50
+        },
+        {
           "id": "ritualButtonHost",
           "asset": "ui.containers.empty",
-          "x": 720,
-          "y": 635,
-          "width": 300,
-          "height": 62,
+          "x": 953,
+          "y": 320,
+          "width": 124,
+          "height": 124,
           "depth": 50
         }
       ],
@@ -15288,73 +15888,25 @@
         "width": 1280,
         "height": 720
       },
-      "elements": [
-        {
-          "id": "background",
-          "asset": "library.image.guardian-lair-mock",
-          "x": 640,
-          "y": 360,
-          "depth": -10,
-          "width": 1280,
-          "height": 720
-        },
-        {
-          "id": "aftermathPlayerHost",
-          "asset": "ui.containers.empty",
-          "x": 285,
-          "y": 625,
-          "depth": 20
-        },
-        {
-          "id": "rocketExitHost",
-          "asset": "ui.containers.empty",
-          "x": 1140,
-          "y": 555,
-          "depth": 70
-        }
-      ],
+      "elements": [],
       "ui": [
         {
-          "id": "rewardOverlayHost",
+          "id": "forestFilmHost",
           "asset": "ui.containers.empty",
           "x": 640,
           "y": 360,
-          "depth": 90
+          "width": 1280,
+          "height": 720,
+          "depth": 130
         },
         {
-          "id": "rewardTitleHost",
-          "asset": "ui.containers.empty",
-          "x": 640,
-          "y": 78,
-          "depth": 100
-        },
-        {
-          "id": "forestCrystalHost",
-          "asset": "ui.containers.empty",
-          "x": 640,
-          "y": 270,
-          "depth": 104
-        },
-        {
-          "id": "rewardStoryPanelHost",
-          "asset": "ui.containers.empty",
-          "x": 640,
-          "y": 530,
-          "depth": 101
-        },
-        {
-          "id": "claimCrystalButtonHost",
+          "id": "forestFilmConfirmHost",
           "asset": "ui.containers.empty",
           "x": 1080,
-          "y": 666,
-          "depth": 110
-        },
-        {
-          "id": "forestCrystalQuestHost",
-          "asset": "ui.containers.empty",
-          "x": 1080,
-          "y": 72,
-          "depth": 80
+          "y": 640,
+          "width": 260,
+          "height": 104,
+          "depth": 140
         }
       ]
     },
@@ -15392,6 +15944,27 @@
           "asset": "ui.containers.empty",
           "x": 635,
           "y": 602,
+          "depth": 18
+        },
+        {
+          "id": "forestPlayerEntryHost",
+          "asset": "ui.containers.empty",
+          "x": 66,
+          "y": 560,
+          "depth": 20
+        },
+        {
+          "id": "forestPlayerTalkHost",
+          "asset": "ui.containers.empty",
+          "x": 622,
+          "y": 492,
+          "depth": 20
+        },
+        {
+          "id": "forestZyxHost",
+          "asset": "ui.containers.empty",
+          "x": 875,
+          "y": 465,
           "depth": 18
         }
       ],

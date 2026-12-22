@@ -14,7 +14,7 @@ interface ColoredCell {
 // Phaser will restore the shared source frame at each animation step. Paint
 // only the visible cell and leave all AnimationFrame objects untouched.
 const knight = /^(boy-|girl-)?knight-(attack|idle|walk|def)-sheet$/;
-const fox = /^companion-fox-\d+-(idle|attack|walk)-sheet$/;
+const fox = /^(?:companion-fox-\d+-(idle|attack|walk)-sheet|camp-fox)$/;
 const face = /^(?:town-hud-(?:hero|heroine)-portrait|catacomb-header-(?:hero|heroine))$/;
 const foxHead = /^(?:battle-dock-fox-01-head-v3|companion-fox-\d+-idle-sheet-portrait|catacomb-progress-fox-\d+|catacomb-painted-head-\d+)$/;
 const painted = new WeakSet<Actor>();
