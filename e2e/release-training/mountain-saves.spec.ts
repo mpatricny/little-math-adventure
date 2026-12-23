@@ -34,22 +34,31 @@ test('Kamenohrad opens the packaged co-op guild, switches players and opens the 
         document.body.append(frame);
     }, previous);
     const board = page.frameLocator('iframe');
-    const state = () => board.locator('body').evaluate(body => JSON.parse(body.dataset.state ?? '{}'));
+    // Both the hall and the first catacomb render can block the frame while
+    // decoding on software-rendered CI. Wait on the same budget as the portal.
+    const state = () => expect.poll(() => board.locator('body').evaluate(
+        body => JSON.parse(body.dataset.state ?? '{}')), { timeout: 25_000 });
     const click = async (id: string) => {
         const { x, y } = guild.elements.find(h => h.id === id)!;
         await board.locator('canvas').click({ position: { x, y } });
     };
-    await expect.poll(state, { timeout: 25_000 }).toMatchObject({ screen: 'guild', phase: 'hall', owner: 1 });
+    await state().toMatchObject({ screen: 'guild', phase: 'hall', owner: 1 });
     await click('coopSwitchHost');
-    await expect.poll(state).toMatchObject({ screen: 'guild', phase: 'hall', owner: 2 });
+    await state().toMatchObject({ screen: 'guild', phase: 'hall', owner: 2 });
     await click('learningButtonHost');
-    await expect.poll(state).toMatchObject({ screen: 'map', phase: 'learning', viewOwner: 2 });
+    await state().toMatchObject({ screen: 'map', phase: 'learning', viewOwner: 2 });
     // Expand the first skill, scroll its detail up and enter through the map.
     // This second path also needs the art preloaded by the chapter.
-    await page.mouse.click(350, 223);
+    const canvas = board.locator('canvas');
+    await canvas.click({ position: { x: 350, y: 223 } });
+    // mouse.wheel resolves before Chromium dispatches the event to the iframe.
+    await canvas.evaluate(el => el.addEventListener('wheel', () => {
+        requestAnimationFrame(() => { el.dataset.wheelHandled = 'yes'; });
+    }, { once: true }));
     await page.mouse.wheel(0, 320);
-    await board.locator('canvas').click({ position: { x: 619, y: 418 } });
-    await expect.poll(state).toMatchObject({ phase: 'modules', viewOwner: 2 });
+    await expect(canvas).toHaveAttribute('data-wheel-handled', 'yes', { timeout: 10_000 });
+    await canvas.click({ position: { x: 619, y: 418 } });
+    await state().toMatchObject({ phase: 'modules', viewOwner: 2 });
     expect(errors).toEqual([]);
 });
 
