@@ -3,6 +3,55 @@ import { makeSaveSlot } from '../arena/helpers/arena-harness';
 import { isolateDevProfile } from '../helpers/isolated-dev-profile';
 import { tap } from '../underwater/hands-on-helpers';
 import scenes from '../../public/assets/data/scenes.json';
+import { MasteryMigration } from '../../src/systems/MasteryMigration';
+import type { MathStats } from '../../src/types';
+import guild from '../../docs/design-drafts/silverpond-passage-v4/revize/varianty/cech/scenes.json';
+
+test('Kamenohrad opens the packaged co-op guild, switches players and opens the learning map', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const previous = ['Ada', 'Bela'].map(displayName => {
+        const { mathStats } = makeSaveSlot(displayName, 'girl_knight');
+        return { displayName, expedition: true, kit: {}, mathStats: {
+            ...mathStats, masteryData: MasteryMigration.migrateFromLevel(5, mathStats as MathStats),
+        } };
+    });
+    // Use the real sandbox and its public message protocol, without a family account.
+    await page.route('/guild-host', route => route.fulfill({ contentType: 'text/html', body: '<body style="margin:0">' }));
+    await page.setViewportSize(guild.viewport);
+    await page.goto('/guild-host');
+    await page.evaluate(previous => {
+        const frame = document.createElement('iframe');
+        frame.setAttribute('sandbox', 'allow-scripts');
+        frame.style.cssText = 'width:100vw;height:100vh;border:0;display:block';
+        frame.src = '/kamenohrad/revize/boj/mesto.html?interier=dilny';
+        const channel = 'kamenohrad-board-v1';
+        window.addEventListener('message', e => {
+            if (e.source !== frame.contentWindow || e.data?.channel !== channel || e.data.type !== 'ready') return;
+            frame.contentWindow!.postMessage({ channel, type: 'start', activity: 'guild', room: 'K03',
+                expedition: true, team: [{}, {}], owner: 1, previous }, '*');
+        });
+        document.body.append(frame);
+    }, previous);
+    const board = page.frameLocator('iframe');
+    const state = () => board.locator('body').evaluate(body => JSON.parse(body.dataset.state ?? '{}'));
+    const click = async (id: string) => {
+        const { x, y } = guild.elements.find(h => h.id === id)!;
+        await board.locator('canvas').click({ position: { x, y } });
+    };
+    await expect.poll(state, { timeout: 25_000 }).toMatchObject({ screen: 'guild', phase: 'hall', owner: 1 });
+    await click('coopSwitchHost');
+    await expect.poll(state).toMatchObject({ screen: 'guild', phase: 'hall', owner: 2 });
+    await click('learningButtonHost');
+    await expect.poll(state).toMatchObject({ screen: 'map', phase: 'learning', viewOwner: 2 });
+    // Expand the first skill, scroll its detail up and enter through the map.
+    // This second path also needs the art preloaded by the chapter.
+    await page.mouse.click(350, 223);
+    await page.mouse.wheel(0, 320);
+    await board.locator('canvas').click({ position: { x: 619, y: 418 } });
+    await expect.poll(state).toMatchObject({ phase: 'modules', viewOwner: 2 });
+    expect(errors).toEqual([]);
+});
 
 // Use the unmodified pilot bundle. Both browser contexts are empty to begin
 // with. Only this in-memory family endpoint can transfer data between them.
