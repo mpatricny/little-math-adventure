@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { Database } from '../db/database.js';
 import { issue, reconcileProfiles, stableHash } from './analytics/ingest.js';
+import { profilePuzzles } from './analytics/profilePuzzles.js';
 import type { GameplayBatch } from '../contracts/gameplaySchema.js';
 export { gameplayBatchSchema, type GameplayBatch } from '../contracts/gameplaySchema.js';
 
@@ -82,7 +83,12 @@ export async function collectGameplay(database: Database, accountId: string, bat
 }
 
 export async function gameplaySummary(database: Database, accountId: string, parentView = false) {
-  return database`
+  return database.begin('read only isolation level repeatable read', async tx => {
+    const profiles = await tx<{
+      browser_id: string; profile_id: string; name: string | null; client_saved_at: Date; received_at: Date;
+      release: string; attempts: number; correct: number; average_response_time_ms: number | null;
+      first_answer_at: Date | null; last_answer_at: Date | null; progress: Record<string, unknown>;
+    }[]>`
     WITH owned AS (
       SELECT account_id, profile_id FROM gameplay_profiles
       WHERE (${parentView} AND parent_account_id = ${accountId})
@@ -98,12 +104,19 @@ export async function gameplaySummary(database: Database, accountId: string, par
         min(occurred_at) AS first_answer_at, max(occurred_at) AS last_answer_at
       FROM gameplay_attempts JOIN owned USING (account_id, profile_id) GROUP BY account_id, profile_id
     )
-    SELECT latest.profile_id, latest.payload->'player'->>'name' AS name,
+    SELECT latest.account_id AS browser_id, latest.profile_id, latest.payload->'player'->>'name' AS name,
       latest.client_saved_at, latest.received_at, latest.release,
       coalesce(answers.attempts, 0) AS attempts, coalesce(answers.correct, 0) AS correct,
       answers.average_response_time_ms, answers.first_answer_at, answers.last_answer_at,
       latest.payload AS progress
     FROM latest LEFT JOIN answers USING (account_id, profile_id)
     ORDER BY latest.client_saved_at DESC
-  `;
+    `;
+    if (!profiles.length) return [];
+    const scopes = [...new Set(profiles.map(p => p.browser_id))];
+    const puzzles = await profilePuzzles(tx, scopes, new Date(0), Date.now());
+    return profiles.map(({ browser_id, ...profile }) => ({
+      ...profile, puzzles: puzzles(browser_id, profile.profile_id),
+    }));
+  });
 }

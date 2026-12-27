@@ -1,4 +1,5 @@
 import { serve } from '@hono/node-server';
+import { readFileSync } from 'node:fs';
 import { createApp } from './app.js';
 import { createAuthService } from './auth.js';
 import { loadConfig } from './config.js';
@@ -13,6 +14,13 @@ import { requireAppliedMigrations } from './db/preflight.js';
 import { familySaveStore, provisionFamily } from './domain/familySaves.js';
 
 const config = loadConfig();
+// The API is released independently of the web client. Its readiness probe
+// must identify the deployed server tree even if the old APP_RELEASE is set.
+if (config.nodeEnv === 'production') {
+  const { version } = JSON.parse(readFileSync(new URL('../release.json', import.meta.url), 'utf8'));
+  if (!/^api-pilot-\d+\.\d+\.\d+$/.test(version)) throw new Error('Invalid API release');
+  config.appRelease = version;
+}
 const logger = createLogger(config.logLevel);
 const database = createDatabase(config.databaseUrl);
 await requireAppliedMigrations(database,new URL('../migrations/',import.meta.url).pathname);

@@ -1,6 +1,8 @@
 import type { Database } from '../../db/database.js';
 import type { ReportFilter, ReportMeta, Metric } from '../../contracts/analytics.js';
 import { z } from 'zod';
+import { puzzleActivities, summarizePuzzles, unionDuration } from './puzzles.js';
+export { unionDuration } from './puzzles.js';
 
 const querySchema=z.object({ from:z.iso.datetime({offset:true}).optional(),to:z.iso.datetime({offset:true}).optional(),
   fromDay:z.iso.date().optional(),toDay:z.iso.date().optional(),preset:z.enum(['today','yesterday','7d','30d']).default('7d'),
@@ -37,11 +39,6 @@ const inPeriod=(v:any,f:ReportFilter)=>ms(v)>=Date.parse(f.from)&&ms(v)<Date.par
 const metric=(value:number|null,unit:Metric['unit']='count',partial=false,samples?:number):Metric=>({value,unit,
   status:value===null?'unavailable':partial?'partial':'measured',...(samples===undefined?{}:{samples})});
 const median=(values:number[])=>{const a=values.filter(Number.isFinite).sort((a,b)=>a-b);return a.length?(a[Math.floor(a.length/2)]!+a[Math.ceil(a.length/2)-1]!)/2:null;};
-export function unionDuration(intervals:Array<[number,number]>):number {
-  const list=intervals.filter(x=>x[1]>x[0]).sort((a,b)=>a[0]-b[0]);let total=0,start=0,end=0;
-  for(const [a,b]of list){if(a>end){total+=end-start;start=a;end=b;}else end=Math.max(end,b);}
-  return total+end-start;
-}
 type Dataset={attempts:any[];events:any[];profiles:any[];accounts:any[];annotations:any[];issues:any[];coverage:any[];stats:any[];auth:any[]};
 async function dataset(db:Database):Promise<Dataset> {
   // Pilot reports use a consistent read-only snapshot; client responses are still paginated.
@@ -126,17 +123,39 @@ export async function analyticsReport(db:Database,f:ReportFilter,resource:string
     .map(e=>({...e,id:scoped(e.browser_account_id,e.event_id),occurredAt:iso(e.occurred_at),
     sessionId:e.play_session_id?scoped(e.browser_account_id,e.play_session_id):null,visitId:scoped(e.browser_account_id,e.visit_id),
     canonicalProfileId:e.profile_id?canon(e.browser_account_id,e.profile_id):undefined}));
-  const eventAllowed=(e:any,skipData=false)=>(skipData||includeData(annotated(ds,'test',e.canonicalProfileId,e.sessionId,e.visitId,e.occurredAt),f))&&
+  const eventAllowed=(e:any,skipData=false,checkRegion=true)=>(skipData||includeData(annotated(ds,'test',e.canonicalProfileId,e.sessionId,e.visitId,e.occurredAt),f))&&
     (!f.device||(e.payload.device??deviceForSession(e.browser_account_id,e.play_session_id))===f.device)&&(!f.release||e.source_release===f.release)&&
     (!f.session||e.sessionId===f.session)&&(!f.profile||e.canonicalProfileId===f.profile||e.payload.participants?.some((p:any)=>canon(e.browser_account_id,p.profileId)===f.profile))&&
     (!f.participant||e.profile_id===f.participant||e.payload.participants?.some((p:any)=>p.profileId===f.participant))&&
     (!f.mode||modeFor(e.browser_account_id,e.play_session_id)===f.mode)&&
-    (!f.region||e.payload.region===f.region||rows.some(a=>a.sessionId===e.sessionId&&a.region===f.region))&&
+    (!checkRegion||!f.region||e.payload.region===f.region||rows.some(a=>a.sessionId===e.sessionId&&a.region===f.region))&&
     (!f.skill||rows.some(a=>a.sessionId===e.sessionId&&a.skill===f.skill));
   let selectedEvents=events.filter(e=>inPeriod(e.occurredAt,f)&&eventAllowed(e));
+  // Use the entire lifecycle, even when a puzzle straddles the report boundary.
+  // The participant on a heartbeat may differ from the owner taking a web turn.
+  const cuts=ds.annotations.flatMap(a=>a.from_at?[ms(a.from_at),ms(a.to_at)]:[]).sort((a,b)=>a-b);
+  const puzzleRows=puzzleActivities(events,Date.parse(f.from),Date.parse(f.to),(e,t)=>{
+    if(!eventAllowed(e,true,false)||!includeData(annotated(ds,'test',e.canonicalProfileId,e.sessionId,e.visitId,t),f))return false;
+    return f.learningActor==='all'||annotated(ds,'adult',e.canonicalProfileId,e.sessionId,e.visitId,t)===(f.learningActor==='adult');
+  },cuts,f.region);
+  const puzzleOwner=(r:typeof puzzleRows[number])=>canon(r.scope,r.owner);
+  const puzzleSessions=new Set(puzzleRows.map(r=>r.session));
+  // The clock measures the shared session. A player filter must still include
+  // heartbeats emitted while the scene's primary profile was the other player.
+  const selectedMember=new Map<string,string>();
+  if(f.participant||f.profile)for(const e of events){
+    if(!e.sessionId||!['play_started','play_resumed'].includes(e.kind))continue;
+    const member=e.payload.participants?.find((p:{profileId:string})=>
+      (!f.participant||p.profileId===f.participant)&&(!f.profile||canon(e.browser_account_id,p.profileId)===f.profile));
+    if(member)selectedMember.set(e.sessionId,member.profileId);
+  }
   const timeFor=(list:any[],state:string)=>{
     const byVisitor=new Map<string,Array<[number,number]>>();
-    for(const e of list){if(e.kind!=='activity_window'||e.payload.state!==state||e.clock_quality!=='observed'||!eventAllowed(e,true))continue;
+    for(const raw of list){
+      if(raw.kind!=='activity_window'||raw.payload.state!==state||raw.clock_quality!=='observed')continue;
+      const owner=state!=='web-active'&&selectedMember.get(raw.sessionId);
+      const e=owner?{...raw,profile_id:owner,canonicalProfileId:canon(raw.browser_account_id,owner)}:raw;
+      if(!eventAllowed(e,true,!puzzleSessions.has(e.sessionId)))continue;
       const start=Math.max(e.payload.start,Date.parse(f.from)),end=Math.min(e.payload.end,Date.parse(f.to));
       if(end<=start||e.payload.uncertain)continue;const k=state==='web-active'?scoped(e.browser_account_id,e.visitor_id):(e.sessionId??e.run_id);
       const intervals=byVisitor.get(k)??[];
@@ -153,9 +172,12 @@ export async function analyticsReport(db:Database,f:ReportFilter,resource:string
       chosen=[...copies].sort((a,b)=>{const valid=(x:any)=>x.client_saved_at&&ms(x.client_saved_at)<=ms(x.received_at)+300_000?ms(x.client_saved_at):ms(x.first_observed_at);
         return valid(b)-valid(a)||ms(b.received_at??b.first_observed_at)-ms(a.received_at??a.first_observed_at);})[0]!;
     const ownAttempts=attempts.filter(a=>a.profileId===id),validHistory=history.filter(a=>ms(a.occurredAt)<=ms(a.receivedAt)+300_000),last=validHistory.at(-1);
+    const lastWebOrPuzzle=observed.filter(e=>(e.kind==='puzzle_submitted'||e.kind==='puzzle_completed')&&e.clock_quality==='observed').at(-1);
+    const lastAnswerAt=Math.max(lastWebOrPuzzle?ms(lastWebOrPuzzle.occurredAt):0,
+      validHistory.reduce((latest,a)=>Math.max(latest,ms(a.occurredAt)),0));
     const creation=observed.find(e=>e.kind==='profile_created');
     return {id,name:chosen.payload?.player?.name??'Nezaznamenáno',firstObservedAt:iso(copies.reduce((a,b)=>ms(a.first_observed_at)<ms(b.first_observed_at)?a:b).first_observed_at),
-      createdAt:creation?.occurredAt??null,lastActivityAt:validHistory.length?iso(Math.max(...validHistory.map(a=>ms(a.occurredAt)))):null,
+      createdAt:creation?.occurredAt??null,lastActivityAt:lastAnswerAt?iso(lastAnswerAt):null,
       linkedAccounts:[...new Set(copies.map(p=>p.parent_account_id).filter(Boolean))],
       ...summary(ownAttempts),sourceCopies:copies.length,identityStatus:copies.some(p=>p.decision==='unresolved')?'unresolved':'verified',
       release:chosen.release??null,lastLocation:observed.filter(e=>e.kind==='scene_entered').at(-1)?.payload.scene??null,
@@ -165,26 +187,31 @@ export async function analyticsReport(db:Database,f:ReportFilter,resource:string
       lastProblem:last?.question??last?.problemKey??null};
   });
   let profiles=allProfiles.filter(p=>(!f.profile||p.id===f.profile)&&(!f.search||p.name.toLowerCase().includes(f.search.toLowerCase())||p.id.includes(f.search.toLowerCase()))&&
-    (f.data==='all'||(f.data==='test'?(attempts.some(a=>a.profileId===p.id)||ds.annotations.some(a=>a.label==='test'&&a.target_type==='profile'&&a.target_id===p.id)):
+    (f.data==='all'||(f.data==='test'?(attempts.some(a=>a.profileId===p.id)||puzzleRows.some(r=>puzzleOwner(r)===p.id)||ds.annotations.some(a=>a.label==='test'&&a.target_type==='profile'&&a.target_id===p.id)):
       !ds.annotations.some(a=>a.label==='test'&&a.target_type==='profile'&&a.target_id===p.id&&!a.from_at)))&&
-    (!(f.mode||f.skill||f.region||f.device||f.release)||attempts.some(a=>a.profileId===p.id)));
+    (!(f.mode||f.skill||f.region||f.device||f.release)||attempts.some(a=>a.profileId===p.id)||puzzleRows.some(r=>puzzleOwner(r)===p.id)));
   const sessionGroups=new Map<string,any[]>();for(const e of events){if(!e.sessionId)continue;const g=sessionGroups.get(e.sessionId)??[];g.push(e);sessionGroups.set(e.sessionId,g);}
   const sessions=[...sessionGroups].map(([id,history])=>{
     const start=history.find(e=>e.kind==='play_started'),end=history.filter(e=>e.kind==='play_ended').at(-1),last=history.at(-1)!;
     const roster=start?.payload.participants??history.find(e=>e.kind==='play_resumed')?.payload.participants??[];
+    const puzzles=puzzleRows.filter(r=>r.session===id);
     const participants=roster.map((p:any)=>({role:p.role,rawProfileId:p.profileId,profileId:canon(last.browser_account_id,p.profileId),
-      name:profiles.find(x=>x.id===canon(last.browser_account_id,p.profileId))?.name??'Nezaznamenáno'}));
+      name:profiles.find(x=>x.id===canon(last.browser_account_id,p.profileId))?.name??'Nezaznamenáno',
+      puzzles:summarizePuzzles(puzzles.filter(r=>r.owner===p.profileId))}));
     const own=attempts.filter(a=>a.sessionId===id);
     return {id,startedAt:start?.occurredAt??null,endedAt:end?.occurredAt??null,lastActivityAt:last.occurredAt,
       lastReceivedAt:iso(Math.max(...history.map(e=>ms(e.received_at)))),mode:start?.payload.mode??'unknown',participants,
-      ...summary(own),activeTimeMs:timeFor(history,'game-active'),loadingTimeMs:timeFor(history,'loading'),device:deviceForSession(last.browser_account_id,last.play_session_id),
+      ...summary(own),puzzles:summarizePuzzles(puzzles),activeTimeMs:timeFor(history,'game-active'),loadingTimeMs:timeFor(history,'loading'),device:deviceForSession(last.browser_account_id,last.play_session_id),
       status:end?'ended':start?(Date.now()-ms(last.received_at)>45_000?'unconfirmed':
         history.filter(e=>e.kind==='pause_changed').at(-1)?.payload.paused||history.filter(e=>e.kind==='visibility_changed').at(-1)?.payload.hidden?'paused':'active'):'incomplete',
       hasError:history.some(e=>['client_error','asset_error','save_error'].includes(e.kind)),
       endReason:end?.payload.reason??null,firstLocation:history.find(e=>e.kind==='scene_entered')?.payload.scene??null,
       lastLocation:history.filter(e=>e.kind==='scene_entered').at(-1)?.payload.scene??null,release:start?.source_release??last.source_release,
-      hasIncludedData:own.length>0||history.some(e=>includeData(annotated(ds,'test',e.canonicalProfileId,id,e.visitId,e.occurredAt),f)),
-      timeline:history.filter(e=>!['activity_window'].includes(e.kind)&&inPeriod(e.occurredAt,f)&&eventAllowed(e)).map(e=>({id:e.id,kind:e.kind,occurredAt:e.occurredAt,payload:e.payload,profileId:e.canonicalProfileId??null})),
+      hasIncludedData:own.length>0||puzzles.length>0||history.some(e=>includeData(annotated(ds,'test',e.canonicalProfileId,id,e.visitId,e.occurredAt),f)),
+      timeline:history.filter(e=>!['activity_window'].includes(e.kind)&&inPeriod(e.occurredAt,f)&&eventAllowed(e)).map(e=>({
+        id:e.id,kind:e.kind,occurredAt:e.occurredAt,payload:e.payload,profileId:e.canonicalProfileId??null,
+        ...(e.kind.startsWith('puzzle_')?{playerName:participants.find((p:any)=>p.rawProfileId===e.profile_id)?.name}:{}),
+      })),
       attemptItems:own};
   }).filter(s=>(!f.session||s.id===f.session)&&(!f.profile||s.participants.some((p:any)=>p.profileId===f.profile))&&
     (!f.mode||s.mode===f.mode)&&(!f.release||s.release===f.release)&&(!f.device||s.device===f.device)&&
@@ -197,8 +224,22 @@ export async function analyticsReport(db:Database,f:ReportFilter,resource:string
     profiles=profiles.filter(p=>sessions.some(s=>s.participants.some((participant:any)=>participant.profileId===p.id)));
     for(const p of profiles)Object.assign(p,summary(attempts.filter(a=>a.profileId===p.id)));
   }
+  const eligibleSessions=new Set(sessions.map(s=>s.id));
+  const selectedPuzzles=puzzleRows.filter(r=>eligibleSessions.has(r.session));
+  const puzzleSummary=summarizePuzzles(selectedPuzzles);
+  // An answer to a puzzle qualifies as activity. Merely opening a board does not.
+  const activeDaysByPlayer=new Map<string,Set<string>>();
+  function recordActivity(profile:string|undefined,when:string|number){
+    if(!profile)return;
+    const dates=activeDaysByPlayer.get(profile)??new Set<string>();
+    dates.add(day(when));
+    activeDaysByPlayer.set(profile,dates);
+  }
+  for(const a of attempts)recordActivity(a.profileId,a.occurredAt);
+  for(const p of selectedPuzzles)for(const t of p.answeredAt)recordActivity(puzzleOwner(p),t);
   for(const p of profiles){const ownSessions=sessions.filter(s=>s.participants.some((participant:any)=>participant.profileId===p.id));
-    Object.assign(p,{sessionsCount:ownSessions.filter(s=>s.startedAt&&inPeriod(s.startedAt,f)).length,
+    const ownPuzzles=selectedPuzzles.filter(r=>puzzleOwner(r)===p.id);
+    Object.assign(p,{puzzles:summarizePuzzles(ownPuzzles),sessionsCount:ownSessions.filter(s=>s.startedAt&&inPeriod(s.startedAt,f)).length,
       sharedTimeMs:ownSessions.reduce((n,s)=>n+s.activeTimeMs,0),lastSkill:attempts.filter(a=>a.profileId===p.id).at(-1)?.skill??null});}
   const visits=[...new Set(events.map(e=>e.visitId))].map(id=>{
     const h=events.filter(e=>e.visitId===id&&eventAllowed(e)&&ms(e.occurredAt)<Date.parse(f.to)),first=h[0];if(!first)return null;
@@ -263,20 +304,21 @@ export async function analyticsReport(db:Database,f:ReportFilter,resource:string
       playClicks:metric(visitsMeasured?selectedEvents.filter(e=>e.kind==='play_clicked').length:null,'count',partial('web')),
       clickConversion:{...metric(visitsMeasured&&coh.length?100*step(v=>!!v.clickedAt)/coh.length:null,'percent'),numerator:step(v=>!!v.clickedAt),denominator:coh.length},
       registrations:metric(registered.filter(a=>inPeriod(a.registeredAt,f)).length),accounts:metric(registered.length),
-      activePlayers:metric(new Set(attempts.map(a=>a.profileId)).size),newPlayers:metric(profiles.filter(p=>p.createdAt&&inPeriod(p.createdAt,f)).length),
+      activePlayers:metric(activeDaysByPlayer.size),newPlayers:metric(profiles.filter(p=>p.createdAt&&inPeriod(p.createdAt,f)).length),
+      puzzlesSolved:metric(puzzleSummary.played?puzzleSummary.solved:null),puzzleTime:metric(puzzleSummary.activeMs,'ms',puzzleSummary.partial),
       players:metric(profiles.length, 'count', ds.profiles.some(p=>p.decision==='unresolved')),
       sessions:metric(gamesMeasured?periodSessions.length:null,'count',partial('play_sessions')),gameTime:metric(gamesMeasured?timeFor(contextEvents,'game-active'):null,'ms',partial('activity_time')),
       medianGameTime:metric(gamesMeasured?median(periodSessions.map(s=>s.activeTimeMs)):null,'ms',partial('activity_time')),
       webTime:metric(visitsMeasured?timeFor(contextEvents,'web-active'):null,'ms',partial('web')),attempts:metric(learning.attempts),
       accuracy:metric(learning.accuracy,'percent',false,learning.attempts),medianResponseTime:metric(learning.medianResponseTimeMs,'ms',false,learning.correct)};
     const daily=webDaily().map(row=>{const date=row.date;return {...row,
-      attempts:attempts.filter(a=>day(a.occurredAt)===date).length,activePlayers:new Set(attempts.filter(a=>day(a.occurredAt)===date).map(a=>a.profileId)).size,
+      attempts:attempts.filter(a=>day(a.occurredAt)===date).length,activePlayers:[...activeDaysByPlayer.values()].filter(d=>d.has(date)).length,
       sessions:dayMeasured('play_sessions',date)?periodSessions.filter(s=>day(s.startedAt)===date).length:null};});
     const funnel=[{step:'Web',filter:'web',value:coh.length},{step:'Hrát',filter:'click',value:step(v=>!!v.clickedAt)},
       {step:'Menu',filter:'menu',value:step(v=>!!v.clickedAt&&!!v.menuAt)},{step:'Profil',filter:'profile',value:step(v=>!!v.clickedAt&&!!v.menuAt&&!!v.activatedAt)},
       {step:'Odpověď',filter:'answer',value:step(v=>!!v.clickedAt&&!!v.menuAt&&!!v.activatedAt&&v.answered)}];
     const width=Date.parse(f.to)-Date.parse(f.from),previous=compare?await analyticsReport(db,{...f,from:new Date(Date.parse(f.from)-width).toISOString(),to:f.from},resource,environment,ds,false):null;
-    data={cards,daily,funnel,recentSessions:[...periodSessions].sort((a,b)=>ms(b.startedAt)-ms(a.startedAt)).slice(0,10),
+    data={cards,daily,funnel,puzzles:puzzleSummary,recentSessions:[...periodSessions].sort((a,b)=>ms(b.startedAt)-ms(a.startedAt)).slice(0,10),
       previous:previous?{from:previous.meta.from,to:previous.meta.to,cards:previous.data.cards}:null,
       lastLocations:periodSessions.reduce((acc:any,s)=>{const k=s.lastLocation??'Nezaznamenáno';acc[k]=(acc[k]??0)+1;return acc;},{}),directGameVisits:periodVisits.filter(v=>!v.landingAt).length};
   }else if(resource==='traffic'){
@@ -305,10 +347,13 @@ export async function analyticsReport(db:Database,f:ReportFilter,resource:string
       data={items:keys.map(skill=>{const group=own.filter(a=>a.skill===skill);return {id:skill,skill,...summary(group),assisted:group.filter(a=>a.assisted).length,unobservedAssistance:group.filter(a=>a.assisted===null).length,
         forms:[...new Set(group.map(a=>a.form??a.context))].map(form=>({form,...summary(group.filter(a=>(a.form??a.context)===form))})),state:p.state?.mathStats?.masteryData?.subAtoms?.[skill]?.state??null};})};
     }else data={...p,lifetime:summary(rows.filter(a=>a.profileId===id&&includeData(a.test,f)&&(f.learningActor==='all'||(f.learningActor==='adult'?a.adult:!a.adult)))),
-      activeDays:new Set(attempts.filter(a=>a.profileId===id).map(a=>day(a.occurredAt))).size,
-      sessions:sessions.filter(s=>s.participants.some((x:any)=>x.profileId===id)),answers:page(attempts.filter(a=>a.profileId===id),f,a=>a.occurredAt)};
-  }else if(resource==='sessions')data={...page(periodSessions,f,s=>s.startedAt??s.lastActivityAt),summary:{sessions:periodSessions.length,
-    activeTimeMs:periodSessions.reduce((n,s)=>n+s.activeTimeMs,0),medianTimeMs:median(periodSessions.map(s=>s.activeTimeMs)),withErrors:periodSessions.filter(s=>s.hasError).length}};
+      activeDays:activeDaysByPlayer.get(p.id)?.size??0,
+      sessions:sessions.flatMap(s=>{
+        const member=s.participants.find((x:any)=>x.profileId===id);
+        return member?[{...s,puzzles:member.puzzles}]:[];
+      }),answers:page(attempts.filter(a=>a.profileId===id),f,a=>a.occurredAt)};
+  }else if(resource==='sessions')data={...page(periodSessions,f,s=>s.startedAt??s.lastActivityAt),summary:{sessions:periodSessions.length,puzzles:puzzleSummary,
+    activeTimeMs:sessions.reduce((n,s)=>n+s.activeTimeMs,0),medianTimeMs:median(periodSessions.map(s=>s.activeTimeMs)),withErrors:periodSessions.filter(s=>s.hasError).length}};
   else if(resource.startsWith('sessions/')){
     const id=resource.split('/')[1],s=sessions.find(x=>x.id===id);if(!s)throw new Error('not_found');
     data=resource.endsWith('/timeline')?page([...s.timeline,...s.attemptItems.map(a=>({id:a.id,kind:'first_answer',occurredAt:a.occurredAt,payload:a}))],f,x=>x.occurredAt):s;

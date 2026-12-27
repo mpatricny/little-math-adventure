@@ -44,6 +44,7 @@ const schemas: Record<string,z.ZodType> = {
   puzzle_started:z.object({instanceId:id,family:key}).strict(),
   puzzle_submitted:z.object({instanceId:id,family:key,correct:z.boolean(),assisted:z.boolean(),first:z.boolean()}).strict(),
   puzzle_completed:z.object({instanceId:id,family:key}).strict(),
+  puzzle_closed:z.object({instanceId:id,family:key}).strict(),
 };
 for (const name of ['client_error','asset_error','save_error']) schemas[name] = z.object({ code:key, scene:key,
   fingerprint:z.string().max(160), count:z.number().int().min(1).max(1000) }).strict();

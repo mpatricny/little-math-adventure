@@ -45,11 +45,20 @@ describe('analytics: one guarded PostgreSQL fixture',()=>{
     await collectGameplay(db,scopes[1]!,batch(scopes[1]!,profiles[0]!,[a]));
     await collectGameplay(db,scopes[1]!,gameplayBatchSchema.parse({...batch(scopes[1]!,profiles[0]!,[]),observationLinks:[{presentationId:a.details.observation.presentationId,legacyEventKey:legacyKey}]}));
     const [link]=await db`SELECT canonical_profile_id FROM analytics_profile_links WHERE account_id=${scopes[0]!} AND profile_id=${profiles[0]!}`;canonical=link!.canonical_profile_id;
+    const web={instanceId:randomUUID(),family:'ritual_web'},light={instanceId:randomUUID(),family:'light'};
     const events=[event('page_view',{route:'/',referrer:'',device:'tablet'}),event('play_clicked',{placement:'hero'},start+1000),event('game_menu_ready',{scene:'NewMenuScene'},start+2000),
       {...event('profile_created',{role:'A',origin:'new'},start+2500),profileId:profiles[0]!},
       event('play_started',{mode:'coop',participants:profiles.map((profileId,i)=>({profileId,role:i?'B':'A'})),tabId:randomUUID()},start+3000),
       {...event('profile_activated',{role:'A'},start+3500),profileId:profiles[0]!},
       {...event('scene_entered',{scene:'BattleScene',region:'forest'},start+4000),profileId:profiles[0]!},
+      {...event('puzzle_started',web,start+6000),profileId:profiles[1]!},
+      {...event('puzzle_submitted',{...web,correct:false,assisted:false,first:true},start+7000),profileId:profiles[1]!},
+      {...event('puzzle_closed',web,start+8000),profileId:profiles[1]!},
+      {...event('puzzle_started',web,start+10_000),profileId:profiles[1]!},
+      {...event('puzzle_submitted',{...web,correct:true,assisted:true,first:false},start+12_000),profileId:profiles[1]!},
+      {...event('puzzle_completed',web,start+12_000),profileId:profiles[1]!},
+      {...event('puzzle_started',light,start+13_000),profileId:profiles[0]!},
+      {...event('puzzle_closed',light,start+14_000),profileId:profiles[0]!},
       event('activity_window',{start:start+5000,end:start+15_000,durationMs:10_000,state:'game-active',uncertain:false,cumulativeMs:10_000},start+15_000),
       event('play_ended',{reason:'menu'},start+400_000)];
     // Receive the terminal event before the start to exercise event-time reconstruction.
@@ -68,6 +77,45 @@ describe('analytics: one guarded PostgreSQL fixture',()=>{
     await db`DELETE FROM analytics_auth_activity WHERE provider_subject=${subject}`;
     await db`DELETE FROM "user" WHERE email=${subject+'@example.invalid'}`;
     await db.end();
+  });
+  it('attributes co-op puzzles to the solver and keeps attempts and time independent of arithmetic',async()=>{
+    const overview=(await report('overview')).data;
+    assert.equal(overview.cards.puzzlesSolved.value,1);
+    assert.equal(overview.cards.puzzleTime.value,5000);
+    assert.equal(overview.cards.attempts.value,5);
+    const sessions=(await report('sessions')).data;
+    const s=sessions.items[0];
+    assert.deepEqual(s.puzzles,overview.puzzles);
+    assert.deepEqual(sessions.summary.puzzles,s.puzzles);
+    assert.equal(s.puzzles.played,2);
+    assert.equal(s.puzzles.submissions,2);
+    assert.deepEqual(s.puzzles.families.map((p:any)=>[p.family,p.category,p.activeMs]),[['light','other',1000],['ritual_web','math',4000]]);
+    assert.deepEqual(s.puzzles.categories.map((p:any)=>[p.category,p.played,p.solved,p.activeMs]),[['math',1,1,4000],['other',1,0,1000]]);
+    const [a,b]=s.participants;
+    assert.equal(a.puzzles.solved,0);
+    assert.equal(a.puzzles.activeMs,1000);
+    assert.equal(b.puzzles.solved,1);
+    assert.equal(b.puzzles.activeMs,4000);
+    const individual=(await report('players/'+b.profileId)).data;
+    assert.deepEqual(individual.puzzles,b.puzzles);
+    assert.deepEqual(individual.sessions[0].puzzles,b.puzzles);
+    const owned=await gameplaySummary(db,scopes[0]!);
+    assert.deepEqual(owned.find(p=>p.profile_id===profiles[1])!.puzzles,b.puzzles);
+    assert.equal('browser_id' in owned[0]!,false);
+    assert.equal((await gameplaySummary(db,scopes[1]!))[0]!.puzzles.played,0);
+    const filter=await query();
+    filter.participant=profiles[1]!;
+    assert.deepEqual((await analyticsReport(db,filter,'overview','dev')).data.puzzles,b.puzzles);
+    assert.equal((await analyticsReport(db,filter,'sessions/'+s.id,'dev')).data.activeTimeMs,10_000);
+    filter.from=new Date(start+11_000).toISOString();
+    filter.to=new Date(start+13_000).toISOString();
+    const clipped=(await analyticsReport(db,filter,'overview','dev')).data;
+    assert.equal(clipped.puzzles.activeMs,1000);
+    assert.equal(clipped.puzzles.solved,1);
+    assert.equal((await analyticsReport(db,filter,'sessions','dev')).data.summary.activeTimeMs,2000);
+    assert.equal(clipped.cards.activePlayers.value,1);
+    assert.equal(clipped.daily.reduce((sum:number,d:any)=>sum+d.activePlayers,0),1);
+    assert.equal((await report('overview','all','adult')).data.puzzles.played,0);
   });
   it('coalesces imported V1 + V2 + alias without widening the player API ownership',async()=>{
     const linksBefore=await db`SELECT * FROM analytics_profile_links ORDER BY account_id,profile_id`;

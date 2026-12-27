@@ -4,8 +4,19 @@ export const eventKinds = ['page_view', 'play_clicked', 'game_menu_ready', 'prof
   'activity_window', 'visibility_changed', 'pause_changed', 'loading_changed', 'scene_entered',
   'scene_left', 'encounter_started', 'encounter_finished', 'skill_changed', 'milestone_reached',
   'problem_presented', 'assistance_shown', 'problem_corrected', 'problem_abandoned',
-  'client_error', 'asset_error', 'save_error', 'coverage_gap','puzzle_started','puzzle_submitted','puzzle_completed'] as const;
+  'client_error', 'asset_error', 'save_error', 'coverage_gap','puzzle_started','puzzle_submitted','puzzle_completed','puzzle_closed'] as const;
 export type EventKind = typeof eventKinds[number];
+export interface PuzzleCounts {
+  played: number;
+  solved: number;
+  submissions: number;
+  activeMs: number | null;
+  partial: boolean;
+}
+export type PuzzleSummary = PuzzleCounts & {
+  categories: Array<PuzzleCounts & {category:'math'|'other'}>;
+  families: Array<PuzzleCounts & {family:string; category:'math'|'other'}>;
+};
 export type Participant = { role: 'A' | 'B'; profileId: string };
 export type ClientEvent = {
   schemaVersion: 1; id: string; kind: EventKind; visitorId: string; visitId: string;

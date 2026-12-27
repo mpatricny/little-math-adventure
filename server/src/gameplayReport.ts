@@ -1,5 +1,6 @@
 import { loadDatabaseConfig } from './config.js';
 import { createDatabase } from './db/database.js';
+import { profilePuzzles } from './domain/analytics/profilePuzzles.js';
 
 const args = process.argv.slice(2);
 let days = 7; let email: string | null = null;
@@ -11,8 +12,10 @@ for (let i = 0; i < args.length; i += 2) {
 if (!Number.isInteger(days) || days < 1 || days > 3650) throw new Error('--days must be between 1 and 3650');
 const db = createDatabase(loadDatabaseConfig().databaseUrl);
 try {
-  const since = new Date(Date.now() - days * 86_400_000);
-  const profiles = await db.begin('read only', async tx => tx`
+  const until = Date.now();
+  const since = new Date(until - days * 86_400_000);
+  const profiles = await db.begin('read only isolation level repeatable read', async tx => {
+    const players = await tx`
     WITH selected AS (
       SELECT p.* FROM gameplay_profiles p
       WHERE ${email}::text IS NULL OR EXISTS (
@@ -43,8 +46,15 @@ try {
       l.payload->'player'->'arena' AS arena
     FROM selected s JOIN latest l USING (account_id, profile_id)
     LEFT JOIN answers a USING (account_id, profile_id)
-    WHERE l.received_at >= ${since}
+    WHERE l.received_at >= ${since} OR EXISTS (
+      SELECT 1 FROM analytics_events e WHERE e.browser_account_id=s.account_id AND e.profile_id=s.profile_id
+        AND e.kind IN ('puzzle_started','puzzle_submitted','puzzle_completed','puzzle_closed') AND e.occurred_at>=${since})
     ORDER BY l.received_at DESC LIMIT 200
-  `);
+    `;
+    if (!players.length) return [];
+    const scopes = [...new Set(players.map(p=>p.browser_id))];
+    const puzzles = await profilePuzzles(tx, scopes, since, until);
+    return players.map(p => ({ ...p, puzzles: puzzles(p.browser_id, p.profile_id) }));
+  });
   console.log(JSON.stringify({ since: since.toISOString(), profiles }, null, 2));
 } finally { await db.end(); }

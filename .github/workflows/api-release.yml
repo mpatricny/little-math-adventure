@@ -1,0 +1,101 @@
+name: Verify and publish API release
+
+on:
+  push:
+    branches: [main]
+    paths: ['server/release.json']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local_ci_only
+          POSTGRES_DB: cislokraj_analytics_test_api
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d cislokraj_analytics_test_api"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: server
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci && npm run build
+      - name: Check migrations and test the compiled API on isolated PostgreSQL
+        env:
+          NODE_ENV: test
+          DATABASE_URL: postgresql://postgres:local_ci_only@127.0.0.1:5432/cislokraj_analytics_test_api
+          ANALYTICS_TEST_DATABASE_URL: postgresql://postgres:local_ci_only@127.0.0.1:5432/cislokraj_analytics_test_api
+        run: |
+          npm run db:migrate:prod
+          node --test --test-concurrency=1 $(find dist -name '*.test.js' | sort)
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: api-release-publication
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: server
+      - name: Publish the source tag and archive before advancing the API service
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(jq -er .version server/release.json)
+          [[ "$version" =~ ^api-pilot-[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          existing=$(git ls-remote origin "refs/tags/$version")
+          test -z "$existing" || { echo "::error::Existing API release $version"; exit 1; }
+
+          # A dedicated branch contains exactly server/ at its root. The host
+          # gets no game assets or workflows and follows only this branch.
+          tree=$(git rev-parse "$GITHUB_SHA:server")
+          previous=$(git ls-remote origin refs/heads/api-production | cut -f1)
+          parents=()
+          if [[ -n "$previous" ]]; then
+            git fetch --no-tags --depth=1 origin refs/heads/api-production
+            test "$(git rev-parse FETCH_HEAD)" = "$previous"
+            parents=(-p "$previous")
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          deploy=$(git commit-tree "$tree" "${parents[@]}" -m "$version from $GITHUB_SHA")
+          test "$(git rev-parse "$deploy^{tree}")" = "$tree"
+          archive="$version.tar.gz"
+          git archive --format=tar.gz --output="$archive" "$deploy"
+          digest=$(sha256sum "$archive" | cut -d' ' -f1)
+          jq -n --arg version "$version" --arg commit "$GITHUB_SHA" --arg tree "$tree" \
+            --arg deploymentCommit "$deploy" --arg sha256 "$digest" \
+            '{version:$version,commit:$commit,tree:$tree,deploymentCommit:$deploymentCommit,sha256:$sha256}' > api-receipt.json
+          git tag "$version" "$GITHUB_SHA"
+          git push origin "refs/tags/$version"
+          test "$(git ls-remote origin "refs/tags/$version" | cut -f1)" = "$GITHUB_SHA"
+          gh release create "$version" "$archive" api-receipt.json --verify-tag --latest=false \
+            --title "$version" --notes "Source $GITHUB_SHA · API tree $tree · Deployment $deploy · SHA-256 $digest"
+          git push origin "$deploy:refs/heads/api-production"
+          test "$(git ls-remote origin refs/heads/api-production | cut -f1)" = "$deploy"
+          cat api-receipt.json >> "$GITHUB_STEP_SUMMARY"
