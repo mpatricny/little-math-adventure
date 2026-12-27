@@ -91,6 +91,7 @@ function renderer(gl: WebGLRenderingContext) {
 // The landscape remains usable if accelerated graphics are unavailable.
 export class Stage {
   view = { x: 0, y: 0, dx: 0, dy: 0 };
+  get backgroundWidth() { return this.layer.width; }
   private paint?: ReturnType<typeof renderer>;
   private last = -100;
   private previous = '';
@@ -172,7 +173,7 @@ export class Stage {
     const dy = still ? 0 : 0.0024 * Math.cos(0.37 * t) + 0.007 * (this.focus.y / H - 0.5);
     this.previous = key;
     if (this.paint) {
-      this.layer.hidden = false;
+      if (this.layer.hidden) this.layer.hidden = false;
       if (!enter && t >= this.last && t - this.last < 1 / 36 && !still) return;
       this.last = t;
       this.view = { dx, dy, ...this.focus };
@@ -213,15 +214,26 @@ export class Stage {
     }
   }
 }
+// A lit ritual draws hundreds of glints per frame. A unit gradient follows
+// the canvas transform, so keep one per colour instead of one per particle.
+const halos = new WeakMap<CanvasRenderingContext2D, Map<string, CanvasGradient>>();
 export function halo(c: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, power = 1) {
+  if (power <= 0 || r <= 0) return;
+  let palette = halos.get(c);
+  if (!palette) halos.set(c, palette = new Map());
+  let g = palette.get(color);
+  if (!g) {
+    g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, color);
+    g.addColorStop(0.52, color + '4b');
+    g.addColorStop(1, color + '00');
+    palette.set(color, g);
+  }
   c.save();
-  c.globalAlpha *= Math.min(1, Math.max(0, power));
-  const g = c.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, color);
-  g.addColorStop(0.52, color + '4b');
-  g.addColorStop(1, color + '00');
+  c.globalAlpha *= Math.min(1, power);
+  c.transform(r, 0, 0, r, x, y);
   c.fillStyle = g;
-  c.fillRect(x - r, y - r, 2 * r, 2 * r);
+  c.fillRect(-1, -1, 2, 2);
   c.restore();
 }
 export function star(c: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {

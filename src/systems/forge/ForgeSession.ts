@@ -1,4 +1,5 @@
 import type { Crystal, MasteryData, PlayerState } from '../../types';
+import { createRecordId } from '../../utils/recordId';
 import pets from '../../../public/assets/data/pets.json';
 import homes from '../../../public/assets/data/puzzles/ritual-sites.json';
 import { LAKE_SITES, lakeAwake, lakeKnown, lakeSite, lakeHistory, type WorkshopRegion } from '../SilverpondRituals';
@@ -95,7 +96,7 @@ export function forgeSession(player: PlayerState, mastery: MasteryData, save: ()
         state.picked = p.id;
         if (!another && state.work?.id === p.id) return true;
         const q = draw(course, p.cost, progress.decks);
-        state.work = { id: p.id, q, ids: empty(q), undo: [], pieces: ids() };
+        state.work = { id: p.id, q, ids: empty(q), undo: [], pieces: ids(), analyticsId: createRecordId() };
         commit();
         return true;
     }

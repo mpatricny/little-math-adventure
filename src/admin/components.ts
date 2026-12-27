@@ -1,6 +1,6 @@
 import { ADVANCED_NODES, isAdvancedNode } from '../systems/AdvancedCurriculum';
 import { createRecordId } from '../utils/recordId';
-import type { Metric, ReportMeta } from '../../server/src/contracts/analytics';
+import type { Metric, ReportMeta, PuzzleSummary, PuzzleCounts } from '../../server/src/contracts/analytics';
 import { href, navigate } from './router';
 export function el<K extends keyof HTMLElementTagNameMap>(tag:K,text?:string,className?:string):HTMLElementTagNameMap[K]{const node=document.createElement(tag);
     if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;}
@@ -20,6 +20,38 @@ export function skillName(id:string){if(isAdvancedNode(id))return `${id} · ${AD
 export const formName=(s:string)=>({result_unknown:'Najdi výsledek',missing_part:'Doplň chybějící část',compare_equation_vs_number:'Příklad a číslo',compare_equation_vs_equation:'Dva příklady'}[s]??s);
 export const sceneNames:Record<string,string>={TownScene:'Město',ArenaScene:'Aréna',BattleScene:'Souboj',ForestRiddleScene:'Lesní most',ForestRoomScene:'Les',ForestMapScene:'Cesta lesem',ForestCampScene:'Odpočívadlo',ForestPuzzleScene:'Lesní hádanka',GuardianLairScene:'Les – Strážce',ForestCrystalRewardScene:'Lesní krystal',SilverpondScene:'Silverpond',SilverpondTownMockScene:'Silverpond',UnderwaterRoomScene:'Podvodní svět',UnderwaterDescentScene:'Ponor',SilverpondFairyRewardScene:'Osvobozená víla',GuildScene:'Zkoušky',CrystalForgeScene:'Krystalová kovárna',ManaCollectionScene:'Sbírání many',CatacombTrialScene:'Katakomby',ShopScene:'Obchod',PythiaWorkshopScene:'Pythiina dílna',WitchHutScene:'Pythiina dílna',ZyxCrystalMachineScene:'Zyxův krystal',ZyxRocketInterludeScene:'Zyxova loď'};
 export const locationName=(value:string|null|undefined)=>value?(sceneNames[value]??value):'Nezaznamenáno';
+const puzzleNames=new Map(Object.entries({
+    number_web:'Pythiina kniha',ritual_web:'Rituální síť',geode:'Broušení geody',sequence:'Číselná řada',
+    balance:'Váhy',true_equation:'Správná rovnost',sum_selection:'Součet z kamenů',word_riddle:'Slovní zámek',
+    word_cipher:'Šifra',bell:'Zvon',pump:'Pumpa',reverse:'Zpětný proud',current:'Proud',routing:'Potrubí',light:'Zrcadla',
+}));
+function puzzleTime(p:PuzzleCounts) {
+    return p.activeMs===null?'Nezměřeno':duration(p.activeMs)+(p.partial?' (část)':'');
+}
+export function puzzleCell(p?:PuzzleCounts){
+    if(!p?.played)return el('span','—','muted');
+    const cell=el('div',number(p.solved)+' z '+number(p.played));
+    cell.append(el('p',puzzleTime(p),'muted'));
+    return cell;
+}
+export function puzzlePanel(p?:PuzzleSummary){
+    if(!p?.played)return panel('Hlavolamy',empty('V tomto výběru nejsou zaznamenané hlavolamy.'));
+    const summary=el('p',`Vyřešeno ${number(p.solved)} z ${number(p.played)} · čas řešení ${puzzleTime(p)} · pokusů ${number(p.submissions)}`);
+    const rows=[...p.families].sort((a,b)=>a.category.localeCompare(b.category)||(b.activeMs??0)-(a.activeMs??0));
+    const groups=p.categories?.length>1 ? p.categories.map(r=>el('p',
+        (r.category==='math'?'Matematické':'Ostatní')+' · vyřešeno '+number(r.solved)+' z '+number(r.played)+' · '+puzzleTime(r),'muted')) : [];
+    const breakdown=table(['Druh','Vyřešeno','Pokusy','Čas řešení'],rows.map(r=>{
+        const label=el('div');
+        label.append(el('span',puzzleNames.get(r.family)??r.family),
+            el('div',r.category==='math'?'Matematické':'Ostatní','muted'));
+        return [label,number(r.solved)+' z '+number(r.played),number(r.submissions),puzzleTime(r)];
+    }));
+    breakdown.className='puzzle-breakdown';
+    const host=panel('Hlavolamy',summary,...groups,breakdown,
+        el('p','Čas zahrnuje i rozdělané úlohy. Oprava ani návrat k téže úloze nezvyšuje počet hlavolamů.','muted'));
+    if(p.partial)host.append(el('p','Část času nelze spolehlivě určit. Součet zahrnuje jen změřené úseky.','warning'));
+    return host;
+}
 export const deviceName=(value:string|null|undefined)=>value?({desktop:'Počítač',tablet:'Tablet',mobile:'Mobil',unknown:'Nezaznamenáno'}[value]??value):'Nezaznamenáno';
 export function table(headers:string[],rows:Array<Array<string|number|null|Node>>,caption?:string){const host=el('div'),wrap=el('div',undefined,'table-wrap'),t=el('table');if(headers.length>=6)t.className='wide-table';
     if(caption){const note=el('p',caption,'muted');note.id='table-note-'+createRecordId();t.setAttribute('aria-describedby',note.id);host.append(note);}
@@ -35,9 +67,12 @@ export function metadata(meta:ReportMeta){const h=el('aside',undefined,'metadata
 export function pager(data:{nextCursor?:string|null;total?:number},onNext:(cursor:string)=>void){const host=el('div',undefined,'pager');host.append(el('span',`${number(data.total)} záznamů`));
     if(data.nextCursor)host.append(button('Další stránka',()=>onNext(data.nextCursor!)));return host;}
 export function timeline(items:any[]){const list=el('ol',undefined,'timeline');const kinds:Record<string,string>={page_view:'Otevřená stránka',play_clicked:'Klik na Hrát',game_menu_ready:'Menu připraveno',profile_created:'Nový hráč',profile_imported:'Import profilu',profile_activated:'Hráč aktivován',play_started:'Začátek hraní',play_resumed:'Pokračování po načtení',play_ended:'Konec hraní',scene_entered:'Vstup do scény',scene_left:'Odchod ze scény',encounter_started:'Začátek souboje',encounter_finished:'Výsledek souboje',skill_changed:'Změna dovednosti',milestone_reached:'Milník',problem_presented:'Zadání',assistance_shown:'Ukázaná pomoc',problem_corrected:'Pozdější oprava',problem_abandoned:'Nezodpovězeno',first_answer:'První odpověď',client_error:'Chyba hry',asset_error:'Chyba načítání',save_error:'Chyba uložení',visibility_changed:'Viditelnost stránky',pause_changed:'Pauza',loading_changed:'Načítání',coverage_gap:'Mezera v měření',puzzle_started:'Začátek hádanky',puzzle_submitted:'Pokus o hádanku',puzzle_completed:'Vyřešená hádanka'};
+    kinds.puzzle_closed='Přerušení hádanky';
     for(const item of items){const li=el('li'),p=item.payload??{};li.dataset.occurredAt=item.occurredAt;li.append(el('time',date(item.occurredAt)),el('strong',kinds[item.kind]??item.kind));
         let detail=p.question??p.scene??p.milestone??p.encounter??p.reason??p.code??'';if(p.scene)detail=locationName(p.scene);if(item.kind==='first_answer')detail=`${p.question} → ${p.selected??'Nezaznamenáno'} · ${p.correct?'správně':'chyba'} · ${duration(p.responseTimeMs)}`;
         if(item.kind==='visibility_changed')detail=p.hidden?'Stránka skrytá':'Stránka viditelná';
+        if(item.kind.startsWith('puzzle_'))detail=(item.playerName?item.playerName+' · ':'')+(puzzleNames.get(p.family)??p.family);
+        if(item.kind==='puzzle_submitted')detail+=(p.correct?' · správně':' · chyba')+(p.assisted?' · s pomocí':'');
         if(item.kind==='pause_changed')detail=p.paused?'Pozastaveno':'Pokračování';
         if(item.kind==='loading_changed')detail=p.loading?'Začátek načítání':'Načítání dokončeno';
         if(p.result)detail+=` · ${p.result==='victory'?'vítězství':p.result==='defeat'?'porážka':p.result}`;li.append(el('span',detail));list.append(li);}return items.length?list:empty();}

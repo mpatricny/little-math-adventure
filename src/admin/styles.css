@@ -2,3 +2,11 @@
 :root .chart-legend{display:flex;gap:20px;flex-wrap:wrap;font-size:14px}.chart-legend span::before{content:'●';margin-right:7px}.panel pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}.panel .badge{white-space:nowrap}
 .wide-table{min-width:920px}.wide-table td{min-width:96px;overflow-wrap:normal}.wide-table td:first-child{min-width:150px;overflow-wrap:anywhere}.timestamp{display:inline-block;min-width:118px;overflow-wrap:normal}.page-content h1{overflow-wrap:anywhere}
 .topbar .menu-toggle{display:none;margin-left:0}@media(min-width:761px) and (max-width:1100px){.topbar .menu-toggle{display:inline-block}.shell.navigation-hidden{grid-template-columns:minmax(0,1fr)}.shell.navigation-hidden>.sidebar{display:none}}
+.puzzle-breakdown td { overflow-wrap: normal; }
+@media (max-width: 600px) {
+  .puzzle-breakdown :is(th,td) { padding: 10px 4px; }
+  .puzzle-breakdown :is(th,td):first-child { padding-left: 0; }
+  .puzzle-breakdown :is(th,td):last-child { padding-right: 0; }
+  .puzzle-breakdown td { font-size: 13px; }
+  .puzzle-breakdown .muted { font-size: 12px; }
+}

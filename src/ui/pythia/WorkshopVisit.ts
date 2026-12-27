@@ -22,7 +22,9 @@ import {
     type Reader,
 } from '../../systems/puzzles/Pythia';
 import { ritualNetworkLinks, type RitualSite } from '../../systems/puzzles/RitualNetwork';
-import type { NumberWebRound } from '../../systems/puzzles/NumberWebSession';
+import type { NumberWebRound, OwnedWeb } from '../../systems/puzzles/NumberWebSession';
+import { hidePuzzle, showPuzzle, submitPuzzle } from '../../telemetry/PuzzleTracking';
+import { createRecordId } from '../../utils/recordId';
 import { forgePlan, ritualCrystal } from '../../systems/forge/GeodeSystem';
 import type { PlayerState } from '../../types';
 
@@ -38,6 +40,7 @@ export class WorkshopVisit {
     private slot = this.game.getActiveSlotIndex();
     private partnerSlot?: number;
     private started = new Map<string, number>();
+    private shownWeb?: OwnedWeb;
     readonly player = this.game.getPlayer();
     readonly readers: Reader[];
     readonly identity = SaveSystem.getProfileIdentity(this.player, this.slot);
@@ -173,10 +176,17 @@ export class WorkshopVisit {
     save() {
         if (this.current()) this.game.save();
     }
+    // The next pair is saved before the handoff. Give each board its permanent
+    // ID now, but start measuring only when it becomes the current turn.
+    private identifyBoards(round?: NumberWebRound | null) {
+        if (round) for (const owner of Object.values(round.owners)) owner.analyticsId ??= createRecordId();
+    }
     open(siteId = BOOK) {
         if (!this.current()) return null;
         const id = 'web-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
-        return openWeb(this.readers, siteId, id);
+        const round = openWeb(this.readers, siteId, id);
+        this.identifyBoards(round);
+        return round;
     }
     heartOpening() { lakeGuide(this.scene,'portal'); }
     heartWeb() { lakeGuide(this.scene,this.readers.length===2 ? 'web2' : 'web1'); }
@@ -187,6 +197,17 @@ export class WorkshopVisit {
     }
     focus(round: NumberWebRound, who: string) {
         this.started.set(round.owners[who].instanceId, performance.now());
+        this.showWeb(round, who);
+    }
+    showWeb(round: NumberWebRound, who: string) {
+        const owner = round.owners[who];
+        if (!this.current() || owner.completed) return;
+        this.shownWeb = owner;
+        showPuzzle(owner, round.siteId === BOOK ? 'number_web' : 'ritual_web', who);
+    }
+    hideWeb() {
+        hidePuzzle(this.shownWeb);
+        this.shownWeb = undefined;
     }
     submit(round: NumberWebRound, who: string) {
         if (!this.current()) return null;
@@ -204,6 +225,10 @@ export class WorkshopVisit {
         const start = this.started.get(round.owners[who].instanceId);
         const result = submitWeb(this.readers, round, who, start === undefined ? 0 : performance.now() - start);
         if (!result?.accepted) return result;
+        const owner = round.owners[who];
+        submitPuzzle(owner, result.correct, owner.assisted, result.first);
+        this.identifyBoards(result.nextRound);
+        if (result.correct) this.shownWeb = undefined;
         if (result.correct) this.started.delete(round.owners[who].instanceId);
         this.save();
         if (

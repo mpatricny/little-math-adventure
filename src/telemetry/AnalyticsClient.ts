@@ -16,6 +16,7 @@ export class AnalyticsClient {
     private menuScene:string|undefined;private lastScene:{scene:string;region:string;room?:string}|undefined;private dropped=0;
     private errorWindows=new Map<string,number>();
     private authContextAt=0;private authContextVisit='';private linkingAuth=false;
+    private puzzle?: { instanceId:string; family:string; profileId:string; pending:boolean };
     constructor(private surface:'web'|'game',private release=import.meta.env.VITE_APP_RELEASE??'development'){}
     private track<T>(p:Promise<T>):Promise<T>{this.pendingTasks.add(p);void p.finally(()=>this.pendingTasks.delete(p)).catch(()=>{});return p;}
     start(){
@@ -37,7 +38,14 @@ export class AnalyticsClient {
     };
     private onVisibility=()=>{
         this.tick();if(document.hidden)this.hiddenAt=Date.now();
-        else if(this.hiddenAt&&Date.now()-this.hiddenAt>=analyticsTiming.sessionGapMs){this.end('pause_timeout');if(this.context)void this.begin(this.context);}
+        else if(this.hiddenAt&&Date.now()-this.hiddenAt>=analyticsTiming.sessionGapMs){
+            const puzzle=this.puzzle;
+            this.end('pause_timeout');
+            if(this.context){
+                void this.begin(this.context).catch(() => { this.dropped++; });
+                if(puzzle)this.openPuzzle(puzzle.instanceId,puzzle.family,puzzle.profileId);
+            }
+        }
         this.emit('visibility_changed',{hidden:document.hidden});this.flushWindows();void this.flush();
     };
     private async refresh(){
@@ -60,6 +68,11 @@ export class AnalyticsClient {
         if(this.menuScene)this.emit('game_menu_ready',{scene:this.menuScene});
         if(this.context)await this.begin(this.context);
         if(this.lastScene&&this.context)this.emit('scene_entered',this.lastScene,this.context.profileId);
+        if(this.puzzle && this.puzzle.pending){
+            const {instanceId,family,profileId}=this.puzzle;
+            this.puzzle.pending=false;
+            this.emit('puzzle_started',{instanceId,family},profileId);
+        }
         void this.flush();
     }
     private device(){return window.matchMedia('(pointer: coarse)').matches?(Math.min(innerWidth,innerHeight)<600?'mobile':'tablet'):'desktop';}
@@ -119,10 +132,38 @@ export class AnalyticsClient {
         this.emit('profile_activated',{role:context.role},context.profileId);
     }
     end(reason:'menu'|'switch'|'pause_timeout'|'quit'|'destroy'){
+        if(this.puzzle)this.closePuzzle(this.puzzle.instanceId);
         if(this.sessionId){this.flushWindows();this.emit('play_ended',{reason});const id=this.sessionId;
             let tab='';try{tab=sessionStorage.getItem('cislokraj-play-lease-key')??'';}catch{}
             if(tab)void this.store?.updateMeta<any>(`session:${tab}`,old=>old?.id===id?{...old,ended:true}:old).catch(()=>{});
         }this.sessionId=undefined;this.sessionKey='';if(reason==='menu'||reason==='quit')this.context=undefined;
+    }
+    // A cooperative web can belong to B while the scene and save still belong to A.
+    // Keep ownership on the visible board, without switching the live game context.
+    openPuzzle(instanceId:string,family:string,owner?:string){
+        const profileId=owner??this.context?.profileId;
+        if(!profileId||!this.context?.participants.some(p=>p.profileId===profileId))return;
+        if(this.puzzle?.instanceId===instanceId&&this.puzzle.profileId===profileId)return;
+        if(this.puzzle)this.closePuzzle(this.puzzle.instanceId);
+        this.puzzle={instanceId,family,profileId,pending:!this.enabled};
+        this.emit('puzzle_started',{instanceId,family},profileId);
+    }
+    closePuzzle(instanceId:string){
+        if(this.puzzle?.instanceId!==instanceId)return;
+        const {family,profileId}=this.puzzle;
+        this.puzzle=undefined;
+        if(this.sessionId){this.tick();this.flushWindows();}
+        this.emit('puzzle_closed',{instanceId,family},profileId);
+    }
+    submitPuzzle(instanceId:string,correct:boolean,assisted:boolean,first:boolean){
+        if(this.puzzle?.instanceId!==instanceId)return;
+        const {family,profileId}=this.puzzle;
+        this.emit('puzzle_submitted',{instanceId,family,correct,assisted,first},profileId);
+        if(correct){
+            this.puzzle=undefined;
+            if(this.sessionId){this.tick();this.flushWindows();}
+            this.emit('puzzle_completed',{instanceId,family},profileId);
+        }
     }
     setContext(context:GameContext){if(this.context?.profileId!==context.profileId){this.tick();this.flushWindows();}this.context=context;}
     setLoading(loading:boolean){if(this.loading===loading)return;this.tick();this.loading=loading;this.clock.sample(Date.now(),performance.now(),this.state());this.emit('loading_changed',{loading});}

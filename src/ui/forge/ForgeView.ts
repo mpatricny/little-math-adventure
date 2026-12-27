@@ -7,6 +7,7 @@ import { lakeGuide } from '../../audio/LakeGuide';
 import { canHear, chapterSpeech } from '../../audio/ChapterSpeech';
 import { CATACOMB_FOX_PET } from '../../systems/CatacombPetProgress';
 import { forgeSession } from '../../systems/forge/ForgeSession';
+import { forgeTracking } from '../../telemetry/PuzzleTracking';
 import { forgeKeys, workshopImage } from '../../loading/workshop-images';
 import original from '../pythia/windows.json';
 import aquatic from '../pythia/lake-motion.json';
@@ -81,6 +82,7 @@ export async function showForge(scene: Phaser.Scene, signal: AbortSignal, petId?
         (!petId || petId === LAKE_HEART.petId) && model.animals.some(p => p.id===LAKE_HEART.petId && model.canMake(p));
     if (pearl) lakeGuide(scene,'forge');
     const draw = attachBench({
+        ...forgeTracking(signal, current.gameplayProfileId),
         root,
         art,
         controls,

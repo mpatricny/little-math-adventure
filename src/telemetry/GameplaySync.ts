@@ -70,6 +70,47 @@ export class GameplaySync {
     }
 }
 
+/** Keep at most one pending snapshot per slot while IndexedDB is busy. The
+ * latest progress supersedes earlier progress, but each answer must survive.
+ * The durable store still checks keys across imports, tabs and restarts. */
+export class GameplayCaptureQueue {
+    private readonly known = new Set<string>();
+    private pending?: CapturedGameplay;
+    private writing?: Promise<void>;
+
+    constructor(readonly profileId: string, private write: (snapshot: CapturedGameplay) => Promise<void>) {}
+
+    capture(slot: number, save: SaveSlotData): Promise<void> {
+        const snapshot = captureGameplay(slot, save, this.known);
+        for (const attempt of snapshot.attempts) this.known.add(attempt.eventKey);
+        if (this.pending) snapshot.attempts = this.pending.attempts.concat(snapshot.attempts);
+        this.pending = snapshot;
+        return this.writing ??= this.drain();
+    }
+
+    private async drain(): Promise<void> {
+        while (this.pending) {
+            const snapshot = this.pending;
+            this.pending = undefined;
+            try {
+                await this.write(snapshot);
+            } catch {
+                this.retry(snapshot);
+                console.warn('[GameplaySync] Local queue unavailable; progress will be retried on the next save');
+            }
+        }
+        this.writing = undefined;
+    }
+
+    private retry(snapshot: CapturedGameplay): void {
+        // Include failed answers in a waiting snapshot, or rescan on the next save.
+        if (this.pending) this.pending.attempts = snapshot.attempts.concat(this.pending.attempts);
+        else for (const attempt of snapshot.attempts) this.known.delete(attempt.eventKey);
+    }
+
+    idle() { return this.writing; }
+}
+
 /** Starts once per game, survives scene changes, and never blocks local/offline play. */
 export function startGameplaySync(readSaves: () => Array<{ slot: number; save: SaveSlotData }>,
     observeProgress: (save: SaveSlotData) => void = () => {}): () => void {
@@ -81,14 +122,18 @@ export function startGameplaySync(readSaves: () => Array<{ slot: number; save: S
         sync = new GameplaySync(value, import.meta.env.VITE_APP_RELEASE ?? 'development');
         return sync;
     });
+    const queues = new Map<number, GameplayCaptureQueue>();
     const capture = (slot: number, save: SaveSlotData) => {
         if(!analytics()?.isEnabled())return;
         observeProgress(save);
-        const snapshot = captureGameplay(slot, save); // Copy before gameplay mutates its objects.
-        snapshot.attempts=snapshot.attempts.filter(a=>!!a.details.observation);
-        void ready.then(client => client.capture(snapshot)).catch(() => {
-            console.warn('[GameplaySync] Local queue unavailable; saved progress will be retried on restart');
-        });
+        const id = save.player.gameplayProfileId;
+        if (!id) return;
+        let queue = queues.get(slot);
+        if (queue?.profileId !== id) {
+            queue = new GameplayCaptureQueue(id, snapshot => ready.then(client => client.capture(snapshot)));
+            queues.set(slot, queue);
+        }
+        void queue.capture(slot, save);
     };
     observeGameplaySaves(capture);
     for (const entry of readSaves()) capture(entry.slot, entry.save);
@@ -105,6 +150,7 @@ export function startGameplaySync(readSaves: () => Array<{ slot: number; save: S
         window.removeEventListener('online', wake); window.removeEventListener('focus', wake);
         window.removeEventListener('cislokraj-auth-changed', wake);
         document.removeEventListener('visibilitychange', flush);
-        void ready.then(() => store?.close()).catch(() => {});
+        void Promise.allSettled([ready, ...Array.from(queues.values(), queue => queue.idle())])
+            .then(() => store?.close());
     };
 }

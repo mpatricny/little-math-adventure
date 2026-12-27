@@ -59,10 +59,13 @@ export async function showAtelier(
     root.setAttribute('aria-label', 'Pythiina dílna');
     root.style.width = host.width + 'px';
     root.style.height = host.height + 'px';
-    const backdrop = canvas(root, 1280, 720);
-    // Rasterise at the display resolution. A 1024px tablet should not pay for a
-    // 1920px bloom pass or CPU readback on every frame of the seven-site finale.
-    const pixels = Math.ceil(scene.game.canvas.getBoundingClientRect().width * window.devicePixelRatio);
+    // Keep numerals and controls at device resolution. On touch screens the
+    // separate, full-screen lighting passes only need the displayed CSS width.
+    const display = Math.ceil(scene.game.canvas.getBoundingClientRect().width);
+    const lightWidth = matchMedia('(pointer: coarse)').matches ? Math.max(960, display) : Infinity;
+    const backdropWidth = Math.min(1280, lightWidth);
+    const backdrop = canvas(root, backdropWidth, Math.round(backdropWidth * 9 / 16));
+    const pixels = Math.ceil(display * window.devicePixelRatio);
     const width = Math.max(960, Math.min(accelerated ? 1920 : 1280, pixels));
     const sheet = canvas(root, width, Math.round((width * 9) / 16));
     const targets = buttons(root);
@@ -73,7 +76,8 @@ export async function showAtelier(
     root.append(stage);
     const ritualWidth = Math.min(width, W),
         ritualHeight = Math.round((H * ritualWidth) / W);
-    const landscape = canvas(stage, ritualWidth, ritualHeight);
+    const landscapeWidth = Math.min(ritualWidth, lightWidth);
+    const landscape = canvas(stage, landscapeWidth, Math.round(H * landscapeWidth / W));
     const front = canvas(stage, ritualWidth, ritualHeight);
     const touch = buttons(stage);
     const ctx = front.getContext('2d')!;
@@ -108,7 +112,7 @@ export async function showAtelier(
     });
     const tick = () => {
         const now = performance.now() / 1000;
-        if (root.inert || now - last < 1 / (accelerated ? 40 : 30)) return;
+        if (document.hidden || root.inert || now - last < 1 / (accelerated ? 40 : 30)) return;
         last = now;
         if (room) room.render(now);
         else draw(now);

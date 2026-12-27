@@ -32,7 +32,8 @@ export class ProblemObservation {
             ...(info.correctAnswer===undefined?{}:{correctAnswer:info.correctAnswer}),
             assisted:false,clockQuality:'observed',taskKind:info.taskKind}:null;
         if(this.trace){this.trace.role=owner!.role;void c?.whenSessionReady().then(()=>{const session=c.sessionFor(owner!.participants);
-            if(session&&this.trace)this.trace.playSessionId=session;});c?.emit('problem_presented',{presentationId:this.trace.presentationId,question:info.question,choices:info.choices,
+            if(session&&this.trace)this.trace.playSessionId=session;}).catch(()=>{});
+            c?.emit('problem_presented',{presentationId:this.trace.presentationId,question:info.question,choices:info.choices,
             context:info.context,taskKind:info.taskKind,role:this.trace.role,...(info.skill?{skill:info.skill}:{})},this.trace.profileId);
         }
     }

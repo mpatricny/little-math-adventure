@@ -297,7 +297,7 @@ function effects({ c, local, pet, motes, path, perch }) {
     };
 }
 
-export function lakeHabitat(c, art, site, layout) {
+export function lakeHabitat(c, art, site, layout, backgroundWidth) {
     const perch = layout.residents.get(site.biome),
         pearlHost = layout.pearl;
     const sheet = art['idle-' + site.petId],
@@ -372,7 +372,7 @@ export function lakeHabitat(c, art, site, layout) {
         });
     }
     const draw = effects({ c, local, pet, motes, path, perch });
-    const backdrop = landscape(c, art['lake-' + site.biome], layout.terrain.get(site.biome), site.biome);
+    const backdrop = landscape(c, art['lake-' + site.biome], layout.terrain.get(site.biome), site.biome, backgroundWidth);
     return (t, fraction, k, elapsed, layer, coop) => {
         c.save();
         if (layer === 'back') backdrop(t, fraction);

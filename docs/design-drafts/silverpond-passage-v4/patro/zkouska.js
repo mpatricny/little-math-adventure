@@ -134,7 +134,7 @@ export function activityDesk(root,s,stage,restore,update,underlay){
  tally(s.trip.battles?.[s.id]);
  const original=root.querySelector('#living'),targets=root.querySelector('.controls');
  let board=null,active='',closed=false,paused=false;
- s.trip.redeemedToken=deliveryUsed();
+ s.trip.redeemedToken=deliveryUsed(s.pair);
  const found=()=>canTradeSeal('F02',s.pair);
  const shift=mineVisit(s.id)?digState(s.trip,s.id,s.task.rounds[0].questions.length):null;
  const save=()=>checkpoint(s.trip,s.id);
@@ -171,7 +171,7 @@ export function activityDesk(root,s,stage,restore,update,underlay){
     if(kind==='fight')tally(event);
     if(kind==='shop'){
      const buyer=event.stats?.[(event.owner||1)-1];
-     if(event.redeemed)s.trip.redeemedToken=true;
+     if(event.redeemed)s.trip.redeemedToken=deliveryUsed(s.pair);
      d.courier=event.courier?'available':event.redeemed?'spent':'';
      d.gold=buyer?.coins??'';d.weapon=buyer?.weapon||'';
     }

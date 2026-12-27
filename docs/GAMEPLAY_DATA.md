@@ -107,6 +107,34 @@ Report běží v read-only transakci a vrací až 200 nedávných profilů, anon
 počty odpovědí, správnost, rychlost, asistenci a aktuální odměny/postup. Filtr
 `--email` zahrne i původně anonymní historii již propojenou s daným rodičem.
 
+### Hlavolamy
+
+Administrace zobrazuje hlavolamy v přehledu, u herních sezení i u jednotlivých
+hráčů. V detailu společného hraní je vidět také rozpis podle účastníků.
+Příkaz `api:gameplay:report` vrací u profilu objekt `puzzles` za vybrané období.
+Rodičovské `GET /v1/gameplay/summary` vrací stejná pole za celou dostupnou historii.
+
+- `played` počítá různé rozehrané úlohy v období včetně návratů k dříve zahájené
+  úloze. `solved` počítá úlohy dokončené v období. Návrat, nápověda ani oprava
+  nevytvářejí další úlohu. Každé odevzdané řešení přidá jeden pokus do `submissions`.
+- `activeMs` je čas u řešitelných úloh včetně dosud nevyřešených. Počítá se
+  průnik zobrazení úlohy a spolehlivě změřených aktivních úseků hry ve zvoleném
+  období. Pauza, skrytá karta, načítání ani ukázky v knize a kovárně se nezapočtou.
+  Kratší prodlevy při přemýšlení se počítají. Nelze z nich rozlišit předání zařízení.
+  `null` znamená, že čas chybí. `partial` upozorňuje na neúplné měření.
+- `categories` rozlišuje matematické a ostatní úlohy. `families` rozepisuje
+  například Pythiinu knihu, rituální sítě, broušení geod, most, slovní hádanky
+  a zrcadla. Jedna síť nebo geoda je jedna úloha bez ohledu na počet políček.
+  U rituálu se každá síť započte profilu na tahu. Čas hlavolamů je součástí
+  herního času. Některé vodní úlohy mají i početní odpověď, proto se počty
+  hlavolamů a příkladů nesčítají.
+
+Události `puzzle_started`, `puzzle_submitted`, `puzzle_completed` a
+`puzzle_closed` sdílejí ID uložené na úloze. Server musí přijímat
+`puzzle_closed` před vydáním klienta. Stávající tabulka `analytics_events`
+stačí. Starší hra neměřila sítě a geody. Délka návštěvy místnosti ani počet
+odměn takové záznamy nenahradí.
+
 ## Ověření
 
 ```bash

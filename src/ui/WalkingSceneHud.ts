@@ -21,6 +21,7 @@ import {
 } from './CharacterBookOverlay';
 import { TownHud } from './TownHud';
 import { TownResourceHud } from './TownResourceHud';
+import { CoopResourceHud, resourcePlayers } from './CoopResourceHud';
 import { PauseMenu, PauseMenuLayout } from './PauseMenu';
 
 type HostLayout = {
@@ -50,7 +51,7 @@ export class WalkingSceneHud {
     private readonly options: WalkingSceneHudOptions;
     private readonly sceneBuilder: SceneBuilder;
     private readonly hud: TownHud;
-    private readonly resources: TownResourceHud;
+    private resources?: TownResourceHud | CoopResourceHud;
     private characterBook?: CharacterBookOverlay;
     private readonly menuOverlay: PauseMenu;
     private activePlayer = 0;
@@ -113,16 +114,7 @@ export class WalkingSceneHud {
                 onPet: (playerIndex) => this.openBook(playerIndex),
             }
         );
-        this.resources = new TownResourceHud(
-            scene,
-            this.getHost('resourceHudHost', {
-                x: 1140,
-                y: 56,
-                depth: 180,
-                width: 258,
-                height: 74,
-            })
-        );
+        this.activePlayer = CoopSessionManager.getInstance().getActivePlayer() === 'B' ? 1 : 0;
         if (!options.deferBook) this.createBook();
         this.refresh();
         scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.destroy());
@@ -141,6 +133,7 @@ export class WalkingSceneHud {
                 onPlayerTab: (playerIndex) => {
                     this.activePlayer = playerIndex;
                     this.hud.setActivePlayer(playerIndex);
+                    if (this.resources instanceof CoopResourceHud) this.resources.setActivePlayer(playerIndex);
                 },
             }
         );
@@ -150,20 +143,33 @@ export class WalkingSceneHud {
         if (this.destroyed) return;
         const gameState = GameStateManager.getInstance();
         const coop = CoopSessionManager.getInstance();
-        const coopMode = coop.isCoopActive();
+        const player = gameState.getPlayer();
+        const pair = resourcePlayers(player);
+        const coopMode = !!pair;
 
         let playerA: CharacterBookPlayerView;
         let playerB: CharacterBookPlayerView;
-        if (coopMode) {
-            coop.activatePlayerA();
-            playerA = this.createPlayerView(gameState.getPlayer(), coop.getPlayerASlotIndex());
-            // Reading a HUD must not write two saves or replace A's live player object.
-            const partner = coop.readPartnerSnapshot();
-            playerB = partner ? this.createPlayerView(partner, coop.getPlayerBSlotIndex()) : { ...playerA };
+        if (pair) {
+            playerA = this.createPlayerView(pair[0], coop.getPlayerASlotIndex());
+            playerB = this.createPlayerView(pair[1], coop.getPlayerBSlotIndex());
+            if (this.resources instanceof CoopResourceHud) {
+                this.resources.setPlayers(pair);
+                this.resources.setActivePlayer(this.activePlayer);
+            } else {
+                this.resources?.destroy();
+                this.resources = new CoopResourceHud(this.scene, this.sceneBuilder, pair, this.activePlayer);
+            }
         } else {
-            playerA = this.createPlayerView(gameState.getPlayer(), gameState.getActiveSlotIndex());
+            playerA = this.createPlayerView(player, gameState.getActiveSlotIndex());
             playerB = { ...playerA };
             this.activePlayer = 0;
+            if (!(this.resources instanceof TownResourceHud)) {
+                this.resources?.destroy();
+                this.resources = new TownResourceHud(this.scene, this.getHost('resourceHudHost', {
+                    x: 1140, y: 56, depth: 180, width: 258, height: 74,
+                }));
+            }
+            this.resources.setValues(ManaSystem.getMana(player), ProgressionSystem.getTotalCoinValue(player.coins));
         }
 
         this.hud.setCoopMode(coopMode);
@@ -182,11 +188,6 @@ export class WalkingSceneHud {
             coopMode
         );
 
-        const resourcePlayer = gameState.getPlayer();
-        this.resources.setValues(
-            ManaSystem.getMana(resourcePlayer),
-            ProgressionSystem.getTotalCoinValue(resourcePlayer.coins)
-        );
     }
 
     openBook(playerIndex = 0): void {
@@ -216,7 +217,7 @@ export class WalkingSceneHud {
         if (this.destroyed) return;
         this.destroyed = true;
         this.hud.destroy();
-        this.resources.destroy();
+        this.resources?.destroy();
         this.characterBook?.destroy();
         this.menuOverlay.destroy();
     }

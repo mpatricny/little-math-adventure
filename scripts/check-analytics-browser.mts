@@ -13,6 +13,7 @@ import { familySaveStore } from '../server/src/domain/familySaves.js';
 import { createLogger } from '../server/src/logger.js';
 import type { AppConfig } from '../server/src/config.js';
 import { handleRequest } from '../infra/cloudflare/worker.mjs';
+import { finishVictory, victoryStep } from '../e2e/arena/helpers/victory-steps.js';
 
 // The build is unmodified. No dev server, API response stubs, public admin bypass,
 // synthetic analytics rows, or real children's saves are used by this runner.
@@ -118,9 +119,11 @@ function save(name: string, id: string, characterType: string) {
     return { timestamp: Date.now(), player: { name, gameplayProfileId: id, characterType, level: 1, hp: 20, maxHp: 20,
         coins: { copper: 0, silver: 0, gold: 0, pouch: 0 }, diamonds: { common: 0, red: 0, green: 0 }, status: 'healthy',
         attack: 1, attackPowerVersion: 1, defense: 0, equippedWeapon: null, equippedArmor: null, equippedShield: null, equippedHelmet: null,
-        potions: 0, hasPotionSubscription: false, pet: null, unlockedPets: [], perfectDefeats: [], ownedPets: [], activePet: null,
+        // A known recipe without an equipped companion keeps the two combat turns independent.
+        potions: 0, hasPotionSubscription: false, pet: null, unlockedPets: [], perfectDefeats: ['catacomb_creature_A'], ownedPets: [], activePet: null,
         arena: { isActive: false, arenaLevel: 1, currentBattle: 0, playerHpAtStart: 20, completedArenaLevels: [], waveResults: [] },
-        crystals: { crystals: [], maxCapacity: 60 }, mana: 0, groundCrystals: [], defeatedBosses: [],
+        crystals: { crystals: [1,2,3].map(value=>({id:randomUUID(),tier:'shard',value,locked:false,mathoria:true})), maxCapacity: 60 },
+        mana: 0, groundCrystals: [], defeatedBosses: [], seenGuides:['pythia.intro.v1'],
         townProgress: { unlockedBuildings: ['arena-building'], revealedBuildings: ['arena-building'], visitedBuildings: ['arena-building'], totalWavesCompleted: 0, wavesAfterForgeUnlock: 0 },
         storyProgress: { hasCompletedIntro: true, hasSeenArenaExplanation: true } },
         mathStats: { totalAttempts: 0, correctAnswers: 0, recentResults: [], currentDifficulty: 1, highestDifficulty: 1,
@@ -168,6 +171,51 @@ async function loadSolo() {
     await page.evaluate(() => { const menu = (window as any).__analyticsSmokeGame.scene.keys.MenuNewScene; menu.currentSlotIndex = 0; menu.onLoadClicked(); });
     await scene('TownScene');
 }
+async function solveWorkshopBook() {
+    await startScene('PythiaWorkshopScene');
+    const room=page.locator('.pythia-atelier');
+    await room.locator('#learn').click();
+    await room.locator('#returnDemo').click();
+    await room.locator('#play').waitFor();
+    const pupil=await page.evaluate(()=>{
+        const scene=(window as any).__analyticsSmokeGame.scene.keys.PythiaWorkshopScene;
+        return Object.values<any>(scene.gameState.getPlayer().mathoriaRituals.lesson.owners)[0];
+    });
+    for (const key of pupil.puzzle.unknowns) {
+        const value=pupil.puzzle.solution[key];
+        await room.locator('#slot-'+key.replace(':','-')).click();
+        if(pupil.profile.max<=10)await room.locator('#num'+value).click();
+        else await page.keyboard.type(String(value));
+    }
+    await room.locator('#submit').click();
+    await page.evaluate(async()=>{const c=(window as any).__analyticsSmokeClient;await c.persist();await c.flush();});
+    await poll(async()=>(await db`SELECT 1 FROM analytics_events WHERE profile_id=${profileIds[0]!}
+      AND kind='puzzle_completed' AND payload->>'family'='number_web'`).length===1,'solved number web');
+}
+async function solveForge() {
+    await startScene('CrystalForgeScene');
+    const click=(id:string)=>page.locator('.pythia-atelier #'+id).click();
+    await click('recipe-6');
+    await click('demo');
+    await click('skip');
+    const targets=await page.evaluate(()=>{
+        const q=JSON.parse(localStorage.getItem('littleMathAdventure_slot_0')!).player.geodeForge.work.q;
+        return q.slots.map((id:number)=>{
+            const [a,b]=q.links.find((edge:number[])=>edge[2]===id);
+            return q.preset[a]+q.preset[b];
+        });
+    });
+    const two=targets.indexOf(2),three=targets.indexOf(3);
+    assert.ok(two>=0&&three>=0);
+    await click('bank-1');await click('slot-'+two);
+    await click('bank-3');await click('slot-'+three);
+    await click('test');
+    await click('slot-'+two);await click('bank-2');await click('slot-'+two);
+    await click('test');
+    await page.evaluate(async()=>{const c=(window as any).__analyticsSmokeClient;await c.persist();await c.flush();});
+    await poll(async()=>(await db`SELECT 1 FROM analytics_events WHERE profile_id=${profileIds[0]!}
+      AND kind='puzzle_completed' AND payload->>'family'='geode'`).length===1,'geode solved after a correction');
+}
 async function attack(role = 'A') {
     await page.waitForFunction(() => ['player_turn','player_b_turn'].includes((window as any).__analyticsSmokeGame.scene.keys.BattleScene.battleState.phase));
     await page.evaluate(role => { const battle = (window as any).__analyticsSmokeGame.scene.keys.BattleScene; battle.setPhase(role === 'A' ? 'player_turn' : 'player_b_turn'); battle.onAttackClicked(); }, role);
@@ -206,6 +254,8 @@ try {
     await poll(async () => (await db`SELECT 1 FROM analytics_events WHERE kind='page_view' AND received_at>now()-interval '20 seconds'`).length > 0, 'landing measurement enabled');
     await page.locator('a[href="/hra/"]').first().click(); await page.locator('canvas').waitFor();
     await inspectGame(page); await scene('MenuScene'); await loadSolo();
+    await solveWorkshopBook();
+    await solveForge();
     await startScene('BattleScene', { fromArena: true, arenaLevel: 1, wave: 0, encounterId: 'arena-1-wave-1', returnScene: 'ArenaScene' });
     await attack(); const first = await answer(true); await attack(); const second = await answer(false);
     await poll(async () => (await answers()).length === 2, 'two first answers');
@@ -219,6 +269,12 @@ try {
     const admin = await context.newPage(); monitor(admin); await admin.goto(base + '/admin/');
     await admin.getByRole('heading', { name: 'Přehled', exact: true }).waitFor();
     const overview = await report(context, 'overview'); assert.equal(overview.data.cards.attempts.value, 2);
+    assert.equal(overview.data.puzzles.played,2);
+    assert.equal(overview.data.puzzles.solved,2);
+    assert.equal(overview.data.puzzles.submissions,3);
+    assert.ok(overview.data.puzzles.families.every((p:any)=>p.activeMs>0&&p.solved===1));
+    await admin.getByText('Broušení geody',{exact:true}).waitFor();
+    await admin.getByText('Pythiina kniha',{exact:true}).waitFor();
     assert.equal(overview.data.cards.sessions.value, 1); assert.equal(overview.data.funnel.at(-1).value, 1);
     assert.ok(overview.data.cards.gameTime.value>0,'Actual game ticks must reach the measured play-time card.');
     await admin.screenshot({ path: output + '/overview-desktop.png', fullPage: true });
@@ -309,9 +365,11 @@ try {
     await page.evaluate(() => { const b = (window as any).__analyticsSmokeGame.scene.keys.BattleScene;
         b.currentBossPhase = b.bossPhases.length - 1; b.battleState.enemies.forEach((e: any) => e.hp = 0); b.checkVictoryOrContinue(); });
     await scene('VictoryScene');
-    await page.waitForFunction(() => (window as any).__analyticsSmokeGame.scene.keys.VictoryScene.remoteContinueReady);
+    // The shared reward and both personal cards now precede the crystal handoff.
+    await page.evaluate(()=>{(window as any).__LITTLE_MATH_GAME__=(window as any).__analyticsSmokeGame;});
+    await victoryStep(page);
     await page.screenshot({ path: output + '/coop-victory.png' });
-    await page.keyboard.press('Space');
+    await finishVictory(page);
     await scene('ForestCrystalRewardScene');
     await poll(async()=>{const rows=await db`SELECT 1 FROM analytics_events WHERE browser_account_id=${owner} AND kind='scene_entered' AND payload->>'scene'='GuardianLairScene' AND payload->>'region'='forest'`;return rows.length>0;},'guardian lair belongs to the forest filter');
     await poll(async()=>{const rows=await db`SELECT 1 FROM analytics_events WHERE browser_account_id=${owner} AND kind='milestone_reached' AND payload->>'milestone'='hasDefeatedVerdantGuardian'`;return rows.length===1;},'one shared guardian milestone');
@@ -333,6 +391,16 @@ try {
     await poll(async()=>page.evaluate(async id=>{const request=indexedDB.open('cislokraj-gameplay-v1',1),db=await new Promise<IDBDatabase>(resolve=>request.onsuccess=()=>resolve(request.result));
         const read=db.transaction('events').objectStore('events').getAll(),events=await new Promise<any[]>(resolve=>read.onsuccess=()=>resolve(read.result));db.close();return events.some(e=>!e.sent&&e.eventKey===`attempt:${id}`);},offline.presentation),'offline answer committed locally');
     assert.equal((await answers()).length,beforeOffline,'Offline answer must wait locally, even with a Service Worker.');
+    // A verified ACK compacts an attempt to a receipt. Keep the fixture while
+    // its original payload is still pending, before bringing the browser online.
+    const savedOfflineAttempt=await page.evaluate(async id=>{
+        const store=(window as any).__analyticsSmokeClient.gameplay;
+        for(const profile of await store.profiles()){
+            const attempt=(await store.pending(profile.id)).find((e:any)=>e.eventKey==='attempt:'+id);
+            if(attempt)return {...attempt,profileId:profile.id};
+        }
+    },offline.presentation);
+    assert.ok(savedOfflineAttempt?.details?.observation);
     await page.reload(); await inspectGame(page); await scene('MenuScene');
     assert.ok(await page.evaluate(() => !!navigator.serviceWorker.controller), 'offline game is worker-controlled');
     await startScene('CoopSetupScene');
@@ -366,7 +434,7 @@ try {
     await poll(async()=>(await answers()).length===before+2,'new answer without any permission record');
     // One permanently invalid local record must not poison unrelated valid uploads.
     checkingInvalidRecords=true;
-    const quarantineFixture=await page.evaluate(async()=>{
+    const quarantineFixture=await page.evaluate(async original=>{
         const client=(window as any).__analyticsSmokeClient;
         // Inline IDB helpers: named nested functions acquire an esbuild __name helper
         // that is not present when Playwright serializes this callback into the page.
@@ -374,7 +442,6 @@ try {
         const gameplay=await new Promise<IDBDatabase>((resolve,reject)=>{gameplayRequest.onsuccess=()=>resolve(gameplayRequest.result);gameplayRequest.onerror=()=>reject(gameplayRequest.error);});
         const tx=gameplay.transaction('events','readwrite'),events=tx.objectStore('events');
         const completed=new Promise<void>((resolve,reject)=>{tx.oncomplete=()=>resolve();tx.onabort=tx.onerror=()=>reject(tx.error);});
-        const all=events.getAll(),original=(await new Promise<any[]>(resolve=>all.onsuccess=()=>resolve(all.result))).find((e:any)=>e.details.observation);
         const bad=structuredClone(original),presentation=crypto.randomUUID();
         bad.eventKey='attempt:'+presentation;bad.id=bad.profileId+'|'+bad.eventKey;bad.sent=0;
         bad.details.observation.presentationId=presentation;bad.details.observation.unsupportedFixtureField=true;events.put(bad);await completed;gameplay.close();
@@ -387,7 +454,7 @@ try {
         const byteRequest=meta.get('queuedBytes'),bytes=Number(await new Promise<any>(resolve=>byteRequest.onsuccess=()=>resolve(byteRequest.result))??0)+new TextEncoder().encode(JSON.stringify(invalid)).length;
         et.objectStore('events').put(invalid);meta.put(bytes,'queuedBytes');await ec;analytics.close();
         client.emit('visibility_changed',{hidden:false});await client.flush();return {genericId:id,answerId:bad.id};
-    });
+    },savedOfflineAttempt);
     await poll(async()=>page.evaluate(async fixture=>{
         const client=(window as any).__analyticsSmokeClient;await client.flush();
         const gameplayRequest=indexedDB.open('cislokraj-gameplay-v1',1);

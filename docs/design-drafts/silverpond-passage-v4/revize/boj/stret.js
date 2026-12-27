@@ -28,15 +28,28 @@ function resolve(tables,room,art,appearance,players,chooseStrong){
  const grove=source.getJourneyEncounterById('forest-room-grove-treant');
  const pair=source.getJourneyEncounterById('silverpond-garden-patrol');
  function dress(ref,visual){
+  // The trusted reward calculation asks for a roster without a skin.
+  // Replacing its catalog name with undefined invalidates the entire
+  // encounter on the second lookup, after the last answer was saved.
+  if(!art?.name&&!visual)return;
   const actor=tables.enemies.find(e=>e.id===ref.enemyId);
   for(const key of ['rank','baseEnemyId','frameTopInset','battleScale','battleOffsetX','battleOffsetY'])delete actor[key];
-  Object.assign(actor,{name:art.name,nameCs:art.name,...visual});
+  if(art?.name)Object.assign(actor,{name:art.name,nameCs:art.name});
+  Object.assign(actor,visual);
  }
  if(room==='T01'){
   const {spriteKey,animPrefix,scale}=get('leafy');
   const visual={spriteKey,animPrefix,scale};
-  if(chooseStrong(tables,players,source.resolveJourneyEncounter(grove.id,mode).enemies)){
-   return stage(elite(route.enemyId),grove,1,visual);
+  const normal=source.resolveJourneyEncounter(grove.id,mode).enemies;
+  if(chooseStrong(tables,players,normal)){
+   // The borrowed Silverpond elite has a cheaper drop than the grove enemy.
+   // Shift its roll just above the normal maximum on this room's private copy.
+   const id=elite(route.enemyId);
+   const actor=tables.enemies.find(e=>e.id===id);
+   const [lo,hi]=actor.goldReward;
+   const bonus=Math.max(0,normal[0].goldReward[1]+1-lo);
+   actor.goldReward=[lo+bonus,hi+bonus];
+   return stage(id,grove,1,visual);
   }
   dress(grove.enemies[0],visual);
   return {input:{encounterId:grove.id},borrowedFrom:grove.enemies[0].enemyId};

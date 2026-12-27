@@ -7,11 +7,12 @@ import {getLearningBand} from '../../src/systems/LearningProgress';
 import {BAND_RANGES} from '../../src/systems/MathSkillRules';
 import {sanitizeLook,DEFAULTS} from '../../src/appearance/appearance.js';
 import {tripKit} from '../../docs/design-drafts/silverpond-passage-v4/revize/boj/dilna.js';
+import {localItem} from '../../docs/design-drafts/silverpond-passage-v4/patro/sortiment.js';
 
 import {school} from './zkousky.js';
 import {expeditionLedger,equipment} from './odmeny.js';
 export {catacombProgress} from '../../src/systems/CatacombProgress';
-export {ranges as coinRanges} from './odmeny.js';
+export {ranges as coinRanges,coinRolls,gearPrice} from './odmeny.js';
 const db=ProblemDatabase.getInstance();
 const contexts=new Set(['battle','battle_pet','battle_sword','battle_block','mining','lake','shop_prep_sword','shop_prep_shield','exam','band_gate','fluency','mastery_challenge']);
 export function windProblem(a,op,b){
@@ -125,5 +126,6 @@ export function project(save,index){
   // No account, slot identifier, telemetry, rewards or other family data leaves the Mac.
   const snapshot=JSON.parse(JSON.stringify(mathStats,anonymousStats));
   return {name:player.name,level:player.level,...looks,
-    profile:{expedition:true,band,puzzleBand,kit:{...tripKit(player),...equipment(player)},mathStats:snapshot}};
+    profile:{expedition:true,band,puzzleBand,kit:{...tripKit(player),...equipment(player)},mathStats:snapshot,
+      exchange:localItem(player.kamenohradVyprava?.exchange)?player.kamenohradVyprava.exchange:undefined}};
 }

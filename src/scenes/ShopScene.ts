@@ -17,6 +17,8 @@ import { SceneDebugger } from '../systems/SceneDebugger';
 import { SceneBuilder } from '../systems/SceneBuilder';
 import { LocalizationService } from '../systems/LocalizationService';
 import { shopPlayerSwitch } from '../ui/ShopPlayerSwitch';
+import { consumePlayerSwitch } from '../ui/CoopSwitchUI';
+import { CoopResourceHud, resourcePlayers } from '../ui/CoopResourceHud';
 import { MedievalActionButton } from '../ui/MedievalActionButton';
 import { PreparationChargeIndicator } from '../ui/PreparationChargeIndicator';
 import {
@@ -57,6 +59,7 @@ export class ShopScene extends Phaser.Scene {
     private allItems!: ItemDefinition[];
     private localization = LocalizationService.getInstance();
     private selectedItem: ShopOffer | null = null;
+    private coopResources?: CoopResourceHud;
 
     // UI Elements
     private purchasePanel!: Phaser.GameObjects.Container;
@@ -134,7 +137,8 @@ export class ShopScene extends Phaser.Scene {
         shopPlayerSwitch(this, this.sceneBuilder, this.enamel);
 
         // Wire up "money mana" resource display
-        this.setupResourceDisplay();
+        this.coopResources = undefined;
+        this.updateResourceDisplay();
 
         // Get purchase panel from SceneBuilder and set up references
         this.setupPurchasePanel();
@@ -160,7 +164,7 @@ export class ShopScene extends Phaser.Scene {
         new SceneDebugger(this, this.layoutSceneKey);
         if (this.enamel) {
             this.replayGuide = guideSpeaker(this, this.sceneBuilder, () => this.showShopGuides(undefined, true));
-            if (this.showGuides) this.time.delayedCall(450, () => this.showShopGuides());
+            if (!consumePlayerSwitch(this) && this.showGuides) this.time.delayedCall(450, () => this.showShopGuides());
         } else {
             // The armorer herself is the replay target in the embedded workshop.
             const clerk = this.sceneBuilder.get<Phaser.GameObjects.Image>('deskClerk');
@@ -556,30 +560,17 @@ export class ShopScene extends Phaser.Scene {
         });
     }
 
-    private setupResourceDisplay(): void {
-        const player = this.gameState.getPlayer();
-        const manaCount = ManaSystem.getMana(player);
-        const coinsCount = ProgressionSystem.getTotalCoinValue(player.coins);
-
-        const manaElement = this.sceneBuilder.get<Phaser.GameObjects.Container>('money mana');
-        if (manaElement) {
-            const textObjects = manaElement.getData('textObjects') as Map<string, { text: Phaser.GameObjects.Text }> | undefined;
-            if (textObjects) {
-                const manaTextEntry = textObjects.get('1770241846853-jfbnou0oe');
-                if (manaTextEntry) {
-                    manaTextEntry.text.setText(`${manaCount}`);
-                }
-                const coinsTextEntry = textObjects.get('1770241864666-yyygo6t26');
-                if (coinsTextEntry) {
-                    coinsTextEntry.text.setText(`${coinsCount}`);
-                }
-            }
-        }
-    }
-
     private updateResourceDisplay(): void {
         const player = this.gameState.getPlayer();
         const manaElement = this.sceneBuilder.get<Phaser.GameObjects.Container>('money mana');
+        const pair = resourcePlayers(player);
+        if (pair) {
+            manaElement?.setVisible(false);
+            if (this.coopResources) this.coopResources.setPlayers(pair);
+            else this.coopResources = new CoopResourceHud(this, this.sceneBuilder, pair,
+                CoopSessionManager.getInstance().getActivePlayer() === 'B' ? 1 : 0);
+            return;
+        }
         if (manaElement) {
             const textObjects = manaElement.getData('textObjects') as Map<string, { text: Phaser.GameObjects.Text }> | undefined;
             if (textObjects) {

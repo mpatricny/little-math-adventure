@@ -4,10 +4,68 @@ import { randomUUID } from 'node:crypto';
 import { clientEventSchema, observationSchema } from '../../server/src/domain/analytics/contracts.js';
 import { stableHash } from '../../server/src/domain/analytics/ingest.js';
 import { unionDuration } from '../../server/src/domain/analytics/queries.js';
+import { puzzleActivities, summarizePuzzles, type PuzzleEvent } from '../../server/src/domain/analytics/puzzles.js';
 import { ActivityClock } from '../../src/telemetry/ActivityClock.js';
 import { captureGameplay } from '../../src/telemetry/gameplayData.js';
 import { createAnalyticsService } from '../../server/src/admin/routes.js';
 import { underwaterPumpChallenge } from '../../src/systems/UnderwaterPumpProblems.js';
+
+describe('puzzle reporting',()=>{
+  const ev=(kind:string,t:number,extra:Partial<PuzzleEvent>={}):PuzzleEvent=>({
+    browser_account_id:'browser',profile_id:'A',play_session_id:'first',run_id:'r',
+    kind,occurred_at:new Date(t),seq:t,clock_quality:'observed',
+    payload:{family:'geode',instanceId:'same-board'},...extra,
+  });
+  const window=(start:number,end:number,state='game-active',uncertain=false)=>
+    ev('activity_window',end,{payload:{start,end,state,uncertain,durationMs:end-start}});
+  const summary=(events:PuzzleEvent[])=>summarizePuzzles(puzzleActivities(events,0,1000));
+  it('counts only visible active intervals, even with late windows, interruptions and a retry',()=>{
+    const records=[ev('puzzle_started',10),ev('puzzle_submitted',22),ev('puzzle_closed',30),
+      ev('puzzle_started',60),ev('puzzle_submitted',90,{seq:89}),ev('puzzle_completed',90),ev('puzzle_completed',91),
+      window(0,20),window(12,21),window(21,25,'loading'),window(25,70),window(70,80,'hidden'),
+      window(80,85,'game-active',true),window(85,100)];
+    const r=summary(records.reverse());
+    assert.equal(r.played,1);
+    assert.equal(r.solved,1);
+    assert.equal(r.submissions,2);
+    assert.equal(r.activeMs,11+5+10+5);
+    assert.equal(r.partial,true);
+    assert.equal(r.families[0]!.category,'math');
+  });
+  it('chains two sessions of the same board but never the time between them or another account',()=>{
+    const first=[ev('puzzle_started',10),ev('scene_left',25),window(0,100)];
+    const second=[ev('puzzle_started',110),ev('puzzle_completed',130),window(100,140)]
+      .map(e=>({...e,play_session_id:'second',run_id:'r2'}));
+    const r=summary([...first,...second]);
+    assert.equal(r.played,1);
+    assert.equal(r.solved,1);
+    assert.equal(r.activeMs,35);
+    const separate=summary([...second,...second.map(e=>({...e,browser_account_id:'other'}))]);
+    assert.equal(separate.solved,2);
+    assert.equal(separate.activeMs,40);
+  });
+  it('clips time to the report range and annotation, counting a solve only at the completion time',()=>{
+    const events=[ev('puzzle_started',10),window(0,90),ev('puzzle_completed',80)];
+    const r=summarizePuzzles(puzzleActivities(events,20,80,(_,t)=>t<40||t>=50,[40,50]));
+    assert.equal(r.activeMs,50);
+    assert.equal(r.solved,0);
+    assert.equal(r.played,1);
+    assert.equal(summarizePuzzles(puzzleActivities(events,80,90)).solved,1);
+    assert.equal(summarizePuzzles(puzzleActivities(events,90,110)).played,0);
+  });
+  it('keeps an observed result with unknown duration, and never invents historical zero time',()=>{
+    for (const events of [[ev('puzzle_completed',100),window(0,100)],
+      [ev('puzzle_started',20),ev('puzzle_completed',80)],
+      [ev('puzzle_started',20,{clock_quality:'uncertain'}),window(0,100),ev('puzzle_completed',80)]]){
+      const r=summary(events);
+      assert.equal(r.solved,1);
+      assert.equal(r.activeMs,null);
+      assert.equal(r.partial,true);
+    }
+    assert.equal(summary([window(0,100)]).played,0);
+    assert.equal(summary([window(0,100)]).activeMs,null);
+  });
+});
 
 describe('analytics fast boundaries',()=>{
   it('merges overlapping intervals without counting two tabs twice',()=>{assert.equal(unionDuration([[10,30],[20,40],[40,50],[90,100],[3,3]]),50);});

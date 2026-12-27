@@ -315,7 +315,13 @@ function resolve(s,g){
   if(s.id==='K02'){
    // Showing the courier's mark opens the desk for the whole party.
    // Learning about the missing shipment never requires a purchase.
-   w.tokenAt=s.t;s.trip.tokenAtShop=true;s.speak('start');s.speak('past');s.speak('offer');
+   w.tokenAt=s.t;
+   if(s.trip.tokenAtShop)s.speak(s.trip.redeemedToken?'charge':'trade');
+   else{
+    s.trip.tokenAtShop=true;
+    s.remember?.();
+    s.speak('start');s.speak('past');s.speak('offer');
+   }
    faceRoom(s);return
   }
   if(s.id==='P04-obhlidka'){

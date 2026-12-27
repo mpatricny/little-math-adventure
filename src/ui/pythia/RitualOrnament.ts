@@ -16,6 +16,7 @@ class Filigree {
   leaves = new Path2D();
   veins = new Path2D();
   wisps = new Path2D();
+  private paint?: HTMLCanvasElement;
 
   constructor(lines = '', fine = '') {
     if (lines) this.lines = new Path2D(lines);
@@ -31,7 +32,26 @@ class Filigree {
     this.veins.addPath(vein, matrix);
   }
 
-  draw(c: Ink) {
+  /** Both sides use the same engraving. Rasterise only the occupied strip
+   * once per room, at the actual canvas density. The caller still applies
+   * the moving reveal clip, mirror, parallax, glints and reflections. */
+  draw(c: Ink, x: number, y: number, width: number, height: number) {
+    const scale = c.canvas.width / W;
+    if (!this.paint) {
+      const sheet = document.createElement('canvas');
+      sheet.width = Math.ceil(width * scale);
+      sheet.height = Math.ceil(height * scale);
+      const ink = sheet.getContext('2d');
+      if (!ink) return this.stroke(c);
+      ink.scale(scale, scale);
+      ink.translate(-x, -y);
+      this.stroke(ink);
+      this.paint = sheet;
+    }
+    c.drawImage(this.paint, x, y, this.paint.width / scale, this.paint.height / scale);
+  }
+
+  private stroke(c: Ink) {
     // Coloured light spill, a saturated edge and a narrow, warm-white heart.
     // These are vector strokes so the same paths work at any pixel density.
     c.lineCap = c.lineJoin = 'round';
@@ -249,8 +269,7 @@ function shine(c: Ink, p: XY, size: number) {
   star(c, p.x, p.y, size, pearl);
 }
 
-/** Draw the filigree directly behind the math. No image, video or frame
- * sequence: one pair of paths per surface with live glints and reflections. */
+/** One pair of authored paths per surface with live glints and reflections. */
 export class RitualOrnament {
   private front;
   private back;
@@ -314,7 +333,8 @@ export class RitualOrnament {
       c.closePath();
       c.clip();
     }
-    band.shape.draw(c);
+    // Include the outward leaves and widest glow stroke at both ends.
+    band.shape.draw(c, MID - band.rx - 80, band.y - (back ? band.ry : 0) - 80, band.rx + 160, band.ry + 160);
     c.restore();
     if (f < 1) shine(c, band.point(f), 17);
     for (let i = 0; i < 7; i++) {
@@ -363,7 +383,8 @@ export class RitualOrnament {
       c.rect(-30, head, MID + 64, 820 - head);
       c.clip();
     }
-    shape.draw(c);
+    if (high) shape.draw(c, -40, -80, 680, 660);
+    else shape.draw(c, 0, 200, 896, 600);
     c.restore();
     // Rising motes along the activated bank only.
     for (let i = 0; i < 9; i++) {

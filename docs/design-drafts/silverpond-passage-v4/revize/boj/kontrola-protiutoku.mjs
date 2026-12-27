@@ -122,8 +122,18 @@ test('Timing evidence is grouped by owner, skill and form and uses the original 
  }
 });
 
+const weak=pair.map(row=>({...row,kit:{...row.kit,attack:4,equippedWeapon:'sword_iron',equippedShield:'shield_iron',activePet:null}}));
+test('T01 always pays more for the stronger roster, solo and together',()=>{
+ for(const count of [1,2]){
+  const normal=fight(weak.slice(0,count),'T01').scene.enemyDefs;
+  const strong=fight(pair.slice(0,count),'T01').scene.enemyDefs;
+  const total=(foes,index)=>foes.reduce((sum,e)=>sum+e.goldReward[index],0);
+  assert.equal(total(normal,1),normal.reduce((sum,e)=>sum+enemy(e.id).goldReward[1],0));
+  assert(total(strong,0)>total(normal,1),count+' player(s): strong minimum must beat normal maximum');
+ }
+});
+
 test('Base combat attributes come from the right tier and the battle honors the calibrated catalogue HP',()=>{
- const weak=pair.map(row=>({...row,kit:{...row.kit,attack:4,equippedWeapon:'sword_iron',equippedShield:'shield_iron',activePet:null}}));
  for(const [room,base,strong] of [
   ['R01','silverpond_bubble_crab','silverpond_bubble_crab_deep'],
   ['T01','ancient_treant','silverpond_mill_turtle_deep'],

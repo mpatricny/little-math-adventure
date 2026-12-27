@@ -112,6 +112,14 @@ export function dubbing(samples,observe=()=>{},{fullReading=false,bed=false}={})
  }
  function say(id,cue,repeat=false,clipId,recipient){
   for(const take of speechAt(id)){
+   // A return visit needs just one of the armorer's two offers. The pause
+   // between them is at 2.25–2.50 s in the original k02.4 recording.
+   if(id==='K02'&&take.id==='k02.4'&&(cue==='trade'||cue==='charge')){
+    const [trade,charge]=take.text.split('. ');
+    const line=cue==='trade'?{text:trade+'.',range:{until:2.34}}:{text:charge,range:{from:2.42}};
+    queue.push({id,original:{...take,...line},recipient});
+    continue;
+   }
    if(!cue&&!clipId&&(take.cue==='rada'||id==='K00'&&take.cue==='bat'))continue;
    if(!cue&&!clipId&&id==='P04-obhlidka'&&['broken','jaws','pins'].includes(take.cue))continue;
    if(clipId&&clipId!==take.id||cue&&take.cue!==cue||!repeat&&seen.has(take.id))continue;

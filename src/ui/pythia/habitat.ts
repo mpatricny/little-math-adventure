@@ -45,8 +45,14 @@ class LitSprite {
     if (id !== this.stamp) {
       this.stamp = id;
       this.lastLight = '';
-      this.layer.width = w;
-      this.layer.height = h;
+      if (!this.output || this.layer.width !== w || this.layer.height !== h) {
+        this.layer.width = w;
+        this.layer.height = h;
+        this.output = this.c.createImageData(w, h);
+      } else {
+        // A new pose may expose pixels covered by the previous silhouette.
+        this.output.data.fill(0);
+      }
       const frame = (prefix: string) => {
         this.c.clearRect(0, 0, w, h);
         this.c.drawImage(art[prefix + '-' + pet], (f % 4) * w, Math.floor(f / 4) * h, w, h, 0, 0, w, h);
@@ -54,7 +60,6 @@ class LitSprite {
       };
       this.diffuse = frame('idle');
       this.relief = frame('relief');
-      this.output = this.c.createImageData(w, h);
     }
     const key = [
       Math.floor(t * 24),
@@ -89,7 +94,9 @@ class LitSprite {
       const bounce = Math.max(0, -ny);
       const shade = 0.73 + 0.26 * up + 0.06 * nz - 0.155 * bounce;
       const sun = fire * up * (9 + 28 * rim) * warm;
-      const shine = power * light * (29 + 76 * rim + 29 * light ** 8);
+      const square = light * light;
+      const fourth = square * square;
+      const shine = power * light * (29 + 76 * rim + 29 * fourth * fourth);
       out[i] = (base[i] * 1.03 - 2.82) * shade + sun + shine * red + bounce * (stone ? 16 : 2);
       out[i + 1] =
         (base[i + 1] * 1.03 - 2.82) * shade + sun * 0.68 + shine * green + bounce * (stone ? 6 : 11);

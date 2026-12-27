@@ -3,6 +3,7 @@ import { SceneBuilder } from '../systems/SceneBuilder';
 import { forestOffering, restoreForestOffering } from '../systems/puzzles/ForestOffering';
 import { sfx, voice } from '../audio/AudioDirector';
 import { acquirePuzzle, recordPuzzleAnswer } from '../systems/puzzles/PuzzleService';
+import { showScenePuzzle, hidePuzzle } from '../telemetry/PuzzleTracking';
 import { sequencePuzzle, balancePuzzle, truthPuzzle } from '../systems/puzzles/PuzzleCatalog';
 import type { PuzzleFamily, PuzzleInstance, PuzzleProfile, SumPuzzle } from '../types/puzzles';
 import Phaser from 'phaser';
@@ -140,6 +141,7 @@ export class ForestPuzzleScene extends Phaser.Scene {
         if (this.puzzleConfig.type === 'sum_to_target') {
             const offering = restoreForestOffering(acquirePuzzle(store, key, 'sum_selection', forestOffering));
             this.puzzleInstance = offering;
+            showScenePuzzle(this, offering);
             this.currentTemplate = offering.payload;
             this.renderOffering(offering);
             this.startTimer();
@@ -148,6 +150,7 @@ export class ForestPuzzleScene extends Phaser.Scene {
         const generator = generators[this.puzzleConfig.type];
         if (!generator) throw new Error(`Unknown puzzle type: ${this.puzzleConfig.type}`);
         this.puzzleInstance = acquirePuzzle(store, key, generator.family, generator.draw);
+        showScenePuzzle(this, this.puzzleInstance);
         this.currentTemplate = this.puzzleInstance.payload;
 
         // Background
@@ -648,6 +651,7 @@ export class ForestPuzzleScene extends Phaser.Scene {
     private puzzleFail(): void {
         if (this.ending) return; this.ending = true;
         recordPuzzleAnswer(this.puzzleInstance, false);
+        hidePuzzle(this.puzzleInstance);
         sfx(this, 'math.retry');
         this.puzzleInstance.state = {};
         this.timerEvent?.remove();

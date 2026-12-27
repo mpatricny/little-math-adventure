@@ -19,6 +19,7 @@ export function lakeHabitat(
     art: Artwork,
     site: RitualSite,
     layout: LakeHabitatLayout,
+    backgroundWidth: number,
 ): (
     time: number,
     progress: number,

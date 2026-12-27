@@ -1,3 +1,4 @@
+import { showScenePuzzle } from '../telemetry/PuzzleTracking';
 import { sfx, voice } from '../audio/AudioDirector';
 import { chapterSpeech } from '../audio/ChapterSpeech';
 import { acquirePuzzle, puzzleProgress, recordPuzzleAnswer } from '../systems/puzzles/PuzzleService';
@@ -114,6 +115,7 @@ export class ZyxCrystalMachineScene extends Phaser.Scene {
 
         this.createTitle();
         this.createCalibrationBoard();
+        if (!this.testMode) showScenePuzzle(this, this.puzzleInstance);
         this.createCrystal();
         this.createQuestSlot();
         this.createActionButton();

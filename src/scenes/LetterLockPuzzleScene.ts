@@ -1,3 +1,4 @@
+import { showScenePuzzle } from '../telemetry/PuzzleTracking';
 import { sfx } from '../audio/AudioDirector';
 import { acquirePuzzle, recordPuzzleAnswer } from '../systems/puzzles/PuzzleService';
 import { wordRiddle } from '../systems/puzzles/WordPuzzles';
@@ -65,6 +66,7 @@ export class LetterLockPuzzleScene extends Phaser.Scene {
     }
 
     create(): void {
+        showScenePuzzle(this, this.puzzleInstance);
         // Dim overlay
         const overlay = this.add.rectangle(640, 360, 1280, 720, 0x000000, 0.7);
         overlay.setInteractive(); // Block clicks through

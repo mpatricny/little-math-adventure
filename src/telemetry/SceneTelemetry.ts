@@ -27,6 +27,8 @@ export function prepareSceneTelemetry(scene:Phaser.Scene){
 export function readySceneTelemetry(scene:Phaser.Scene){
     const key=scene.sys.settings.key,c=analytics();if(!c)return;
     c.setLoading(false);
+    // The parent forest room is paused while its combination lock is playable.
+    if(key==='SpinLockPuzzleScene'||key==='LetterLockPuzzleScene')c.setPaused(false);
     if(menus.has(key)){if(key==='MenuNewScene'||key==='MenuScene')c.menuReady(key);return;}
     const state=scene as unknown as {roomId?:string;encounterId?:string;returnScene?:string;mockBattle?:boolean};
     c.scene(key,regionForScene(state.returnScene??key),state.roomId);

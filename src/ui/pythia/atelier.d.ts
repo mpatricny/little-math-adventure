@@ -20,6 +20,7 @@ export interface WorkshopActions {
     ritualPetId?: string;
     replayRitual?: (done: () => void) => void;
     forge(petId?: string): void;
+    playerSwitch?: boolean;
     switchPlayer(): void;
 }
 export function openAtelier(

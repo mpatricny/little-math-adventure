@@ -1,3 +1,4 @@
+import { showScenePuzzle } from '../telemetry/PuzzleTracking';
 import { ForestTrail, type TrailSign } from '../ui/ForestTrail';
 import { markTrailObstacle } from '../ui/ForestLight';
 import { wearLook } from '../appearance/PlayerArt';
@@ -287,6 +288,7 @@ export class ForestRiddleScene extends Phaser.Scene {
         // Initialize floating rocks (draggables) - only if puzzle not solved
         if (!this.puzzleSolved) {
             this.setupFloatingRocks();
+            showScenePuzzle(this, this.puzzleInstance);
             this.time.delayedCall(500, () => voice(this, 'vo.bridge.intro', true));
             this.setupDragEvents();
             const placed = this.puzzleInstance.state.placed as Array<number | null> | undefined;

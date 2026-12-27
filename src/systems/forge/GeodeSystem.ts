@@ -13,6 +13,9 @@ export interface ForgeProgress {
     version: 1;
     decks: Decks;
     work?: {
+        analyticsId?: string;
+        analyticsSubmitted?: boolean;
+        analyticsAssisted?: boolean;
         id: string;
         q: Geode;
         ids: Sockets;

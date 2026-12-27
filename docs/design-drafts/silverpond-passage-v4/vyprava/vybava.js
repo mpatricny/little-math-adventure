@@ -1,5 +1,6 @@
 import {tripKit} from '../revize/boj/dilna.js';
 import {localItem} from '../patro/sortiment.js';
+import {recordExchange} from '../patro/zetony.js';
 
 // Keep equipment throughout this exact party's walk. The parent drains its
 // receipts before loading either profile, so the two currencies and confirmed
@@ -51,7 +52,7 @@ export function townInventory(expedition,progress){
  }
  const inventory={
   persisted:false,counter:key+'.pult',refresh(){},
-  get:k=>seat(k)?profiles[Number(k[0])]:held[k],
+  get:k=>seat(k)?profiles[Number(k[0])]:/^exchange[01]$/.test(k)?profiles[Number(k.at(-1))]?.exchange:held[k],
   commit(patch){commit(patch);apply()}
  };
  function openBoard(room,stone){
@@ -61,11 +62,13 @@ export function townInventory(expedition,progress){
    save(keys,rows,delivery){
     if(!Array.isArray(rows)||keys.length!==rows.length)return false;
     if(keys.every(k=>k.startsWith('pace-')))return channel.save(keys,rows);
-    if(delivery&&(held.delivery||!localItem(delivery)||!rows.some(r=>[r.kit?.equippedWeapon,r.kit?.equippedShield].includes(delivery))))return false;
+    const patch=Object.fromEntries(keys.map((k,i)=>[k,rows[i]]));
+    if(delivery){
+     patch.delivery=recordExchange(inventory.get,rows,delivery);
+     if(!patch.delivery)return false;
+    }
     const crystals=keys.every(k=>k.startsWith('web-')||k.startsWith('draft-'));
     if(!crystals&&(!keys.every(seat)||!channel.save(keys,rows)))return false;
-    const patch=Object.fromEntries(keys.map((k,i)=>[k,rows[i]]));
-    if(delivery)patch.delivery=delivery;
     try{commit(patch);return true}catch{return false}
    }
   };

@@ -1,5 +1,6 @@
 import {loadSheet,loadLayers} from './obraz.js';
-import {offerFor} from '../../patro/sortiment.js';
+import {fitSurface} from './plocha.js';
+import {tokenItem} from '../../patro/zetony.js';
 import {prepareShopD,mountShopD} from '../varianty/obchod/obchod-d.js';
 import {prepareGuildC,mountGuildC} from '../varianty/cech/adapter.mjs';
 import {registerRoom,animateRoom} from '../varianty/dilny/svetlo.js';
@@ -81,12 +82,13 @@ function view(scene){
  }
  return [args?.activity,'boot'];
 }
-// The entire party found one token in the ashes. ShopScene continues
-// to validate payment, equip and save the selected item itself.
-let redeemed='';
+// Keep the receipt on the seat, even across a full ShopScene restart.
+const redeemed=[];
+const canTrade=i=>(args?.couriers?.[i]??args?.courier)===true&&!redeemed[i];
 function state(){
  const [screen,phase,detail,viewOwner]=view(current());
- return {room:args?.room,screen,phase,detail,viewOwner,courier:!!args?.courier&&!redeemed,redeemed,...profiles?.summary()};
+ const summary=profiles?.summary(),index=(summary?.owner??1)-1;
+ return {room:args?.room,screen,phase,detail,viewOwner,courier:canTrade(index),redeemed:redeemed[index]??'',...summary};
 }
 function report(force=false){
  if(!profiles||ended)return;
@@ -197,7 +199,9 @@ class Shop extends ShopScene{
    const h=local.city.bank.paymentHost,t=this.paymentArea;
    const token=this.add.image(t.x,t.y,'courier').setDepth(h.depth).setVisible(false);
    token.setScale(Math.min(h.width/token.width,h.height/token.height));
-   this.events.on('postupdate',()=>token.setVisible(!!this.selectedItem?.courier&&!redeemed&&!this.preparationOverlay?.isOpen));
+   const refresh=()=>token.setVisible(!!this.selectedItem?.courier&&canTrade(this.gameState.getActiveSlotIndex())&&!this.preparationOverlay?.isOpen);
+   this.events.on('postupdate',refresh);
+   this.events.once('shutdown',()=>this.events.off('postupdate',refresh));
   }
   const h=this.sceneBuilder.get('counter');
   this.children.getByName('coopSwitch')?.setPosition(h.x,h.y);
@@ -208,7 +212,7 @@ class Shop extends ShopScene{
  }
  offerForItem(item){
   const kind=item.type==='weapon'?'sword':'shield';
-  const trade=args.courier&&!redeemed&&offerFor(this.gameState.getPlayer(),kind)?.next?.key===item.id;
+  const trade=canTrade(this.gameState.getActiveSlotIndex())&&tokenItem(this.gameState.getPlayer(),kind)?.key===item.id;
   return trade?{...item,courier:true,price:0}:item;
  }
  onPurchaseCompleted(item){
@@ -216,7 +220,7 @@ class Shop extends ShopScene{
    profiles.effect(this.gameState.getActiveSlotIndex(),{kind:'purchase',item:item.id,courier:item.courier===true});
   }
   if(item.courier){
-   redeemed=item.id;
+   redeemed[this.gameState.getActiveSlotIndex()]=item.id;
    report(true);
   }
  }
@@ -310,7 +314,7 @@ async function start(options){
  }
  if(ended)return;
  game=new Phaser.Game({parent:'stage',type:query.has('gl')?Phaser.WEBGL:Phaser.CANVAS,width:1280,height:720,
-  transparent:true,backgroundColor:'rgba(0,0,0,0)',audio:{noAudio:true},banner:false,
+  transparent:true,backgroundColor:'rgba(0,0,0,0)',audio:{noAudio:true},banner:false,autoFocus:false,
   scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
   scene:[Entry,Shop,Guild,Lesson,Trial,Leave]});
  if(query.has('kontrola')&&!args.expedition)globalThis.__kontrola=game;
@@ -327,6 +331,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('message',ev=>{
  if(ev.source!==parent||ev.origin!==origin||ev.data?.channel!==channel||ended)return;
+ if(ev.data.type==='start'||ev.data.type==='surface')fitSurface(ev.data.surface);
  if(ev.data.type==='start')start(ev.data).catch(e=>{console.error(e);exit('error','init-error')});
  if(ev.data.type==='pause')pause(ev.data.paused);
  if(ev.data.type==='skip'&&!args?.expedition)exit('skipped');

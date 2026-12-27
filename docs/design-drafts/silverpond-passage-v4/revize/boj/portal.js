@@ -1,6 +1,6 @@
 // The only bridge from the review book to the opaque game frame. Never send
 // wardrobe names, individual saves, comments, storage access or an answer key.
-import {localItem} from '../../patro/sortiment.js';
+import {exchanges,recordExchange} from '../../patro/zetony.js';
 import {reviewStore,tripHost} from '../../pribeh/zaznam.js';
 import {forgeDoor,keepUpgrades,convertedSeal} from './pecet.js';
 import {cityReport} from './mesto-ucet.js';
@@ -77,9 +77,8 @@ function trainingCache(runId,tabOnly=false) {
    if(delivery){
     // The first confirmation and its kit must land together. Never retain
     // a free upgrade in memory after a failed or already redeemed exchange.
-    if(records.delivery||!localItem(delivery)||!Object.values(patch).some(({kit})=>
-       kit?.equippedWeapon===delivery||kit?.equippedShield===delivery))return false;
-    patch.delivery=delivery;
+    patch.delivery=recordExchange(cache.get,seats.map(k=>patch[k]),delivery);
+    if(!patch.delivery)return false;
    }
    if(desk||delivery){
     try{cache.commit(patch);return true}catch{return false}
@@ -134,7 +133,8 @@ function openBoard(activity,{host,looks,limit,bandB,webTiers,runId,gifts,room='R
  const keepPace=speed&&typeof paceId==='string'&&/^[\da-z-]{1,64}$/i.test(paceId);
  const paceKeys=keepPace?seats.map(seat=>'pace-'+room+'-'+seat):[];
  let live=true,ready=false,paused=false,leaving=false,waiting=false,turn=0,latest={answers:0,correct:0,stats:[]};
- let starting=false,releaseCounter,receipt,desk;
+ let starting=false,releaseCounter,desk;
+ const receipts=[],offers=seats.map(()=>false);
  // A sandboxed frame's window messages can arrive only after its next
  // paint. Pass this specific rehearsal a private return port at startup,
  // so individual edits reach the tab before an immediate page reload.
@@ -145,7 +145,7 @@ function openBoard(activity,{host,looks,limit,bandB,webTiers,runId,gifts,room='R
  const send=data=>frame.contentWindow?.postMessage({channel,...data},'*',edits&&data.type==='start'?[edits.port2]:[]);
  // Report layout pixels, never the number of pixels in the backing canvas.
  const surface=()=>({width:frame.clientWidth,height:frame.clientHeight});
- const bounds=doly&&typeof ResizeObserver==='function'?new ResizeObserver(()=>{
+ const bounds=typeof ResizeObserver==='function'?new ResizeObserver(()=>{
   if(live&&ready&&!leaving)send({type:'surface',surface:surface()});
  }):null;
  const close=(outcome,reason)=>{
@@ -169,10 +169,10 @@ function openBoard(activity,{host,looks,limit,bandB,webTiers,runId,gifts,room='R
   timer=setTimeout(()=>close('error','leave-timeout'),3000);
   return true;
  };
- function begin(offer=false){
+ function begin(){
    if(!live||ready)return;
    ready=true;
-   const city=town?{courier:offer,sample:sample===true&&!runId&&!reviewStore(),star:star===true}:{};
+   const city=town?{courier:offers.some(Boolean),couriers:offers,sample:sample===true&&!runId&&!reviewStore(),star:star===true}:{};
    const web=ritual?{webs:recordKeys.map(cache.get),webTiers}:{};
    const pace=paceKeys.map(key=>{
     const row=cache.get(key);
@@ -182,20 +182,23 @@ function openBoard(activity,{host,looks,limit,bandB,webTiers,runId,gifts,room='R
    const earned=doly&&activity==='fight'?{gifts:team.map((_,i)=>({guard:gifts?.[i]?.guard===true,grip:gifts?.[i]?.grip===true}))}:{};
    const previous=seats.map(cache.get);
    if(desk)desk.previous=previous;
-   send({type:'start',...(doly?{surface:surface()}:{}),...earned,expedition:!!family,hostPause:!!tripHost(),activity,team,bands,previous,paused,room,owner,count,...city,...web,continuous,keepVisible:continuous&&keepVisible===true,...(speed?{speed,pace}:{})});
+   send({type:'start',surface:surface(),...earned,expedition:!!family,hostPause:!!tripHost(),activity,team,bands,previous,paused,room,owner,count,...city,...web,continuous,keepVisible:continuous&&keepVisible===true,...(speed?{speed,pace}:{})});
  }
- // Only one K02 counter may show the party's F03 token. A second window
+ // Only one K02 counter may offer the travellers' F03 tokens. A second window
  // can still open at once and pay with coins. Leave F02 independent.
  async function openCounter(){
   function enter(granted){
    if(!live)return;
    cache.refresh();
-   if(!granted||cache.get('delivery'))return begin();
+   if(!granted)return begin();
+   const used=exchanges(cache.get);
+   seats.forEach((_,i)=>{offers[i]=!used[i]});
+   if(!offers.some(Boolean))return begin();
    const held=new Promise(resolve=>{
     localCounters.add(cache.counter);
     releaseCounter=()=>{localCounters.delete(cache.counter);resolve()};
    });
-   begin(true);
+   begin();
    return held;
   }
   try{
@@ -249,14 +252,15 @@ function openBoard(activity,{host,looks,limit,bandB,webTiers,runId,gifts,room='R
  }
  function report({type,state,records,outcome}){
    if(!live)return;
-   const delivery=activity==='shop'&&state?.redeemed!==receipt&&state?.redeemed;
+   const index=(state?.owner??1)-1;
+   const delivery=activity==='shop'&&state?.redeemed&&state.redeemed!==receipts[index]&&{index,item:state.redeemed};
    if(records||delivery){
-    const saved=delivery&&(!releaseCounter||receipt)?false:cache.save(recordKeys,records,delivery,desk);
+    const saved=delivery&&(!releaseCounter||!offers[index]||receipts[index])?false:cache.save(recordKeys,records,delivery,desk);
     if(saved===false||saved==='conflict'){
      onEvent?.({type:'storage-error'});
      if(desk||delivery||saved==='conflict'){close('error','storage-error');return}
     }else{
-     if(delivery)receipt=delivery;
+     if(delivery)receipts[index]=delivery.item;
      if(desk)desk.previous=records;
     }
    }
@@ -303,4 +307,7 @@ export const openGuild=options=>openBoard('guild',{...options,room:'K03'});
 export const openRitual=options=>openBoard('ritual',options);
 export const {sealChoices,redeemSeal}=forgeDoor(trainingCache,asBand);
 
-export const deliveryUsed=()=>!!trainingCache().get("delivery");
+export function deliveryUsed(pair){
+ const used=exchanges(trainingCache().get);
+ return !!used[0]&&(!pair||!!used[1]);
+}

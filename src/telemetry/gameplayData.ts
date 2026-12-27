@@ -10,13 +10,15 @@ export type GameplayProgress = { player: Record<string, unknown> & { name: strin
 export type CapturedGameplay = { id: string; slotNumber: number; savedAt: number;
     progress: GameplayProgress; attempts: GameplayAttempt[] };
 
-/** Placement counters are deliberately excluded: only individual recorded answers count. */
-export function captureGameplay(slot: number, save: SaveSlotData): CapturedGameplay {
+/** Supplying known keys selects observed answers for the live queue. Filter
+ * before building and cloning the payload, including on non-math saves. */
+export function captureGameplay(slot: number, save: SaveSlotData, known?: ReadonlySet<string>): CapturedGameplay {
     const mastery = save.mathStats.masteryData;
     const attempts: GameplayAttempt[] = [];
     for (const record of Object.values(mastery?.problemRecords ?? {})) {
         for (const attempt of record.attempts) {
             if (attempt.synthetic) continue;
+            if (known && (!attempt.observation || known.has(`attempt:${attempt.observation.presentationId}`))) continue;
             attempts.push({
                 eventKey: attempt.observation ? `attempt:${attempt.observation.presentationId}` : `mastery:${attempt.sequenceIndex}:${attempt.timestamp}:${record.problemKey}`,
                 source: 'mastery', sequenceIndex: attempt.sequenceIndex, timestamp: attempt.observation?.answeredAt ?? attempt.timestamp,
@@ -28,6 +30,7 @@ export function captureGameplay(slot: number, save: SaveSlotData): CapturedGamep
     }
     for (const attempt of mastery?.comparisonChapter?.attempts ?? []) {
         if (attempt.diagnosticMode) continue;
+        if (known && (!attempt.observation || known.has(`attempt:${attempt.observation.presentationId}`))) continue;
         const problemKey = `comparison:${attempt.stage}:${attempt.leftValue}:${attempt.rightValue}`;
         attempts.push({
             eventKey: attempt.observation ? `attempt:${attempt.observation.presentationId}` : `comparison:${attempt.sequenceIndex}:${attempt.timestamp}:${problemKey}`,

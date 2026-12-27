@@ -20,10 +20,12 @@ export function openAtelier(view, visit, assets, layout, actions) {
   const room = layout.room;
   const media = matchMedia('(prefers-reduced-motion: reduce)');
   let still = media.matches;
+  let settledLesson = false;
   media.addEventListener(
     'change',
     () => {
       still = media.matches;
+      settledLesson = false;
     },
     { signal },
   );
@@ -49,7 +51,8 @@ export function openAtelier(view, visit, assets, layout, actions) {
   // crystal. An explicit selection in the book or forge wins below.
   if (visit.heartReady) selected = Math.max(0, sites.findIndex(s => s.unlock === 'heart'));
   const focus = sites.findIndex(s => s.petId === actions.ritualPetId);
-  let tour = focus < 0 && workshopTour(visit, sites);
+  let switching = actions.playerSwitch;
+  let tour = !switching && focus < 0 && workshopTour(visit, sites);
   let tourSequence = tour ? new TeachingSequence(tour.steps) : null;
   const tourSpot = () => {
     const step = tourSequence?.step;
@@ -68,7 +71,7 @@ export function openAtelier(view, visit, assets, layout, actions) {
     tourSequence = new TeachingSequence(tour.steps);
     if (!tour.seen.length && tour.steps[0].line === 'portal') actions.repeatWelcome?.();
   }
-  signal.addEventListener('abort', () => visit.silence(), { once: true });
+  signal.addEventListener('abort', () => { visit.hideWeb(); visit.silence(); }, { once: true });
   if (focus >= 0) selected = focus;
   let destination = sites[selected] || allSites[0];
   let status = visit.access(destination);
@@ -715,8 +718,28 @@ export function openAtelier(view, visit, assets, layout, actions) {
       } else pen('+' + values[key], x - 18, y, values[key] > 9 ? 21 : 25, col);
     }
   }
+  // During a guided pause only the pointing hand moves. Save the small
+  // patch beneath it once, at native pixel alignment, including its shadow.
+  let handPaper, refreshHand;
+  function rememberHand(x, y) {
+    const sx = sheet.width / W, sy = sheet.height / H;
+    if (!handPaper) {
+      handPaper = document.createElement('canvas');
+      handPaper.width = Math.ceil(128 * sx);
+      handPaper.height = Math.ceil(128 * sy);
+    }
+    const { width, height } = handPaper;
+    const left = Math.max(0, Math.min(sheet.width - width, Math.round((x + 12) * sx - width / 2)));
+    const top = Math.max(0, Math.min(sheet.height - height, Math.round((y + 31) * sy - height / 2)));
+    handPaper.getContext('2d').drawImage(sheet, left, top, width, height, 0, 0, width, height);
+    refreshHand = () => {
+      c.drawImage(handPaper, left / sx, top / sy, width / sx, height / sy);
+      pointAt(x, y);
+    };
+  }
   // The ritual hand points at the same anchors as the real hit targets.
   function pointAt(x, y) {
+    if (settledLesson && !still && !refreshHand) rememberHand(x, y);
     const press = still ? 0 : Math.max(0, Math.sin(time * 4)) * 5;
     at(x + 12, Math.min(H - 32, y + 31 + press), () => {
       c.scale(0.72, 0.72);
@@ -1434,6 +1457,7 @@ export function openAtelier(view, visit, assets, layout, actions) {
   }
   function syncPractice() {
     if (phase || page !== 'learn') return;
+    settledLesson = false;
     for (const key of lesson.puzzle.unknowns) {
       const button = byId(slotId(key)),
         active = lesson.entry.target === key;
@@ -1503,6 +1527,7 @@ export function openAtelier(view, visit, assets, layout, actions) {
     }
     cancelEdit();
     visit.silence();
+    visit.hideWeb();
     phase = { kind: 'demo', start: now, sequence: lesson.demo() };
     drawTargets();
   }
@@ -1696,6 +1721,7 @@ export function openAtelier(view, visit, assets, layout, actions) {
   }
 
   function drawTargets() {
+    settledLesson = false;
     targets.replaceChildren();
     resetLights();
     status = visit.access(destination);
@@ -1703,7 +1729,8 @@ export function openAtelier(view, visit, assets, layout, actions) {
     actions.webMusic?.(page === 'learn' || page === 'reward');
     root.dataset.site = destination.id;
     if (page === 'room') {
-      if (!tourSequence) visit.speak('h02', 1350, () => page === 'room' && !tourSequence && !pending && !root.inert);
+      if (!tourSequence && !switching) visit.speak('h02', 1350, () => page === 'room' && !tourSequence && !pending && !root.inert);
+      switching = false;
       target('leave', visit.lake ? 'Do města' : 'Do vesnice', layout.back, actions.town);
       if (!visit.lake) target('guideReplay', 'Zopakovat ukázku', layout.replay, repeatTour);
       if (visit.forgeOpen) target('toForge', 'Brusírna', layout.forge, () => actions.forge());
@@ -1818,6 +1845,7 @@ export function openAtelier(view, visit, assets, layout, actions) {
   }
   function go(name) {
     if (signal.aborted || inRitual || entering) return;
+    if (page === 'learn' && name !== 'learn') visit.hideWeb();
     visit.silence();
     if (name === 'map' && (page === 'room' || page === 'guide')) returnFromMap = page;
     if (name === 'learn' && (page === 'map' || page === 'room')) studyOrigin = page;
@@ -1909,9 +1937,21 @@ export function openAtelier(view, visit, assets, layout, actions) {
     updateInk(dt);
     const line = tourSequence?.step?.line ?? '';
     if (root.dataset.tour !== line) root.dataset.tour = line;
+    // Keep the teaching clock and hints running even while the child is
+    // thinking. Leave the last frame on the canvas once all ink has settled.
+    const settled = page === 'learn' && !phase && !pending && !drag && !Object.keys(lights).length &&
+      now - invalidAt >= 0.5 && now - badAt >= 5 && (!flightOfInk || now - flightOfInk.start >= 0.26) &&
+      (still || (!lesson.entry.target && lesson.entry.loose === null));
+    if (settled && settledLesson) {
+      refreshHand?.();
+      return;
+    }
+    refreshHand = null;
+    settledLesson = settled;
     c.setTransform(sheet.width / W, 0, 0, sheet.height / H, 0, 0);
     c.imageSmoothingQuality = 'high';
-    backdrop.hidden = page !== 'room' || !atticRenderer;
+    const hideBackdrop = page !== 'room' || !atticRenderer;
+    if (backdrop.hidden !== hideBackdrop) backdrop.hidden = hideBackdrop;
     if (page === 'map') {
       mapArt(time);
       if (revealFrom) {

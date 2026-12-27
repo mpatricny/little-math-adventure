@@ -381,7 +381,8 @@ export function liveRoom(e,pop,comment,rerender){
    voices.say(id,beat>=3&&state.pair?'again':beat>=2?'flash':'fit',true);
    return
   }
-  if(['K02','K05','P00','K03'].includes(id)){voices.say(id,null,true);return}
+  if(id==='K02'){voices.say(id,state.trip?.redeemedToken?'charge':'trade',true);return}
+  if(['K05','P00','K03'].includes(id)){voices.say(id,null,true);return}
   if(id==='K00'&&state.trip?.advice){voices.say('K00',state.trip.advice,true);return}
   if(state.world&&state.world.mode!=='task'){
    arrival(true);
@@ -767,6 +768,7 @@ export function liveRoom(e,pop,comment,rerender){
   // A restored room has no entrance line. Resume its score even when the
   // player is watching the end of a ritual or a moving crane, without speech.
   if(state.world&&!muted())unlock();
+  if(id==='K02'&&state.world?.history)state.speak(state.trip.redeemedToken?'charge':'trade');
   if(defaults.muted&&id==='P04-obhlidka'&&state.world?.history)state.requestBrum();
   if(!defaults.muted&&(!state.world?.history||!state.world||id==='P04-obhlidka')){
    if(state.world&&state.world.mode!=='task'){

@@ -1,5 +1,5 @@
 // Optional close-ups inside the author's fixed rooms. The trip, not the
-// current picture or active player, holds the token and the two inventories.
+// current picture or active player, holds both personal tokens and inventories.
 import {lowerEncounters,enemyScene} from './zvirata.js';
 import {combatIcons,dock,flash} from './tlapky.js';
 import {cast} from './liska.js';

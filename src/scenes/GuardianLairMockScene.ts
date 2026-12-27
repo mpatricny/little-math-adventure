@@ -1,3 +1,4 @@
+import { showScenePuzzle } from '../telemetry/PuzzleTracking';
 import { ForestTrail, type TrailSign } from '../ui/ForestTrail';
 import { wearLook } from '../appearance/PlayerArt';
 import { sfx, voice } from '../audio/AudioDirector';
@@ -346,6 +347,7 @@ abstract class GuardianLairRitualScene extends Phaser.Scene {
     private openRitual(): void {
         if (this.ritualAlreadyCompleted || (this.phase !== 'idle' && this.phase !== 'walking')) return;
         this.phase = 'puzzle';
+        if (!this.isMockScene) showScenePuzzle(this, this.puzzleInstance);
         this.backSign?.setVisible(false);
         this.onwardSign?.setVisible(false);
         this.altarInteractionZone.disableInteractive();

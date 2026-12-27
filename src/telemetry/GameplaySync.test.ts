@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { GameplaySync } from './GameplaySync';
+import { GameplayCaptureQueue, GameplaySync } from './GameplaySync';
 import { captureGameplay, type CapturedGameplay, type GameplayAttempt } from './gameplayData';
 import type { GameplayStore, PendingProfile } from './GameplayStore';
 import type { SaveSlotData } from '../types';
@@ -38,6 +38,62 @@ const snapshot: CapturedGameplay = { id: 'profile', slotNumber: 1, savedAt: 1,
 };
 const receipt = (body: any) => Response.json({ stored: true, profileId: body.profileId,
     revision: body.revision, eventKeys: body.attempts.map((a: GameplayAttempt) => a.eventKey) });
+
+function observedSave(timestamp: number, ids: string[]): SaveSlotData {
+    const observed = (presentationId: string, index: number) => ({
+        sequenceIndex: index + 1, timestamp, correct: true, responseTimeMs: 1200, context: 'battle',
+        observation: { presentationId, answeredAt: timestamp, responseTimeMs: 1200 },
+    });
+    return {
+        timestamp, player: { name: 'A', gameplayProfileId: 'profile' },
+        mathStats: { masteryData: {
+            problemRecords: { p: { problemKey: 'p', attempts: [
+                ...ids.map(observed), { ...observed('synthetic', 0), synthetic: true },
+                { timestamp, sequenceIndex: 99, responseTimeMs: 30, context: 'battle' },
+            ] } },
+            comparisonChapter: { attempts: [
+                { ...observed('comparison', 0), stage: 'number_symbol', leftValue: 3, rightValue: 5 },
+                { ...observed('diagnostic', 0), diagnosticMode: true },
+            ] },
+        } },
+    } as unknown as SaveSlotData;
+}
+
+describe('incremental gameplay capture', () => {
+    it('keeps new answers across rapid saves, replacements and trimmed histories', async () => {
+        const writes: CapturedGameplay[] = [];
+        const queue = new GameplayCaptureQueue('profile', async data => { writes.push(data); });
+        const first = observedSave(1, ['a']);
+        void queue.capture(0, first);
+        first.player.name = 'changed after save';
+        void queue.capture(0, observedSave(2, ['a', 'b']));
+        await queue.capture(0, observedSave(3, ['c']));
+        await queue.capture(0, observedSave(4, ['a', 'b', 'c']));
+        expect(writes.map(w => w.savedAt)).toEqual([1, 3, 4]);
+        expect(writes[0].progress.player.name).toBe('A');
+        expect(writes.map(w => w.attempts.map(a => a.eventKey))).toEqual([
+            ['attempt:a', 'attempt:comparison'], ['attempt:b', 'attempt:c'], [],
+        ]);
+    });
+
+    it('retries an aborted batch with a waiting snapshot or the next save', async () => {
+        const store = new MemoryStore();
+        let fail = true;
+        const queue = new GameplayCaptureQueue('profile', async data => {
+            if (fail) { fail = false; throw new Error('aborted'); }
+            await store.capture(data);
+        });
+        void queue.capture(0, observedSave(1, ['a']));
+        await queue.capture(0, observedSave(2, ['b']));
+        fail = true;
+        await queue.capture(0, observedSave(3, ['c']));
+        await queue.capture(0, observedSave(4, ['c']));
+        expect((await store.pending('profile')).map(a => a.eventKey)).toEqual([
+            'attempt:a', 'attempt:comparison', 'attempt:b', 'attempt:c',
+        ]);
+        expect(store.records.get('profile')?.savedAt).toBe(4);
+    });
+});
 
 describe('gameplay upload recovery', () => {
     it('retries a lost receipt after restart and keeps a newer answer queued', async () => {

@@ -14,6 +14,7 @@ import {makePairing} from '../vyprava/pair.mjs';
 let engine;
 beforeAll(async()=>{engine=await makeEngine()});
 const stream='1'.repeat(32);
+const total=({copper=0,silver=0,gold=0,pouch=0})=>copper+5*silver+10*gold+100*pouch;
 const wind=(seq,correct=true)=>({seq,kind:'answer',context:'lake',correct,responseTimeMs:17100,a:2,op:'+',b:2});
 const board=(seq,context='battle')=>({kind:'answer',context,seq,correct:true,responseTimeMs:2400,
   problem:{id:'sub_4_1',masteryKey:'A2:4-1:result_unknown'}});
@@ -130,12 +131,53 @@ describe('Family expedition on a shared tablet',()=>{
     const paid=await read(0);
     await record(0,end);
     expect(await read(0)).toEqual(paid);
-    const total=({copper,silver,gold,pouch})=>copper+5*silver+10*gold+100*pouch;
     expect(total(paid.player.coins)).toBe(101);
     expect(paid.mathStats.totalAttempts).toBe(1);
     expect(paid.player.kamenohradVyprava.encounters).toBeUndefined();
     await expect(game.record({seat:1,stream,events:[{...end,seq:1}]})).rejects.toThrow();
     expect((await read(1)).mathStats.totalAttempts).toBe(0);
+  });
+  it.each([false,true])('pays each participant the higher T01 roll once (co-op %s)',async duo=>{
+    const [normal,strong]=engine.coinRanges('T01',duo);
+    expect(strong[0]).toBeGreaterThan(normal[1]);
+    for(const coins of strong){
+      const {record,read,initial}=fixture(),bout='d'.repeat(32);
+      const battle={bout,...(duo?{duo:bout}:{})};
+      const first={...board(1),...battle,location:{room:'T01'}};
+      const end={seq:2,kind:duo?'duoEnd':'soloEnd',...battle,result:{won:true,coins,rewardVersion:2}};
+      for(const seat of duo?[0,1]:[0]){
+        await record(seat,first,end);
+        await record(seat,end);
+        const wallet=(await read(seat)).player.coins;
+        expect(total(wallet)-total(initial[seat].save.player.coins)).toBe(coins);
+      }
+    }
+  });
+  it.each([false,true])('can drain a previous T01 victory but rejects its low payout for new battles (co-op %s)',async duo=>{
+    const {record,read,initial}=fixture(),bout='e'.repeat(32);
+    const battle={bout,...(duo?{duo:bout}:{})};
+    const coins=duo?28:14;
+    await record(0,{...board(1),...battle,location:{room:'T01'}});
+    const end={seq:2,kind:duo?'duoEnd':'soloEnd',...battle,result:{won:true,coins}};
+    await expect(record(0,{...end,result:{...end.result,rewardVersion:2}})).rejects.toThrow();
+    await record(0,end);
+    await record(0,end);
+    expect(total((await read(0)).player.coins)-total(initial[0].save.player.coins)).toBe(coins);
+  });
+  it('keeps one token per traveller across reloads, regardless of purchase order',async()=>{
+    const {game,record,read,initial}=fixture();
+    const exchange={kind:'purchase',seq:1,item:'sword-amber',courier:true};
+    await record(1,exchange);
+    expect((await game.load(true)).map(p=>p.profile.exchange)).toEqual([undefined,exchange.item]);
+    await record(0,exchange);
+    for(const seat of [1,0]){
+      await record(seat,exchange,{...exchange,seq:2,item:'shield-amber'});
+      const {profile}= (await game.load(true))[seat];
+      expect(profile.exchange).toBe(exchange.item);
+      expect(profile.kit.equippedWeapon).toBe(exchange.item);
+      expect(profile.kit.equippedShield).not.toBe('shield-amber');
+      expect((await read(seat)).player.coins).toEqual(initial[seat].save.player.coins);
+    }
   });
   it('saves a solo reward and a real purchase without replacing the equipped item in the public game',async()=>{
     const initial=data(0);

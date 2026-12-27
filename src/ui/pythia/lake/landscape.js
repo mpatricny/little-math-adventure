@@ -15,8 +15,8 @@ function surface(w, h) {
     return sheet.getContext('2d');
 }
 
-/** Split the habitat atlas once on entry, keeping the layers at the actual
- * canvas density. Each extraction takes its pixels out of the remaining art.
+/** Split the habitat atlas once on entry, keeping the layers at the background
+ * density. Each extraction takes its pixels out of the remaining art.
  * Bleed by one physical pixel so opaque edges meet when a tablet downsamples.
  * No copy of the complete picture is drawn beneath the layers. */
 function separate(image, pixels, masks, mill) {
@@ -148,9 +148,9 @@ function petals(c, t, [x, y, color]) {
     }
 }
 
-export function landscape(c, source, anchor, biome) {
+export function landscape(c, source, anchor, biome, backgroundWidth = c.canvas.width) {
     const data = anchor.data;
-    const planes = separate(source, c.canvas.width, data, biome === 'zatoka');
+    const planes = separate(source, backgroundWidth, data, biome === 'zatoka');
     const water = new Path2D(data.pool);
     const scale = Math.min(anchor.width / WIDTH, anchor.height / HEIGHT);
     return (t, charge) => {

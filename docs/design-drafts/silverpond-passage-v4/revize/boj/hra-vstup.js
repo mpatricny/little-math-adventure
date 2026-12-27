@@ -41,6 +41,7 @@ function withResult(records,outcome){
    // Only the catalog roll. Promotions and practice mana are recomputed
    // from the confirmed answers on the family server.
    record.result={won:outcome==='victory',coins:outcome==='victory'?rolledCoins:0};
+   if(args.room==='T01')record.result.rewardVersion=2;
   }
  }
  return records;

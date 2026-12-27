@@ -197,7 +197,8 @@ export async function connectParty(host,saveWarning,args,account=null){
             }
             count[i]=r.attempts.length;
             if(/^[A-E]$/.test(r.puzzleBand))puzzleProfiles[i]=puzzleProfile(r.puzzleBand);
-            profiles[i]={...r,displayName:people[i].name,attempts:[],effects:[]};
+            const exchange=profiles[i].exchange??extra.find(e=>e.kind==='purchase'&&e.courier)?.item;
+            profiles[i]={...r,exchange,displayName:people[i].name,attempts:[],effects:[]};
           });
           return ok;
         }

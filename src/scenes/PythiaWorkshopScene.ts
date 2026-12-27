@@ -8,7 +8,7 @@ import { ManaSystem } from '../systems/ManaSystem';
 import { SceneBuilder } from '../systems/SceneBuilder';
 import { CoopSessionManager } from '../systems/CoopSessionManager';
 import { POTION_COPPER } from '../systems/MathoriaProgress';
-import { CoopSwitchUI } from '../ui/CoopSwitchUI';
+import { CoopSwitchUI, consumePlayerSwitch, switchBuildingPlayer } from '../ui/CoopSwitchUI';
 
 export interface PythiaWorkshopSceneOptions {
     key?: string;
@@ -46,7 +46,7 @@ export class PythiaWorkshopScene extends Phaser.Scene {
         this.captureTransientState();
         this.sceneBuilder = new SceneBuilder(this);
         if (this.scene.key === 'PythiaWorkshopScene' || this.scene.key === 'SilverpondPythiaWorkshopMockScene') {
-            void this.openWorkshop();
+            void this.openWorkshop(consumePlayerSwitch(this));
             return;
         }
         this.sceneBuilder.registerHandler('onBack', () => this.scene.start(this.backSceneKey));
@@ -80,7 +80,7 @@ export class PythiaWorkshopScene extends Phaser.Scene {
         }], replay ? 'replay' : this.persistChanges, done);
     }
 
-    private async openWorkshop(): Promise<void> {
+    private async openWorkshop(playerSwitch: boolean): Promise<void> {
         const lifetime = new AbortController();
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => lifetime.abort());
         try {
@@ -110,14 +110,9 @@ export class PythiaWorkshopScene extends Phaser.Scene {
                 replayRitual: this.showGuides ? done => this.welcome(done, true) : undefined,
                 forge: ritualPetId => this.scene.start(this.scene.key === 'SilverpondPythiaWorkshopMockScene'
                     ? 'SilverpondCrystalForgeMockScene' : 'CrystalForgeScene', { ritualPetId }),
-                switchPlayer: () => {
-                    const coop = CoopSessionManager.getInstance();
-                    if (!coop.isCoopActive()) return;
-                    if (coop.getActivePlayer() === 'A') coop.activatePlayerB();
-                    else coop.activatePlayerA();
-                    this.scene.restart({});
-                },
-            }, this.needsWelcome() ? done => this.welcome(done) : undefined);
+                playerSwitch,
+                switchPlayer: () => switchBuildingPlayer(this),
+            }, !playerSwitch && this.needsWelcome() ? done => this.welcome(done) : undefined);
             if (!lifetime.signal.aborted) background.destroy();
         } catch (error) {
             if (lifetime.signal.aborted) return;

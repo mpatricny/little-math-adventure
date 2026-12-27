@@ -7,7 +7,12 @@ export const gear=['sword','shield'];
 import {stock,itemSlot} from './sortiment.js';
 export {stock};
 export function loadout(s){
- const bag=s.trip.kit??={token:true,profiles:[]};
+ const bag=s.trip.kit??={profiles:[]};
+ if(bag.token===false){
+  const owner=bag.profiles.find(p=>p.sword||p.shield);
+  if(owner)owner.exchanged=true;
+  delete bag.token;
+ }
  const players=s.pair?2:1;
  while(bag.profiles.length<players){
   bag.profiles.push({gold:100,sword:0,shield:0,equippedWeapon:stock.sword[0].key,
@@ -44,14 +49,14 @@ export function offer(s,index,k){
  const tier=profile[k]+1;
  if(tier>=stock[k].length)return;
  const item=stock[k][tier];
- const token=bag.token&&tier===1;
+ const token=!profile.exchanged&&tier===1;
  return {item,tier,token,canBuy:token||profile.gold>=item.price};
 }
 export function upgrade(s,index,k){
  const deal=offer(s,index,k);
  if(!deal?.canBuy)return false;
  const {item,tier,token}=deal,bag=loadout(s),p=bag.profiles[index];
- if(token)bag.token=false;
+ if(token)p.exchanged=true;
  else p.gold-=item.price;
  p[k]=tier;p[itemSlot(k)]=item.key;
  return true;

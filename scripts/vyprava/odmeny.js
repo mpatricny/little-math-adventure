@@ -17,19 +17,25 @@ const bounds=new Map();
 export function ranges(room,coop){
  const key=room+'-'+coop;
  if(bounds.has(key))return bounds.get(key);
+ const rows=coinRolls(room,coop).map(rolls=>[0,1].map(i=>rolls.reduce((sum,r)=>sum+r[i],0)));
+ bounds.set(key,rows);
+ return rows;
+}
+// BattleScene rolls once per enemy. Keep those bounds separate so the
+// economy report can distinguish two dice from one uniform total.
+export function coinRolls(room,coop){
  const rows=[];
  for(const strong of [false,true]){
   const tables=structuredClone({enemies,encounters});
   const seats=coop?[{},{}]:[{}];
-  const {input}=prepareEncounter(tables,room,{},undefined,seats,()=>strong);
+  const input=prepareEncounter(tables,room,{},undefined,seats,()=>strong).input;
   const defs=input.enemyDefs?seats.map(()=>input.enemyDefs[0]):(()=>{
-   const catalog=createEncounterCatalog(tables.encounters,{core:enemies});
+   const catalog=createEncounterCatalog(tables.encounters,{core:tables.enemies});
    const fight=catalog.resolveJourneyEncounter(input.encounterId,coop?'coop':'solo');
    return fight.enemies;
   })();
-  rows.push([0,1].map(i=>defs.reduce((sum,e)=>sum+e.goldReward[i],0)));
+  rows.push(defs.map(e=>e.goldReward));
  }
- bounds.set(key,rows);
  return rows;
 }
 export function equipment(player){
@@ -40,6 +46,7 @@ export function equipment(player){
  }
  return kit;
 }
+export const gearPrice=item=>ProgressionSystem.getTotalCoinValue({gold:item.price});
 function purchase(player,receipt,row){
  const {item,courier}=row;
  valid(localItem(item)&&typeof courier==='boolean');
@@ -52,7 +59,7 @@ function purchase(player,receipt,row){
   if(receipt.exchange||rank!==prev+1)return;
   receipt.exchange=item;
  }else{
-  const price=ProgressionSystem.getTotalCoinValue({gold:line[rank].price});
+  const price=gearPrice(line[rank]);
   if(!ProgressionSystem.spendCoins(player,price))return;
  }
  (receipt.gear??={})[slot]=item;
@@ -92,7 +99,11 @@ export function expeditionLedger(player,data,mastery,stream){
   const live=open[stream],{won,coins}=row.result??{};
   valid(live&&live.id===row.bout&&live.coop===(row.kind==='duoEnd')&&
     typeof won==='boolean'&&Number.isSafeInteger(coins)&&coins>=0);
-  valid(won?ranges(live.room,live.coop).some(([lo,hi])=>lo<=coins&&coins<=hi):coins===0);
+  // An offline T01 victory can still be waiting in the old outbox. Honor
+  // that recorded amount once, without offering it to a new battle.
+  const pendingT01=live.room==='T01'&&row.result.rewardVersion===undefined&&
+   (live.coop?coins>=24&&coins<=32:coins>=12&&coins<=16);
+  valid(won?pendingT01||ranges(live.room,live.coop).some(([lo,hi])=>lo<=coins&&coins<=hi):coins===0);
   mastery.recordFightEnd();
   if(won){
    // Some older purses contain just the denominations they own.

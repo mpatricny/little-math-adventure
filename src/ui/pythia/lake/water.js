@@ -33,16 +33,15 @@ export function current(c, d, t, progress, col, size = 1, opacity = 1, under = f
     c.save();
     c.lineJoin = c.lineCap = 'round';
     c.globalCompositeOperation = 'screen';
-    const drift = [];
+    // Each strand uses the same moving centre line. Reuse the sampled
+    // points as scratch space for the duration of this synchronous draw.
     for (let i = 0; i <= stop; i++) {
-        const { y } = points[i];
-        const spread = (under ? 1.26 : Math.min(1, 0.34 + y * 0.001)) * (0.85 + 0.22 * Math.sin(i * 0.036));
-        drift.push(
-            size *
-                spread *
-                (Math.sin(0.094 * i - 2.6 * t) * 7 + 2.7 * Math.sin(0.165 * i - 3.1 * t)) *
-                Math.min(1, (stop - i) * 0.077, i * 0.077),
-        );
+        const p = points[i];
+        const spread = (under ? 1.26 : Math.min(1, 0.34 + p.y * 0.001)) * (0.85 + 0.22 * Math.sin(i * 0.036));
+        p.wave = size * 0.48 * Math.sin(0.47 * i - 2.9 * t);
+        p.drift = size * spread *
+            (Math.sin(0.094 * i - 2.6 * t) * 7 + 2.7 * Math.sin(0.165 * i - 3.1 * t)) *
+            Math.min(1, (stop - i) * 0.077, i * 0.077);
     }
     const a = opacity * c.globalAlpha;
     for (const [width, color, gain, side] of [
@@ -59,7 +58,7 @@ export function current(c, d, t, progress, col, size = 1, opacity = 1, under = f
         c.beginPath();
         for (let i = 0; i <= stop; i++) {
             const p = points[i],
-                w = side * drift[i] + size * 0.48 * Math.sin(0.47 * i - 2.9 * t);
+                w = side * p.drift + p.wave;
             const x = p.x + p.nx * w,
                 y = p.y + p.ny * w;
             if (i) c.lineTo(x, y);
@@ -76,7 +75,7 @@ export function current(c, d, t, progress, col, size = 1, opacity = 1, under = f
         const index = Math.floor((i + t * 33) % n);
         if (index > stop) continue;
         const p = points[index],
-            shift = (0.6 + Math.sin(i * 31.54) * 1.6) * drift[index];
+            shift = (0.6 + Math.sin(i * 31.54) * 1.6) * p.drift;
         const x = p.x + p.nx * shift,
             y = p.y + p.ny * shift;
         c.globalAlpha = (0.6 + 0.4 * Math.sin(i * 3.1 + t * 3.7)) * a;

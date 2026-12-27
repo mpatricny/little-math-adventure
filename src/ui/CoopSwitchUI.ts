@@ -6,6 +6,23 @@ import { identityColorCss, type PlayerIdentity } from '../systems/PlayerIdentity
 
 type SwitchControl = (identity: PlayerIdentity, change: () => void) => Phaser.GameObjects.Container;
 
+export function switchBuildingPlayer(scene: Phaser.Scene): void {
+    const coop = CoopSessionManager.getInstance();
+    if (!coop.isCoopActive()) return;
+    if (coop.getActivePlayer() === 'A') coop.activatePlayerB();
+    else coop.activatePlayerA();
+    scene.scene.restart({ playerSwitch: true });
+}
+
+// Phaser can reuse settings.data on the next visit. Only the immediate
+// restart belongs to this visit, even when the new owner has unseen guides.
+export function consumePlayerSwitch(scene: Phaser.Scene): boolean {
+    const data = scene.sys.settings.data as { playerSwitch?: boolean } | undefined;
+    if (!data?.playerSwitch) return false;
+    delete data.playerSwitch;
+    return true;
+}
+
 /**
  * Reusable co-op player switch UI component.
  * Shows a player name label + "Switch" button next to the Back button.
@@ -27,11 +44,7 @@ export class CoopSwitchUI {
 
         const state = GameStateManager.getInstance();
         const identity = SaveSystem.getProfileIdentity(state.getPlayer(), state.getActiveSlotIndex());
-        const change = () => {
-            if (coop.getActivePlayer() === 'A') coop.activatePlayerB();
-            else coop.activatePlayerA();
-            scene.scene.restart();
-        };
+        const change = () => switchBuildingPlayer(scene);
         this.container = scene.add.container(x, y).setName('coopSwitch')
             .setData({ ownerNumber: identity.number, ownerColor: identity.color })
             .setDepth(200);

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {openFight,openMining,openShop,openGuild,openRitual,openLowerRitual,sealChoices,redeemSeal} from './portal.js';
 import {fitSurface} from './plocha.js';
+import {exchanges,recordExchange,tokenItem} from '../../patro/zetony.js';
 import {watchRuntime} from './dohled.js';
 import {admitKit,kitOf,expeditionKit} from './dilna.js';
 
@@ -233,6 +234,24 @@ async function counters(t){
  return {...base,held,a:windowFor(openShop),b:windowFor(other.openShop),guild:windowFor(other.openGuild)};
 }
 const total=({copper=0,silver=0,gold=0,pouch=0})=>copper+5*silver+10*gold+100*pouch;
+for(const open of [openGuild,openShop])test(open.name+' sends the CSS size at entry and when rotating a tablet',t=>{
+ const {options,frame,incoming,sent,put}=bridge(t);
+ let resized,closed=false;
+ put('ResizeObserver',class {
+  constructor(cb){resized=cb}
+  observe(target){assert.equal(target,frame)}
+  disconnect(){closed=true}
+ });
+ Object.assign(frame,{clientWidth:1024,clientHeight:576});
+ const board=open(options);
+ incoming('ready');
+ assert.deepEqual(sent.at(-1).surface,{width:1024,height:576});
+ Object.assign(frame,{clientWidth:768,clientHeight:432});
+ resized();
+ assert.equal(sent.at(-1).type,'surface');
+ assert.deepEqual(sent.at(-1).surface,{width:768,height:432});
+ board.dispose();assert(closed);
+});
 for(const guildFirst of [true,false]){
  test('K02 and K03 keep payment, rewards and progress when '+(guildFirst?'the guild':'the shop')+' writes first',async t=>{
   const {a,guild,storage}=await counters(t);
@@ -308,6 +327,51 @@ test('Leaving an old guild view cannot refund a purchase even if the shop exchan
  a.incoming('exit',{records:[paid],outcome:'finished'});
  for(const type of ['state','exit'])guild.incoming(type,{records:[original],outcome:'finished'});
  assert.deepEqual(JSON.parse(storage.get(key)),{'0-C':paid});
+});
+test('F03 checks the owner, the upgraded slot and any personal receipt, even with identical old equipment',()=>{
+ const item='sword-amber';
+ const kit={equippedWeapon:item};
+ const legacy={delivery:item,exchange1:item,'0-C':{kit},'1-E':{kit}};
+ const get=k=>legacy[k];
+ assert.deepEqual(exchanges(get),[null,item]);
+ assert.equal(recordExchange(get,[{kit:{}},{kit}],{index:0,item}),undefined);
+ assert.equal(recordExchange(get,[{kit},{kit}],{index:1,item}),undefined);
+ assert.deepEqual(recordExchange(get,[{kit},{kit}],{index:0,item}),[item,item]);
+ assert.equal(tokenItem({},'sword').key,item);
+ assert.equal(tokenItem({equippedShield:'shield_silverpond_pearl'},'shield').key,'shield-amber');
+ assert.equal(tokenItem(kit,'sword').key,'sword-star');
+ assert.equal(tokenItem({equippedWeapon:'sword-iron'},'sword'),null);
+});
+test('Both travellers can exchange their own F03 token for the same sword, B first, across visits',async t=>{
+ const {a,storage}=await counters(t);
+ const duo={looks:[{},{}],bandB:20};
+ const open=async expected=>{
+  a.show(duo);await Promise.resolve();
+  assert.deepEqual(a.sent.at(-1).couriers,expected);
+ };
+ const rows=[{band:'C',kit:{}},{band:'E',kit:{}}];
+ const redeem=async owner=>{
+  rows[owner-1].kit.equippedWeapon='sword-amber';
+  const report={state:{owner,redeemed:'sword-amber'},records:rows};
+  a.incoming('state',report);
+  a.incoming('exit',{...report,outcome:'finished'});await Promise.resolve();
+  assert.equal(a.exits.at(-1).outcome,'finished');
+ };
+ await open([true,true]);await redeem(2);
+ await open([true,false]);await redeem(1);
+ await open([false,false]);
+ assert.deepEqual(JSON.parse([...storage.values()][0]).delivery,['sword-amber','sword-amber']);
+});
+test('An old shared F03 receipt follows the wearer even after changing maths band',async t=>{
+ const {a,storage}=await counters(t);
+ const duo={looks:[{},{}],bandB:20};
+ const board=a.show(duo);await Promise.resolve();
+ a.incoming('state',{records:[{band:'C',kit:{}},{band:'E',kit:{equippedShield:'shield-amber'}}]});
+ board.dispose();await Promise.resolve();
+ const [key,row]=[...storage][0];
+ storage.set(key,JSON.stringify({...JSON.parse(row),delivery:'shield-amber'}));
+ a.show({...duo,bandB:10});await Promise.resolve();
+ assert.deepEqual(a.sent.at(-1).couriers,[true,false]);
 });
 test('One F03 counter offers the token. The other opens at once for coins and cannot replay a free trade',async t=>{
  const {a,b,storage,held,options}=await counters(t);

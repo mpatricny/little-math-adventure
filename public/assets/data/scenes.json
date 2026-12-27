@@ -8991,6 +8991,15 @@
           "depth": 125
         },
         {
+          "id": "coopResourceHost",
+          "asset": "ui.containers.empty",
+          "x": 1145,
+          "y": 47,
+          "depth": 14,
+          "width": 246,
+          "height": 75
+        },
+        {
           "id": "shopPlayerSwitch",
           "asset": "ui.containers.empty",
           "x": 152,
@@ -10155,6 +10164,15 @@
           "fontSize": "36px",
           "text": "DOKONČENO",
           "visible": false
+        },
+        {
+          "id": "coopResourceHost",
+          "asset": "ui.containers.empty",
+          "x": 1145,
+          "y": 47,
+          "width": 246,
+          "height": 75,
+          "depth": 72
         },
         {
           "id": "arenaResourceHudHost",
@@ -15197,6 +15215,15 @@
           "width": 299,
           "height": 106,
           "visible": false
+        },
+        {
+          "id": "coopResourceHost",
+          "asset": "ui.containers.empty",
+          "x": 1145,
+          "y": 47,
+          "depth": 180,
+          "width": 246,
+          "height": 75
         },
         {
           "id": "resourceHudHost",

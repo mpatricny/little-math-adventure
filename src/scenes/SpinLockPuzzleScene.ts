@@ -1,3 +1,4 @@
+import { showScenePuzzle } from '../telemetry/PuzzleTracking';
 import { sfx } from '../audio/AudioDirector';
 import { acquirePuzzle, recordPuzzleAnswer } from '../systems/puzzles/PuzzleService';
 import { wordRiddle } from '../systems/puzzles/WordPuzzles';
@@ -89,6 +90,7 @@ export class SpinLockPuzzleScene extends Phaser.Scene {
     }
 
     create(): void {
+        showScenePuzzle(this, this.puzzleInstance);
         this.sceneBuilder = new SceneBuilder(this);
         this.sceneBuilder.buildScene('SpinLockPuzzleScene');
         // Dark overlay — interactive to block clicks from reaching the paused parent scene.

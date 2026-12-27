@@ -10,7 +10,7 @@ function stacks(s) {
   }
   return [...values].sort(([a], [b]) => a - b).map(([value, ids]) => ({ value, ids }));
 }
-export function attachBench({ root, art, controls, pictures, scene, model, actions, signal, blind, speak }) {
+export function attachBench({ root, art, controls, pictures, scene, model, actions, signal, blind, speak, observe, submitted }) {
   const s = model.state;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const v = {
@@ -283,10 +283,12 @@ export function attachBench({ root, art, controls, pictures, scene, model, actio
     v.held = v.target = null;
     v.stamp = performance.now() / 1000;
     if (!result.solved) {
+      submitted?.(false);
       v.bad = result.wrong[0];
     } else {
       v.finish = model.settle(picking());
       if (v.finish) {
+        submitted?.(true);
         actions.cut?.(picking().id);
         const stamp = v.stamp;
         speak?.('finished', () => !!v.finish && v.stamp === stamp, picking().id);
@@ -490,6 +492,7 @@ export function attachBench({ root, art, controls, pictures, scene, model, actio
       }
   }
   function refresh() {
+    observe?.(v.screen === 'forge' && !v.finish ? s.work : undefined, v.demo);
     buttons = [];
     controls.replaceChildren();
     v.over = v.press = '';

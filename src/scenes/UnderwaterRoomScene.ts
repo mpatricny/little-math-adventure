@@ -5,6 +5,7 @@ import { chapterSpeech } from '../audio/ChapterSpeech';
 import { LAKE_HEART, LAKE_SITES, lakeAwake, lakeKnown, lakeSealReady, hasLakePearl } from '../systems/SilverpondRituals';
 import { sfx } from '../audio/AudioDirector';
 import { acquirePuzzle, puzzleProfile, puzzleProgress, recordPuzzleAnswer } from '../systems/puzzles/PuzzleService';
+import { hidePuzzle, showPuzzle } from '../telemetry/PuzzleTracking';
 import { observePuzzleViewState, stopObservingPuzzleViewState } from '../ui/PuzzleViewState';
 import { isCurrentLightChallenge, traceUnderwaterLight, underwaterLightChallenge } from '../systems/UnderwaterLightPuzzle';
 import { underwaterWordCipher } from '../systems/UnderwaterWordCipher';
@@ -173,6 +174,7 @@ export class UnderwaterRoomScene extends Phaser.Scene {
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
             this.savePuzzle();
             if (this.activePuzzle) {
+                hidePuzzle(this.activePuzzle);
                 stopObservingPuzzleViewState(this.activePuzzle.state);
             }
         });
@@ -1084,6 +1086,7 @@ export class UnderwaterRoomScene extends Phaser.Scene {
     }
 
     private closePuzzle(): void {
+        hidePuzzle(this.activePuzzle);
         this.ui.close();
         this.savePuzzle();
         if (this.activePuzzle) stopObservingPuzzleViewState(this.activePuzzle.state);
@@ -1107,6 +1110,7 @@ export class UnderwaterRoomScene extends Phaser.Scene {
         this.activePuzzleKey = `${this.roomId}:${key}`;
         const instance = acquirePuzzle(puzzleProgress(this.player()).active, this.activePuzzleKey, family, generate, puzzleProfile(family, shared), replayCompleted, acceptPayload);
         this.activePuzzle = instance;
+        if (!instance.completed) showPuzzle(instance, family, this.player().gameplayProfileId);
         observePuzzleViewState(instance.state, () => this.savePuzzle());
         this.savePuzzle();
         return instance;

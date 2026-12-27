@@ -109,8 +109,11 @@ async function expectLegend(page: Page, sceneKey: string) {
 async function expectWalletDisplay(page: Page, sceneKey: string) {
     const displayed = await page.evaluate(({ key, sceneKey }) => {
         const s = (window as any)[key].scene.keys[sceneKey];
-        const text = s.sceneBuilder.get('money mana').getData('textObjects').get('1770241864666-yyygo6t26').text;
-        return { text: text.text, visible: text.visible };
+        const hud = s.children.getByName('coopResources');
+        const host = hud ?? s.sceneBuilder.get('money mana');
+        const text = hud ? hud.getByName('coins' + hud.getData('activePlayer'))
+            : host.getData('textObjects').get('1770241864666-yyygo6t26').text;
+        return { text: text.text, visible: host.visible && text.visible };
     }, { key: KEY, sceneKey });
     expect(displayed).toEqual({ text: String(wallet((await state(page, sceneKey)).player.coins)), visible: true });
 }
@@ -233,14 +236,44 @@ for (const sceneKey of shops) test(`${sceneKey}: drag payment, wrong total, purc
     await page.screenshot({ path: `artifacts/shop/${info.project.name}-${sceneKey}-purchased.png` });
 });
 
+async function checkPair(page: Page, sceneKey: string, active: number, coinsA = 309) {
+    const result = await page.evaluate(({ key, sceneKey }) => {
+        const s = (window as any)[key].scene.keys[sceneKey];
+        const hud = s.children.getByName('coopResources');
+        const balances = ['mana0', 'coins0', 'mana1', 'coins1'].map(id => hud.getByName(id));
+        const bounds = hud.list[0].getBounds();
+        return {
+            active: hud.getData('activePlayer'),
+            balances: balances.map(text => text.text),
+            crisp: balances.every(text => text.style.resolution === 2 && text.frame.source.resolution === 2),
+            inset: balances.every(text => text.width <= 58 && text.height <= 34),
+            rim: hud.list.filter((n: any) => n.texture?.key?.match(/^coop-(gold|bronze)$/)).map((n: any) => n.texture.key),
+            edge: bounds.right >= 1265 && bounds.right <= 1280 && bounds.top >= 0 && bounds.top <= 12,
+            visible: hud.visible && !s.sceneBuilder.get('money mana')?.visible,
+        };
+    }, { key: KEY, sceneKey });
+    expect(result).toEqual({ active, balances: ['17', String(coinsA), '38', '37'], crisp: true, inset: true,
+        rim: active ? ['coop-bronze', 'coop-gold'] : ['coop-gold', 'coop-bronze'], edge: true, visible: true });
+}
+
 for (const sceneKey of shops) test(`${sceneKey}: co-op restart uses the active player equipment and wallet`, async ({ page }, info) => {
-    // This checks the switch itself; first-visit guide overlays are covered separately.
     const coinsA = { copper: 4, silver: 1, gold: 10, pouch: 2 };
     const coinsB = { copper: 2, silver: 1, gold: 3, pouch: 0 };
     await openSeededGame(page, true, {}, {},
-        { equippedWeapon: 'sword_wooden', coins: coinsA, seenGuides: completedGuides },
-        { equippedShield: 'shield_wooden', coins: coinsB, seenGuides: completedGuides });
-    await activateCoopSession(page); await start(page, sceneKey);
+        { equippedWeapon: 'sword_wooden', coins: coinsA, mana: 17, seenGuides: completedGuides },
+        { equippedShield: 'shield_wooden', coins: coinsB, mana: 38, seenGuides: [] },
+        info.project.name.includes('canvas') ? '/?renderer=canvas' : '/');
+    await activateCoopSession(page);
+    await page.evaluate(key => (window as any)[key].sound.mute = true, KEY);
+    await checkPair(page, 'TownScene', 0);
+    await page.screenshot({ path: `artifacts/shop/${info.project.name}-town-coop-wallet.png` });
+    if (sceneKey === 'ShopScene') {
+        await start(page, 'ArenaScene', { arenaLevel: 1, wave: 0 });
+        await checkPair(page, 'ArenaScene', 0);
+        await page.screenshot({ path: `artifacts/shop/${info.project.name}-arena-coop-wallet.png` });
+    }
+    await start(page, sceneKey);
+    await checkPair(page, sceneKey, 0);
     expect((await state(page, sceneKey)).enabled).toEqual({ sword: true, shield: false });
     await expectLegend(page, sceneKey); await expectWalletDisplay(page, sceneKey);
     await pay(page, sceneKey, 100); // A pending pouch is refunded when the shop restarts for B.
@@ -252,6 +285,10 @@ for (const sceneKey of shops) test(`${sceneKey}: co-op restart uses the active p
     }, { key: KEY, sceneKey, fraction }));
     await switchPlayer(.15); // Portrait
     await expect.poll(async () => (await state(page, sceneKey)).player.name).toBe('Borek');
+    await page.waitForTimeout(800);
+    expect((await legend(page, sceneKey)).guides).toBe(0);
+    await checkPair(page, sceneKey, 1);
+    await page.screenshot({ path: `artifacts/shop/${info.project.name}-${sceneKey}-coop-b.png` });
     expect((await state(page, sceneKey)).enabled).toEqual({ sword: false, shield: true });
     expect(wallet((await state(page, sceneKey)).player.coins)).toBe(wallet(coinsB));
     expect((await state(page, sceneKey)).payment).toBe(0);
@@ -267,6 +304,38 @@ for (const sceneKey of shops) test(`${sceneKey}: co-op restart uses the active p
     await switchPlayer(.5);
     await expect.poll(async () => (await state(page, sceneKey)).player.name).toBe('Ada');
     await page.screenshot({ path: `artifacts/shop/${info.project.name}-${sceneKey}-coop-wallet.png` });
+    if (sceneKey === 'ShopScene') {
+        const shield = items.find(item => item.id === 'shield_wooden')!;
+        await selectItem(page, sceneKey, shield.id);
+        await pay(page, sceneKey, shield.price);
+        await buyButton(page, sceneKey);
+        await expect.poll(async () => (await state(page, sceneKey)).player.equippedShield).toBe(shield.id);
+        await checkPair(page, sceneKey, 0, wallet(coinsA) - shield.price);
+        await switchPlayer(.5);
+        await expect.poll(async () => (await state(page, sceneKey)).player.name).toBe('Borek');
+        await checkPair(page, sceneKey, 1, wallet(coinsA) - shield.price);
+        await page.evaluate(({ key, sceneKey }) => {
+            const hide = (c: any) => {
+                if (c.type === 'Text' && /[a-zA-ZÀ-ž]/.test(c.text)) c.setVisible(false);
+                for (const child of c.list ?? []) hide(child);
+            };
+            for (const child of (window as any)[key].scene.keys[sceneKey].children.list) hide(child);
+        }, { key: KEY, sceneKey });
+        await page.screenshot({ path: `artifacts/shop/${info.project.name}-coop-without-words.png` });
+    }
+});
+
+test('switching in Pythia skips the automatic tour and keeps replay available', async ({ page }) => {
+    await openSeededGame(page, true, {}, {}, { seenGuides: ['pythia.workshop.v2'] }, { seenGuides: [] });
+    await activateCoopSession(page);
+    await start(page, 'PythiaWorkshopScene');
+    const atelier = page.locator('.pythia-atelier');
+    await atelier.locator('#switch').click();
+    await expect.poll(() => page.evaluate(key => (window as any)[key].scene.keys.PythiaWorkshopScene
+        .gameState.getPlayer().name, KEY)).toBe('Borek');
+    await expect(atelier).toHaveAttribute('data-tour', '');
+    await atelier.locator('#guideReplay').click();
+    await expect(atelier).toHaveAttribute('data-tour', /hello|welcome/);
 });
 
 const swordIds = ['sword_wooden', 'sword_iron', 'sword_reinforced'];

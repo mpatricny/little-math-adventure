@@ -24,6 +24,13 @@ import { RitualOrnament } from './RitualOrnament';
 import { portraitPose, type PortraitSeat, type PortraitPose } from './RitualProgress';
 import type { WorkshopVisit } from './WorkshopVisit';
 
+const runes = [
+  'M-7 0 L0 -13 7 0 0 13 Z M0 -17 V17',
+  'M-6 5 L0 -5 6 5 M-4 -1 L0 -9 4 -1',
+  'M-9 -6 L0 2 9 -6 M0 -12 V12',
+  'M-6 7 V-7 L6 6 V-7',
+].map(path => new Path2D(path));
+
 export interface RitualLayout {
   lake?: LakeHabitatLayout;
   graph: { x: number; y: number; width: number; height: number };
@@ -58,11 +65,17 @@ export function playRitual(
   const glow = (x: number, y: number, r: number, color: string, power = 1) =>
     halo(ctx, x, y, r, color, power);
   const denSite = () => ['runes', 'storm', 'thorns'].includes(site.biome);
-  const lake = layout.lake ? lakeHabitat(ctx, sprites, site, layout.lake) : null;
+  const lake = layout.lake ? lakeHabitat(ctx, sprites, site, layout.lake, world.backgroundWidth) : null;
   const atHeart = site.id === LAKE_HEART.id;
   const surface = ritualFloor(layout.graph, denSite());
   const ornament = destination === 'map' ? new RitualOrnament(layout.graph, denSite(), site.biome === 'runes') : null;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const touchScreen = matchMedia('(pointer: coarse)').matches;
+  let lastPaint = -Infinity;
+  const invalidate = () => { lastPaint = -Infinity; };
+  for (const event of ['pointerdown', 'pointerup', 'pointercancel', 'pointerover', 'pointerout', 'focusin', 'focusout']) {
+    stage.addEventListener(event, invalidate, { signal });
+  }
   const participants = visit.readers.map((reader, i) => ({
     id: reader.id,
     identity: visit.identities[i],
@@ -136,9 +149,10 @@ export function playRitual(
     return { x: layout.legend.x + (i - (count - 1) / 2) * 174, y: layout.legend.y };
   }
   const offset = (k: PadKey): PadKey => ({ ...k, x: k.x + layout.pad.x - 297, y: k.y + layout.pad.y - 832 });
-  const pad = () => keys(maximum()).map(offset);
+  let padKeys: PadKey[] = [];
+  let checkDisabled = true;
   const previewStone = offset(basePreview);
-  const keyFor = (n: number) => pad().find((k) => k.value === n) ?? previewStone;
+  const keyFor = (n: number) => padKeys.find((k) => k.value === n) ?? previewStone;
   const displayedNumber = () => (entry.target ? (view()?.answers[entry.target] ?? null) : entry.loose);
   function slotPos(key: string) {
     const p = puzzle()!;
@@ -201,7 +215,7 @@ export function playRitual(
     save();
   }
   function syncEntry() {
-    invalidUntil = 0;
+    invalidUntil = feedbackUntil = 0;
     badEdges = [];
     controls();
   }
@@ -253,6 +267,7 @@ export function playRitual(
       const o = view()!;
       markNumberWebAssisted(round, ownerId, o.instanceId);
     }
+    visit.hideWeb();
     demoAt = clock;
 
     entry.reset();
@@ -264,6 +279,7 @@ export function playRitual(
   }
   function stopDemo() {
     demoAt = null;
+    visit.showWeb(round, ownerId);
     entry.reset();
     invalidUntil = 0;
     controls();
@@ -307,7 +323,8 @@ export function playRitual(
     }
     if (!result.accepted) return;
     badEdges = result.badEdges;
-    feedbackUntil = clock + 5;
+    // The five-second mismatch hint only plays for a wrong answer.
+    feedbackUntil = result.correct ? 0 : clock + 5;
     if (result.correct) {
       if (result.ritualCompletedNow && site.id === 'fox-den') {
         visit.speak('h04', 940, () => !stage.hidden && round.rewarded && demoAt === null);
@@ -322,6 +339,8 @@ export function playRitual(
     controls();
   }
   function controls() {
+    invalidate();
+    padKeys = keys(maximum()).map(offset);
     touch.replaceChildren();
     hover = pressed = '';
     stage.dataset.round = String(turn.number);
@@ -388,7 +407,7 @@ export function playRitual(
           o.completed,
         );
       }
-      for (const k of pad()) {
+      for (const k of padKeys) {
         if (k.id === 'erase') {
           button(k.id, 'Smazat', k.x, k.y, 92, 92, eraseNumber, displayedNumber() === null);
           continue;
@@ -422,7 +441,7 @@ export function playRitual(
         };
       }
     }
-    const complete = evaluateNumberWeb(p, o.answers).complete;
+    checkDisabled = !o.completed && (entry.loose !== null || !evaluateNumberWeb(p, o.answers).complete);
     button(
       'awaken',
       actionLabel(),
@@ -431,7 +450,7 @@ export function playRitual(
       339,
       104,
       submit,
-      !o.completed && (!complete || entry.loose !== null),
+      checkDisabled,
       true,
     );
   }
@@ -710,13 +729,7 @@ export function playRitual(
         ctx.globalAlpha = Math.min(1, strength * 0.76 + 0.08 + v * v * v * 0.19);
         ctx.strokeStyle = hue;
         ctx.lineWidth = i % 3 === 0 ? 2.65 : 2.1;
-        const rune = [
-          'M-7 0 L0 -13 7 0 0 13 Z M0 -17 V17',
-          'M-6 5 L0 -5 6 5 M-4 -1 L0 -9 4 -1',
-          'M-9 -6 L0 2 9 -6 M0 -12 V12',
-          'M-6 7 V-7 L6 6 V-7',
-        ][i % 4];
-        ctx.stroke(new Path2D(rune));
+        ctx.stroke(runes[i % runes.length]);
         ctx.restore();
       }
     } else ctx.globalCompositeOperation = 'screen';
@@ -916,7 +929,7 @@ export function playRitual(
       }
       if (active || dy || invalid) ring(x, y, 42, invalid ? '#ff7b51' : dy ? '#ffffdd' : '#ffe475');
     };
-    pad().forEach(drawKey);
+    padKeys.forEach(drawKey);
   }
   function numberDemo(elapsed: number, from: XY, to: XY, rule: XY) {
     const { x: ox, y: oy } = previewStone;
@@ -1078,8 +1091,8 @@ export function playRitual(
     if (!done) {
       drawPad(time);
     }
-    const disabled = !owner.completed && (entry.loose !== null || !evaluateNumberWeb(p, a).complete);
     if (!demo) {
+      const disabled = checkDisabled;
       const dy = disabled ? 0 : elevation('awaken'),
         y = layout.check.y + dy;
       enamel.action(layout.check.x, y, !disabled, !!dy, den);
@@ -1212,10 +1225,19 @@ export function playRitual(
   controls();
   return {
     render(t: number) {
+      const interval = t - clock;
       clock = t;
+      // Limit ambient motion to 15 fps on touch screens. After a slow frame,
+      // leave one tick free for input. Feedback and gestures bypass the limit.
+      const ambientDelay = Math.max(1 / 15 - 0.002, Math.min(1 / 6, interval * 1.5));
+      if (touchScreen && t >= lastPaint && t - lastPaint < ambientDelay &&
+          !drag && !transfer && !pending && demoAt === null && t >= feedbackUntil && t >= invalidUntil &&
+          t - awakenAt > 1.8 && t - changedAt > 1.2) return;
+      lastPaint = t;
       draw(t);
     },
     destroy() {
+      visit.hideWeb();
       lifetime.abort();
       world.hide();
       touch.replaceChildren();

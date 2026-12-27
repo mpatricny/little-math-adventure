@@ -33,6 +33,7 @@ import { ArenaPlayerStatusPod } from '../ui/ArenaPlayerStatusPod';
 import { visiblePlayerIdentity } from '../systems/PlayerIdentity';
 import { SaveSystem } from '../systems/SaveSystem';
 import { TownResourceHud } from '../ui/TownResourceHud';
+import { CoopResourceHud } from '../ui/CoopResourceHud';
 import { MedievalActionButton } from '../ui/MedievalActionButton';
 
 type ArenaHudHost = {
@@ -97,7 +98,7 @@ export class ArenaScene extends Phaser.Scene {
 
     // UI Components
     private playerAStatusPod?: ArenaPlayerStatusPod;
-    private resourceHud?: TownResourceHud;
+    private resourceHud?: TownResourceHud | CoopResourceHud;
     private waveText!: Phaser.GameObjects.Text;
     private startBattleButton!: Phaser.GameObjects.Container;
     private leaveButton!: Phaser.GameObjects.Container;
@@ -713,11 +714,15 @@ export class ArenaScene extends Phaser.Scene {
             width: 258,
             height: 74,
         });
-        this.resourceHud = new TownResourceHud(this, resourceHost);
-        this.resourceHud.setValues(
-            ManaSystem.getMana(playerA),
-            ProgressionSystem.getTotalCoinValue(playerA.coins),
-        );
+        if (playerB) {
+            this.resourceHud = new CoopResourceHud(this, this.sceneBuilder, [playerA, playerB], 0);
+        } else {
+            this.resourceHud = new TownResourceHud(this, resourceHost);
+            this.resourceHud.setValues(
+                ManaSystem.getMana(playerA),
+                ProgressionSystem.getTotalCoinValue(playerA.coins),
+            );
+        }
 
         const playerAHost = this.getHudHost(
             playerB ? 'arenaPlayerACoopPodHost' : 'arenaPlayerASinglePodHost',

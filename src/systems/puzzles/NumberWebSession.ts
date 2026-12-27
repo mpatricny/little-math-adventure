@@ -21,6 +21,7 @@ export interface WebLearner {
     profile: PuzzleProfile;
 }
 export interface OwnedWeb {
+    analyticsId?: string;
     ownerId: string;
     instanceId: string;
     profile: PuzzleProfile;

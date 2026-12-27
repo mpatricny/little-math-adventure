@@ -1,4 +1,5 @@
 import { gameplayId, type CapturedGameplay, type GameplayAttempt } from './gameplayData';
+import { idbResult as result, writeTransaction } from './IndexedDb';
 
 export type PendingProfile = Omit<CapturedGameplay, 'attempts'> & {
     owner: string | null; revision: number; acknowledgedRevision: number;
@@ -18,14 +19,21 @@ export interface GameplayStore {
     close(): void;
 }
 
-const result = <T>(request: IDBRequest<T>): Promise<T> => new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-});
-const finished = (tx: IDBTransaction) => new Promise<void>((resolve, reject) => {
-    tx.oncomplete = () => resolve();
-    tx.onabort = tx.onerror = () => reject(tx.error ?? new Error('Gameplay storage transaction failed'));
-});
+async function addMissing(events: IDBObjectStore, profileId: string, attempts: GameplayAttempt[]) {
+    if (!attempts.length) return;
+    const prefix = profileId + '|';
+    // On startup/import read just this profile's keys in one request. Ordinary
+    // saves only need a point lookup for a newly observed answer.
+    const existing = attempts.length > 32
+        ? new Set(await result(events.getAllKeys(IDBKeyRange.bound(prefix, prefix + '\uffff'))))
+        : undefined;
+    for (const attempt of attempts) {
+        const id = prefix + attempt.eventKey;
+        if (existing ? existing.has(id) : await result(events.getKey(id)) !== undefined) continue;
+        events.put({ ...attempt, id, profileId, sent: 0 });
+        existing?.add(id);
+    }
+}
 
 /** Atomic transactions keep two tabs, uploads and new answers from overwriting one another. */
 export async function openGameplayStore(): Promise<GameplayStore> {
@@ -39,79 +47,71 @@ export async function openGameplayStore(): Promise<GameplayStore> {
     };
     const db = await result(request);
     db.onversionchange = () => db.close();
+    const identity = (key: string, create: () => string) => writeTransaction(db, 'meta', async tx => {
+        const meta = tx.objectStore('meta');
+        const prior = await result(meta.get(key)) as string | undefined;
+        if (prior !== undefined) return prior;
+        const value = create();
+        meta.put(value, key);
+        return value;
+    });
     return {
-        async enqueueAttempt(snapshot,attempt) {
-            const tx=db.transaction(['profiles','events'],'readwrite'),done=finished(tx),profiles=tx.objectStore('profiles'),events=tx.objectStore('events');
-            const prior=await result(profiles.get(snapshot.id)) as PendingProfile|undefined;
-            if(!prior){const {attempts:_attempts,...p}=snapshot;profiles.put({...p,owner:null,revision:1,acknowledgedRevision:0});}
-            const id=`${snapshot.id}|${attempt.eventKey}`;
-            if(await result(events.getKey(id))===undefined)events.put({...attempt,id,profileId:snapshot.id,sent:0});
-            await done;
-        },
-        async clearPending() {
-            const tx=db.transaction(['profiles','events'],'readwrite'),done=finished(tx);
-            tx.objectStore('profiles').clear();tx.objectStore('events').clear();await done;
-        },
-        async quarantine(profileId,keys,reason){const tx=db.transaction('events','readwrite'),done=finished(tx),events=tx.objectStore('events');
-            for(const key of keys){const old=await result(events.get(`${profileId}|${key}`)) as StoredAttempt|undefined;
-                if(old?.sent===0)events.put({...old,sent:2,quarantinedAt:Date.now(),quarantineReason:reason});}
-            await done;},
-        async browserToken() {
-            const tx = db.transaction('meta', 'readwrite'); const done = finished(tx);
-            const meta = tx.objectStore('meta');
-            const token = await result(meta.get('browserToken')) as string | undefined
-                ?? Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('');
-            meta.put(token, 'browserToken'); await done; return token;
-        },
-        async deviceId() {
-            const tx = db.transaction('meta', 'readwrite'); const done = finished(tx);
-            const meta = tx.objectStore('meta');
-            const id = await result(meta.get('deviceId')) as string | undefined ?? gameplayId();
-            meta.put(id, 'deviceId'); await done; return id;
-        },
-        async capture(data) {
-            const tx = db.transaction(['profiles', 'events'], 'readwrite'); const done = finished(tx);
-            const profiles = tx.objectStore('profiles'); const events = tx.objectStore('events');
+        enqueueAttempt: (snapshot, attempt) => writeTransaction(db, ['profiles', 'events'], async tx => {
+            const profiles = tx.objectStore('profiles');
+            if (await result(profiles.getKey(snapshot.id)) === undefined) {
+                const { attempts: _attempts, ...profile } = snapshot;
+                profiles.put({ ...profile, owner: null, revision: 1, acknowledgedRevision: 0 });
+            }
+            await addMissing(tx.objectStore('events'), snapshot.id, [attempt]);
+        }),
+        clearPending: () => writeTransaction(db, ['profiles', 'events'], async tx => {
+            tx.objectStore('profiles').clear();
+            tx.objectStore('events').clear();
+        }),
+        quarantine: (profileId, keys, reason) => writeTransaction(db, 'events', async tx => {
+            const events = tx.objectStore('events');
+            for (const key of keys) {
+                const old = await result(events.get(`${profileId}|${key}`)) as StoredAttempt | undefined;
+                if (old?.sent === 0) events.put({ ...old, sent: 2, quarantinedAt: Date.now(), quarantineReason: reason });
+            }
+        }),
+        browserToken: () => identity('browserToken', () =>
+            Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('')),
+        deviceId: () => identity('deviceId', gameplayId),
+        capture: data => writeTransaction(db, ['profiles', 'events'], async tx => {
+            const profiles = tx.objectStore('profiles');
             const prior = await result(profiles.get(data.id)) as PendingProfile | undefined;
             const { attempts, ...snapshot } = data;
             profiles.put({ ...snapshot, owner: prior?.owner ?? null,
                 revision: (prior?.revision ?? 0) + 1, acknowledgedRevision: prior?.acknowledgedRevision ?? 0 });
-            // Retain acknowledged keys too: backfill/import/reload must not create another answer.
-            await Promise.all(attempts.map(async attempt => {
-                const id = `${data.id}|${attempt.eventKey}`;
-                if (await result(events.getKey(id)) === undefined) {
-                    events.put({ ...attempt, id, profileId: data.id, sent: 0 });
-                }
-            }));
-            await done;
-        },
+            await addMissing(tx.objectStore('events'), data.id, attempts);
+        }),
         async profiles() {
             return result(db.transaction('profiles').objectStore('profiles').getAll());
         },
-        async bind(id, owner) {
-            const tx = db.transaction('profiles', 'readwrite'); const done = finished(tx);
+        bind: (id, owner) => writeTransaction(db, 'profiles', async tx => {
             const profiles = tx.objectStore('profiles');
-            const profile = await result(profiles.get(id)) as PendingProfile;
-            const allowed = profile.owner === null || profile.owner === owner;
-            if (allowed) profiles.put({ ...profile, owner });
-            await done; return allowed;
-        },
+            const profile = await result(profiles.get(id)) as PendingProfile | undefined;
+            if (!profile) return false;
+            if (profile.owner === null) profiles.put({ ...profile, owner });
+            return profile.owner === null || profile.owner === owner;
+        }),
         async pending(profileId) {
             const events = await result(db.transaction('events').objectStore('events').index('pending')
                 .getAll(IDBKeyRange.only([profileId, 0]), 100)) as StoredAttempt[];
             return events.map(({ id: _id, profileId: _profileId, sent: _sent, ...attempt }) => attempt);
         },
-        async acknowledge(id, revision, keys) {
-            const tx = db.transaction(['profiles', 'events'], 'readwrite'); const done = finished(tx);
+        acknowledge: (id, revision, keys) => writeTransaction(db, ['profiles', 'events'], async tx => {
             const profiles = tx.objectStore('profiles'); const events = tx.objectStore('events');
-            const profile = await result(profiles.get(id)) as PendingProfile;
-            profiles.put({ ...profile, acknowledgedRevision: Math.max(profile.acknowledgedRevision, revision) });
+            const profile = await result(profiles.get(id)) as PendingProfile | undefined;
+            if (!profile) return;
+            if (revision > profile.acknowledgedRevision) profiles.put({ ...profile, acknowledgedRevision: revision });
             await Promise.all(keys.map(async key => {
                 const event = await result(events.get(`${id}|${key}`)) as StoredAttempt | undefined;
-                if (event) events.put({ ...event, sent: 1 });
+                // After a verified receipt only the key is needed for backfill deduplication.
+                if (event?.sent === 0) events.put({ id: event.id, profileId: id, eventKey: key, sent: 1 });
             }));
-            await done;
-        },
+        }),
         close() { db.close(); },
     };
 }
